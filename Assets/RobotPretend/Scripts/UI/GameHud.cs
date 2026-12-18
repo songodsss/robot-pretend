@@ -177,7 +177,7 @@ namespace RobotPretend
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
                 "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
                 "V  말하기 (음성채팅 대신 임시)\n" +
-                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기\n\n" +
+                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악\n\n" +
                 "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
                 19, TextAnchor.UpperLeft);
         }

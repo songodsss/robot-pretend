@@ -42,6 +42,8 @@ namespace RobotPretend
         public static bool RestartPressed => Pressed(Key2.R);
         /// <summary>튜토리얼 건너뛰기 (테스트용)</summary>
         public static bool SkipPressed => Pressed(Key2.Enter);
+        /// <summary>배경음악 끄기/켜기</summary>
+        public static bool MusicTogglePressed => Pressed(Key2.M);
 
         /// <summary>이번 프레임 마우스 이동량.</summary>
         public static Vector2 LookDelta
@@ -75,7 +77,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M }
 
         static bool Held(Key2 k)
         {
@@ -119,6 +121,7 @@ namespace RobotPretend
                 case Key2.Escape: return Key.Escape;
                 case Key2.H: return Key.H;
                 case Key2.Enter: return Key.Enter;
+                case Key2.M: return Key.M;
                 default: return Key.R;
             }
         }
@@ -142,6 +145,7 @@ namespace RobotPretend
                 case Key2.Escape: return KeyCode.Escape;
                 case Key2.H: return KeyCode.H;
                 case Key2.Enter: return KeyCode.Return;
+                case Key2.M: return KeyCode.M;
                 default: return KeyCode.R;
             }
         }
