@@ -7,10 +7,9 @@ namespace RobotPretend
     /// <summary>
     /// 접속 메뉴. "방 만들기"를 누른 사람이 호스트(방장), 다른 사람은 호스트의 IP를 넣고 "참가하기".
     ///
-    /// 지금은 IP 주소로 직접 접속하는 방식이다.
-    /// - 같은 컴퓨터에서 창 2개로 테스트: IP 127.0.0.1 그대로
-    /// - 같은 와이파이의 친구: 호스트 컴퓨터의 내부 IP (예: 192.168.0.12)
-    /// - 인터넷 너머 친구: 다음 단계에서 Steam 친구 초대로 바꿀 예정 (README 참고)
+    /// 접속 방법 두 가지
+    /// - Steam 친구 초대 (SteamLobby): Steam이 켜져 있으면 "Steam 친구와 방 만들기" → 초대창에서 친구 초대
+    /// - IP 직접 접속: 같은 컴퓨터에서 창 2개로 테스트하거나(127.0.0.1), 같은 와이파이의 친구(내부 IP)
     /// </summary>
     public class ConnectionMenu : MonoBehaviour
     {
@@ -18,6 +17,18 @@ namespace RobotPretend
         public string port = "7777";
 
         string m_Status = "";
+
+        void Awake()
+        {
+            // Steam 친구 초대 기능은 씬을 다시 만들지 않아도 저절로 붙는다
+#if UNITY_2023_1_OR_NEWER
+            var nm = FindAnyObjectByType<NetworkManager>();
+#else
+            var nm = FindObjectOfType<NetworkManager>();
+#endif
+            if (nm != null && nm.GetComponent<SteamLobby>() == null)
+                nm.gameObject.AddComponent<SteamLobby>();
+        }
 
         void Start()
         {
@@ -50,7 +61,12 @@ namespace RobotPretend
             var nm = NetworkManager.Singleton;
             if (nm == null) return;
             if (!nm.IsServer && clientId == nm.LocalClientId)
-                m_Status = "연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.";
+            {
+                var steam = SteamLobby.Instance;
+                m_Status = steam != null && steam.UsingSteam
+                    ? "친구의 방과 연결이 끊겼어요."
+                    : "연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.";
+            }
         }
 
         void OnGUI()
@@ -73,20 +89,47 @@ namespace RobotPretend
             else if (!nm.IsServer && !nm.IsConnectedClient)
             {
                 Box(new Rect(w / 2 - 250, 460, 500, 110), "");
-                Label(new Rect(w / 2 - 230, 480, 460, 40), $"{address}:{port} 에 접속하는 중...", 26, TextAnchor.MiddleCenter);
-                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), "취소")) nm.Shutdown();
+                var steam = SteamLobby.Instance;
+                string what = steam != null && steam.UsingSteam ? "친구의 방" : $"{address}:{port}";
+                Label(new Rect(w / 2 - 230, 480, 460, 40), $"{what} 에 접속하는 중...", 26, TextAnchor.MiddleCenter);
+                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), "취소"))
+                {
+                    nm.Shutdown();
+                    if (steam != null) steam.OnSessionEnded();
+                }
             }
         }
 
         void DrawMainMenu(NetworkManager nm, float w)
         {
-            var area = new Rect(w / 2 - 330, 230, 660, 560);
+            var area = new Rect(w / 2 - 330, 150, 660, 780);
             Box(area, "");
             Label(new Rect(area.x, area.y + 25, area.width, 60), "로봇인 척하기 (가제)", 44, TextAnchor.MiddleCenter);
             Label(new Rect(area.x, area.y + 85, area.width, 34), "챕터 1 프로토타입 · 2~4인 협동", 22, TextAnchor.MiddleCenter);
 
-            float y = area.y + 150;
-            if (GUI.Button(new Rect(area.x + 130, y, 400, 64), "방 만들기 (호스트)", ButtonStyle()))
+            float y = area.y + 140;
+
+            // ----- Steam 친구 초대 -----
+            var steam = SteamLobby.Instance;
+            bool steamReady = steam != null && steam.IsReady;
+            GUI.enabled = steamReady && !steam.IsBusy;
+            if (GUI.Button(new Rect(area.x + 130, y, 400, 64), "Steam 친구와 방 만들기", ButtonStyle()))
+            {
+                m_Status = "";
+                steam.HostWithFriends();
+            }
+            GUI.enabled = true;
+            y += 70;
+            string steamLine = steamReady
+                ? $"Steam: {steam.PersonaName} · 방을 만들면 초대창이 떠요 (게임 중에는 I 키)\n친구는 Steam 초대에서 '게임 참가'만 누르면 돼요"
+                : (steam != null && !string.IsNullOrEmpty(steam.Status) ? steam.Status : "Steam을 켜고 게임을 다시 켜면 친구 초대를 쓸 수 있어요");
+            Label(new Rect(area.x + 30, y, area.width - 60, 56), steamLine, 18, TextAnchor.UpperCenter, steamReady ? (Color?)null : new Color(1f, 0.8f, 0.5f));
+            y += 80;
+
+            Label(new Rect(area.x, y, area.width, 30), "─────  또는 IP 주소로 직접  ─────", 18, TextAnchor.MiddleCenter, new Color(0.7f, 0.75f, 0.8f));
+            y += 46;
+
+            if (GUI.Button(new Rect(area.x + 130, y, 400, 64), "방 만들기 (IP)", ButtonStyle()))
             {
                 SetConnection(nm, listenAll: true);
                 if (!nm.StartHost()) m_Status = "방을 만들지 못했어요. 포트가 이미 쓰이고 있을 수 있어요.";
@@ -108,15 +151,18 @@ namespace RobotPretend
 
             y += 90;
             Label(new Rect(area.x + 30, y, area.width - 60, 80),
-                "혼자 테스트: 이 게임을 두 번 켜서 하나는 '방 만들기', 하나는 '참가하기'\n같은 와이파이 친구: 호스트 컴퓨터의 IP를 넣고 참가",
+                "혼자 테스트: 이 게임을 두 번 켜서 하나는 '방 만들기 (IP)', 하나는 '참가하기'\n같은 와이파이 친구: 호스트 컴퓨터의 IP를 넣고 참가",
                 18, TextAnchor.UpperCenter);
 
-            if (!string.IsNullOrEmpty(m_Status))
-                Label(new Rect(area.x + 20, area.y + area.height - 50, area.width - 40, 40), m_Status, 20, TextAnchor.MiddleCenter, new Color(1f, 0.5f, 0.4f));
+            string status = m_Status;
+            if (string.IsNullOrEmpty(status) && steamReady && !string.IsNullOrEmpty(steam.Status)) status = steam.Status;
+            if (!string.IsNullOrEmpty(status))
+                Label(new Rect(area.x + 20, area.y + area.height - 50, area.width - 40, 40), status, 20, TextAnchor.MiddleCenter, new Color(1f, 0.5f, 0.4f));
         }
 
         void SetConnection(NetworkManager nm, bool listenAll)
         {
+            SteamLobby.UseIpTransport(nm);
             var utp = nm.NetworkConfig.NetworkTransport as UnityTransport;
             if (utp == null) utp = nm.GetComponent<UnityTransport>();
             if (utp == null) { m_Status = "UnityTransport가 없어요."; return; }

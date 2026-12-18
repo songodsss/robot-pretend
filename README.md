@@ -52,7 +52,7 @@
 
 1. 메뉴 **File → Build Profiles** (또는 Build Settings) → 플랫폼 **Windows** 확인 → **Build** → 빈 폴더(예: `Builds`) 선택.
 2. 만들어진 `robot-pretend.exe`를 **두 번** 실행한다.
-3. 첫 번째 창: **방 만들기**. 두 번째 창: IP `127.0.0.1` 그대로 두고 **참가하기**.
+3. 첫 번째 창: **방 만들기 (IP)**. 두 번째 창: IP `127.0.0.1` 그대로 두고 **참가하기**.
 
 > Unity 에디터의 **Window → Multiplayer Play Mode** 를 써도 된다 (Package Manager에서 *Multiplayer Play Mode* 설치 후, 가상 플레이어 1명 켜기).
 
@@ -60,13 +60,29 @@
 
 1. 둘 다 방법 A처럼 만든 exe를 실행한다 (exe 폴더를 통째로 친구에게 보내면 된다).
 2. 호스트 컴퓨터의 내부 IP를 확인한다: 윈도우 검색에 `cmd` → `ipconfig` 입력 → **IPv4 주소** (예: `192.168.0.12`).
-3. 호스트는 **방 만들기**, 친구는 그 IP를 넣고 **참가하기**.
+3. 호스트는 **방 만들기 (IP)**, 친구는 그 IP를 넣고 **참가하기**.
 4. 처음 실행할 때 **Windows 방화벽** 창이 뜨면 **허용**을 눌러야 접속된다.
 
-### 인터넷 너머 친구와 (다음 단계)
+### 방법 C. 인터넷 너머 친구와 (Steam 친구 초대)
 
-지금은 IP 직접 접속만 된다. 다음 작업에서 **Steam 친구 초대**(Steamworks + Facepunch 전송 방식)로 바꿀 예정이다.
-Steam 테스트용 앱 번호(480)로 먼저 시험하고, 정식 출시 땐 Steam Direct 등록비(100달러)를 내고 우리 게임 번호를 받는다.
+IP나 방화벽 설정 없이 Steam 친구를 초대해서 같이 한다. Steam이 중계해 준다.
+
+**준비**
+- 두 사람 모두 **Steam을 켜고 로그인**한 상태여야 한다. 서로 **Steam 친구**여야 한다.
+- **Steam 계정이 2개** 필요하다. 내 계정끼리는 초대가 안 되니, 혼자 시험하려면 친구에게 부탁하거나 다른 PC에서 다른 계정으로.
+- 방법 A처럼 exe를 만들고, 그 폴더를 통째로 친구에게 보낸다 (zip으로 묶어서).
+
+**하는 법**
+1. 둘 다 게임을 켠다. 메뉴에 `Steam: 내 닉네임` 이 보이면 준비 완료.
+2. 방장: **Steam 친구와 방 만들기** → Steam 초대창이 뜨면 친구를 골라 **초대**. 게임 중에는 **I 키**로 초대창을 다시 열 수 있다.
+3. 친구: Steam 채팅에 온 초대에서 **게임 참가**를 누른다. 저절로 방장의 방에 들어간다.
+
+**알아 둘 점**
+- 지금은 Valve가 개발자용으로 주는 **테스트 앱 번호 480(Spacewar)** 을 쓴다. 그래서 친구 목록에 "Spacewar 플레이 중"으로 보인다. 정상이다.
+- 앱 번호가 480인 동안은 **친구가 먼저 게임을 켜 둔 상태**에서 초대를 수락해야 한다. 게임이 꺼져 있으면 Steam이 우리 게임 대신 Spacewar를 켜려고 한다.
+- 정식 출시 땐 Steamworks에서 Steam Direct 등록비(100달러)를 내고 우리 게임 번호를 받는다. 그다음 두 곳만 바꾸면 된다: 프로젝트 폴더의 `steam_appid.txt` 안의 숫자, 그리고 `SteamLobby.cs`의 `appId`.
+- 메뉴에 "Steam이 켜져 있지 않아서..."가 보이면 Steam을 켠 뒤 게임(또는 Unity)을 다시 켠다.
+- Unity 에디터에서 ▶로 실행해도 Steam 초대가 된다. 에디터는 한 개만 켤 수 있으니, 한쪽은 exe로 하면 된다.
 
 ---
 
@@ -84,6 +100,7 @@ Steam 테스트용 앱 번호(480)로 먼저 시험하고, 정식 출시 땐 Ste
 | H | 조작법 보기 / 닫기 |
 | Enter | 오프닝 튜토리얼 건너뛰기 (테스트용) |
 | M | 배경음악 끄기 / 켜기 |
+| I | (Steam 방장) 친구 초대창 열기 |
 | R | (결과 화면에서, 호스트만) 처음부터 다시 |
 
 ## 챕터 1 프로토타입에 들어 있는 것
@@ -135,7 +152,7 @@ Steam 테스트용 앱 번호(480)로 먼저 시험하고, 정식 출시 땐 Ste
 
 ## 아직 없는 것 (다음 작업 후보)
 
-1. **Steam 친구 초대 접속** (지금은 IP 직접 접속)
+1. 정식 Steam 앱 번호 받기 (지금은 테스트 번호 480)
 2. 오르도의 "그럴듯한 대답", 통신 방해, 녹음을 함정 위치에서 틀기
 3. 작업대 2종 중 **상자 옮기기** 작업, 부품을 상자에 숨기기
 4. 걷기/작업 **애니메이션** (Mixamo) · 진짜 효과음과 목소리 녹음 · 정식 UI
@@ -148,7 +165,8 @@ Steam 테스트용 앱 번호(480)로 먼저 시험하고, 정식 출시 땐 Ste
 - **Netcode 관련 패키지 오류**: 메뉴 **Window → Package Manager** → 왼쪽 *Unity Registry* → **Netcode for GameObjects** 검색 → 설치(또는 Update). 그다음 Unity를 껐다 켠다.
 - **로봇이 누워 있거나 뒤를 보고 있어요**: `Assets/RobotPretend/Art/Models/U07/U07.fbx` 클릭 → Inspector의 Model 탭에서 **Bake Axis Conversion** 이 켜져 있는지 확인 → Apply → 씬 만들기 메뉴 다시 실행.
 - **물체가 분홍색이에요**: URP 프로젝트로 바뀐 경우다. 씬 만들기 메뉴를 다시 실행하면 머티리얼이 새로 만들어진다.
-- **친구가 접속이 안 돼요**: 방화벽 허용, 같은 와이파이인지, IP를 맞게 넣었는지 확인. 포트는 7777.
+- **친구가 접속이 안 돼요 (IP)**: 방화벽 허용, 같은 와이파이인지, IP를 맞게 넣었는지 확인. 포트는 7777.
+- **친구가 접속이 안 돼요 (Steam)**: 둘 다 Steam이 켜져 있는지, 친구가 게임을 먼저 켜 두었는지, 둘 다 같은 버전 exe인지 확인.
 
 ## 폴더 구조
 
@@ -160,7 +178,7 @@ Assets/RobotPretend/
     Player/        플레이어 이동·배터리(RobotPlayer), 불량 의심 게이지, 1인칭 카메라, 로봇 움직임
     Surveillance/  감시 카메라, 경비 로봇, 경비 로봇의 눈, 길 지도(NavMesh) 자동 생성
     Gameplay/      챕터 진행, 오프닝 튜토리얼, 거울, 펌웨어 업데이트, 부품, 작업대, 충전소, 조립대, 수용 케이지, 음성 기록, NPC
-    Network/       접속 메뉴 (방 만들기 / 참가하기)
+    Network/       접속 메뉴 (방 만들기 / 참가하기), Steam 친구 초대(SteamLobby)
     UI/            게임 화면 표시 (HUD)
   Editor/          씬 자동 생성 메뉴, FBX 가져오기 설정
   Art/Models/      U-07 로봇, 공장 키트 FBX (Blender로 만든 것)
@@ -168,4 +186,11 @@ Assets/RobotPretend/
   Scenes/          Chapter1_Prototype (자동 생성)
 ```
 
-기술 메모: Unity 6.3 LTS · Netcode for GameObjects 2.x (호스트-클라이언트, 위치는 각자 컴퓨터가 계산하고 규칙 판정은 호스트) · Unity Transport.
+```
+Packages/
+  com.rlabrecque.steamworks.net/                         Steamworks.NET (MIT) · Steam 기능
+  com.community.netcode.transport.steamnetworkingsockets/ Steam 전송 방식 (MIT, Unity 커뮤니티)
+steam_appid.txt   Steam 앱 번호 (지금은 480)
+```
+
+기술 메모: Unity 6.3 LTS · Netcode for GameObjects 2.x (호스트-클라이언트, 위치는 각자 컴퓨터가 계산하고 규칙 판정은 호스트) · IP 접속은 Unity Transport, Steam 접속은 SteamNetworkingSockets(Steam 중계).
