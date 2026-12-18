@@ -1,0 +1,255 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 게임 화면 표시 (배터리, 의심 게이지, 목표, 펌웨어 경고, 자막 등).
+    /// 프로토타입이라 Unity의 간단한 OnGUI로 그린다. 정식 UI는 나중에 따로 만든다.
+    /// 화면 크기와 상관없이 1920x1080 기준으로 배치한다.
+    /// </summary>
+    public class GameHud : MonoBehaviour
+    {
+        bool m_ShowHelp = true;
+        float m_HelpAutoHideAt = -1f;
+        Texture2D m_White;
+        Texture2D m_Noise;
+        Color32[] m_NoisePixels;
+
+        const float W = 1920f, H = 1080f;
+
+        void Awake()
+        {
+            m_White = Texture2D.whiteTexture;
+            m_Noise = new Texture2D(160, 90, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            m_NoisePixels = new Color32[160 * 90];
+        }
+
+        void Update()
+        {
+            if (GameInput.HelpPressed) m_ShowHelp = !m_ShowHelp;
+
+            var local = RobotPlayer.Local;
+            if (local != null && m_HelpAutoHideAt < 0f) m_HelpAutoHideAt = Time.time + 20f;
+            if (m_HelpAutoHideAt > 0f && Time.time > m_HelpAutoHideAt) { m_ShowHelp = false; m_HelpAutoHideAt = float.MaxValue; }
+
+            var director = ChapterDirector.Instance;
+            var nm = NetworkManager.Singleton;
+            if (director != null && director.IsSpawned && !director.IsPlaying && nm != null && nm.IsHost && GameInput.RestartPressed)
+                director.RestartRpc();
+        }
+
+        void OnGUI()
+        {
+            var local = RobotPlayer.Local;
+            if (local == null || !local.IsSpawned) return;
+
+            float scale = Screen.height / H;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float w = Screen.width / scale; // 화면 비율이 16:9가 아니어도 가로 전체를 쓴다
+
+            var director = ChapterDirector.Instance;
+            var fw = FirmwareUpdate.Instance;
+            var guard = GuardRobot.Instance;
+            var sus = local.Suspicion;
+            var tutorial = TutorialDirector.Instance;
+            bool inTutorial = tutorial != null && !tutorial.IsComplete;
+
+            if (inTutorial)
+            {
+                DrawTutorial(tutorial, w, local);
+                // 걷기가 풀리기 전에는 다른 화면 표시를 숨긴다
+                if (!local.Can(Ability.Move)) return;
+            }
+
+            // ---- 위: 챕터 / 목표 / 남은 시간 ----
+            if (director != null && director.IsSpawned && !inTutorial)
+            {
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
+                int secs = Mathf.CeilToInt(director.SecondsLeft);
+                Label(new Rect(w / 2 - 500, 18, 600, 32), director.chapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
+                Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {secs / 60:0}:{secs % 60:00}", 24, TextAnchor.MiddleRight,
+                    secs < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
+                Label(new Rect(w / 2 - 500, 50, 1000, 64), director.GetObjectiveText(), 20, TextAnchor.UpperLeft);
+
+                if (director.IsAssembling)
+                    Bar(new Rect(w / 2 - 300, 124, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
+            }
+
+            // ---- 왼쪽 아래: 내 상태 ----
+            float bx = 30, by = H - 190;
+            ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 172));
+            Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
+            Label(new Rect(bx, by + 36, 120, 26), "배터리", 20, TextAnchor.MiddleLeft);
+            Bar(new Rect(bx + 110, by + 42, 290, 16), local.Battery01, new Color(0.2f, 0.9f, 1f));
+            if (sus != null)
+            {
+                Label(new Rect(bx, by + 72, 120, 26), "불량 의심", 20, TextAnchor.MiddleLeft);
+                Color sc = Color.Lerp(new Color(1f, 0.85f, 0.2f), new Color(1f, 0.15f, 0.1f), sus.Value01);
+                Bar(new Rect(bx + 110, by + 78, 290, 16), sus.Value01, sc);
+                string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
+                Label(new Rect(bx, by + 106, 400, 30), seen, 20, TextAnchor.MiddleLeft);
+            }
+
+            // ---- 오른쪽 위: 동료 ----
+            float py = 140;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == local || p.Suspicion == null) continue;
+                ConnectionMenu.PanelBox(new Rect(w - 300, py, 280, 50));
+                Label(new Rect(w - 290, py + 4, 120, 22), p.UnitName, 18, TextAnchor.MiddleLeft);
+                Bar(new Rect(w - 170, py + 10, 140, 10), p.Suspicion.Value01, new Color(1f, 0.5f, 0.2f));
+                string state = p.Suspicion.IsDetained ? "잡힘" : p.Suspicion.IsSeen ? "감시 중" : "";
+                Label(new Rect(w - 290, py + 26, 260, 22), state, 16, TextAnchor.MiddleLeft, new Color(1f, 0.5f, 0.4f));
+                py += 58;
+            }
+
+            // ---- 가운데: 경고 ----
+            if (fw != null && fw.IsWarning)
+                Banner(w, 330, $"펌웨어 업데이트 {Mathf.CeilToInt(fw.SecondsLeftInPhase)}초 전 - 멈출 준비!", new Color(1f, 0.85f, 0.2f));
+            else if (fw != null && fw.IsFrozen)
+                Banner(w, 330, $"펌웨어 업데이트 중 - 움직이지 마세요! ({Mathf.CeilToInt(fw.SecondsLeftInPhase)})", new Color(1f, 0.35f, 0.25f));
+
+            if (director != null && director.IsCheckpointPending)
+                Banner(w, 430, "전원 포획! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
+            else if (sus != null && sus.IsDetained)
+                Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+            else if (HoldingCell.AnyoneDetained())
+                Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+            else if (guard != null && guard.IsChasing)
+                Banner(w, 430, sus != null && sus.Value >= SuspicionMeter.Max
+                    ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
+                    : "경비 로봇이 누군가를 쫓고 있어요", new Color(1f, 0.55f, 0.3f));
+
+            // ---- 새 능력 알림 ----
+            string toast = director != null ? director.Toast : null;
+            if (toast != null) Banner(w, 230, toast, new Color(0.5f, 1f, 1f), 96);
+
+            // ---- 아래 가운데: 상호작용 / 작업 안내 ----
+            string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
+            char next = local.NextWorkKey;
+            if (next != '\0')
+            {
+                string work = local.Has(RobotPlayer.Flag.Working) ? "<color=#88ff99>작업 중</color>" : "작업대";
+                hint = (hint != null ? hint + "\n" : "") + $"{work}: 다음 키 [{next}]  (Q → E → Q 순서로 나사 조이기)";
+            }
+            if (local.Has(RobotPlayer.Flag.Charging)) hint = (hint != null ? hint + "\n" : "") + "<color=#66eeff>충전 중...</color>";
+            if (hint != null) Label(new Rect(w / 2 - 500, H - 210, 1000, 80), hint, 22, TextAnchor.LowerCenter);
+
+            // ---- 자막 (음성 기록) ----
+            string line = director != null ? director.GetVoiceLogLine() : null;
+            if (line != null)
+            {
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 120, 1120, 70));
+                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), $"<color=#ffd36b>한서진:</color> {line}", 24, TextAnchor.MiddleCenter);
+            }
+
+            // ---- 결과 ----
+            if (director != null && director.IsSpawned && !director.IsPlaying)
+            {
+                bool win = director.CurrentState == ChapterDirector.State.Escaped;
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
+                Label(new Rect(w / 2 - 400, 420, 800, 80), win ? "탈출 성공!" : "전수 검사에 걸렸어요", 54, TextAnchor.MiddleCenter,
+                    win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
+                var nm = NetworkManager.Singleton;
+                string sub = nm != null && nm.IsHost ? "R 키를 누르면 처음부터 다시 시작해요" : "호스트가 다시 시작하길 기다리는 중...";
+                Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
+            }
+
+            // ---- 마우스 / 도움말 ----
+            if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled)
+                Label(new Rect(w / 2 - 400, H / 2 - 20, 800, 40), "화면을 클릭하면 조작을 시작해요 (Esc: 마우스 풀기)", 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 0.7f));
+
+            if (inTutorial) return;
+            if (m_ShowHelp) DrawHelp(w);
+            else Label(new Rect(w - 260, H - 40, 240, 30), "H: 조작법", 18, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
+        }
+
+        void DrawHelp(float w)
+        {
+            var r = new Rect(w - 470, H - 470, 450, 440);
+            ConnectionMenu.PanelBox(r);
+            Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 34), "조작법 (H로 닫기)", 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
+            Label(new Rect(r.x + 20, r.y + 52, r.width - 40, r.height - 60),
+                "WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)\n" +
+                "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
+                "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
+                "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
+                "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
+                "V  말하기 (음성채팅 대신 임시)\n" +
+                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기\n\n" +
+                "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
+                19, TextAnchor.UpperLeft);
+        }
+
+        void Banner(float w, float y, string text, Color color, float height = 70f)
+        {
+            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, y, 1040, height));
+            Label(new Rect(w / 2 - 500, y + 4, 1000, height - 8), text, height > 70f ? 26 : 30, TextAnchor.MiddleCenter, color);
+        }
+
+        /// <summary>오프닝 튜토리얼 화면: 깜깜한 화면, 지직 잡음, 시스템 글자, 머릿속 목소리, 할 일.</summary>
+        void DrawTutorial(TutorialDirector tut, float w, RobotPlayer local)
+        {
+            var full = new Rect(0, 0, w, H);
+            var old = GUI.color;
+
+            if (tut.BlackAlpha > 0.001f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, tut.BlackAlpha);
+                GUI.DrawTexture(full, m_White);
+            }
+            if (tut.StaticAmount > 0.001f)
+            {
+                for (int i = 0; i < m_NoisePixels.Length; i++)
+                {
+                    byte v = (byte)Random.Range(0, 256);
+                    m_NoisePixels[i] = new Color32(v, v, v, 255);
+                }
+                m_Noise.SetPixels32(m_NoisePixels);
+                m_Noise.Apply(false);
+                GUI.color = new Color(1f, 1f, 1f, tut.StaticAmount * 0.55f);
+                GUI.DrawTexture(full, m_Noise);
+                // 가로 줄무늬 (화면이 찢어지는 느낌)
+                GUI.color = new Color(0.6f, 1f, 1f, tut.StaticAmount * 0.35f);
+                for (int i = 0; i < 4; i++)
+                    GUI.DrawTexture(new Rect(0, Random.Range(0f, H), w, Random.Range(2f, 14f)), m_White);
+            }
+            GUI.color = old;
+
+            if (tut.SystemText != null)
+                Label(new Rect(80, 80, 1000, 300), $"<color=#7fe7ff>{tut.SystemText}</color>", 24, TextAnchor.UpperLeft);
+
+            if (tut.VoiceLine != null)
+            {
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 200, 1120, 96));
+                Label(new Rect(w / 2 - 540, H - 196, 1080, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
+                Label(new Rect(w / 2 - 540, H - 166, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
+            }
+
+            if (tut.Prompt != null)
+            {
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 40, 840, 60));
+                Label(new Rect(w / 2 - 400, 44, 800, 52), tut.Prompt, 26, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.5f));
+            }
+
+            if (tut.UnlockToast != null)
+                Label(new Rect(w / 2 - 400, 110, 800, 40), $"<color=#66eeff>{tut.UnlockToast}</color>", 22, TextAnchor.MiddleCenter);
+
+            Label(new Rect(w - 360, H - 40, 340, 30), "Enter: 튜토리얼 건너뛰기", 16, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.5f));
+        }
+
+        void Bar(Rect r, float t, Color c)
+        {
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(r, m_White);
+            GUI.color = c;
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(t), r.height), m_White);
+            GUI.color = old;
+        }
+
+        static void Label(Rect r, string text, int size, TextAnchor anchor, Color? color = null)
+            => ConnectionMenu.Label(r, text, size, anchor, color);
+    }
+}

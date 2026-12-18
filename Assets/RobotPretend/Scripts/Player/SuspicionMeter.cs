@@ -1,0 +1,188 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 불량 의심 게이지 (1막 이름). 플레이어마다 하나씩 있고, 호스트(서버)만 값을 바꾼다.
+    ///
+    /// 원칙: "인간스러운 행동은 의심을 산다."
+    /// 감시의 눈(카메라, 경비 로봇)에 보이는 동안에만 오르고, 안 보이면 천천히 내려간다.
+    /// 100%가 되면 경비 로봇이 잡으러 온다.
+    /// 숫자는 모두 Inspector에서 바꿀 수 있다 (밸런스 조절용).
+    /// </summary>
+    [RequireComponent(typeof(RobotPlayer))]
+    public class SuspicionMeter : NetworkBehaviour
+    {
+        public const float Max = 100f;
+
+        [Header("보일 때 초당 오르는 양")]
+        public float runningPerSecond = 40f;
+        public float airbornePerSecond = 55f;
+        public float talkingPerSecond = 15f;
+        public float carryingSmallPerSecond = 6f;
+        public float carryingHeavyPerSecond = 9f;
+        [Tooltip("두 명이 2 m 안에 붙어 있을 때")]
+        public float huddlingPerSecond = 6f;
+        [Tooltip("작업대도 아닌데 어슬렁거릴 때 (작업대 이탈)")]
+        public float loiteringPerSecond = 3f;
+        [Tooltip("작업대에서 Q→E→Q 동작을 제대로 하고 있으면 오히려 내려간다")]
+        public float workingPerSecond = -6f;
+
+        [Header("한 번에 오르는 양")]
+        public float workMistakeBump = 12f;
+
+        [Header("펌웨어 업데이트 중 움직이면 (안 보여도 오른다)")]
+        public float movingDuringFreezeAnywhere = 30f;
+        public float movingDuringFreezeSeen = 70f;
+        [Tooltip("정지 신호 직후 반응할 여유 시간 (초)")]
+        public float freezeGraceSeconds = 0.35f;
+
+        [Header("내려가는 양")]
+        public float decayPerSecondUnseen = 6f;
+
+        [Header("잡혔을 때")]
+        public float suspicionAfterRelease = 50f;
+
+        readonly NetworkVariable<float> m_Value = new NetworkVariable<float>(0f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<bool> m_Seen = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<bool> m_Detained = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        RobotPlayer m_Player;
+
+        public float Value => m_Value.Value;
+        public float Value01 => m_Value.Value / Max;
+        /// <summary>지금 감시의 눈에 찍히고 있는가.</summary>
+        public bool IsSeen => m_Seen.Value;
+        /// <summary>잡혀서 수용 케이지에 갇혀 있는가.</summary>
+        public bool IsDetained => m_Detained.Value;
+
+        void Awake()
+        {
+            m_Player = GetComponent<RobotPlayer>();
+        }
+
+        void Update()
+        {
+            if (!IsSpawned || !IsServer) return;
+
+            if (m_Detained.Value) return; // 수용 케이지 안: 동료가 구출할 때까지 기다린다
+
+            var director = ChapterDirector.Instance;
+            if (director != null && !director.IsPlaying) { SetSeen(false); return; }
+
+            if (m_Player.Has(RobotPlayer.Flag.InTutorial))
+            {
+                // 오프닝 튜토리얼 중에는 판정하지 않는다
+                SetSeen(false);
+                if (m_Value.Value > 0f) Add(-decayPerSecondUnseen * Time.deltaTime);
+                return;
+            }
+
+            bool seen = SurveillanceEye.AnyCanSee(m_Player);
+            SetSeen(seen);
+
+            float rate = 0f;
+            float dt = Time.deltaTime;
+
+            if (seen)
+            {
+                if (m_Player.Has(RobotPlayer.Flag.Running)) rate += runningPerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Airborne)) rate += airbornePerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Talking)) rate += talkingPerSecond;
+
+                var carry = m_Player.Carry;
+                if (carry == CarryKind.Small) rate += carryingSmallPerSecond;
+                else if (carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) rate += carryingHeavyPerSecond;
+
+                if (IsHuddling()) rate += huddlingPerSecond;
+
+                bool atWorkstation = Workstation.FindNear(transform.position) != null;
+                if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
+                else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging))
+                    rate += loiteringPerSecond;
+
+                // 조립 중에는 감시 AI가 가장 공격적이다
+                if (director != null && director.IsAssembling) rate *= rate > 0f ? 1.5f : 1f;
+            }
+            else
+            {
+                rate -= decayPerSecondUnseen;
+            }
+
+            // 펌웨어 업데이트: 모두 멈춰야 한다
+            var fw = FirmwareUpdate.Instance;
+            if (fw != null && fw.IsFrozen && fw.FrozenElapsed > freezeGraceSeconds && m_Player.Has(RobotPlayer.Flag.Moving))
+            {
+                rate += seen ? movingDuringFreezeSeen : movingDuringFreezeAnywhere;
+            }
+
+            if (Mathf.Abs(rate) > 0.0001f) Add(rate * dt);
+
+            if (m_Value.Value >= Max && GuardRobot.Instance != null)
+                GuardRobot.Instance.ServerAlert(m_Player);
+        }
+
+        bool IsHuddling()
+        {
+            foreach (var other in RobotPlayer.All)
+            {
+                if (other == m_Player) continue;
+                if (Vector3.Distance(other.transform.position, transform.position) < 2f) return true;
+            }
+            return false;
+        }
+
+        void SetSeen(bool seen)
+        {
+            if (m_Seen.Value != seen) m_Seen.Value = seen;
+        }
+
+        /// <summary>서버 전용: 게이지를 더하거나 뺀다.</summary>
+        public void Add(float amount)
+        {
+            if (!IsServer) return;
+            m_Value.Value = Mathf.Clamp(m_Value.Value + amount, 0f, Max);
+        }
+
+        /// <summary>작업 동작을 틀렸다고 소유자가 알린다. 보이는 중일 때만 오른다.</summary>
+        [Rpc(SendTo.Server)]
+        public void ReportWorkMistakeRpc()
+        {
+            if (m_Seen.Value) Add(workMistakeBump);
+        }
+
+        /// <summary>서버 전용: 경비 로봇에게 잡혔다. 수용 케이지로 보낸다.</summary>
+        public void ServerDetain()
+        {
+            if (!IsServer || m_Detained.Value) return;
+            Part.ServerDropAllHeldBy(OwnerClientId);
+            m_Detained.Value = true;
+            m_Value.Value = Max;
+            var cell = HoldingCell.Instance;
+            if (cell != null) m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);
+        }
+
+        /// <summary>서버 전용: 동료가 구출했다. 케이지 앞으로 내보낸다.</summary>
+        public void ServerRescue()
+        {
+            if (!IsServer || !m_Detained.Value) return;
+            m_Detained.Value = false;
+            m_Value.Value = suspicionAfterRelease;
+            var cell = HoldingCell.Instance;
+            if (cell != null) m_Player.TeleportRpc(cell.ReleasePosition, cell.transform.eulerAngles.y + 180f);
+        }
+
+        /// <summary>서버 전용: 처음 상태로 (재시작).</summary>
+        public void ServerResetAll()
+        {
+            if (!IsServer) return;
+            m_Detained.Value = false;
+            m_Value.Value = 0f;
+            m_Seen.Value = false;
+        }
+    }
+}
