@@ -8,7 +8,7 @@ namespace RobotPretend
     /// 경비 로봇. 평소엔 경비 초소에 서서 지켜보고,
     /// 펌웨어 업데이트가 끝나면 한 바퀴 순찰하고,
     /// 누군가의 의심 게이지가 100%가 되면 쫓아가서 잡는다.
-    /// 잡힌 플레이어는 "재포맷 대기실"에 잠시 갇힌다.
+    /// 잡힌 플레이어는 "수용 케이지"에 갇히고, 동료가 구출해야 나온다.
     /// 움직임은 호스트만 계산하고, 위치는 NetworkTransform으로 전해진다.
     /// </summary>
     public class GuardRobot : NetworkBehaviour
@@ -29,8 +29,6 @@ namespace RobotPretend
         public float catchDistance = 1.3f;
         [Tooltip("목표가 이 시간 동안 안 보이면 추격을 포기한다 (초)")]
         public float loseSightSeconds = 6f;
-        [Tooltip("잡힌 플레이어가 대기실에 갇혀 있는 시간 (초)")]
-        public float detainSeconds = 15f;
 
         [Header("연결")]
         public GuardEye eye;
@@ -160,7 +158,7 @@ namespace RobotPretend
             Vector3 flat = targetPos - transform.position; flat.y = 0f;
             if (flat.magnitude < catchDistance)
             {
-                m_Target.Suspicion.ServerDetain(detainSeconds);
+                m_Target.Suspicion.ServerDetain();
                 m_Target = null;
                 ReturnHome();
                 return;

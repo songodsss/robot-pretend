@@ -15,7 +15,7 @@ namespace RobotPretend.EditorTools
     /// 메뉴 한 번으로 챕터 1 프로토타입 씬을 통째로 만들어 주는 도구.
     /// Unity 위쪽 메뉴: Robot Pretend > 1. 챕터 1 프로토타입 씬 만들기
     ///
-    /// 만드는 것: 공장 홀 + 정비실 + 재포맷 대기실, 감시 카메라 3대, 경비 로봇,
+    /// 만드는 것: 공장 홀 + 정비실 + 수용 케이지 + 튜토리얼 거울, 감시 카메라 3대, 경비 로봇,
     /// NPC 작업 로봇, 작업대, 충전소, 부품 3개, 조립대, 음성 기록, 네트워크 설정, 플레이어 프리팹.
     /// 다시 실행하면 씬을 새로 만든다 (직접 고친 부분은 사라지니 주의).
     /// </summary>
@@ -107,6 +107,7 @@ namespace RobotPretend.EditorTools
             SaveMat("GreenGlow", MaterialUtil.CreateEmissive(new Color(0.3f, 1f, 0.45f), 1.5f));
             SaveMat("Cage", MaterialUtil.CreateLit(new Color(0.45f, 0.12f, 0.1f), 0.3f));
             SaveMat("ConeTransparent", MaterialUtil.CreateTransparent(new Color(1f, 0.92f, 0.55f), 0.12f));
+            SaveMat("MirrorGlass", CreateUnlit(new Color(0.85f, 0.9f, 0.95f)));
         }
 
         static void SaveMat(string name, Material m)
@@ -126,6 +127,16 @@ namespace RobotPretend.EditorTools
             m.name = name;
             AssetDatabase.CreateAsset(m, path);
             s_Mats[name] = m;
+        }
+
+        static Material CreateUnlit(Color tint)
+        {
+            bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
+            Shader sh = urp ? Shader.Find("Universal Render Pipeline/Unlit") : Shader.Find("Unlit/Texture");
+            if (sh == null) sh = Shader.Find("Unlit/Texture");
+            var m = new Material(sh);
+            MaterialUtil.SetBaseColor(m, tint);
+            return m;
         }
 
         static Material Mat(string name) => s_Mats.TryGetValue(name, out var m) ? m : null;
@@ -298,7 +309,7 @@ namespace RobotPretend.EditorTools
         }
 
         // =====================================================================
-        // 맵: 조립 라인 홀 (28 x 20) + 정비실 (10 x 10) + 재포맷 대기실
+        // 맵: 조립 라인 홀 (28 x 20) + 정비실 (10 x 10) + 수용 케이지
         // =====================================================================
 
         const float WallH = 4.5f;
@@ -348,8 +359,8 @@ namespace RobotPretend.EditorTools
                 Box("Pillar", p + Vector3.up * WallH / 2, new Vector3(0.8f, WallH, 0.8f), "DarkSteel", L);
 
             // 북쪽: 상자 더미 (작은 부품 하나가 뒤에 숨어 있다)
-            KitProp("crate_stack", new Vector3(-10, 0, 7.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
-            KitProp("crate_stack", new Vector3(-7.6f, 0, 7.2f), 90f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(-8.4f, 0, 7.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(-6f, 0, 7.4f), 90f, new Vector3(1.8f, 1.8f, 1.8f), L);
             KitProp("crate_stack", new Vector3(1, 0, 8.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
             KitProp("crate_single", new Vector3(9, 0, 8.6f), 15f, new Vector3(1f, 1f, 1f), L);
             KitProp("crate_single", new Vector3(10.2f, 0, 8.4f), -10f, new Vector3(1f, 1f, 1f), L);
@@ -364,18 +375,11 @@ namespace RobotPretend.EditorTools
             KitProp("workbench", new Vector3(22.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
             KitProp("vent_grate", new Vector3(16, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
 
-            // 재포맷 대기실 (맵 밖 따로 떨어진 방, 지붕 있음)
-            var cell = new GameObject("ReformatHoldingCell").transform;
-            cell.SetParent(L, false);
-            cell.position = new Vector3(-22, 0, 0);
-            Box("Cell_Floor", new Vector3(-22, -0.1f, 0), new Vector3(5, 0.2f, 5), "FloorDark", cell);
-            Box("Cell_Wall_N", new Vector3(-22, 2, 2.5f), new Vector3(5, 4, 0.3f), "Cage", cell);
-            Box("Cell_Wall_S", new Vector3(-22, 2, -2.5f), new Vector3(5, 4, 0.3f), "Cage", cell);
-            Box("Cell_Wall_W", new Vector3(-24.5f, 2, 0), new Vector3(0.3f, 4, 5), "Cage", cell);
-            Box("Cell_Wall_E", new Vector3(-19.5f, 2, 0), new Vector3(0.3f, 4, 5), "Cage", cell);
-            Box("Cell_Roof", new Vector3(-22, 4.1f, 0), new Vector3(5.3f, 0.2f, 5.3f), "Cage", cell);
-            PointLight("Cell_Light", new Vector3(-22, 3.5f, 0), new Color(1f, 0.3f, 0.25f), 8f, 2f, cell);
-            Sign("재포맷 대기실", new Vector3(-22, 3.2f, 2.3f), 180f, new Color(1f, 0.5f, 0.4f), cell);
+            // 수용 케이지 (홀 북서쪽 구석). 창살 사이로 안팎이 보인다.
+            BuildCage(L);
+
+            // 튜토리얼 거울: 시작 위치 근처 통로의 반사 유리
+            BuildMirror(new Vector3(-7f, 0, 0f), L);
 
             // 천장 조명
             for (int x = -10; x <= 10; x += 10)
@@ -385,6 +389,77 @@ namespace RobotPretend.EditorTools
 
             Sign("조립 라인 A", new Vector3(-13.8f, 3.4f, 5), 90f, new Color(0.15f, 0.15f, 0.15f), L);
             Sign("정비실 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+        }
+
+        static void BuildCage(Transform parent)
+        {
+            var cage = new GameObject("HoldingCage").transform;
+            cage.SetParent(parent, false);
+            const float x0 = -13.85f, x1 = -11.2f, z0 = 6.6f, z1 = 9.85f, h = 3f;
+
+            // 보이지 않는 벽 (충돌만)
+            Invisible("Cage_Block_S", new Vector3((x0 + x1) / 2, h / 2, z0), new Vector3(x1 - x0, h, 0.2f), cage);
+            Invisible("Cage_Block_E", new Vector3(x1, h / 2, (z0 + z1) / 2), new Vector3(0.2f, h, z1 - z0), cage);
+            Box("Cage_Roof", new Vector3((x0 + x1) / 2, h + 0.05f, (z0 + z1) / 2), new Vector3(x1 - x0 + 0.2f, 0.1f, z1 - z0 + 0.2f), "Cage", cage);
+            Box("Cage_Floor", new Vector3((x0 + x1) / 2, 0.01f, (z0 + z1) / 2), new Vector3(x1 - x0, 0.02f, z1 - z0), "Cage", cage, false);
+
+            // 창살
+            for (float x = x0 + 0.15f; x < x1; x += 0.32f)
+                Box("Bar", new Vector3(x, h / 2, z0), new Vector3(0.05f, h, 0.05f), "DarkSteel", cage, false);
+            for (float z = z0; z < z1; z += 0.32f)
+                Box("Bar", new Vector3(x1, h / 2, z), new Vector3(0.05f, h, 0.05f), "DarkSteel", cage, false);
+            Box("BarTop_S", new Vector3((x0 + x1) / 2, h - 0.05f, z0), new Vector3(x1 - x0, 0.1f, 0.1f), "Cage", cage, false);
+            Box("BarTop_E", new Vector3(x1, h - 0.05f, (z0 + z1) / 2), new Vector3(0.1f, 0.1f, z1 - z0), "Cage", cage, false);
+            PointLight("Cage_Light", new Vector3(-12.5f, 2.7f, 8.2f), new Color(1f, 0.3f, 0.25f), 6f, 1.6f, cage);
+            Sign("수용 케이지", new Vector3(x1 + 0.08f, 2.6f, 8.2f), 90f, new Color(1f, 0.45f, 0.35f), cage);
+
+            // 구출 패널 (케이지 밖, 동쪽 면)
+            var panel = Box("Cage_Panel", new Vector3(x1 + 0.35f, 1.1f, 7.2f), new Vector3(0.25f, 0.6f, 0.45f), "Mustard", cage);
+            Box("Cage_PanelButton", new Vector3(x1 + 0.49f, 1.15f, 7.2f), new Vector3(0.04f, 0.18f, 0.18f), "RedGlow", cage, false);
+
+            var cellGo = new GameObject("HoldingCell");
+            cellGo.transform.SetParent(cage, false);
+            cellGo.transform.SetPositionAndRotation(new Vector3(-12.5f, 0.05f, 8.2f), Quaternion.Euler(0, 90f, 0));
+            var cell = cellGo.AddComponent<HoldingCell>();
+            var inside = new GameObject("Inside").transform; inside.SetParent(cellGo.transform, false);
+            inside.position = new Vector3(-12.5f, 0.05f, 8.2f);
+            var release = new GameObject("ReleasePoint").transform; release.SetParent(cellGo.transform, false);
+            release.position = new Vector3(-10.2f, 0.05f, 6.0f);
+            cell.inside = inside;
+            cell.releasePoint = release;
+            cell.panel = panel.transform;
+            cell.panelRange = 1.8f;
+        }
+
+        static void BuildMirror(Vector3 floorPos, Transform parent)
+        {
+            var root = new GameObject("TutorialMirror").transform;
+            root.SetParent(parent, false);
+            // 뒤판 (충돌 있음) + 테두리
+            Box("Mirror_Back", floorPos + new Vector3(-0.06f, 1.1f, 0), new Vector3(0.08f, 2.2f, 1.3f), "DarkSteel", root);
+            Box("Mirror_FrameTop", floorPos + new Vector3(0.0f, 2.22f, 0), new Vector3(0.1f, 0.08f, 1.36f), "Mustard", root, false);
+            Box("Mirror_FrameBottom", floorPos + new Vector3(0.0f, 0.1f, 0), new Vector3(0.1f, 0.2f, 1.36f), "Mustard", root, false);
+
+            // 반사 면: Quad는 -Z 쪽에서 보이므로, 앞(+X 쪽 통로)을 보게 돌린다
+            var glass = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            glass.name = "Mirror_Glass";
+            Object.DestroyImmediate(glass.GetComponent<Collider>());
+            glass.transform.SetParent(root, false);
+            glass.transform.position = floorPos + new Vector3(0.0f, 1.15f, 0);
+            glass.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            glass.transform.localScale = new Vector3(1.2f, 1.9f, 1f);
+            glass.GetComponent<MeshRenderer>().sharedMaterial = Mat("MirrorGlass");
+            glass.AddComponent<Mirror>();
+        }
+
+        static void Invisible(string name, Vector3 center, Vector3 size, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = center;
+            var bc = go.AddComponent<BoxCollider>();
+            bc.size = size;
+            go.isStatic = true;
         }
 
         static void Conveyor(Vector3 center, float length, Transform parent)
@@ -425,10 +500,10 @@ namespace RobotPretend.EditorTools
             Npc("NPC_Worker_3", new Vector3(7, 0, -2.2f), 180f, NpcWorker.Job.Work);
             Npc("NPC_Worker_4", new Vector3(-9, 0, 2.2f), 0f, NpcWorker.Job.Work);
             Npc("NPC_Worker_5", new Vector3(3, 0, 2.2f), 0f, NpcWorker.Job.Work);
-            var carrier1 = Npc("NPC_Carrier_1", new Vector3(-11, 0, 0.7f), 90f, NpcWorker.Job.Carry);
-            SetCarryPath(carrier1, new Vector3(-11, 0, 0.7f), new Vector3(11, 0, 0.7f));
-            var carrier2 = Npc("NPC_Carrier_2", new Vector3(11, 0, -0.7f), -90f, NpcWorker.Job.Carry);
-            SetCarryPath(carrier2, new Vector3(11, 0, -0.7f), new Vector3(-11, 0, -0.7f));
+            var carrier1 = Npc("NPC_Carrier_1", new Vector3(-11, 0, 1.05f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier1, new Vector3(-11, 0, 1.05f), new Vector3(11, 0, 1.05f));
+            var carrier2 = Npc("NPC_Carrier_2", new Vector3(11, 0, -1.05f), -90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier2, new Vector3(11, 0, -1.05f), new Vector3(-11, 0, -1.05f));
 
             // ---- 충전소 ----
             ChargingStation(new Vector3(-12.6f, 0, -7.8f), 90f);
@@ -451,15 +526,11 @@ namespace RobotPretend.EditorTools
 
             var logGo = new GameObject("VoiceLog_01");
             logGo.transform.position = new Vector3(18, 1.05f, -4.1f);
-            logGo.AddComponent<VoiceLog>();
+            logGo.AddComponent<VoiceLog>().unlocks = Ability.Run; // 첫 기록: 질주 해제 (점프는 다음 챕터 기록에서)
             Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
             Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
             PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
 
-            // ---- 재포맷 대기실 위치 ----
-            var cell = new GameObject("HoldingCell_Point");
-            cell.transform.position = new Vector3(-22, 0.05f, 0);
-            cell.AddComponent<HoldingCell>();
         }
 
         static void MakeWorkstation(Vector3 benchPos, float yaw, Transform parent)
@@ -570,7 +641,7 @@ namespace RobotPretend.EditorTools
             director.AddComponent<FirmwareUpdate>();
 
             // 부품 3개
-            MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-8.8f, 0, 8.9f), PartShape.Gear);
+            MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
             MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(12.6f, 0, -8.6f), PartShape.Coil);
             MakePart("Part_BigBattery", "대형 배터리", true, new Vector3(-10.5f, 0, -8.2f), PartShape.Battery);
 
@@ -696,7 +767,7 @@ namespace RobotPretend.EditorTools
 
             Vector3[] pts =
             {
-                new Vector3(8, 0, 7), new Vector3(-11.5f, 0, 7), new Vector3(-12, 0, 0),
+                new Vector3(8, 0, 7), new Vector3(-9.5f, 0, 6.2f), new Vector3(-12, 0, 0),
                 new Vector3(-11.5f, 0, -7), new Vector3(9, 0, -7), new Vector3(12, 0, 0),
                 new Vector3(19, 0, 0), new Vector3(12, 0, 0),
             };
@@ -747,6 +818,7 @@ namespace RobotPretend.EditorTools
             var ui = new GameObject("UI");
             ui.AddComponent<ConnectionMenu>();
             ui.AddComponent<GameHud>();
+            ui.AddComponent<TutorialDirector>();
         }
 
         // =====================================================================

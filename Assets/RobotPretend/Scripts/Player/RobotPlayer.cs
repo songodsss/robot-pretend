@@ -34,7 +34,7 @@ namespace RobotPretend
         public float runSpeed = 8f;
         public float smallCarrySpeedMultiplier = 0.8f;
         public float heavyCarrySpeedMultiplier = 0.55f;
-        public float turnDegreesPerSecond = 540f;
+        public float turnDegreesPerSecond = 1440f;
 
         [Header("점프")]
         [Tooltip("로봇 능력: 높이 뛰기 (m)")]
@@ -51,6 +51,10 @@ namespace RobotPretend
         [Header("상호작용")]
         public float interactRange = 2.0f;
 
+        [Header("테스트용")]
+        [Tooltip("켜면 튜토리얼/음성 기록과 상관없이 모든 능력을 쓸 수 있다")]
+        public bool debugAllAbilities;
+
         /// <summary>호스트가 의심 판정에 쓰는 행동 표시. 내 컴퓨터가 써서 보낸다.</summary>
         [System.Flags]
         public enum Flag : byte
@@ -62,6 +66,7 @@ namespace RobotPretend
             Working = 8,
             Moving = 16,
             Charging = 32,
+            InTutorial = 64, // 오프닝 튜토리얼 중 (의심 판정 제외)
         }
 
         readonly NetworkVariable<float> m_Battery = new NetworkVariable<float>(100f,
@@ -81,6 +86,9 @@ namespace RobotPretend
         int m_WorkIndex;
         float m_WorkingUntil;
 
+        /// <summary>Q→E→Q를 끝까지 성공한 횟수 (튜토리얼용).</summary>
+        public int WorkCyclesCompleted { get; private set; }
+
         public float Battery => m_Battery.Value;
         public float Battery01 => batteryMax > 0f ? m_Battery.Value / batteryMax : 0f;
         public CarryKind Carry => (CarryKind)m_Carry.Value;
@@ -95,7 +103,24 @@ namespace RobotPretend
         public string UnitName => $"U-{7 + (int)OwnerClientId * 4:00}";
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
-        public char NextWorkKey => Workstation.FindNear(transform.position) != null ? s_WorkPattern[m_WorkIndex] : '\0';
+        public char NextWorkKey => Can(Ability.Work) && Workstation.FindNear(transform.position) != null ? s_WorkPattern[m_WorkIndex] : '\0';
+
+        /// <summary>
+        /// 이 능력을 지금 쓸 수 있는가.
+        /// 기본 조작은 튜토리얼에서, 로봇 능력은 음성 기록으로 풀린다.
+        /// </summary>
+        public bool Can(Ability a)
+        {
+            if (debugAllAbilities) return true;
+            Ability have = Ability.None;
+            if (IsOwner)
+                have |= TutorialDirector.Instance != null ? TutorialDirector.Instance.Unlocked : Ability.Basic;
+            else
+                have |= Ability.Basic;
+            if (ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
+                have |= ChapterDirector.Instance.TeamAbilities;
+            return (have & a) == a;
+        }
 
         void Awake()
         {
@@ -111,6 +136,7 @@ namespace RobotPretend
             {
                 Local = this;
                 m_Battery.Value = batteryMax;
+                HideOwnBodyFromMyCamera();
                 if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetTarget(this);
 
                 // 시작 위치: 내 번호에 맞는 작업대 앞
@@ -125,12 +151,24 @@ namespace RobotPretend
             if (Local == this) Local = null;
         }
 
+        /// <summary>1인칭이라 내 몸은 내 화면에서 숨긴다 (거울에는 비친다).</summary>
+        void HideOwnBodyFromMyCamera()
+        {
+            var visual = GetComponent<RobotVisual>();
+            Transform model = visual != null && visual.model != null ? visual.model : (transform.childCount > 0 ? transform.GetChild(0) : null);
+            if (model == null) return;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                r.gameObject.layer = PlayerCamera.LocalBodyLayer;
+        }
+
         void Update()
         {
             if (!IsSpawned || !IsOwner) return;
 
-            bool inputEnabled = PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled;
-            Vector2 move = inputEnabled ? GameInput.Move : Vector2.zero;
+            var tutorial = TutorialDirector.Instance;
+            bool autopilot = tutorial != null && tutorial.IsAutopilot;
+            bool inputEnabled = !autopilot && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            Vector2 move = inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
 
             // ---- 이동 방향 (카메라 기준) ----
@@ -141,7 +179,7 @@ namespace RobotPretend
 
             // ---- 달리기 (로봇 능력, 배터리 소모) ----
             bool canRun = carry == CarryKind.None || carry == CarryKind.Small;
-            bool running = inputEnabled && moving && GameInput.RunHeld && canRun && m_Battery.Value > 0f;
+            bool running = inputEnabled && moving && GameInput.RunHeld && canRun && m_Battery.Value > 0f && Can(Ability.Run);
 
             float speed = running ? runSpeed : walkSpeed;
             if (carry == CarryKind.Small) speed *= smallCarrySpeedMultiplier;
@@ -151,7 +189,7 @@ namespace RobotPretend
             // ---- 점프 (로봇 능력, 배터리 소모) ----
             bool grounded = m_Controller.isGrounded;
             if (grounded && m_VerticalVelocity < 0f) m_VerticalVelocity = -2f;
-            if (inputEnabled && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= jumpCost)
+            if (inputEnabled && Can(Ability.Jump) && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= jumpCost)
             {
                 m_VerticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
                 m_Battery.Value = Mathf.Max(0f, m_Battery.Value - jumpCost);
@@ -161,11 +199,8 @@ namespace RobotPretend
             Vector3 velocity = wishDir * speed + Vector3.up * m_VerticalVelocity;
             m_Controller.Move(velocity * Time.deltaTime);
 
-            if (moving)
-            {
-                Quaternion target = Quaternion.LookRotation(wishDir, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnDegreesPerSecond * Time.deltaTime);
-            }
+            // 1인칭: 몸은 항상 카메라가 보는 방향을 향한다
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, yawRot, turnDegreesPerSecond * Time.deltaTime);
 
             // ---- 배터리 ----
             bool charging = false;
@@ -182,16 +217,17 @@ namespace RobotPretend
             // ---- 작업대 동작 / 상호작용 ----
             if (inputEnabled)
             {
-                HandleWork();
-                if (GameInput.InteractPressed) HandleInteract();
+                if (Can(Ability.Work)) HandleWork();
+                if (Can(Ability.Interact) && GameInput.InteractPressed) HandleInteract();
             }
 
             // ---- 호스트에게 보낼 행동 표시 ----
             Flag flags = Flag.None;
             if (running) flags |= Flag.Running;
             if (!m_Controller.isGrounded) flags |= Flag.Airborne;
-            if (inputEnabled && GameInput.TalkHeld) flags |= Flag.Talking;
-            if (Time.time < m_WorkingUntil) flags |= Flag.Working;
+            if (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld) flags |= Flag.Talking;
+            if (Time.time < m_WorkingUntil || autopilot) flags |= Flag.Working;
+            if (tutorial != null && !tutorial.IsComplete) flags |= Flag.InTutorial;
             if (moving) flags |= Flag.Moving;
             if (charging) flags |= Flag.Charging;
             if ((byte)flags != m_Flags.Value) m_Flags.Value = (byte)flags;
@@ -214,6 +250,7 @@ namespace RobotPretend
             {
                 m_WorkIndex = (m_WorkIndex + 1) % s_WorkPattern.Length;
                 m_WorkingUntil = Time.time + 1.6f;
+                if (m_WorkIndex == 0) WorkCyclesCompleted++;
             }
             else
             {
@@ -251,7 +288,15 @@ namespace RobotPretend
                 return;
             }
 
-            // 3) 음성 기록 재생
+            // 3) 수용 케이지에 갇힌 동료 구출
+            var cage = HoldingCell.Instance;
+            if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained() && ChapterDirector.Instance != null)
+            {
+                ChapterDirector.Instance.RescueRpc();
+                return;
+            }
+
+            // 4) 음성 기록 재생
             var log = VoiceLog.FindNear(transform.position, interactRange);
             if (log != null && ChapterDirector.Instance != null)
             {
@@ -271,6 +316,10 @@ namespace RobotPretend
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)
                     return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 (둘이 들어야 함)" : $"[F] {part.DisplayName} 줍기";
+
+            var cage = HoldingCell.Instance;
+            if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
+                return "[F] 수용 케이지 열기 (동료 구출)";
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";

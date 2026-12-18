@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// 의심 게이지. 플레이어마다 하나씩 있고, 호스트(서버)만 값을 바꾼다.
+    /// 불량 의심 게이지 (1막 이름). 플레이어마다 하나씩 있고, 호스트(서버)만 값을 바꾼다.
     ///
     /// 원칙: "인간스러운 행동은 의심을 산다."
     /// 감시의 눈(카메라, 경비 로봇)에 보이는 동안에만 오르고, 안 보이면 천천히 내려간다.
@@ -51,18 +51,14 @@ namespace RobotPretend
         readonly NetworkVariable<bool> m_Detained = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-        readonly NetworkVariable<double> m_ReleaseAt = new NetworkVariable<double>(0,
-            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
         RobotPlayer m_Player;
 
         public float Value => m_Value.Value;
         public float Value01 => m_Value.Value / Max;
         /// <summary>지금 감시의 눈에 찍히고 있는가.</summary>
         public bool IsSeen => m_Seen.Value;
-        /// <summary>잡혀서 재포맷 대기실에 갇혀 있는가.</summary>
+        /// <summary>잡혀서 수용 케이지에 갇혀 있는가.</summary>
         public bool IsDetained => m_Detained.Value;
-        public float DetainedSecondsLeft => Mathf.Max(0f, (float)(m_ReleaseAt.Value - GameClock.Now));
 
         void Awake()
         {
@@ -73,14 +69,18 @@ namespace RobotPretend
         {
             if (!IsSpawned || !IsServer) return;
 
-            if (m_Detained.Value)
-            {
-                if (GameClock.Now >= m_ReleaseAt.Value) ServerRelease();
-                return;
-            }
+            if (m_Detained.Value) return; // 수용 케이지 안: 동료가 구출할 때까지 기다린다
 
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) { SetSeen(false); return; }
+
+            if (m_Player.Has(RobotPlayer.Flag.InTutorial))
+            {
+                // 오프닝 튜토리얼 중에는 판정하지 않는다
+                SetSeen(false);
+                if (m_Value.Value > 0f) Add(-decayPerSecondUnseen * Time.deltaTime);
+                return;
+            }
 
             bool seen = SurveillanceEye.AnyCanSee(m_Player);
             SetSeen(seen);
@@ -155,24 +155,25 @@ namespace RobotPretend
             if (m_Seen.Value) Add(workMistakeBump);
         }
 
-        /// <summary>서버 전용: 경비 로봇에게 잡혔다. 재포맷 대기실로 보낸다.</summary>
-        public void ServerDetain(float seconds)
+        /// <summary>서버 전용: 경비 로봇에게 잡혔다. 수용 케이지로 보낸다.</summary>
+        public void ServerDetain()
         {
             if (!IsServer || m_Detained.Value) return;
             Part.ServerDropAllHeldBy(OwnerClientId);
             m_Detained.Value = true;
-            m_ReleaseAt.Value = GameClock.Now + seconds;
             m_Value.Value = Max;
             var cell = HoldingCell.Instance;
-            if (cell != null) m_Player.TeleportRpc(cell.transform.position, cell.transform.eulerAngles.y);
+            if (cell != null) m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);
         }
 
-        void ServerRelease()
+        /// <summary>서버 전용: 동료가 구출했다. 케이지 앞으로 내보낸다.</summary>
+        public void ServerRescue()
         {
+            if (!IsServer || !m_Detained.Value) return;
             m_Detained.Value = false;
             m_Value.Value = suspicionAfterRelease;
-            var spawn = SpawnPoint.Get((int)OwnerClientId);
-            if (spawn != null) m_Player.TeleportRpc(spawn.position, spawn.eulerAngles.y);
+            var cell = HoldingCell.Instance;
+            if (cell != null) m_Player.TeleportRpc(cell.ReleasePosition, cell.transform.eulerAngles.y + 180f);
         }
 
         /// <summary>서버 전용: 처음 상태로 (재시작).</summary>

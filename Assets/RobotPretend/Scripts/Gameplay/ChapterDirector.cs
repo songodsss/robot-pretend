@@ -22,6 +22,8 @@ namespace RobotPretend
         public int requiredParts = 3;
         [Tooltip("부품이 다 모인 뒤 조립에 걸리는 시간 (초)")]
         public float assemblySeconds = 25f;
+        [Tooltip("전원이 잡힌 뒤 체크포인트에서 다시 시작하기까지 (초)")]
+        public float allCaughtDelay = 3f;
 
         readonly NetworkVariable<byte> m_State = new NetworkVariable<byte>((byte)State.Playing,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -35,6 +37,15 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_VoiceLogHeard = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>음성 기록으로 팀 전체에게 풀린 로봇 능력.</summary>
+        readonly NetworkVariable<ushort> m_TeamAbilities = new NetworkVariable<ushort>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
+        readonly NetworkVariable<double> m_CheckpointAt = new NetworkVariable<double>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        float m_ToastUntil;
+        string m_Toast;
 
         public State CurrentState => (State)m_State.Value;
         public bool IsPlaying => IsSpawned && (CurrentState == State.Playing || CurrentState == State.Assembling);
@@ -43,6 +54,11 @@ namespace RobotPretend
         public float Assembly01 => m_Assembly.Value;
         public float SecondsLeft => Mathf.Max(0f, (float)(m_CycleEnd.Value - GameClock.Now));
         public bool VoiceLogHeard => m_VoiceLogHeard.Value;
+        public Ability TeamAbilities => (Ability)m_TeamAbilities.Value;
+        /// <summary>전원이 잡혀서 곧 체크포인트에서 다시 시작하는 중인가.</summary>
+        public bool IsCheckpointPending => m_CheckpointAt.Value >= 0;
+        /// <summary>새 능력이 풀렸을 때 잠깐 띄우는 글.</summary>
+        public string Toast => Time.time < m_ToastUntil ? m_Toast : null;
 
         void Awake()
         {
@@ -52,6 +68,23 @@ namespace RobotPretend
         public override void OnNetworkSpawn()
         {
             if (IsServer) m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_TeamAbilities.OnValueChanged += OnTeamAbilitiesChanged;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            m_TeamAbilities.OnValueChanged -= OnTeamAbilitiesChanged;
+        }
+
+        void OnTeamAbilitiesChanged(ushort previous, ushort current)
+        {
+            var added = (Ability)(current & ~previous);
+            var names = new System.Collections.Generic.List<string>();
+            foreach (Ability one in new[] { Ability.Run, Ability.Jump })
+                if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
+            if (names.Count == 0) return;
+            m_Toast = "로봇 능력 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
+            m_ToastUntil = Time.time + 6f;
         }
 
         void Update()
@@ -63,6 +96,18 @@ namespace RobotPretend
             {
                 // 전수 검사 시작: 탈출하지 못했다
                 m_State.Value = (byte)State.Failed;
+                return;
+            }
+
+            // 전원 포획 → 잠시 뒤 체크포인트에서 다시
+            if (m_CheckpointAt.Value >= 0)
+            {
+                if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
+                return;
+            }
+            if (AllPlayersDetained())
+            {
+                m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
                 return;
             }
 
@@ -100,6 +145,57 @@ namespace RobotPretend
             if (IsVoiceLogPlaying()) return;
             m_VoiceLogStart.Value = GameClock.Now;
             m_VoiceLogHeard.Value = true;
+            var log = VoiceLog.First;
+            if (log != null) m_TeamAbilities.Value |= (ushort)log.unlocks; // 팀 전체에게 능력 해제
+        }
+
+        // ---------------- 수용 케이지 / 체크포인트 ----------------
+
+        /// <summary>케이지 패널에서 F: 갇힌 동료 전원 구출.</summary>
+        [Rpc(SendTo.Server)]
+        public void RescueRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            RobotPlayer rescuer = null;
+            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == sender) rescuer = p;
+            var cell = HoldingCell.Instance;
+            if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
+            if (!cell.IsNearPanel(rescuer.transform.position)) return;
+            foreach (var p in RobotPlayer.All)
+                if (p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerRescue();
+        }
+
+        bool AllPlayersDetained()
+        {
+            if (RobotPlayer.All.Count == 0) return false;
+            foreach (var p in RobotPlayer.All)
+                if (p.Suspicion == null || !p.Suspicion.IsDetained) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// 체크포인트 재시작: 이미 조립대에 납품한 부품과 남은 시간, 풀린 능력은 그대로 두고
+        /// 플레이어, 아직 못 옮긴 부품, 경비 로봇, 펌웨어 타이머만 되돌린다.
+        /// </summary>
+        void ServerCheckpointRestart()
+        {
+            m_CheckpointAt.Value = -1;
+            foreach (var part in Part.All) if (!part.IsDelivered) part.ServerResetToStart();
+            ResetPlayersAndGuards();
+        }
+
+        void ResetPlayersAndGuards()
+        {
+            Part.ServerRefreshCarryStates();
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p.Suspicion != null) p.Suspicion.ServerResetAll();
+                var spawn = SpawnPoint.Get((int)p.OwnerClientId);
+                if (spawn != null) p.TeleportRpc(spawn.position, spawn.eulerAngles.y);
+                p.RefillBatteryRpc();
+            }
+            if (GuardRobot.Instance != null) GuardRobot.Instance.ServerReset();
+            if (FirmwareUpdate.Instance != null) FirmwareUpdate.Instance.ServerReset();
         }
 
         bool IsVoiceLogPlaying() => GetVoiceLogLine() != null;
@@ -122,16 +218,9 @@ namespace RobotPretend
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
             foreach (var part in Part.All) part.ServerResetToStart();
-            Part.ServerRefreshCarryStates();
-            foreach (var p in RobotPlayer.All)
-            {
-                if (p.Suspicion != null) p.Suspicion.ServerResetAll();
-                var spawn = SpawnPoint.Get((int)p.OwnerClientId);
-                if (spawn != null) p.TeleportRpc(spawn.position, spawn.eulerAngles.y);
-                p.RefillBatteryRpc();
-            }
-            if (GuardRobot.Instance != null) GuardRobot.Instance.ServerReset();
-            if (FirmwareUpdate.Instance != null) FirmwareUpdate.Instance.ServerReset();
+            ResetPlayersAndGuards();
+            m_CheckpointAt.Value = -1;
+            m_TeamAbilities.Value = 0;
 
             m_Delivered.Value = 0;
             m_Assembly.Value = 0f;
@@ -154,7 +243,7 @@ namespace RobotPretend
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
                     string s = $"부품을 훔쳐 정비실 조립대로 옮기세요 ({m_Delivered.Value}/{requiredParts})";
-                    if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 음성 기록이 있어요";
+                    if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
                     return s;
             }
         }

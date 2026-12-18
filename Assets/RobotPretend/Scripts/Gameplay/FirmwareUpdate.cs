@@ -15,7 +15,8 @@ namespace RobotPretend
         public enum Phase : byte { Idle, Warning, Frozen }
 
         [Header("시간 (초)")]
-        public float firstDelay = 40f;
+        [Tooltip("첫 업데이트까지 (오프닝 튜토리얼 시간을 넉넉히 둔다)")]
+        public float firstDelay = 120f;
         public float minInterval = 55f;
         public float maxInterval = 90f;
         public float warningSeconds = 3f;

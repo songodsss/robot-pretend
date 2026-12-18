@@ -52,5 +52,26 @@ namespace RobotPretend
             clip.SetData(data, 0);
             return clip;
         }
+
+        /// <summary>"지직지직" 잡음 (끊겼다 이어졌다 하는 노이즈).</summary>
+        public static AudioClip Static(float seconds, int seed = 7)
+        {
+            int total = (int)(seconds * Rate);
+            var data = new float[total];
+            var rng = new System.Random(seed);
+            float gate = 1f;
+            float last = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                if (i % 1800 == 0) gate = rng.NextDouble() < 0.6 ? 1f : 0.05f; // 지직, 지직
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                last = last * 0.55f + n * 0.45f; // 살짝 거친 소리
+                float env = Mathf.Min(1f, i / 300f) * Mathf.Min(1f, (total - i) / 600f);
+                data[i] = last * gate * env * 0.45f;
+            }
+            var clip = AudioClip.Create("Static", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
     }
 }
