@@ -82,7 +82,8 @@ namespace RobotPretend
                 return;
             }
 
-            bool seen = SurveillanceEye.AnyCanSee(m_Player);
+            float seenMul = SurveillanceEye.SeenMultiplier(m_Player);
+            bool seen = seenMul > 0f;
             SetSeen(seen);
 
             float rate = 0f;
@@ -104,6 +105,9 @@ namespace RobotPretend
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
                 else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging))
                     rate += loiteringPerSecond;
+
+                // 고정 카메라처럼 순한 눈은 천천히 오른다
+                if (rate > 0f) rate *= seenMul;
 
                 // 조립 중에는 감시 AI가 가장 공격적이다
                 if (director != null && director.IsAssembling) rate *= rate > 0f ? 1.5f : 1f;

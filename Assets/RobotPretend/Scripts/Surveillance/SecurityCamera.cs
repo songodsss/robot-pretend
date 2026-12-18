@@ -12,6 +12,8 @@ namespace RobotPretend
     public class SecurityCamera : SurveillanceEye
     {
         [Header("회전")]
+        [Tooltip("끄면 한 방향만 보는 고정 카메라 (챕터 1 초반용). 켜면 좌우로 고개를 돌린다")]
+        public bool sweeping = true;
         [Tooltip("좌우로 도는 기둥 (비우면 자기 자신)")]
         public Transform head;
         [Tooltip("좌우로 도는 전체 각도 (도)")]
@@ -62,7 +64,7 @@ namespace RobotPretend
             if (director != null && director.IsAssembling) period *= 0.6f; // 조립 중엔 더 빨리 돈다
 
             double t = GameClock.Now / period + phaseOffset;
-            float yaw = m_BaseYaw + Mathf.Sin((float)(t % 1.0) * Mathf.PI * 2f) * sweepAngle * 0.5f;
+            float yaw = sweeping ? m_BaseYaw + Mathf.Sin((float)(t % 1.0) * Mathf.PI * 2f) * sweepAngle * 0.5f : m_BaseYaw;
             head.rotation = Quaternion.Euler(pitch, yaw, 0f);
 
             Color c = CurrentColor();

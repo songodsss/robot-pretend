@@ -309,7 +309,7 @@ namespace RobotPretend.EditorTools
         }
 
         // =====================================================================
-        // 맵: 조립 라인 홀 (28 x 20) + 정비실 (10 x 10) + 수용 케이지
+        // 맵: 구역 A 조립 라인 홀 (28 x 20) → 구역 B 부품 창고 통로 (12 x 12) → 구역 C 정비실 (10 x 10)
         // =====================================================================
 
         const float WallH = 4.5f;
@@ -321,7 +321,8 @@ namespace RobotPretend.EditorTools
 
             // 바닥
             Box("Floor_Hall", new Vector3(0, -0.1f, 0), new Vector3(28, 0.2f, 20), "Concrete", L);
-            Box("Floor_Maintenance", new Vector3(19, -0.1f, 0), new Vector3(10, 0.2f, 10), "FloorDark", L);
+            Box("Floor_Storage", new Vector3(20, -0.1f, 0), new Vector3(12, 0.2f, 12), "Concrete", L);
+            Box("Floor_Maintenance", new Vector3(31, -0.1f, 0), new Vector3(10, 0.2f, 10), "FloorDark", L);
 
             // 홀 벽 (동쪽 벽 가운데에 정비실 문)
             Box("Wall_N", new Vector3(0, WallH / 2, 10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
@@ -338,10 +339,28 @@ namespace RobotPretend.EditorTools
             Box("Trim_S", new Vector3(0, 0.25f, -9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
             Box("Trim_W", new Vector3(-13.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 20), "Mustard", L, false);
 
-            // 정비실 벽
-            Box("Maint_Wall_N", new Vector3(19, WallH / 2, 5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
-            Box("Maint_Wall_S", new Vector3(19, WallH / 2, -5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
-            Box("Maint_Wall_E", new Vector3(24, WallH / 2, 0), new Vector3(WallT, WallH, 10), "OffWhite", L);
+            // ---- 구역 B: 부품 창고 통로 (x 14~26). 회전 CCTV가 처음 나오는 곳 ----
+            Box("Store_Wall_N", new Vector3(20, WallH / 2, 6), new Vector3(12 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Store_Wall_S", new Vector3(20, WallH / 2, -6), new Vector3(12 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Store_Wall_E_N", new Vector3(26, WallH / 2, 3.7f), new Vector3(WallT, WallH, 4.6f), "OffWhite", L);
+            Box("Store_Wall_E_S", new Vector3(26, WallH / 2, -3.7f), new Vector3(WallT, WallH, 4.6f), "OffWhite", L);
+            Box("Store_Wall_E_Lintel", new Vector3(26, 3.6f, 0), new Vector3(WallT, 1.8f, 2.8f), "OffWhite", L);
+            Box("Store_Door_N", new Vector3(26, 1.35f, 1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+            Box("Store_Door_S", new Vector3(26, 1.35f, -1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+            Box("Store_Trim_N", new Vector3(20, 0.25f, 5.8f), new Vector3(12, 0.5f, 0.1f), "Mustard", L, false);
+            Box("Store_Trim_S", new Vector3(20, 0.25f, -5.8f), new Vector3(12, 0.5f, 0.1f), "Mustard", L, false);
+            // 선반 4개: 가운데 통로는 카메라가 훑고, 선반 뒤 틈은 숨을 곳
+            Shelf(new Vector3(17.5f, 0, 3.6f), L);
+            Shelf(new Vector3(22.5f, 0, 3.6f), L);
+            Shelf(new Vector3(17.5f, 0, -3.6f), L);
+            Shelf(new Vector3(22.5f, 0, -3.6f), L);
+            KitProp("crate_stack", new Vector3(24.6f, 0, -4.8f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_single", new Vector3(15.4f, 0, -4.9f), 20f, new Vector3(1f, 1f, 1f), L);
+
+            // ---- 구역 C: 정비실 (x 26~36). 챕터 1의 목적지 ----
+            Box("Maint_Wall_N", new Vector3(31, WallH / 2, 5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_S", new Vector3(31, WallH / 2, -5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_E", new Vector3(36, WallH / 2, 0), new Vector3(WallT, WallH, 10), "OffWhite", L);
 
             // 가운데 통로 안전선
             Box("Stripe_N", new Vector3(-1, 0.01f, 1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
@@ -368,12 +387,12 @@ namespace RobotPretend.EditorTools
             // 남쪽: 창고 구역
             KitProp("crate_stack", new Vector3(-6, 0, -8.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
             KitProp("crate_single", new Vector3(8, 0, -8.6f), 30f, new Vector3(1f, 1f, 1f), L);
-            KitProp("crate_stack", new Vector3(11.2f, 0, -6.6f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(11.2f, 0, -7.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
 
             // 정비실 소품
-            KitProp("workbench", new Vector3(18, 0, -4.1f), 180f, new Vector3(2f, 1f, 0.9f), L);
-            KitProp("workbench", new Vector3(22.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
-            KitProp("vent_grate", new Vector3(16, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
+            KitProp("workbench", new Vector3(30, 0, -4.1f), 180f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("workbench", new Vector3(34.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("vent_grate", new Vector3(28, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
 
             // 수용 케이지 (홀 북서쪽 구석). 창살 사이로 안팎이 보인다.
             BuildCage(L);
@@ -385,10 +404,13 @@ namespace RobotPretend.EditorTools
             for (int x = -10; x <= 10; x += 10)
                 for (int z = -6; z <= 6; z += 12)
                     PointLight("CeilingLight", new Vector3(x, 4.2f, z), new Color(1f, 0.96f, 0.88f), 14f, 1.3f, L);
-            PointLight("MaintLight", new Vector3(19, 3.8f, 0), new Color(1f, 0.9f, 0.7f), 10f, 1.2f, L);
+            PointLight("StoreLight_W", new Vector3(17, 4f, 0), new Color(1f, 0.85f, 0.6f), 9f, 1.0f, L);
+            PointLight("StoreLight_E", new Vector3(23, 4f, 0), new Color(1f, 0.85f, 0.6f), 9f, 1.0f, L);
+            PointLight("MaintLight", new Vector3(31, 3.8f, 0), new Color(1f, 0.9f, 0.7f), 10f, 1.2f, L);
 
             Sign("조립 라인 A", new Vector3(-13.8f, 3.4f, 5), 90f, new Color(0.15f, 0.15f, 0.15f), L);
-            Sign("정비실 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+            Sign("부품 창고 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+            Sign("정비실 →", new Vector3(25.8f, 3.4f, -2.6f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
         }
 
         static void BuildCage(Transform parent)
@@ -462,6 +484,20 @@ namespace RobotPretend.EditorTools
             go.isStatic = true;
         }
 
+        /// <summary>창고 선반 (길이 3.2 m, 높이 2.6 m). 상자가 올려져 있다.</summary>
+        static void Shelf(Vector3 floorPos, Transform parent)
+        {
+            var sh = new GameObject("Shelf").transform;
+            sh.SetParent(parent, false);
+            Box("Shelf_Body", floorPos + new Vector3(0, 1.3f, 0), new Vector3(3.2f, 2.6f, 0.9f), "DarkSteel", sh);
+            for (int i = 0; i < 3; i++)
+            {
+                float y = 0.5f + i * 0.85f;
+                Box("Shelf_Edge", floorPos + new Vector3(0, y, 0.47f * Mathf.Sign(-floorPos.z)), new Vector3(3.22f, 0.08f, 0.04f), "Mustard", sh, false);
+                Box("Shelf_Box", floorPos + new Vector3(-0.9f + i * 0.7f, y + 0.25f, 0.2f * Mathf.Sign(-floorPos.z)), new Vector3(0.55f, 0.42f, 0.4f), "OffWhite", sh, false);
+            }
+        }
+
         static void Conveyor(Vector3 center, float length, Transform parent)
         {
             var c = new GameObject("Conveyor").transform;
@@ -507,16 +543,19 @@ namespace RobotPretend.EditorTools
 
             // ---- 충전소 ----
             ChargingStation(new Vector3(-12.6f, 0, -7.8f), 90f);
-            ChargingStation(new Vector3(23.2f, 0, -3.8f), -90f);
+            ChargingStation(new Vector3(35.2f, 0, -3.8f), -90f);
 
             // ---- 감시 카메라 3대 ----
-            SecurityCam("Camera_West", new Vector3(-13.6f, 3.8f, 0f), 90f, 0f);
-            SecurityCam("Camera_South", new Vector3(0f, 3.8f, -9.6f), 0f, 0.33f);
-            SecurityCam("Camera_East", new Vector3(13.6f, 3.8f, -6.5f), -60f, 0.66f);
+            // ---- 감시 카메라: 난이도 단계 ----
+            // 구역 A (튜토리얼 직후): 고정 카메라 1대, 불량 의심이 절반 속도로 오른다
+            SecurityCam("Camera_A_Fixed", new Vector3(-13.6f, 3.8f, 0f), 90f, 0f, sweeping: false, multiplier: 0.5f);
+            // 구역 B (챕터 중반): 고개를 돌리는 회전 카메라 첫 등장
+            SecurityCam("Camera_B_Sweep", new Vector3(25.6f, 3.8f, 4.2f), -110f, 0f, sweeping: true, multiplier: 1f, sweep: 90f);
+            // (2막부터: 카메라 대수 증가 + 드론 경비)
 
             // ---- 조립대 (탈출구) + 음성 기록: 정비실 ----
             var exitGo = new GameObject("ExitZone_AssemblyBay");
-            exitGo.transform.position = new Vector3(20.5f, 0, 0.5f);
+            exitGo.transform.position = new Vector3(32.5f, 0, 0.5f);
             exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
             var exit = exitGo.AddComponent<ExitZone>();
             exit.size = new Vector3(4f, 3f, 4f);
@@ -525,7 +564,7 @@ namespace RobotPretend.EditorTools
             Sign("탈출 장치 조립대", exitGo.transform.position + new Vector3(1.9f, 2.6f, 0), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
 
             var logGo = new GameObject("VoiceLog_01");
-            logGo.transform.position = new Vector3(18, 1.05f, -4.1f);
+            logGo.transform.position = new Vector3(30, 1.05f, -4.1f);
             logGo.AddComponent<VoiceLog>().unlocks = Ability.Run; // 첫 기록: 질주 해제 (점프는 다음 챕터 기록에서)
             Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
             Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
@@ -592,7 +631,7 @@ namespace RobotPretend.EditorTools
             PointLight("ChargeGlow", pos + Vector3.up * 1.5f, new Color(0.3f, 0.95f, 1f), 4f, 1.4f, go.transform);
         }
 
-        static void SecurityCam(string name, Vector3 pos, float yaw, float phase)
+        static void SecurityCam(string name, Vector3 pos, float yaw, float phase, bool sweeping = true, float multiplier = 1f, float sweep = 70f)
         {
             var go = new GameObject(name);
             go.transform.position = pos;
@@ -623,7 +662,9 @@ namespace RobotPretend.EditorTools
             cam.pitch = 30f;
             cam.fieldOfView = 55f;
             cam.range = 13f;
-            cam.sweepAngle = 70f;
+            cam.sweepAngle = sweep;
+            cam.sweeping = sweeping;
+            cam.suspicionMultiplier = multiplier;
             cam.sweepPeriod = 10f;
             cam.phaseOffset = phase;
             cam.spotLight = spot;
@@ -642,7 +683,7 @@ namespace RobotPretend.EditorTools
 
             // 부품 3개
             MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
-            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(12.6f, 0, -8.6f), PartShape.Coil);
+            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(20f, 0, 5.1f), PartShape.Coil); // 창고 북쪽 선반 뒤
             MakePart("Part_BigBattery", "대형 배터리", true, new Vector3(-10.5f, 0, -8.2f), PartShape.Battery);
 
             // 경비 로봇
@@ -706,8 +747,8 @@ namespace RobotPretend.EditorTools
         static void BuildGuard()
         {
             var go = new GameObject("GuardRobot");
-            var homePos = new Vector3(12f, 0, 8.2f);
-            go.transform.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+            var homePos = new Vector3(15.4f, 0, 4.8f); // 창고 북서쪽 초소
+            go.transform.SetPositionAndRotation(homePos, Quaternion.Euler(0, 135f, 0));
 
             go.AddComponent<NetworkObject>();
             var nt = go.AddComponent<NetworkTransform>();
@@ -762,14 +803,14 @@ namespace RobotPretend.EditorTools
             paths.SetParent(s_Level, false);
             var home = new GameObject("GuardHome").transform;
             home.SetParent(paths, false);
-            home.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+            home.SetPositionAndRotation(homePos, Quaternion.Euler(0, 135f, 0));
             guard.home = home;
 
             Vector3[] pts =
             {
-                new Vector3(8, 0, 7), new Vector3(-9.5f, 0, 6.2f), new Vector3(-12, 0, 0),
+                new Vector3(12, 0, 0), new Vector3(8, 0, 7), new Vector3(-9.5f, 0, 6.2f), new Vector3(-12, 0, 0),
                 new Vector3(-11.5f, 0, -7), new Vector3(9, 0, -7), new Vector3(12, 0, 0),
-                new Vector3(19, 0, 0), new Vector3(12, 0, 0),
+                new Vector3(20, 0, 0), new Vector3(31, 0, 0), new Vector3(20, 0, 0),
             };
             var list = new List<Transform>();
             for (int i = 0; i < pts.Length; i++)
@@ -780,8 +821,8 @@ namespace RobotPretend.EditorTools
                 list.Add(t);
             }
             guard.patrolPoints = list.ToArray();
-            guard.navBoundsCenter = new Vector3(4f, 1f, 0f);
-            guard.navBoundsSize = new Vector3(44f, 8f, 24f);
+            guard.navBoundsCenter = new Vector3(11f, 1f, 0f);
+            guard.navBoundsSize = new Vector3(54f, 8f, 24f);
 
             // 경비 초소 표시
             Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "SafetyYellow", s_Level, false);
