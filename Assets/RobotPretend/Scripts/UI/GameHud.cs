@@ -80,6 +80,14 @@ namespace RobotPretend
             float bx = 30, by = H - 190;
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 172));
             Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
+            var voice = local.GetComponent<VoiceChat>();
+            if (voice != null)
+            {
+                string mic = !voice.HasMicrophone ? "<color=#888888>마이크 없음</color>"
+                    : voice.IsSpeaking ? "<color=#ff7766>● 말하는 중</color>"
+                    : (voice.pushToTalk ? "<color=#88aa99>V: 말하기</color>" : "<color=#88aa99>자동 음성</color>");
+                Label(new Rect(bx + 200, by, 200, 30), mic, 18, TextAnchor.MiddleRight);
+            }
             Label(new Rect(bx, by + 36, 120, 26), "배터리", 20, TextAnchor.MiddleLeft);
             Bar(new Rect(bx + 110, by + 42, 290, 16), local.Battery01, new Color(0.2f, 0.9f, 1f));
             if (sus != null)
@@ -176,7 +184,7 @@ namespace RobotPretend
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
                 "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
-                "V  말하기 (음성채팅 대신 임시)\n" +
+                "V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)\n" +
                 "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악\n\n" +
                 "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
                 19, TextAnchor.UpperLeft);

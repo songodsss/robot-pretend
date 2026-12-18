@@ -225,7 +225,9 @@ namespace RobotPretend
             Flag flags = Flag.None;
             if (running) flags |= Flag.Running;
             if (!m_Controller.isGrounded) flags |= Flag.Airborne;
-            if (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld) flags |= Flag.Talking;
+            var voice = GetComponent<VoiceChat>();
+            bool talking = voice != null ? voice.IsSpeaking : (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld);
+            if (talking) flags |= Flag.Talking;
             if (Time.time < m_WorkingUntil || autopilot) flags |= Flag.Working;
             if (tutorial != null && !tutorial.IsComplete) flags |= Flag.InTutorial;
             if (moving) flags |= Flag.Moving;

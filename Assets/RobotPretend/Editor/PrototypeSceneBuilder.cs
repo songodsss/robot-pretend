@@ -163,6 +163,7 @@ namespace RobotPretend.EditorTools
 
             root.AddComponent<RobotPlayer>();
             root.AddComponent<SuspicionMeter>();
+            root.AddComponent<VoiceChat>();
 
             var model = CreateRobotModel(root.transform, 1f);
             var visual = root.AddComponent<RobotVisual>();
@@ -680,6 +681,7 @@ namespace RobotPretend.EditorTools
             director.AddComponent<NetworkObject>();
             director.AddComponent<ChapterDirector>();
             director.AddComponent<FirmwareUpdate>();
+            director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
 
             // 부품 3개
             MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
