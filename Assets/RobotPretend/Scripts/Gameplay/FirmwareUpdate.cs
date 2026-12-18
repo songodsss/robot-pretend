@@ -1,0 +1,118 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 펌웨어 업데이트 이벤트.
+    /// 경고음 → 모든 로봇이 몇 초간 그 자리에 멈춘다 → 끝나면 경비 로봇이 한 바퀴 순찰한다.
+    /// 멈춰 있는 동안 움직이면 의심 게이지가 크게 오른다 (SuspicionMeter 참고).
+    /// </summary>
+    public class FirmwareUpdate : NetworkBehaviour
+    {
+        public static FirmwareUpdate Instance { get; private set; }
+
+        public enum Phase : byte { Idle, Warning, Frozen }
+
+        [Header("시간 (초)")]
+        public float firstDelay = 40f;
+        public float minInterval = 55f;
+        public float maxInterval = 90f;
+        public float warningSeconds = 3f;
+        public float frozenSeconds = 6f;
+
+        readonly NetworkVariable<byte> m_Phase = new NetworkVariable<byte>((byte)Phase.Idle,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<double> m_PhaseStart = new NetworkVariable<double>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<double> m_PhaseEnd = new NetworkVariable<double>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        double m_NextUpdateAt;
+        AudioSource m_Audio;
+        AudioClip m_WarningClip;
+        AudioClip m_FreezeClip;
+
+        public Phase CurrentPhase => (Phase)m_Phase.Value;
+        public bool IsWarning => IsSpawned && CurrentPhase == Phase.Warning;
+        public bool IsFrozen => IsSpawned && CurrentPhase == Phase.Frozen;
+        public float FrozenElapsed => (float)(GameClock.Now - m_PhaseStart.Value);
+        public float SecondsLeftInPhase => Mathf.Max(0f, (float)(m_PhaseEnd.Value - GameClock.Now));
+        /// <summary>다음 업데이트까지 남은 시간 (서버에서만 정확).</summary>
+        public float SecondsUntilNext => Mathf.Max(0f, (float)(m_NextUpdateAt - GameClock.Now));
+
+        void Awake()
+        {
+            Instance = this;
+            m_Audio = gameObject.AddComponent<AudioSource>();
+            m_Audio.playOnAwake = false;
+            m_Audio.spatialBlend = 0f;
+            m_WarningClip = ToneUtil.Beeps(880f, 3, 0.18f, 0.12f);
+            m_FreezeClip = ToneUtil.Sweep(420f, 140f, 0.9f);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            m_Phase.OnValueChanged += OnPhaseChanged;
+            if (IsServer) m_NextUpdateAt = GameClock.Now + firstDelay;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            m_Phase.OnValueChanged -= OnPhaseChanged;
+        }
+
+        void OnPhaseChanged(byte previous, byte current)
+        {
+            if (m_Audio == null) return;
+            if (current == (byte)Phase.Warning) m_Audio.PlayOneShot(m_WarningClip, 0.6f);
+            else if (current == (byte)Phase.Frozen) m_Audio.PlayOneShot(m_FreezeClip, 0.7f);
+        }
+
+        void Update()
+        {
+            if (!IsSpawned || !IsServer) return;
+            var director = ChapterDirector.Instance;
+            if (director != null && !director.IsPlaying)
+            {
+                if (CurrentPhase != Phase.Idle) SetPhase(Phase.Idle, 0f);
+                return;
+            }
+
+            double now = GameClock.Now;
+            switch (CurrentPhase)
+            {
+                case Phase.Idle:
+                    if (now >= m_NextUpdateAt) SetPhase(Phase.Warning, warningSeconds);
+                    break;
+                case Phase.Warning:
+                    if (now >= m_PhaseEnd.Value) SetPhase(Phase.Frozen, frozenSeconds);
+                    break;
+                case Phase.Frozen:
+                    if (now >= m_PhaseEnd.Value)
+                    {
+                        SetPhase(Phase.Idle, 0f);
+                        m_NextUpdateAt = now + Random.Range(minInterval, maxInterval);
+                        if (GuardRobot.Instance != null) GuardRobot.Instance.ServerStartPatrolLap();
+                    }
+                    break;
+            }
+        }
+
+        void SetPhase(Phase p, float duration)
+        {
+            double now = GameClock.Now;
+            m_PhaseStart.Value = now;
+            m_PhaseEnd.Value = now + duration;
+            m_Phase.Value = (byte)p;
+        }
+
+        /// <summary>재시작용.</summary>
+        public void ServerReset()
+        {
+            if (!IsServer) return;
+            SetPhase(Phase.Idle, 0f);
+            m_NextUpdateAt = GameClock.Now + firstDelay;
+        }
+    }
+}

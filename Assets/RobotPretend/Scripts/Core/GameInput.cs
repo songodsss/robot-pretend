@@ -1,0 +1,146 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 키보드/마우스 입력을 한곳에 모은 곳.
+    /// Unity 설정이 "새 Input System"이든 "예전 Input Manager"든 둘 다 동작하게 만들었다.
+    /// 조작 키를 바꾸고 싶으면 이 파일만 고치면 된다.
+    /// </summary>
+    public static class GameInput
+    {
+        // ---- 조작 키 (README의 조작법 표와 같다) ----
+        // WASD 이동, Shift 달리기, Space 점프, F 줍기/내려놓기,
+        // Q/E 작업 동작, V 말하기(음성채팅이 생기기 전 임시 버튼), Esc 마우스 풀기
+
+        /// <summary>앞뒤좌우 이동 (x = 좌우, y = 앞뒤), 길이는 최대 1.</summary>
+        public static Vector2 Move
+        {
+            get
+            {
+                float x = 0f, y = 0f;
+                if (Held(Key2.D)) x += 1f;
+                if (Held(Key2.A)) x -= 1f;
+                if (Held(Key2.W)) y += 1f;
+                if (Held(Key2.S)) y -= 1f;
+                var v = new Vector2(x, y);
+                return v.sqrMagnitude > 1f ? v.normalized : v;
+            }
+        }
+
+        public static bool RunHeld => Held(Key2.LeftShift);
+        public static bool JumpPressed => Pressed(Key2.Space);
+        public static bool InteractPressed => Pressed(Key2.F);
+        public static bool WorkQPressed => Pressed(Key2.Q);
+        public static bool WorkEPressed => Pressed(Key2.E);
+        public static bool TalkHeld => Held(Key2.V);
+        public static bool EscapePressed => Pressed(Key2.Escape);
+        public static bool HelpPressed => Pressed(Key2.H);
+        public static bool RestartPressed => Pressed(Key2.R);
+
+        /// <summary>이번 프레임 마우스 이동량.</summary>
+        public static Vector2 LookDelta
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var m = Mouse.current;
+                return m != null ? m.delta.ReadValue() * 0.1f : Vector2.zero;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+                return new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+#else
+                return Vector2.zero;
+#endif
+            }
+        }
+
+        public static bool LeftClickPressed
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var m = Mouse.current;
+                return m != null && m.leftButton.wasPressedThisFrame;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+                return Input.GetMouseButtonDown(0);
+#else
+                return false;
+#endif
+            }
+        }
+
+        // ---- 내부 구현 ----
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R }
+
+        static bool Held(Key2 k)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            return kb != null && kb[ToNew(k)].isPressed;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKey(ToOld(k));
+#else
+            return false;
+#endif
+        }
+
+        static bool Pressed(Key2 k)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            return kb != null && kb[ToNew(k)].wasPressedThisFrame;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(ToOld(k));
+#else
+            return false;
+#endif
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        static Key ToNew(Key2 k)
+        {
+            switch (k)
+            {
+                case Key2.W: return Key.W;
+                case Key2.A: return Key.A;
+                case Key2.S: return Key.S;
+                case Key2.D: return Key.D;
+                case Key2.LeftShift: return Key.LeftShift;
+                case Key2.Space: return Key.Space;
+                case Key2.F: return Key.F;
+                case Key2.Q: return Key.Q;
+                case Key2.E: return Key.E;
+                case Key2.V: return Key.V;
+                case Key2.Escape: return Key.Escape;
+                case Key2.H: return Key.H;
+                default: return Key.R;
+            }
+        }
+#endif
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+        static KeyCode ToOld(Key2 k)
+        {
+            switch (k)
+            {
+                case Key2.W: return KeyCode.W;
+                case Key2.A: return KeyCode.A;
+                case Key2.S: return KeyCode.S;
+                case Key2.D: return KeyCode.D;
+                case Key2.LeftShift: return KeyCode.LeftShift;
+                case Key2.Space: return KeyCode.Space;
+                case Key2.F: return KeyCode.F;
+                case Key2.Q: return KeyCode.Q;
+                case Key2.E: return KeyCode.E;
+                case Key2.V: return KeyCode.V;
+                case Key2.Escape: return KeyCode.Escape;
+                case Key2.H: return KeyCode.H;
+                default: return KeyCode.R;
+            }
+        }
+#endif
+    }
+}

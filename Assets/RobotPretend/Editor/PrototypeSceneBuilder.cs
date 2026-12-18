@@ -1,0 +1,885 @@
+using System.Collections.Generic;
+using System.IO;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using Unity.Netcode.Transports.UTP;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+namespace RobotPretend.EditorTools
+{
+    /// <summary>
+    /// 메뉴 한 번으로 챕터 1 프로토타입 씬을 통째로 만들어 주는 도구.
+    /// Unity 위쪽 메뉴: Robot Pretend > 1. 챕터 1 프로토타입 씬 만들기
+    ///
+    /// 만드는 것: 공장 홀 + 정비실 + 재포맷 대기실, 감시 카메라 3대, 경비 로봇,
+    /// NPC 작업 로봇, 작업대, 충전소, 부품 3개, 조립대, 음성 기록, 네트워크 설정, 플레이어 프리팹.
+    /// 다시 실행하면 씬을 새로 만든다 (직접 고친 부분은 사라지니 주의).
+    /// </summary>
+    public static class PrototypeSceneBuilder
+    {
+        const string Root = "Assets/RobotPretend";
+        const string GenDir = Root + "/Generated";
+        const string MatDir = GenDir + "/Materials";
+        const string PrefabDir = GenDir + "/Prefabs";
+        const string SceneDir = Root + "/Scenes";
+        const string ScenePath = SceneDir + "/Chapter1_Prototype.unity";
+        const string PlayerPrefabPath = PrefabDir + "/Player.prefab";
+        const string U07Path = Root + "/Art/Models/U07/U07.fbx";
+        const string KitDir = Root + "/Art/Models/FactoryKit/";
+
+        static readonly Dictionary<string, Material> s_Mats = new Dictionary<string, Material>();
+        static Transform s_Level;
+
+        [MenuItem("Robot Pretend/1. 챕터 1 프로토타입 씬 만들기", priority = 1)]
+        public static void BuildFromMenu()
+        {
+            if (!EditorUtility.DisplayDialog("챕터 1 프로토타입 씬 만들기",
+                    "공장 맵, 플레이어 프리팹, 네트워크 설정을 자동으로 만들어요.\n" +
+                    "이미 만든 씬이 있으면 새로 덮어써요. 계속할까요?", "만들기", "취소"))
+                return;
+            Build();
+        }
+
+        [MenuItem("Robot Pretend/2. 만든 씬 열기", priority = 2)]
+        public static void OpenScene()
+        {
+            if (File.Exists(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
+            else EditorUtility.DisplayDialog("씬이 없어요", "먼저 '1. 챕터 1 프로토타입 씬 만들기'를 실행하세요.", "확인");
+        }
+
+        public static void Build()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            EnsureFolder(Root, "Generated");
+            EnsureFolder(GenDir, "Materials");
+            EnsureFolder(GenDir, "Prefabs");
+            EnsureFolder(Root, "Scenes");
+            s_Mats.Clear();
+            CreateMaterials();
+
+            GameObject playerPrefab = BuildPlayerPrefab();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, ScenePath); // 먼저 저장해야 네트워크 오브젝트 ID가 제대로 생긴다
+
+            BuildEnvironment();
+            BuildLevel();
+            BuildGameplay();
+            BuildNetworkAndUi(playerPrefab);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddSceneToBuildSettings(ScenePath);
+
+            // 다시 열어서 저장: in-scene NetworkObject의 GlobalObjectIdHash를 확실히 만든다
+            scene = EditorSceneManager.OpenScene(ScenePath);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+
+            EditorUtility.DisplayDialog("완료!",
+                "챕터 1 프로토타입 씬을 만들었어요.\n\n" +
+                "위쪽 ▶ (Play) 버튼을 누르고 '방 만들기'를 눌러 보세요.\n" +
+                "둘이 테스트하려면 README의 '2인 테스트' 부분을 보세요.", "좋아요");
+        }
+
+        // =====================================================================
+        // 머티리얼
+        // =====================================================================
+
+        static void CreateMaterials()
+        {
+            SaveMat("Concrete", MaterialUtil.CreateLit(new Color(0.55f, 0.56f, 0.58f), 0.15f));
+            SaveMat("FloorDark", MaterialUtil.CreateLit(new Color(0.36f, 0.37f, 0.40f), 0.2f));
+            SaveMat("OffWhite", MaterialUtil.CreateLit(new Color(0.88f, 0.87f, 0.82f), 0.25f));
+            SaveMat("Mustard", MaterialUtil.CreateLit(new Color(0.86f, 0.64f, 0.15f), 0.3f));
+            SaveMat("DarkSteel", MaterialUtil.CreateLit(new Color(0.22f, 0.24f, 0.27f), 0.5f, 0.6f));
+            SaveMat("BlackRubber", MaterialUtil.CreateLit(new Color(0.08f, 0.08f, 0.09f), 0.1f));
+            SaveMat("SafetyYellow", MaterialUtil.CreateLit(new Color(0.98f, 0.82f, 0.1f), 0.2f));
+            SaveMat("Copper", MaterialUtil.CreateLit(new Color(0.78f, 0.45f, 0.25f), 0.6f, 0.8f));
+            SaveMat("CyanGlow", MaterialUtil.CreateEmissive(new Color(0.2f, 0.95f, 1f), 2.5f));
+            SaveMat("RedGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.15f, 0.1f), 2.5f));
+            SaveMat("GreenGlow", MaterialUtil.CreateEmissive(new Color(0.3f, 1f, 0.45f), 1.5f));
+            SaveMat("Cage", MaterialUtil.CreateLit(new Color(0.45f, 0.12f, 0.1f), 0.3f));
+            SaveMat("ConeTransparent", MaterialUtil.CreateTransparent(new Color(1f, 0.92f, 0.55f), 0.12f));
+        }
+
+        static void SaveMat(string name, Material m)
+        {
+            string path = $"{MatDir}/{name}.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+            {
+                existing.shader = m.shader;
+                existing.CopyPropertiesFromMaterial(m);
+                existing.shaderKeywords = m.shaderKeywords;
+                existing.renderQueue = m.renderQueue;
+                EditorUtility.SetDirty(existing);
+                s_Mats[name] = existing;
+                return;
+            }
+            m.name = name;
+            AssetDatabase.CreateAsset(m, path);
+            s_Mats[name] = m;
+        }
+
+        static Material Mat(string name) => s_Mats.TryGetValue(name, out var m) ? m : null;
+
+        // =====================================================================
+        // 플레이어 프리팹
+        // =====================================================================
+
+        static GameObject BuildPlayerPrefab()
+        {
+            var root = new GameObject("Player");
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.35f;
+            cc.center = new Vector3(0f, 0.9f, 0f);
+            cc.stepOffset = 0.35f;
+            cc.slopeLimit = 50f;
+
+            root.AddComponent<NetworkObject>();
+            var nt = root.AddComponent<NetworkTransform>();
+            nt.AuthorityMode = NetworkTransform.AuthorityModes.Owner; // 내 컴퓨터가 위치를 정한다
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.SyncRotAngleX = nt.SyncRotAngleZ = false;
+
+            root.AddComponent<RobotPlayer>();
+            root.AddComponent<SuspicionMeter>();
+
+            var model = CreateRobotModel(root.transform, 1f);
+            var visual = root.AddComponent<RobotVisual>();
+            visual.model = model;
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+            Object.DestroyImmediate(root);
+
+            // 한 번 더 열고 저장해서 NetworkObject ID를 확실히 만든다
+            var contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
+            PrefabUtility.UnloadPrefabContents(contents);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath) ?? prefab;
+        }
+
+        /// <summary>U-07 모델을 넣는다. 모델이 없으면 상자로 만든 임시 로봇.</summary>
+        static Transform CreateRobotModel(Transform parent, float scale)
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(U07Path);
+            GameObject model;
+            if (fbx != null)
+            {
+                model = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+                model.name = "Model";
+                model.transform.SetParent(parent, false);
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one;
+                FitRobotModel(model.transform, 1.8f * scale);
+                foreach (var col in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+            }
+            else
+            {
+                model = new GameObject("Model");
+                model.transform.SetParent(parent, false);
+                float s = scale;
+                Box("Body", new Vector3(0, 1.15f, 0) * s, new Vector3(0.5f, 0.6f, 0.38f) * s, "OffWhite", model.transform, false);
+                Box("Hips", new Vector3(0, 0.8f, 0) * s, new Vector3(0.42f, 0.15f, 0.3f) * s, "Mustard", model.transform, false);
+                Box("Head", new Vector3(0, 1.62f, 0) * s, new Vector3(0.4f, 0.34f, 0.38f) * s, "OffWhite", model.transform, false);
+                Box("Visor", new Vector3(0, 1.63f, 0.2f) * s, new Vector3(0.33f, 0.09f, 0.03f) * s, "CyanGlow", model.transform, false);
+                Box("LegL", new Vector3(-0.17f, 0.37f, 0) * s, new Vector3(0.17f, 0.74f, 0.19f) * s, "OffWhite", model.transform, false);
+                Box("LegR", new Vector3(0.17f, 0.37f, 0) * s, new Vector3(0.17f, 0.74f, 0.19f) * s, "OffWhite", model.transform, false);
+                Box("Pack", new Vector3(0, 1.2f, -0.26f) * s, new Vector3(0.36f, 0.3f, 0.17f) * s, "OffWhite", model.transform, false);
+            }
+            return model.transform;
+        }
+
+        /// <summary>
+        /// 모델 키를 맞추고, 얼굴이 +Z(앞)를 보도록 돌린다.
+        /// U-07은 등에 배낭이 있어서, 가슴 높이 부분이 뒤쪽으로 더 튀어나온 걸로 앞뒤를 알아낸다.
+        /// </summary>
+        static void FitRobotModel(Transform model, float targetHeight)
+        {
+            Transform root = model.parent;
+            var pts = ToLocal(root, CollectVertices(model));
+            if (pts.Count == 0) return;
+
+            Bounds b = Encapsulate(pts);
+            if (b.size.y > 0.01f && Mathf.Abs(b.size.y - targetHeight) / targetHeight > 0.15f)
+            {
+                model.localScale *= targetHeight / b.size.y;
+                pts = ToLocal(root, CollectVertices(model));
+                b = Encapsulate(pts);
+            }
+
+            // 가슴 높이 띠의 가운데가 어느 쪽으로 치우쳤는지 = 등(배낭) 방향
+            float h = b.size.y;
+            var band = new List<Vector3>();
+            foreach (var p in pts)
+            {
+                float t = (p.y - b.min.y) / h;
+                if (t >= 0.56f && t <= 0.75f) band.Add(p);
+            }
+            if (band.Count > 0)
+            {
+                Vector3 back = Encapsulate(band).center; back.y = 0f;
+                Vector3 backAxis = Mathf.Abs(back.x) > Mathf.Abs(back.z)
+                    ? new Vector3(Mathf.Sign(back.x), 0, 0)
+                    : new Vector3(0, 0, Mathf.Sign(back.z));
+                float yaw = Vector3.SignedAngle(-backAxis, Vector3.forward, Vector3.up);
+                model.localRotation = Quaternion.AngleAxis(yaw, Vector3.up) * model.localRotation;
+            }
+
+            // 발이 바닥에 닿게
+            pts = ToLocal(root, CollectVertices(model));
+            if (pts.Count > 0) model.localPosition += Vector3.up * (-Encapsulate(pts).min.y);
+        }
+
+        static List<Vector3> ToLocal(Transform root, List<Vector3> world)
+        {
+            for (int i = 0; i < world.Count; i++) world[i] = root.InverseTransformPoint(world[i]);
+            return world;
+        }
+
+        static Bounds Encapsulate(List<Vector3> pts)
+        {
+            var b = new Bounds(pts[0], Vector3.zero);
+            foreach (var p in pts) b.Encapsulate(p);
+            return b;
+        }
+
+        static List<Vector3> CollectVertices(Transform root)
+        {
+            var list = new List<Vector3>();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var baked = new Mesh();
+                smr.BakeMesh(baked);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in baked.vertices) list.Add(m.MultiplyPoint3x4(v));
+                Object.DestroyImmediate(baked);
+            }
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (var v in mf.sharedMesh.vertices) list.Add(mf.transform.TransformPoint(v));
+            }
+            return list;
+        }
+
+        // =====================================================================
+        // 빛, 분위기
+        // =====================================================================
+
+        static void BuildEnvironment()
+        {
+            var sun = new GameObject("Directional Light");
+            var l = sun.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = new Color(1f, 0.97f, 0.9f);
+            l.intensity = 0.7f;
+            l.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.47f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.12f, 0.13f, 0.15f);
+            RenderSettings.fogStartDistance = 25f;
+            RenderSettings.fogEndDistance = 70f;
+
+            s_Level = new GameObject("Level").transform;
+        }
+
+        // =====================================================================
+        // 맵: 조립 라인 홀 (28 x 20) + 정비실 (10 x 10) + 재포맷 대기실
+        // =====================================================================
+
+        const float WallH = 4.5f;
+        const float WallT = 0.3f;
+
+        static void BuildLevel()
+        {
+            var L = s_Level;
+
+            // 바닥
+            Box("Floor_Hall", new Vector3(0, -0.1f, 0), new Vector3(28, 0.2f, 20), "Concrete", L);
+            Box("Floor_Maintenance", new Vector3(19, -0.1f, 0), new Vector3(10, 0.2f, 10), "FloorDark", L);
+
+            // 홀 벽 (동쪽 벽 가운데에 정비실 문)
+            Box("Wall_N", new Vector3(0, WallH / 2, 10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Wall_S", new Vector3(0, WallH / 2, -10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Wall_W", new Vector3(-14, WallH / 2, 0), new Vector3(WallT, WallH, 20), "OffWhite", L);
+            Box("Wall_E_N", new Vector3(14, WallH / 2, 5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
+            Box("Wall_E_S", new Vector3(14, WallH / 2, -5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
+            Box("Wall_E_Lintel", new Vector3(14, 3.6f, 0), new Vector3(WallT, 1.8f, 2.8f), "OffWhite", L);
+            Box("Door_Frame_N", new Vector3(14, 1.35f, 1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+            Box("Door_Frame_S", new Vector3(14, 1.35f, -1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+
+            // 벽 아래 머스터드 띠 (1막 색)
+            Box("Trim_N", new Vector3(0, 0.25f, 9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
+            Box("Trim_S", new Vector3(0, 0.25f, -9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
+            Box("Trim_W", new Vector3(-13.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 20), "Mustard", L, false);
+
+            // 정비실 벽
+            Box("Maint_Wall_N", new Vector3(19, WallH / 2, 5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_S", new Vector3(19, WallH / 2, -5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_E", new Vector3(24, WallH / 2, 0), new Vector3(WallT, WallH, 10), "OffWhite", L);
+
+            // 가운데 통로 안전선
+            Box("Stripe_N", new Vector3(-1, 0.01f, 1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
+            Box("Stripe_S", new Vector3(-1, 0.01f, -1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
+
+            // 컨베이어 두 줄 (가운데에 건너가는 틈)
+            foreach (float z in new[] { 4.6f, -4.6f })
+            {
+                Conveyor(new Vector3(-6.5f, 0, z), 9f, L);
+                Conveyor(new Vector3(5.5f, 0, z), 9f, L);
+            }
+
+            // 기둥 (숨을 곳)
+            foreach (var p in new[] { new Vector3(-3, 0, 7.6f), new Vector3(5, 0, 7.6f), new Vector3(-3, 0, -7.6f), new Vector3(5, 0, -7.6f) })
+                Box("Pillar", p + Vector3.up * WallH / 2, new Vector3(0.8f, WallH, 0.8f), "DarkSteel", L);
+
+            // 북쪽: 상자 더미 (작은 부품 하나가 뒤에 숨어 있다)
+            KitProp("crate_stack", new Vector3(-10, 0, 7.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(-7.6f, 0, 7.2f), 90f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(1, 0, 8.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_single", new Vector3(9, 0, 8.6f), 15f, new Vector3(1f, 1f, 1f), L);
+            KitProp("crate_single", new Vector3(10.2f, 0, 8.4f), -10f, new Vector3(1f, 1f, 1f), L);
+
+            // 남쪽: 창고 구역
+            KitProp("crate_stack", new Vector3(-6, 0, -8.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_single", new Vector3(8, 0, -8.6f), 30f, new Vector3(1f, 1f, 1f), L);
+            KitProp("crate_stack", new Vector3(11.2f, 0, -6.6f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+
+            // 정비실 소품
+            KitProp("workbench", new Vector3(18, 0, -4.1f), 180f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("workbench", new Vector3(22.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("vent_grate", new Vector3(16, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
+
+            // 재포맷 대기실 (맵 밖 따로 떨어진 방, 지붕 있음)
+            var cell = new GameObject("ReformatHoldingCell").transform;
+            cell.SetParent(L, false);
+            cell.position = new Vector3(-22, 0, 0);
+            Box("Cell_Floor", new Vector3(-22, -0.1f, 0), new Vector3(5, 0.2f, 5), "FloorDark", cell);
+            Box("Cell_Wall_N", new Vector3(-22, 2, 2.5f), new Vector3(5, 4, 0.3f), "Cage", cell);
+            Box("Cell_Wall_S", new Vector3(-22, 2, -2.5f), new Vector3(5, 4, 0.3f), "Cage", cell);
+            Box("Cell_Wall_W", new Vector3(-24.5f, 2, 0), new Vector3(0.3f, 4, 5), "Cage", cell);
+            Box("Cell_Wall_E", new Vector3(-19.5f, 2, 0), new Vector3(0.3f, 4, 5), "Cage", cell);
+            Box("Cell_Roof", new Vector3(-22, 4.1f, 0), new Vector3(5.3f, 0.2f, 5.3f), "Cage", cell);
+            PointLight("Cell_Light", new Vector3(-22, 3.5f, 0), new Color(1f, 0.3f, 0.25f), 8f, 2f, cell);
+            Sign("재포맷 대기실", new Vector3(-22, 3.2f, 2.3f), 180f, new Color(1f, 0.5f, 0.4f), cell);
+
+            // 천장 조명
+            for (int x = -10; x <= 10; x += 10)
+                for (int z = -6; z <= 6; z += 12)
+                    PointLight("CeilingLight", new Vector3(x, 4.2f, z), new Color(1f, 0.96f, 0.88f), 14f, 1.3f, L);
+            PointLight("MaintLight", new Vector3(19, 3.8f, 0), new Color(1f, 0.9f, 0.7f), 10f, 1.2f, L);
+
+            Sign("조립 라인 A", new Vector3(-13.8f, 3.4f, 5), 90f, new Color(0.15f, 0.15f, 0.15f), L);
+            Sign("정비실 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+        }
+
+        static void Conveyor(Vector3 center, float length, Transform parent)
+        {
+            var c = new GameObject("Conveyor").transform;
+            c.SetParent(parent, false);
+            Box("Belt", center + new Vector3(0, 0.8f, 0), new Vector3(length, 0.2f, 1.2f), "BlackRubber", c);
+            Box("Body", center + new Vector3(0, 0.35f, 0), new Vector3(length, 0.7f, 1.0f), "DarkSteel", c);
+            Box("RailL", center + new Vector3(0, 0.95f, 0.65f), new Vector3(length, 0.15f, 0.1f), "Mustard", c, false);
+            Box("RailR", center + new Vector3(0, 0.95f, -0.65f), new Vector3(length, 0.15f, 0.1f), "Mustard", c, false);
+        }
+
+        // =====================================================================
+        // 게임 요소
+        // =====================================================================
+
+        static void BuildGameplay()
+        {
+            var L = s_Level;
+
+            // ---- 작업대 (남쪽 줄 z=-3.2 / 북쪽 줄 z=+3.2) ----
+            float[] xs = { -9, -5, -1, 3, 7 };
+            foreach (float x in xs)
+            {
+                MakeWorkstation(new Vector3(x, 0, -3.2f), 180f, L); // 남쪽 작업대: 남쪽(-z)을 보고 일한다
+                MakeWorkstation(new Vector3(x, 0, 3.2f), 0f, L);
+            }
+
+            // ---- 시작 위치 (작업대 앞) ----
+            Spawn(0, new Vector3(-5, 0, -2.2f), 180f);
+            Spawn(1, new Vector3(-5, 0, 2.2f), 0f);
+            Spawn(2, new Vector3(-1, 0, -2.2f), 180f);
+            Spawn(3, new Vector3(-1, 0, 2.2f), 0f);
+
+            // ---- NPC 작업 로봇 (플레이어와 똑같이 생겼다) ----
+            Npc("NPC_Worker_1", new Vector3(-9, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            Npc("NPC_Worker_2", new Vector3(3, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            Npc("NPC_Worker_3", new Vector3(7, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            Npc("NPC_Worker_4", new Vector3(-9, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            Npc("NPC_Worker_5", new Vector3(3, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            var carrier1 = Npc("NPC_Carrier_1", new Vector3(-11, 0, 0.7f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier1, new Vector3(-11, 0, 0.7f), new Vector3(11, 0, 0.7f));
+            var carrier2 = Npc("NPC_Carrier_2", new Vector3(11, 0, -0.7f), -90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier2, new Vector3(11, 0, -0.7f), new Vector3(-11, 0, -0.7f));
+
+            // ---- 충전소 ----
+            ChargingStation(new Vector3(-12.6f, 0, -7.8f), 90f);
+            ChargingStation(new Vector3(23.2f, 0, -3.8f), -90f);
+
+            // ---- 감시 카메라 3대 ----
+            SecurityCam("Camera_West", new Vector3(-13.6f, 3.8f, 0f), 90f, 0f);
+            SecurityCam("Camera_South", new Vector3(0f, 3.8f, -9.6f), 0f, 0.33f);
+            SecurityCam("Camera_East", new Vector3(13.6f, 3.8f, -6.5f), -60f, 0.66f);
+
+            // ---- 조립대 (탈출구) + 음성 기록: 정비실 ----
+            var exitGo = new GameObject("ExitZone_AssemblyBay");
+            exitGo.transform.position = new Vector3(20.5f, 0, 0.5f);
+            exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.size = new Vector3(4f, 3f, 4f);
+            Box("AssemblyPlate", exitGo.transform.position + Vector3.up * 0.01f, new Vector3(4f, 0.02f, 4f), "GreenGlow", exitGo.transform, false);
+            Box("AssemblyFrame", exitGo.transform.position + new Vector3(2.1f, 1.5f, 0), new Vector3(0.2f, 3f, 4f), "DarkSteel", exitGo.transform);
+            Sign("탈출 장치 조립대", exitGo.transform.position + new Vector3(1.9f, 2.6f, 0), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+
+            var logGo = new GameObject("VoiceLog_01");
+            logGo.transform.position = new Vector3(18, 1.05f, -4.1f);
+            logGo.AddComponent<VoiceLog>();
+            Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
+            Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
+            PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
+
+            // ---- 재포맷 대기실 위치 ----
+            var cell = new GameObject("HoldingCell_Point");
+            cell.transform.position = new Vector3(-22, 0.05f, 0);
+            cell.AddComponent<HoldingCell>();
+        }
+
+        static void MakeWorkstation(Vector3 benchPos, float yaw, Transform parent)
+        {
+            // 작업대는 컨베이어 쪽에 있고, 플레이어는 통로 쪽(가운데)에 서서 일한다
+            var bench = KitProp("workbench", benchPos, yaw + 180f, new Vector3(1.8f, 1f, 0.8f), parent);
+            var ws = bench.AddComponent<Workstation>();
+            var stand = new GameObject("StandPoint").transform;
+            stand.SetParent(bench.transform, true);
+            stand.position = benchPos + new Vector3(0, 0, benchPos.z > 0 ? -1.0f : 1.0f);
+            ws.standPoint = stand;
+            ws.radius = 1.2f;
+        }
+
+        static void Spawn(int index, Vector3 pos, float yaw)
+        {
+            var go = new GameObject($"SpawnPoint_{index}");
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            go.AddComponent<SpawnPoint>().index = index;
+        }
+
+        static GameObject Npc(string name, Vector3 pos, float yaw, NpcWorker.Job job)
+        {
+            var go = new GameObject(name);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            var model = CreateRobotModel(go.transform, 1f);
+            var visual = go.AddComponent<RobotVisual>();
+            visual.model = model;
+            var npc = go.AddComponent<NpcWorker>();
+            npc.job = job;
+            if (job == NpcWorker.Job.Work)
+            {
+                var col = go.AddComponent<CapsuleCollider>();
+                col.center = new Vector3(0, 0.9f, 0);
+                col.height = 1.8f;
+                col.radius = 0.3f;
+            }
+            return go;
+        }
+
+        static void SetCarryPath(GameObject npcGo, Vector3 a, Vector3 b)
+        {
+            var npc = npcGo.GetComponent<NpcWorker>();
+            var pa = new GameObject("PathA").transform; pa.position = a; pa.SetParent(s_Level, true);
+            var pb = new GameObject("PathB").transform; pb.position = b; pb.SetParent(s_Level, true);
+            npc.pointA = pa;
+            npc.pointB = pb;
+            // 상자를 들고 다닌다 (상자 옮기기 작업)
+            var crate = Box("CarriedCrate", npcGo.transform.position + new Vector3(0, 1.0f, 0) + npcGo.transform.forward * 0.45f,
+                new Vector3(0.5f, 0.4f, 0.4f), "Mustard", npcGo.transform, false);
+            crate.transform.rotation = npcGo.transform.rotation;
+        }
+
+        static void ChargingStation(Vector3 pos, float yaw)
+        {
+            var go = KitProp("charging_station", pos, yaw, new Vector3(1f, 2f, 0.6f), s_Level);
+            var cs = go.AddComponent<ChargingStation>();
+            cs.radius = 1.7f;
+            PointLight("ChargeGlow", pos + Vector3.up * 1.5f, new Color(0.3f, 0.95f, 1f), 4f, 1.4f, go.transform);
+        }
+
+        static void SecurityCam(string name, Vector3 pos, float yaw, float phase)
+        {
+            var go = new GameObject(name);
+            go.transform.position = pos;
+            Box("Mount", pos + new Vector3(0, 0.25f, 0), new Vector3(0.15f, 0.5f, 0.15f), "DarkSteel", go.transform, false);
+
+            var head = new GameObject("Head").transform;
+            head.SetParent(go.transform, false);
+            head.position = pos;
+            head.rotation = Quaternion.Euler(30f, yaw, 0f);
+            var housing = Box("Housing", head.position, new Vector3(0.3f, 0.25f, 0.55f), "OffWhite", head, false);
+            housing.transform.localPosition = new Vector3(0, 0, 0.1f);
+            housing.transform.localRotation = Quaternion.identity;
+            var lens = Box("Lens", head.position, new Vector3(0.16f, 0.12f, 0.04f), "RedGlow", head, false);
+            lens.transform.localPosition = new Vector3(0, 0, 0.39f);
+            lens.transform.localRotation = Quaternion.identity;
+
+            var lightGo = new GameObject("SpotLight");
+            lightGo.transform.SetParent(head, false);
+            var spot = lightGo.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.range = 16f;
+            spot.spotAngle = 55f;
+            spot.intensity = 4f;
+            spot.shadows = LightShadows.None;
+
+            var cam = go.AddComponent<SecurityCamera>();
+            cam.head = head;
+            cam.pitch = 30f;
+            cam.fieldOfView = 55f;
+            cam.range = 13f;
+            cam.sweepAngle = 70f;
+            cam.sweepPeriod = 10f;
+            cam.phaseOffset = phase;
+            cam.spotLight = spot;
+            cam.coneMaterialTemplate = Mat("ConeTransparent");
+        }
+
+        // ---------------- 네트워크 오브젝트 (씬 최상위에 둔다) ----------------
+
+        static void BuildNetworkObjects()
+        {
+            // 챕터 진행 + 펌웨어 업데이트
+            var director = new GameObject("ChapterDirector");
+            director.AddComponent<NetworkObject>();
+            director.AddComponent<ChapterDirector>();
+            director.AddComponent<FirmwareUpdate>();
+
+            // 부품 3개
+            MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-8.8f, 0, 8.9f), PartShape.Gear);
+            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(12.6f, 0, -8.6f), PartShape.Coil);
+            MakePart("Part_BigBattery", "대형 배터리", true, new Vector3(-10.5f, 0, -8.2f), PartShape.Battery);
+
+            // 경비 로봇
+            BuildGuard();
+        }
+
+        enum PartShape { Gear, Coil, Battery }
+
+        static void MakePart(string name, string display, bool heavy, Vector3 pos, PartShape shape)
+        {
+            var go = new GameObject(name);
+            go.AddComponent<NetworkObject>();
+            var nt = go.AddComponent<NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            var part = go.AddComponent<Part>();
+            part.displayName = display;
+            part.heavy = heavy;
+
+            Vector3 size;
+            switch (shape)
+            {
+                case PartShape.Gear:
+                {
+                    size = new Vector3(0.6f, 0.3f, 0.6f);
+                    Cylinder("Gear", Vector3.zero, new Vector3(0.6f, 0.08f, 0.6f), "Mustard", go.transform);
+                    Cylinder("Gear2", new Vector3(0.15f, 0.16f, 0.1f), new Vector3(0.4f, 0.08f, 0.4f), "DarkSteel", go.transform);
+                    Cylinder("Hub", new Vector3(0, 0.05f, 0), new Vector3(0.15f, 0.12f, 0.15f), "CyanGlow", go.transform);
+                    break;
+                }
+                case PartShape.Coil:
+                {
+                    size = new Vector3(0.45f, 0.5f, 0.45f);
+                    Cylinder("Coil", Vector3.zero, new Vector3(0.45f, 0.25f, 0.45f), "Copper", go.transform);
+                    Cylinder("Cap", new Vector3(0, 0.26f, 0), new Vector3(0.5f, 0.02f, 0.5f), "DarkSteel", go.transform);
+                    Cylinder("Cap2", new Vector3(0, -0.24f, 0), new Vector3(0.5f, 0.02f, 0.5f), "DarkSteel", go.transform);
+                    break;
+                }
+                default:
+                {
+                    size = new Vector3(1.4f, 0.7f, 0.7f);
+                    var body = Box("BatteryBody", Vector3.zero, size, "DarkSteel", go.transform, false);
+                    body.transform.localPosition = Vector3.zero;
+                    var strip = Box("GlowStrip", Vector3.zero, new Vector3(1.42f, 0.12f, 0.72f), "CyanGlow", go.transform, false);
+                    strip.transform.localPosition = new Vector3(0, 0.12f, 0);
+                    var h1 = Box("HandleL", Vector3.zero, new Vector3(0.1f, 0.1f, 0.4f), "Mustard", go.transform, false);
+                    h1.transform.localPosition = new Vector3(-0.76f, 0.1f, 0);
+                    var h2 = Box("HandleR", Vector3.zero, new Vector3(0.1f, 0.1f, 0.4f), "Mustard", go.transform, false);
+                    h2.transform.localPosition = new Vector3(0.76f, 0.1f, 0);
+                    break;
+                }
+            }
+
+            var col = go.AddComponent<BoxCollider>();
+            col.size = size;
+            go.transform.position = pos + Vector3.up * (size.y * 0.5f);
+
+            var glow = PointLight("PartGlow", go.transform.position + Vector3.up * 0.6f, new Color(0.3f, 0.95f, 1f), 3.5f, 1.6f, go.transform);
+            glow.transform.localPosition = new Vector3(0, 0.6f, 0);
+        }
+
+        static void BuildGuard()
+        {
+            var go = new GameObject("GuardRobot");
+            var homePos = new Vector3(12f, 0, 8.2f);
+            go.transform.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+
+            go.AddComponent<NetworkObject>();
+            var nt = go.AddComponent<NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.SyncRotAngleX = nt.SyncRotAngleZ = false;
+
+            var agent = go.AddComponent<NavMeshAgent>();
+            agent.radius = 0.45f;
+            agent.height = 2.1f;
+            agent.speed = 2.4f;
+            agent.angularSpeed = 360f;
+            agent.acceleration = 14f;
+            agent.stoppingDistance = 0.2f;
+            agent.enabled = false; // 길 지도가 만들어진 뒤 호스트에서 켠다
+
+            var capsule = go.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0, 1.05f, 0);
+            capsule.height = 2.1f;
+            capsule.radius = 0.4f;
+
+            var model = CreateRobotModel(go.transform, 1.18f);
+            var visual = go.AddComponent<RobotVisual>();
+            visual.model = model;
+            visual.applyTint = true;
+            visual.tintBody = new Color(0.22f, 0.23f, 0.26f);
+            visual.tintAccent = new Color(0.85f, 0.15f, 0.1f);
+
+            var eyeGo = new GameObject("GuardEye");
+            eyeGo.transform.SetParent(go.transform, false);
+            eyeGo.transform.localPosition = new Vector3(0, 1.95f, 0.3f);
+            eyeGo.transform.localRotation = Quaternion.Euler(12f, 0, 0);
+            var eye = eyeGo.AddComponent<GuardEye>();
+            eye.fieldOfView = 70f;
+            eye.range = 10f;
+
+            var alarmGo = new GameObject("AlarmLight");
+            alarmGo.transform.SetParent(go.transform, false);
+            alarmGo.transform.localPosition = new Vector3(0, 2.4f, 0);
+            var alarm = alarmGo.AddComponent<Light>();
+            alarm.type = LightType.Point;
+            alarm.color = new Color(1f, 0.1f, 0.05f);
+            alarm.range = 7f;
+            alarm.intensity = 3f;
+            alarm.enabled = false;
+
+            var guard = go.AddComponent<GuardRobot>();
+            eye.guard = guard;
+            guard.eye = eye;
+            guard.alarmLight = alarm;
+
+            var paths = new GameObject("GuardPath").transform;
+            paths.SetParent(s_Level, false);
+            var home = new GameObject("GuardHome").transform;
+            home.SetParent(paths, false);
+            home.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+            guard.home = home;
+
+            Vector3[] pts =
+            {
+                new Vector3(8, 0, 7), new Vector3(-11.5f, 0, 7), new Vector3(-12, 0, 0),
+                new Vector3(-11.5f, 0, -7), new Vector3(9, 0, -7), new Vector3(12, 0, 0),
+                new Vector3(19, 0, 0), new Vector3(12, 0, 0),
+            };
+            var list = new List<Transform>();
+            for (int i = 0; i < pts.Length; i++)
+            {
+                var t = new GameObject($"Patrol_{i}").transform;
+                t.SetParent(paths, false);
+                t.position = pts[i];
+                list.Add(t);
+            }
+            guard.patrolPoints = list.ToArray();
+            guard.navBoundsCenter = new Vector3(4f, 1f, 0f);
+            guard.navBoundsSize = new Vector3(44f, 8f, 24f);
+
+            // 경비 초소 표시
+            Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "SafetyYellow", s_Level, false);
+        }
+
+        // ---------------- NetworkManager, 카메라, UI ----------------
+
+        static void BuildNetworkAndUi(GameObject playerPrefab)
+        {
+            BuildNetworkObjects();
+
+            var nmGo = new GameObject("NetworkManager");
+            var nm = nmGo.AddComponent<NetworkManager>();
+            var utp = nmGo.AddComponent<UnityTransport>();
+            if (nm.NetworkConfig == null) nm.NetworkConfig = new NetworkConfig();
+            nm.NetworkConfig.NetworkTransport = utp;
+            nm.NetworkConfig.PlayerPrefab = playerPrefab;
+            nm.NetworkConfig.EnableSceneManagement = true;
+            utp.SetConnectionData("127.0.0.1", 7777);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 200f;
+            cam.fieldOfView = 65f;
+            camGo.AddComponent<AudioListener>();
+            camGo.AddComponent<PlayerCamera>();
+            // 접속 전에 보이는 전경
+            camGo.transform.SetPositionAndRotation(new Vector3(-12f, 11f, -16f), Quaternion.Euler(35f, 35f, 0f));
+
+            var ui = new GameObject("UI");
+            ui.AddComponent<ConnectionMenu>();
+            ui.AddComponent<GameHud>();
+        }
+
+        // =====================================================================
+        // 도우미
+        // =====================================================================
+
+        static GameObject Box(string name, Vector3 center, Vector3 size, string mat, Transform parent, bool collider = true)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = center;
+            go.transform.localScale = size;
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            var m = Mat(mat);
+            if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            go.isStatic = collider && parent == s_Level;
+            return go;
+        }
+
+        static GameObject Cylinder(string name, Vector3 localPos, Vector3 size, string mat, Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = new Vector3(size.x, size.y, size.z);
+            var m = Mat(mat);
+            if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
+        }
+
+        static Light PointLight(string name, Vector3 pos, Color color, float range, float intensity, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.range = range;
+            l.intensity = intensity;
+            l.shadows = LightShadows.None;
+            return l;
+        }
+
+        static void Sign(string text, Vector3 pos, float yaw, Color color, Transform parent)
+        {
+            var go = new GameObject("Sign_" + text);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.characterSize = 0.12f;
+            tm.fontSize = 48;
+            tm.color = color;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font != null)
+            {
+                tm.font = font;
+                go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            }
+        }
+
+        /// <summary>
+        /// 공장 키트 FBX 조각을 놓는다. 바닥에 딱 붙이고 가운데를 맞춘다.
+        /// FBX가 없거나 크기가 이상하면 같은 크기의 상자로 대신한다.
+        /// </summary>
+        static GameObject KitProp(string kitName, Vector3 floorPos, float yaw, Vector3 fallbackSize, Transform parent)
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + kitName + ".fbx");
+            GameObject go = null;
+            if (fbx != null)
+            {
+                go = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+                go.name = kitName;
+                go.transform.SetParent(parent, false);
+                go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                go.transform.position = Vector3.zero;
+
+                var rends = go.GetComponentsInChildren<Renderer>();
+                if (rends.Length > 0)
+                {
+                    var b = rends[0].bounds;
+                    foreach (var r in rends) b.Encapsulate(r.bounds);
+                    float big = Mathf.Max(b.size.x, b.size.y, b.size.z);
+                    if (big > 50f) go.transform.localScale *= 0.01f;       // cm 단위로 들어온 경우
+                    else if (big < 0.05f) go.transform.localScale *= 100f;
+                    b = rends[0].bounds;
+                    foreach (var r in rends) b.Encapsulate(r.bounds);
+                    go.transform.position = floorPos - new Vector3(b.center.x, b.min.y, b.center.z);
+
+                    // 충돌체가 없으면 상자 충돌체를 붙인다
+                    if (go.GetComponentInChildren<Collider>() == null)
+                    {
+                        b = rends[0].bounds;
+                        foreach (var r in rends) b.Encapsulate(r.bounds);
+                        var bc = go.AddComponent<BoxCollider>();
+                        bc.center = go.transform.InverseTransformPoint(b.center);
+                        Vector3 ls = go.transform.InverseTransformVector(b.size);
+                        bc.size = new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z));
+                    }
+                    SetStaticRecursive(go);
+                    return go;
+                }
+                Object.DestroyImmediate(go);
+            }
+
+            go = Box(kitName + "_box", floorPos + Vector3.up * fallbackSize.y * 0.5f, fallbackSize, "DarkSteel", parent);
+            go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            return go;
+        }
+
+        static void SetStaticRecursive(GameObject go)
+        {
+            go.isStatic = true;
+            foreach (Transform t in go.transform) SetStaticRecursive(t.gameObject);
+        }
+
+        static void EnsureFolder(string parent, string child)
+        {
+            if (!AssetDatabase.IsValidFolder(parent + "/" + child)) AssetDatabase.CreateFolder(parent, child);
+        }
+
+        static void AddSceneToBuildSettings(string path)
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            scenes.RemoveAll(s => s.path == path);
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+    }
+}
