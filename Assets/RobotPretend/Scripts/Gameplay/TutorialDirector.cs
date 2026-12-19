@@ -74,7 +74,14 @@ namespace RobotPretend
         void Update()
         {
             var local = RobotPlayer.Local;
-            if (local != null && local != m_StartedFor)
+            var director = ChapterDirector.Instance;
+            bool inLobby = director != null && director.IsSpawned && director.IsInLobby;
+            if (local != null && inLobby)
+            {
+                // 숨은 기지: 튜토리얼 없이 기본 조작 모두. 출발하면 처음부터 튜토리얼
+                if (m_StartedFor != null || CurrentStep != Step.Done) EnterLobbyState();
+            }
+            else if (local != null && local != m_StartedFor)
             {
                 m_StartedFor = local;
                 StopAllCoroutines();
@@ -92,6 +99,17 @@ namespace RobotPretend
             if (UnlockToast != null && Time.time > m_ToastUntil) UnlockToast = null;
         }
 
+        void EnterLobbyState()
+        {
+            StopAllCoroutines();
+            m_StartedFor = null;
+            ResetState();
+            CurrentStep = Step.Done;
+            Unlocked = Ability.Basic;
+            BlackAlpha = 0f;
+            if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetAutopilot(false, 0f);
+        }
+
         void ResetState()
         {
             CurrentStep = Step.WaitingForPlayer;
@@ -104,7 +122,7 @@ namespace RobotPretend
         IEnumerator Run(RobotPlayer player)
         {
             ResetState();
-            yield return null; // 시작 위치로 순간이동이 끝나길 한 프레임 기다린다
+            yield return new WaitForSeconds(0.3f); // 시작 위치로 순간이동이 끝나길 기다린다
             var cam = PlayerCamera.Instance;
             if (skipTutorial) { Finish(); yield break; }
 

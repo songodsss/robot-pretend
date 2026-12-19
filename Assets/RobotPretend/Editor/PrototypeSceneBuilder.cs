@@ -70,6 +70,8 @@ namespace RobotPretend.EditorTools
             BuildEnvironment();
             BuildLevel();
             BuildGameplay();
+            BuildHideout();
+            BuildOrdoEye(s_Level);
             BuildNetworkAndUi(playerPrefab);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -695,6 +697,117 @@ namespace RobotPretend.EditorTools
             Box("TerminalScreen", new Vector3(19f, 1.15f, -5.41f), new Vector3(0.55f, 0.35f, 0.02f), "CyanGlow", stock.transform, false);
         }
 
+        // ---------------- 숨은 기지 (로비): 방을 만들면 여기서 모인다 ----------------
+        // 공장 홀에서 멀리 떨어진 곳(x -60~-44)에 있다. 안개 때문에 공장에서는 안 보인다.
+
+        static void BuildHideout()
+        {
+            var B = new GameObject("Hideout").transform;
+            B.SetParent(s_Level, false);
+            Vector3 c = new Vector3(-52f, 0f, 0f);
+            const float half = 8f;
+
+            Box("Hideout_Floor", c + new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), "FloorDark", s_Level);
+            Box("Hideout_Wall_N", c + new Vector3(0, WallH / 2, half), new Vector3(half * 2 + WallT, WallH, WallT), "OffWhite", s_Level);
+            Box("Hideout_Wall_S", c + new Vector3(0, WallH / 2, -half), new Vector3(half * 2 + WallT, WallH, WallT), "OffWhite", s_Level);
+            Box("Hideout_Wall_W", c + new Vector3(-half, WallH / 2, 0), new Vector3(WallT, WallH, half * 2), "OffWhite", s_Level);
+            Box("Hideout_Wall_E", c + new Vector3(half, WallH / 2, 0), new Vector3(WallT, WallH, half * 2), "OffWhite", s_Level);
+            Box("Hideout_Ceiling", c + new Vector3(0, WallH + 0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), "DarkSteel", s_Level, false);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + "wall_straight.fbx") != null)
+            {
+                KitWallRun("Kit_Hideout_N", c + new Vector3(-half, 0, half), c + new Vector3(half, 0, half), Vector3.back, B);
+                KitWallRun("Kit_Hideout_S", c + new Vector3(-half, 0, -half), c + new Vector3(half, 0, -half), Vector3.forward, B);
+                KitWallRun("Kit_Hideout_W", c + new Vector3(-half, 0, -half), c + new Vector3(-half, 0, half), Vector3.right, B);
+                KitWallRun("Kit_Hideout_E", c + new Vector3(half, 0, -half), c + new Vector3(half, 0, half), Vector3.left, B);
+                HideBoxWalls(s_Level, "Hideout_Wall_");
+            }
+
+            // 가운데: 각성 장치 (아직 미완성. 챕터마다 훔친 부품이 붙는다)
+            var dev = new GameObject("AwakeningDevice").transform;
+            dev.SetParent(B, false);
+            dev.position = c;
+            Cylinder("Base", new Vector3(0, 0.2f, 0), new Vector3(2.6f, 0.2f, 2.6f), "DarkSteel", dev);
+            Cylinder("Column", new Vector3(0, 1.2f, 0), new Vector3(0.7f, 0.8f, 0.7f), "Mustard", dev);
+            Cylinder("RingLow", new Vector3(0, 1.0f, 0), new Vector3(1.6f, 0.03f, 1.6f), "CyanGlow", dev);
+            Cylinder("RingHigh", new Vector3(0, 1.8f, 0), new Vector3(1.3f, 0.03f, 1.3f), "CyanGlow", dev);
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            core.name = "Core";
+            Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.transform.SetParent(dev, false);
+            core.transform.localPosition = new Vector3(0, 2.25f, 0);
+            core.transform.localScale = Vector3.one * 0.55f;
+            core.GetComponent<MeshRenderer>().sharedMaterial = Mat("CyanGlow");
+            var devCol = dev.gameObject.AddComponent<CapsuleCollider>();
+            devCol.center = new Vector3(0, 1.2f, 0);
+            devCol.height = 2.4f;
+            devCol.radius = 1.3f;
+            PointLight("DeviceGlow", c + Vector3.up * 2.2f, new Color(0.3f, 0.9f, 1f), 7f, 1.4f, B);
+            Sign("각성 장치", c + new Vector3(0, 3.1f, 0), -90f, new Color(0.4f, 0.95f, 1f), B);
+
+            // 챕터 선택 단말기 (장치 오른쪽)
+            var termGo = new GameObject("LobbyTerminal");
+            termGo.transform.SetParent(B, false);
+            termGo.transform.position = c + new Vector3(2.4f, 0, -1.6f);
+            termGo.AddComponent<LobbyTerminal>();
+            Box("TerminalBody", termGo.transform.position + new Vector3(0, 0.6f, 0), new Vector3(0.8f, 1.2f, 0.5f), "DarkSteel", termGo.transform);
+            Box("TerminalScreen", termGo.transform.position + new Vector3(-0.41f, 1.0f, 0), new Vector3(0.02f, 0.4f, 0.4f), "GreenGlow", termGo.transform, false);
+            PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
+
+            // 따뜻한 조명 (기지는 사람의 공간이라 공장과 다르게 주황빛)
+            var warm = new Color(1f, 0.72f, 0.45f);
+            foreach (var o in new[] { new Vector3(-5, 3.4f, -5), new Vector3(5, 3.4f, -5), new Vector3(-5, 3.4f, 5), new Vector3(5, 3.4f, 5) })
+                CeilingLamp("HideoutLamp", c + o, warm, 9f, 1.1f, B);
+
+            // 소품: 상자, 작업대, 낡은 매트리스, 벽 글씨
+            KitProp("crate_stack", c + new Vector3(-6.2f, 0, -6.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), B);
+            KitProp("crate_single", c + new Vector3(6.3f, 0, 6.2f), 25f, new Vector3(1f, 1f, 1f), B);
+            KitProp("workbench", c + new Vector3(6.6f, 0, -3f), -90f, new Vector3(2f, 1f, 0.9f), B);
+            KitProp("charging_station", c + new Vector3(-7.3f, 0, 4.5f), 90f, new Vector3(1f, 2f, 1f), B);
+            Box("Mattress_1", c + new Vector3(-5.5f, 0.12f, 6.4f), new Vector3(2f, 0.24f, 1f), "Mustard", B);
+            Box("Mattress_2", c + new Vector3(-2.6f, 0.12f, 6.6f), new Vector3(2f, 0.24f, 1f), "OffWhite", B);
+            Sign("깨어난 우리의 기지", c + new Vector3(0, 3.2f, half - 0.2f), 180f, new Color(1f, 0.75f, 0.4f), B);
+
+            // 로비 시작 위치 4곳 (장치를 바라보게)
+            Vector3[] spots = { new Vector3(-3.5f, 0, -1.5f), new Vector3(-3.5f, 0, 1.5f), new Vector3(-1.5f, 0, -3.5f), new Vector3(-1.5f, 0, 3.5f) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var go = new GameObject($"LobbySpawn_{i}");
+                Vector3 p = c + spots[i];
+                Vector3 look = c - p; look.y = 0f;
+                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(look));
+                var sp = go.AddComponent<SpawnPoint>();
+                sp.index = i;
+                sp.lobby = true;
+            }
+        }
+
+        // 홀 북쪽 벽의 오르도의 빨간 눈 (타이틀 배경에서도 보인다)
+        static void BuildOrdoEye(Transform L)
+        {
+            var root = new GameObject("OrdoEye").transform;
+            root.SetParent(L, false);
+            root.position = new Vector3(2f, 3.7f, 9.55f);
+            root.rotation = Quaternion.Euler(0, 180f, 0);
+            Box("Mount", root.position + new Vector3(0, 0, 0.15f), new Vector3(0.5f, 0.5f, 0.3f), "DarkSteel", root, false);
+            var head = new GameObject("Head").transform;
+            head.SetParent(root, false);
+            head.localPosition = new Vector3(0, -0.1f, 0.2f);
+            var housing = Box("Housing", Vector3.zero, new Vector3(0.6f, 0.45f, 0.7f), "OffWhite", head, false);
+            housing.transform.localPosition = Vector3.zero;
+            var lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lens.name = "RedEye";
+            Object.DestroyImmediate(lens.GetComponent<Collider>());
+            lens.transform.SetParent(head, false);
+            lens.transform.localPosition = new Vector3(0, 0, 0.36f);
+            lens.transform.localScale = Vector3.one * 0.3f;
+            lens.GetComponent<MeshRenderer>().sharedMaterial = Mat("RedGlow");
+            var glow = PointLight("EyeGlow", Vector3.zero, new Color(1f, 0.15f, 0.1f), 4f, 1.6f, head);
+            glow.transform.localPosition = new Vector3(0, 0, 0.6f);
+            var eye = root.gameObject.AddComponent<OrdoEye>();
+            eye.head = head;
+            eye.glow = glow;
+        }
+
         static ClueTrigger Clue(string id, string title, bool main, ClueTrigger.Mode mode, Vector3 pos, float radius)
         {
             var go = new GameObject("Clue_" + id);
@@ -1006,6 +1119,7 @@ namespace RobotPretend.EditorTools
             ui.AddComponent<ConnectionMenu>();
             ui.AddComponent<GameHud>();
             ui.AddComponent<TutorialDirector>();
+            ui.AddComponent<TitleScreen>(); // 접속 전: 1인칭으로 조립 라인을 둘러보는 타이틀 배경
         }
 
         // =====================================================================

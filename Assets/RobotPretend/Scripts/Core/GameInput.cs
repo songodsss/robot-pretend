@@ -42,6 +42,8 @@ namespace RobotPretend
         public static bool EscapePressed => Pressed(Key2.Escape);
         public static bool HelpPressed => Pressed(Key2.H);
         public static bool RestartPressed => Pressed(Key2.R);
+        /// <summary>결과 화면에서 숨은 기지로 돌아가기</summary>
+        public static bool ReturnToBasePressed => Pressed(Key2.B);
         /// <summary>튜토리얼 건너뛰기 (테스트용)</summary>
         public static bool SkipPressed => Pressed(Key2.Enter);
         /// <summary>배경음악 끄기/켜기</summary>
@@ -81,7 +83,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B }
 
         static bool Held(Key2 k)
         {
@@ -127,6 +129,7 @@ namespace RobotPretend
                 case Key2.H: return Key.H;
                 case Key2.Enter: return Key.Enter;
                 case Key2.M: return Key.M;
+                case Key2.B: return Key.B;
                 case Key2.I: return Key.I;
                 default: return Key.R;
             }
@@ -153,6 +156,7 @@ namespace RobotPretend
                 case Key2.H: return KeyCode.H;
                 case Key2.Enter: return KeyCode.Return;
                 case Key2.M: return KeyCode.M;
+                case Key2.B: return KeyCode.B;
                 case Key2.I: return KeyCode.I;
                 default: return KeyCode.R;
             }

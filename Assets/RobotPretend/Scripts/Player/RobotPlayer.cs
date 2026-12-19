@@ -131,7 +131,10 @@ namespace RobotPretend
             else
                 have |= Ability.Basic;
             if (ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
+            {
                 have |= ChapterDirector.Instance.TeamAbilities;
+                if (ChapterDirector.Instance.IsInLobby) have |= Ability.Basic; // 기지에서는 기본 조작 모두
+            }
             return (have & a) == a;
         }
 
@@ -153,7 +156,10 @@ namespace RobotPretend
                 if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetTarget(this);
 
                 // 시작 위치: 내 번호에 맞는 작업대 앞
-                var spawn = SpawnPoint.Get((int)OwnerClientId);
+                // 시작 위치: 기지에 모여 있는 중이면 숨은 기지, 챕터 중이면 내 번호의 작업대 앞
+                var director = ChapterDirector.Instance;
+                bool lobby = director != null && director.IsInLobby;
+                var spawn = SpawnPoint.Get((int)OwnerClientId, lobby);
                 if (spawn != null) TeleportLocal(spawn.position, spawn.eulerAngles.y);
             }
         }
@@ -323,10 +329,18 @@ namespace RobotPretend
                 return;
             }
 
-            // 4) 단서 조사 / 숨은 음성 기록 듣기
+            // 4) 숨은 기지 단말기: 챕터 고르고 출발
+            var terminal = LobbyTerminal.FindNear(transform.position);
+            if (terminal != null)
+            {
+                terminal.Use(this);
+                return;
+            }
+
+            // 5) 단서 조사 / 숨은 음성 기록 듣기
             if (ClueDirector.Instance != null && ClueDirector.Instance.TryInteract(this)) return;
 
-            // 5) 음성 기록 재생
+            // 6) 음성 기록 재생
             var log = VoiceLog.FindNear(transform.position, interactRange);
             if (log != null && ChapterDirector.Instance != null)
             {
@@ -353,6 +367,9 @@ namespace RobotPretend
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";
+
+            var terminal = LobbyTerminal.FindNear(transform.position);
+            if (terminal != null) return terminal.GetHint();
 
             if (ClueDirector.Instance != null)
             {

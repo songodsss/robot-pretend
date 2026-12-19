@@ -35,8 +35,12 @@ namespace RobotPretend
 
             var director = ChapterDirector.Instance;
             var nm = NetworkManager.Singleton;
-            if (director != null && director.IsSpawned && !director.IsPlaying && nm != null && nm.IsHost && GameInput.RestartPressed)
-                director.RestartRpc();
+            bool resultScreen = director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby;
+            if (resultScreen && nm != null && nm.IsHost)
+            {
+                if (GameInput.RestartPressed) director.RestartRpc();
+                else if (GameInput.ReturnToBasePressed) director.ReturnToLobbyRpc();
+            }
         }
 
         void OnGUI()
@@ -62,8 +66,13 @@ namespace RobotPretend
                 if (!local.Can(Ability.Move)) return;
             }
 
+            // ---- 위: 숨은 기지 (로비) ----
+            if (director != null && director.IsSpawned && director.IsInLobby)
+            {
+                DrawLobby(w, director);
+            }
             // ---- 위: 챕터 / 목표 / 남은 시간 ----
-            if (director != null && director.IsSpawned && !inTutorial)
+            else if (director != null && director.IsSpawned && !inTutorial)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
                 int secs = Mathf.CeilToInt(director.SecondsLeft);
@@ -163,14 +172,14 @@ namespace RobotPretend
             }
 
             // ---- 결과 ----
-            if (director != null && director.IsSpawned && !director.IsPlaying)
+            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
             {
                 bool win = director.CurrentState == ChapterDirector.State.Escaped;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
                 Label(new Rect(w / 2 - 400, 420, 800, 80), win ? "탈출 성공!" : "전수 검사에 걸렸어요", 54, TextAnchor.MiddleCenter,
                     win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
                 var nm = NetworkManager.Singleton;
-                string sub = nm != null && nm.IsHost ? "R 키를 누르면 처음부터 다시 시작해요" : "호스트가 다시 시작하길 기다리는 중...";
+                string sub = nm != null && nm.IsHost ? "R 다시 하기 · B 숨은 기지로 돌아가기" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
 
@@ -199,6 +208,22 @@ namespace RobotPretend
                 "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악 · I  Steam 친구 초대(방장)\n\n" +
                 "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
                 19, TextAnchor.UpperLeft);
+        }
+
+        void DrawLobby(float w, ChapterDirector director)
+        {
+            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 120));
+            Label(new Rect(w / 2 - 500, 18, 600, 34), "숨은 기지", 26, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.45f));
+            int count = RobotPlayer.All.Count;
+            Label(new Rect(w / 2 + 100, 18, 400, 34), $"모인 동료 {count}/4", 24, TextAnchor.MiddleRight);
+            var nm = NetworkManager.Singleton;
+            bool host = nm != null && nm.IsHost;
+            var steam = SteamLobby.Instance;
+            string invite = host && steam != null && steam.InLobby ? " · [I] Steam 친구 초대" : "";
+            string text = host
+                ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
+                : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
+            Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
         }
 
         void Banner(float w, float y, string text, Color color, float height = 70f)

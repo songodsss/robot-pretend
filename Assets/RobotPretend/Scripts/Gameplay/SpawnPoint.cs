@@ -9,17 +9,21 @@ namespace RobotPretend
         static readonly List<SpawnPoint> s_All = new List<SpawnPoint>();
 
         public int index;
+        [Tooltip("숨은 기지(로비)의 시작 위치인가")]
+        public bool lobby;
 
         void OnEnable() { s_All.Add(this); }
         void OnDisable() { s_All.Remove(this); }
 
-        public static Transform Get(int playerIndex)
+        public static Transform Get(int playerIndex, bool lobby = false)
         {
-            if (s_All.Count == 0) return null;
-            SpawnPoint fallback = s_All[0];
-            int wanted = playerIndex % Mathf.Max(1, s_All.Count);
+            SpawnPoint fallback = null;
+            int count = 0;
+            foreach (var s in s_All) if (s.lobby == lobby) { count++; if (fallback == null) fallback = s; }
+            if (count == 0) return lobby ? Get(playerIndex, false) : null;
+            int wanted = playerIndex % count;
             foreach (var s in s_All)
-                if (s.index == wanted) return s.transform;
+                if (s.lobby == lobby && s.index == wanted) return s.transform;
             return fallback.transform;
         }
 

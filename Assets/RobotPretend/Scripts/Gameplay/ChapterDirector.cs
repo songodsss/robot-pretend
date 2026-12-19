@@ -12,7 +12,8 @@ namespace RobotPretend
     {
         public static ChapterDirector Instance { get; private set; }
 
-        public enum State : byte { Playing, Assembling, Escaped, Failed }
+        /// <summary>Lobby = 숨은 기지에 모여 출발을 기다리는 중 (방을 만들면 여기서 시작).</summary>
+        public enum State : byte { Playing, Assembling, Escaped, Failed, Lobby }
 
         [Header("챕터 1 설정")]
         public string chapterTitle = "챕터 1 · 깨어남";
@@ -25,7 +26,7 @@ namespace RobotPretend
         [Tooltip("전원이 잡힌 뒤 체크포인트에서 다시 시작하기까지 (초)")]
         public float allCaughtDelay = 3f;
 
-        readonly NetworkVariable<byte> m_State = new NetworkVariable<byte>((byte)State.Playing,
+        readonly NetworkVariable<byte> m_State = new NetworkVariable<byte>((byte)State.Lobby,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<double> m_CycleEnd = new NetworkVariable<double>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -49,6 +50,8 @@ namespace RobotPretend
 
         public State CurrentState => (State)m_State.Value;
         public bool IsPlaying => IsSpawned && (CurrentState == State.Playing || CurrentState == State.Assembling);
+        /// <summary>숨은 기지(로비)에 있는가. 접속 전에도 기본값으로 true.</summary>
+        public bool IsInLobby => CurrentState == State.Lobby;
         public bool IsAssembling => IsSpawned && CurrentState == State.Assembling;
         public int Delivered => m_Delivered.Value;
         public float Assembly01 => m_Assembly.Value;
@@ -68,19 +71,30 @@ namespace RobotPretend
         public override void OnNetworkSpawn()
         {
             if (IsServer) m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_State.OnValueChanged += OnStateChanged;
             m_TeamAbilities.OnValueChanged += OnTeamAbilitiesChanged;
         }
 
         public override void OnNetworkDespawn()
         {
             m_TeamAbilities.OnValueChanged -= OnTeamAbilitiesChanged;
+            m_State.OnValueChanged -= OnStateChanged;
+        }
+
+        void OnStateChanged(byte previous, byte current)
+        {
+            if ((State)previous == State.Lobby && (State)current == State.Playing)
+            {
+                m_Toast = chapterTitle + " · 출발";
+                m_ToastUntil = Time.time + 3f;
+            }
         }
 
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
         {
             var added = (Ability)(current & ~previous);
             var names = new System.Collections.Generic.List<string>();
-            foreach (Ability one in new[] { Ability.Run, Ability.Jump })
+            foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash })
                 if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
             if (names.Count == 0) return;
             m_Toast = "로봇 능력 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
@@ -184,13 +198,13 @@ namespace RobotPretend
             ResetPlayersAndGuards();
         }
 
-        void ResetPlayersAndGuards()
+        void ResetPlayersAndGuards(bool toLobby = false)
         {
             Part.ServerRefreshCarryStates();
             foreach (var p in RobotPlayer.All)
             {
                 if (p.Suspicion != null) p.Suspicion.ServerResetAll();
-                var spawn = SpawnPoint.Get((int)p.OwnerClientId);
+                var spawn = SpawnPoint.Get((int)p.OwnerClientId, toLobby);
                 if (spawn != null) p.TeleportRpc(spawn.position, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
             }
@@ -224,8 +238,39 @@ namespace RobotPretend
         public void RestartRpc(RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
-            foreach (var part in Part.All) part.ServerResetToStart();
+            ServerStartChapter();
+        }
+
+        /// <summary>숨은 기지 단말기에서 출발 (호스트만).</summary>
+        [Rpc(SendTo.Server)]
+        public void StartChapterRpc(int chapter, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
+            if (chapter != 1 || CurrentState != State.Lobby) return; // 프로토타입은 챕터 1만
+            ServerStartChapter();
+        }
+
+        /// <summary>결과 화면에서 숨은 기지로 돌아가기 (호스트만).</summary>
+        [Rpc(SendTo.Server)]
+        public void ReturnToLobbyRpc(RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
+            ServerResetChapterState();
+            ResetPlayersAndGuards(toLobby: true);
+            m_State.Value = (byte)State.Lobby;
+        }
+
+        void ServerStartChapter()
+        {
+            ServerResetChapterState();
             ResetPlayersAndGuards();
+            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_State.Value = (byte)State.Playing;
+        }
+
+        void ServerResetChapterState()
+        {
+            foreach (var part in Part.All) part.ServerResetToStart();
             m_CheckpointAt.Value = -1;
             m_TeamAbilities.Value = 0;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerReset();
@@ -234,8 +279,6 @@ namespace RobotPretend
             m_Assembly.Value = 0f;
             m_VoiceLogStart.Value = -1;
             m_VoiceLogHeard.Value = false;
-            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
-            m_State.Value = (byte)State.Playing;
         }
 
         /// <summary>HUD 상단에 띄울 현재 목표.</summary>
