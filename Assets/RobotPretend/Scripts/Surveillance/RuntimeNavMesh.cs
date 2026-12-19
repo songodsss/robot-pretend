@@ -10,13 +10,15 @@ namespace RobotPretend
     /// </summary>
     public static class RuntimeNavMesh
     {
-        static NavMeshDataInstance s_Instance;
+        static readonly List<(Bounds bounds, NavMeshDataInstance inst)> s_Built = new List<(Bounds, NavMeshDataInstance)>();
 
-        public static bool IsReady => s_Instance.valid;
+        public static bool IsReady { get { foreach (var b in s_Built) if (b.inst.valid) return true; return false; } }
 
+        /// <summary>이 범위의 길 지도를 만든다. 이미 만든 범위와 겹치면 건너뛴다 (챕터마다 경비 로봇이 하나씩).</summary>
         public static void EnsureBuilt(Bounds bounds)
         {
-            if (s_Instance.valid) return;
+            s_Built.RemoveAll(b => !b.inst.valid);
+            foreach (var b in s_Built) if (b.bounds.Intersects(bounds)) return;
 
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
@@ -42,7 +44,7 @@ namespace RobotPretend
                 Debug.LogWarning("[RobotPretend] NavMesh를 만들지 못했어요. 경비 로봇이 직선으로만 움직입니다.");
                 return;
             }
-            s_Instance = NavMesh.AddNavMeshData(data);
+            s_Built.Add((bounds, NavMesh.AddNavMeshData(data)));
         }
     }
 }

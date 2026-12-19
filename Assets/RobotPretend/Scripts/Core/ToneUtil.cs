@@ -98,5 +98,64 @@ namespace RobotPretend
             clip.SetData(data, 0);
             return clip;
         }
+
+        /// <summary>금속 발소리 "철컥" (seed마다 조금씩 다르다).</summary>
+        public static AudioClip Clank(int seed)
+        {
+            int total = (int)(0.16f * Rate);
+            var data = new float[total];
+            var rng = new System.Random(seed);
+            float f1 = 140f + seed * 17 % 40, f2 = 900f + seed * 53 % 300;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)Rate;
+                float thump = Mathf.Sin(2f * Mathf.PI * f1 * t) * Mathf.Exp(-t * 38f);
+                float ring = Mathf.Sin(2f * Mathf.PI * f2 * t) * Mathf.Exp(-t * 55f) * 0.25f;
+                float hit = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 220f) * 0.5f;
+                data[i] = (thump + ring + hit) * 0.5f;
+            }
+            var clip = AudioClip.Create("Clank", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>착지 "쿵".</summary>
+        public static AudioClip Thud()
+        {
+            int total = (int)(0.3f * Rate);
+            var data = new float[total];
+            var rng = new System.Random(5);
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)Rate;
+                float body = Mathf.Sin(2f * Mathf.PI * (70f + 40f * Mathf.Exp(-t * 20f)) * t) * Mathf.Exp(-t * 14f);
+                float rattle = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 60f) * 0.35f;
+                data[i] = (body + rattle) * 0.7f;
+            }
+            var clip = AudioClip.Create("Thud", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>관절 모터 "위잉" (높이가 올라간다). 뛰기, 대시에 쓴다.</summary>
+        public static AudioClip Servo(float seconds, float fromFreq, float toFreq)
+        {
+            int total = (int)(seconds * Rate);
+            var data = new float[total];
+            float phase = 0f;
+            for (int i = 0; i < total; i++)
+            {
+                float k = i / (float)total;
+                float f = Mathf.Lerp(fromFreq, toFreq, k);
+                phase += 2f * Mathf.PI * f / Rate;
+                float env = Mathf.Sin(Mathf.PI * k);
+                // 톱니파 비슷하게 (모터 느낌)
+                float saw = Mathf.Sin(phase) + 0.5f * Mathf.Sin(phase * 2f) + 0.33f * Mathf.Sin(phase * 3f);
+                data[i] = saw * env * 0.18f;
+            }
+            var clip = AudioClip.Create("Servo", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
     }
 }

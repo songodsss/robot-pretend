@@ -19,6 +19,8 @@ namespace RobotPretend
         public string displayName = "부품";
         [Tooltip("켜면 둘이 들어야 하는 무거운 부품")]
         public bool heavy;
+        [Tooltip("어느 챕터의 부품인가 (1부터)")]
+        public int chapter = 1;
         [Tooltip("무거운 부품을 혼자 잡고 이만큼 멀어지면 손을 놓는다")]
         public float aloneReleaseDistance = 2.4f;
         [Tooltip("둘이 들다가 이만큼 멀어지면 떨어뜨린다")]
@@ -199,7 +201,7 @@ namespace RobotPretend
             var exit = ExitZone.Instance;
             if (exit == null || !exit.Contains(transform.position)) return;
             m_Delivered.Value = true;
-            Vector3 slot = exit.GetSlotPosition(CountDelivered() - 1);
+            Vector3 slot = exit.GetSlotPosition(CountDelivered(chapter) - 1);
             transform.SetPositionAndRotation(slot + Vector3.up * m_HalfHeight, exit.transform.rotation);
             if (ChapterDirector.Instance != null) ChapterDirector.Instance.ServerOnPartDelivered(this);
         }
@@ -216,10 +218,17 @@ namespace RobotPretend
 
         // ---------------- 도우미 ----------------
 
-        public static int CountDelivered()
+        public static int CountDelivered(int chapter)
         {
             int n = 0;
-            foreach (var p in All) if (p.IsDelivered) n++;
+            foreach (var p in All) if (p.IsDelivered && p.chapter == chapter) n++;
+            return n;
+        }
+
+        public static int CountFor(int chapter)
+        {
+            int n = 0;
+            foreach (var p in All) if (p.chapter == chapter) n++;
             return n;
         }
 

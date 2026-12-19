@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -13,7 +14,19 @@ namespace RobotPretend
     /// </summary>
     public class GuardRobot : NetworkBehaviour
     {
-        public static GuardRobot Instance { get; private set; }
+        public static readonly List<GuardRobot> All = new List<GuardRobot>();
+        [Tooltip("어느 챕터의 경비 로봇인가 (1부터)")]
+        public int chapter = 1;
+        /// <summary>지금 챕터의 경비 로봇.</summary>
+        public static GuardRobot Instance
+        {
+            get
+            {
+                int ch = ChapterDirector.Current;
+                foreach (var g in All) if (g.chapter == ch) return g;
+                return null;
+            }
+        }
 
         public enum Mode : byte { Idle, Patrol, Chase, Return }
 
@@ -52,8 +65,14 @@ namespace RobotPretend
 
         void Awake()
         {
-            Instance = this;
+            All.Add(this);
             m_Agent = GetComponent<NavMeshAgent>();
+        }
+
+        public override void OnDestroy()
+        {
+            base.OnDestroy();
+            All.Remove(this);
         }
 
         public override void OnNetworkSpawn()

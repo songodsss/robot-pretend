@@ -124,7 +124,8 @@ namespace RobotPretend
             ResetState();
             yield return new WaitForSeconds(0.3f); // 시작 위치로 순간이동이 끝나길 기다린다
             var cam = PlayerCamera.Instance;
-            if (skipTutorial) { Finish(); yield break; }
+            var chapter = ChapterDirector.Instance;
+            if (skipTutorial || (chapter != null && chapter.SkipTutorialThisRun)) { Finish(); yield break; }
 
             float benchYaw = player.transform.eulerAngles.y;
             if (cam != null) cam.SetAutopilot(true, benchYaw);

@@ -25,6 +25,11 @@ namespace RobotPretend
         [Tooltip("녹음을 틀 수 있는 곳들 (비우면 NPC 로봇 위치를 쓴다)")]
         public Transform[] speakerPoints;
         public float playVolume = 1f;
+        [Header("통신 잡음 점검")]
+        [Tooltip("녹음을 튼 뒤 오르도가 응답을 듣는 시간 (초). 이때 말하면 불량 의심이 오른다")]
+        public float listenSeconds = 6f;
+        public float talkWhileListeningPerSecond = 14f;
+        double m_ListenUntil;
 
         double m_NextAt;
         readonly Dictionary<ulong, float> m_LastTalked = new Dictionary<ulong, float>();
@@ -42,6 +47,12 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
                 if (p.Has(RobotPlayer.Flag.Talking)) m_LastTalked[p.OwnerClientId] = Time.time;
 
+            // 통신 잡음 점검 중: 오르도가 "응답"을 듣고 있다. 이때 말하는 유닛은 의심받는다
+            if (GameClock.Now < m_ListenUntil)
+                foreach (var p in RobotPlayer.All)
+                    if (p.Has(RobotPlayer.Flag.Talking) && p.Suspicion != null)
+                        p.Suspicion.Add(talkWhileListeningPerSecond * Time.deltaTime);
+
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) return;
             if (GameClock.Now < m_NextAt) return;
@@ -54,6 +65,7 @@ namespace RobotPretend
 
             ulong speaker = candidates[Random.Range(0, candidates.Count)];
             Vector3 pos = PickPlace(speaker);
+            m_ListenUntil = GameClock.Now + 2.5f + listenSeconds;
             PlayMimicRpc(speaker, pos, Random.Range(0, int.MaxValue));
         }
 
@@ -79,6 +91,9 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void PlayMimicRpc(ulong speaker, Vector3 position, int seed)
         {
+            // 오르도 방송: "통신 잡음 점검" (녹음을 틀기 전에 모두에게 알린다)
+            if (RobotTalk.Instance != null)
+                RobotTalk.Instance.ShowLine("오르도", "통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.", 2.5f + listenSeconds);
             var phrase = VoiceMemory.Pick(speaker, seed);
             if (phrase == null) return; // 이 컴퓨터는 그 사람 목소리를 아직 못 들었음
 

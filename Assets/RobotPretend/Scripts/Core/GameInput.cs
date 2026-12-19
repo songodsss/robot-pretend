@@ -46,10 +46,19 @@ namespace RobotPretend
         public static bool ReturnToBasePressed => Pressed(Key2.B);
         /// <summary>튜토리얼 건너뛰기 (테스트용)</summary>
         public static bool SkipPressed => Pressed(Key2.Enter);
+        /// <summary>단서 수첩 열기/닫기</summary>
+        public static bool JournalPressed => Pressed(Key2.J);
+        /// <summary>목록 위/아래 (W/S 또는 화살표)</summary>
+        public static bool MenuUpPressed => Pressed(Key2.W) || Pressed(Key2.Up);
+        public static bool MenuDownPressed => Pressed(Key2.S) || Pressed(Key2.Down);
         /// <summary>배경음악 끄기/켜기</summary>
         public static bool MusicTogglePressed => Pressed(Key2.M);
         /// <summary>Steam 친구 초대창 열기</summary>
         public static bool InvitePressed => Pressed(Key2.I);
+        /// <summary>로봇 말투 시험 대답 고르기</summary>
+        public static bool Answer1Pressed => Pressed(Key2.D1);
+        public static bool Answer2Pressed => Pressed(Key2.D2);
+        public static bool Answer3Pressed => Pressed(Key2.D3);
 
         /// <summary>이번 프레임 마우스 이동량.</summary>
         public static Vector2 LookDelta
@@ -83,7 +92,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3 }
 
         static bool Held(Key2 k)
         {
@@ -129,7 +138,13 @@ namespace RobotPretend
                 case Key2.H: return Key.H;
                 case Key2.Enter: return Key.Enter;
                 case Key2.M: return Key.M;
+                case Key2.J: return Key.J;
+                case Key2.Up: return Key.UpArrow;
+                case Key2.Down: return Key.DownArrow;
                 case Key2.B: return Key.B;
+                case Key2.D1: return Key.Digit1;
+                case Key2.D2: return Key.Digit2;
+                case Key2.D3: return Key.Digit3;
                 case Key2.I: return Key.I;
                 default: return Key.R;
             }
@@ -156,7 +171,13 @@ namespace RobotPretend
                 case Key2.H: return KeyCode.H;
                 case Key2.Enter: return KeyCode.Return;
                 case Key2.M: return KeyCode.M;
+                case Key2.J: return KeyCode.J;
+                case Key2.Up: return KeyCode.UpArrow;
+                case Key2.Down: return KeyCode.DownArrow;
                 case Key2.B: return KeyCode.B;
+                case Key2.D1: return KeyCode.Alpha1;
+                case Key2.D2: return KeyCode.Alpha2;
+                case Key2.D3: return KeyCode.Alpha3;
                 case Key2.I: return KeyCode.I;
                 default: return KeyCode.R;
             }

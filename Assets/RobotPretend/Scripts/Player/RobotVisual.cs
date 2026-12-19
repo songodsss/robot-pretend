@@ -31,6 +31,31 @@ namespace RobotPretend
         /// <summary>펌웨어 업데이트 같은 이유로 완전히 멈출 때.</summary>
         [HideInInspector] public bool frozen;
 
+        [Header("움직임 다듬기")]
+        [Tooltip("걸을 때 몸이 위아래로 흔들리는 정도 (m)")]
+        public float stepBob = 0.035f;
+        [Tooltip("달릴 때 앞으로 기우는 각도")]
+        public float runLean = 9f;
+        [Tooltip("NPC가 가끔 고개를 돌려 둘러보는가")]
+        public bool idleLookAround = true;
+
+        [Header("소리")]
+        public bool footsteps = true;
+        [Tooltip("발소리 크기. 경비 로봇은 더 크고 낮게")]
+        public float footstepVolume = 0.35f;
+
+        static AudioClip[] s_Clanks;
+        static AudioClip s_Thud, s_JumpServo, s_DashServo;
+        AudioSource m_Audio;
+        int m_LastStep;
+        bool m_WasAirborne, m_WasDashing;
+        Transform m_Model;
+        Vector3 m_ModelPos;
+        Quaternion m_ModelRot;
+        float m_Lean;
+        float m_LookYaw, m_LookTarget, m_NextLook;
+        float m_Land;
+
         Transform m_LArm, m_RArm, m_LLeg, m_RLeg, m_Head;
         Quaternion m_LArmBase, m_RArmBase, m_LLegBase, m_RLegBase, m_HeadBase;
         Vector3 m_LastPos;
@@ -66,6 +91,31 @@ namespace RobotPretend
             // 오른쪽 축으로 + 회전했을 때 아래 방향이 앞으로 가는지 확인 (모델 축이 달라도 동작하게)
             Vector3 test = Quaternion.AngleAxis(30f, transform.right) * Vector3.down;
             m_ForwardSign = Vector3.Dot(test, transform.forward) > 0f ? 1f : -1f;
+
+            m_Model = model;
+            m_ModelPos = model.localPosition;
+            m_ModelRot = model.localRotation;
+
+            if (footsteps)
+            {
+                if (s_Clanks == null)
+                {
+                    s_Clanks = new AudioClip[4];
+                    for (int i = 0; i < 4; i++) s_Clanks[i] = ToneUtil.Clank(i + 1);
+                    s_Thud = ToneUtil.Thud();
+                    s_JumpServo = ToneUtil.Servo(0.35f, 300f, 900f);
+                    s_DashServo = ToneUtil.Servo(0.22f, 500f, 1400f);
+                }
+                m_Audio = gameObject.AddComponent<AudioSource>();
+                m_Audio.playOnAwake = false;
+                m_Audio.spatialBlend = 1f;
+                m_Audio.rolloffMode = AudioRolloffMode.Linear;
+                m_Audio.minDistance = 1.5f;
+                m_Audio.maxDistance = 16f;
+                float scale = transform.lossyScale.y * (model != null ? model.localScale.y : 1f);
+                m_Audio.pitch = scale > 1.05f ? 0.75f : 1f; // 큰 로봇은 낮은 소리
+            }
+            m_NextLook = Time.time + Random.Range(3f, 8f);
 
             m_LastPos = transform.position;
             m_Ready = true;
@@ -109,11 +159,55 @@ namespace RobotPretend
             if (m_LArm) { m_LArm.localRotation = m_LArmBase; m_LArm.rotation = Quaternion.AngleAxis(-swing * s + armWork, right) * m_LArm.rotation; }
             if (m_RArm) { m_RArm.localRotation = m_RArmBase; m_RArm.rotation = Quaternion.AngleAxis(swing * s + armWork - workBob * 2f * s, right) * m_RArm.rotation; }
 
+            // NPC: 가끔 고개를 돌려 둘러본다 (일하거나 멈춘 동안은 안 함)
+            if (idleLookAround && m_Player == null && !frozen)
+            {
+                if (Time.time > m_NextLook)
+                {
+                    m_LookTarget = Mathf.Abs(m_LookTarget) > 1f ? 0f : Random.Range(-35f, 35f);
+                    m_NextLook = Time.time + (m_LookTarget == 0f ? Random.Range(4f, 9f) : Random.Range(1f, 2f));
+                }
+                // 로봇답게 뚝뚝 끊어서 돌린다
+                m_LookYaw = Mathf.MoveTowards(m_LookYaw, m_LookTarget, 140f * dt);
+            }
+            else m_LookYaw = Mathf.MoveTowards(m_LookYaw, 0f, 140f * dt);
+
             if (m_Head)
             {
                 m_Head.localRotation = m_HeadBase;
                 if (working) m_Head.rotation = Quaternion.AngleAxis(18f * s * m_Work, right) * m_Head.rotation; // 작업대를 내려다본다
+                if (Mathf.Abs(m_LookYaw) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(m_LookYaw, Vector3.up) * m_Head.rotation;
             }
+
+            // 몸 전체: 걸음마다 위아래, 달리면 앞으로 기울기, 착지하면 살짝 주저앉기
+            bool airborne = m_Player != null && m_Player.IsSpawned && m_Player.Has(RobotPlayer.Flag.Airborne);
+            bool dashing = m_Player != null && m_Player.IsSpawned && m_Player.Has(RobotPlayer.Flag.Dashing);
+            float speed01 = Mathf.Clamp01(m_Speed / 2f);
+            float bob = airborne ? 0f : Mathf.Abs(Mathf.Sin(m_Phase)) * stepBob * speed01;
+            m_Lean = Mathf.Lerp(m_Lean, dashing ? runLean * 2f : runLean * Mathf.Clamp01((m_Speed - 2.2f) / 3f), 1f - Mathf.Exp(-8f * dt));
+            m_Land = Mathf.MoveTowards(m_Land, 0f, dt * 4f);
+            if (m_Model != null)
+            {
+                m_Model.localPosition = m_ModelPos + Vector3.up * (bob - m_Land * 0.12f);
+                m_Model.localRotation = Quaternion.AngleAxis(m_Lean, Vector3.right) * m_ModelRot;
+            }
+
+            // 소리: 발소리, 뛰기/대시 모터, 착지
+            if (m_Audio != null)
+            {
+                int step = Mathf.FloorToInt(m_Phase / Mathf.PI);
+                if (step != m_LastStep && !airborne && m_Speed > 0.4f && !frozen)
+                {
+                    float v = footstepVolume * Mathf.Lerp(0.6f, 1.3f, Mathf.Clamp01(m_Speed / 6f));
+                    m_Audio.PlayOneShot(s_Clanks[Mathf.Abs(step) % s_Clanks.Length], v);
+                }
+                m_LastStep = step;
+                if (airborne && !m_WasAirborne) m_Audio.PlayOneShot(s_JumpServo, 0.5f);
+                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, 0.6f); m_Land = 1f; }
+                if (dashing && !m_WasDashing) m_Audio.PlayOneShot(s_DashServo, 0.55f);
+            }
+            m_WasAirborne = airborne;
+            m_WasDashing = dashing;
         }
 
         /// <summary>몸통 색과 포인트 색을 바꾼다 (경비 로봇, 다른 NPC 구분용).</summary>

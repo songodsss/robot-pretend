@@ -20,7 +20,11 @@ namespace RobotPretend
         public float minInterval = 55f;
         public float maxInterval = 90f;
         public float warningSeconds = 3f;
-        public float frozenSeconds = 6f;
+        public float frozenSeconds = 8f;
+        [Tooltip("켜면 12분 시간표(4:00, 약 10:30)에 맞춰 업데이트한다. 끄면 예전처럼 무작위 간격.")]
+        public bool followSchedule = true;
+        int m_FiredMask;
+        int m_FiredCycle = -1;
 
         readonly NetworkVariable<byte> m_Phase = new NetworkVariable<byte>((byte)Phase.Idle,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -84,7 +88,22 @@ namespace RobotPretend
             switch (CurrentPhase)
             {
                 case Phase.Idle:
-                    if (now >= m_NextUpdateAt) SetPhase(Phase.Warning, warningSeconds);
+                    if (followSchedule && director != null)
+                    {
+                        if (director.CycleIndex != m_FiredCycle) { m_FiredCycle = director.CycleIndex; m_FiredMask = 0; }
+                        for (int w = 0; w < 2; w++)
+                        {
+                            if ((m_FiredMask & (1 << w)) != 0) continue;
+                            float at = WorkSchedule.FirmwareSecond(w, director.CycleIndex) - warningSeconds;
+                            if (director.CycleElapsed >= at && director.CycleElapsed < at + 20f)
+                            {
+                                m_FiredMask |= 1 << w;
+                                SetPhase(Phase.Warning, warningSeconds);
+                                break;
+                            }
+                        }
+                    }
+                    else if (now >= m_NextUpdateAt) SetPhase(Phase.Warning, warningSeconds);
                     break;
                 case Phase.Warning:
                     if (now >= m_PhaseEnd.Value) SetPhase(Phase.Frozen, frozenSeconds);
@@ -114,6 +133,8 @@ namespace RobotPretend
             if (!IsServer) return;
             SetPhase(Phase.Idle, 0f);
             m_NextUpdateAt = GameClock.Now + firstDelay;
+            m_FiredMask = 0;
+            m_FiredCycle = -1;
         }
     }
 }

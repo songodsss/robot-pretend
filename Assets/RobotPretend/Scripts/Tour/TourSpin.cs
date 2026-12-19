@@ -14,6 +14,7 @@ namespace RobotPretend
         public float speed = 0.4f;
         public float phase;
 
+        Renderer[] m_Renderers;
         Vector3 m_StartPos;
         Quaternion m_StartRot;
 
@@ -41,6 +42,10 @@ namespace RobotPretend
                     transform.localRotation = m_StartRot * Quaternion.Euler(0, Time.time * amount, 0);
                     break;
                 case Mode.Billboard:
+                    // 글자 판: 둘러보기에서 H 를 눌렀을 때만 보인다
+                    if (m_Renderers == null) m_Renderers = GetComponentsInChildren<Renderer>(true);
+                    foreach (var r in m_Renderers) if (r != null) r.enabled = RoomTour.ShowLabels;
+                    if (!RoomTour.ShowLabels) break;
                     var cam = Camera.main;
                     if (cam != null)
                     {
