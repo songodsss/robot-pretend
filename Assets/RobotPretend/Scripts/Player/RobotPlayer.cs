@@ -49,6 +49,8 @@ namespace RobotPretend
         public float runDrainPerSecond = 14f;
         public float jumpCost = 18f;
         public float dashCost = 22f;
+        public float jamCost = 25f;
+        public float jamCooldown = 14f;
 
         [Header("대시 (음성 기록 #2로 해금)")]
         public float dashSpeed = 15f;
@@ -93,6 +95,7 @@ namespace RobotPretend
         float m_DashUntil;
         float m_DashReadyAt;
         float m_KnockReadyAt;
+        float m_JamReadyAt;
         static AudioClip s_KnockClip;
         Vector3 m_DashDir;
 
@@ -264,6 +267,13 @@ namespace RobotPretend
                     m_KnockReadyAt = Time.time + 3f;
                     KnockRpc();
                 }
+                // ---- 통신 방해 (로봇 능력, 배터리 25): 반경 10 m 카메라·녹음이 몇 초 끊긴다 ----
+                if (Can(Ability.Jam) && GameInput.JamPressed && Time.time >= m_JamReadyAt && m_Battery.Value >= jamCost)
+                {
+                    m_JamReadyAt = Time.time + jamCooldown;
+                    m_Battery.Value -= jamCost;
+                    JamRpc();
+                }
             }
 
             // ---- 호스트에게 보낼 행동 표시 ----
@@ -344,6 +354,9 @@ namespace RobotPretend
                 return;
             }
 
+            // 3-1) 챕터 5 장치: 스캔 게이트 암호, 관제 콘솔, 비상 정지 레버
+            if (Ch5Control.Instance != null && Ch5Control.Instance.TryInteract(this)) return;
+
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
             if (terminal != null)
@@ -380,6 +393,12 @@ namespace RobotPretend
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
                 return cage.IsReformatLine ? "[F] 재포맷 라인 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
 
+            if (Ch5Control.Instance != null)
+            {
+                string h5 = Ch5Control.Instance.GetHint(this);
+                if (h5 != null) return h5;
+            }
+
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";
 
@@ -404,6 +423,23 @@ namespace RobotPretend
         }
 
         /// <summary>K: 톡, 톡, 톡. 카메라에 보이는 중이면 소음이라 불량 의심이 조금 오른다.</summary>
+        [Rpc(SendTo.Server)]
+        void JamRpc()
+        {
+            if (!Can(Ability.Jam)) return;
+            JamHeardRpc(transform.position, ClueDirector.JamLonger ? 11f : 6f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void JamHeardRpc(Vector3 pos, float seconds)
+        {
+            JamField.Add(pos, seconds);
+        }
+
+        /// <summary>내 자리를 통신 방해가 덮고 있으면 남은 초 (HUD용).</summary>
+        public float JamSecondsHere => JamField.SecondsLeftAt(transform.position);
+        public float JamReadyIn => Mathf.Max(0f, m_JamReadyAt - Time.time);
+
         [Rpc(SendTo.Server)]
         void KnockRpc()
         {

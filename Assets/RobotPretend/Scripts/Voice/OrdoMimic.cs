@@ -45,12 +45,12 @@ namespace RobotPretend
             if (!IsSpawned || !IsServer) return;
 
             foreach (var p in RobotPlayer.All)
-                if (p.Has(RobotPlayer.Flag.Talking)) m_LastTalked[p.OwnerClientId] = Time.time;
+                if (p.Has(RobotPlayer.Flag.Talking) && !JamField.Covers(p.transform.position)) m_LastTalked[p.OwnerClientId] = Time.time; // 통신 방해 안에서는 녹음 못 함
 
             // 통신 잡음 점검 중: 오르도가 "응답"을 듣고 있다. 이때 말하는 유닛은 의심받는다
             if (GameClock.Now < m_ListenUntil)
                 foreach (var p in RobotPlayer.All)
-                    if (p.Has(RobotPlayer.Flag.Talking) && p.Suspicion != null)
+                    if (p.Has(RobotPlayer.Flag.Talking) && p.Suspicion != null && !JamField.Covers(p.transform.position))
                         p.Suspicion.Add(talkWhileListeningPerSecond * Time.deltaTime);
 
             var director = ChapterDirector.Instance;

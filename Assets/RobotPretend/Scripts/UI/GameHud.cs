@@ -218,7 +218,7 @@ namespace RobotPretend
 
         void DrawHelp(float w)
         {
-            var r = new Rect(w - 470, H - 470, 450, 440);
+            var r = new Rect(w - 470, H - 500, 450, 470);
             ConnectionMenu.PanelBox(r);
             Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 34), "조작법 (H로 닫기)", 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
             Label(new Rect(r.x + 20, r.y + 52, r.width - 40, r.height - 60),
@@ -226,6 +226,7 @@ namespace RobotPretend
                 "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
+                "Shift+Space  슈퍼점프 · G  통신 방해 (기록 #5, 10 m 카메라·녹음 끊기)\n" +
                 "J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)\n" +
                 "K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +

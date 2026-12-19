@@ -29,6 +29,9 @@ namespace RobotPretend
         /// <summary>지금 눈이 켜져 있는가 (꺼진 카메라, 쉬는 경비 로봇 등).</summary>
         public virtual bool IsActive => isActiveAndEnabled;
 
+        /// <summary>통신 방해(G)에 끊기는가. 경비 로봇의 맨눈은 안 끊긴다.</summary>
+        public virtual bool Jammable => true;
+
         /// <summary>이 오브젝트 아래의 충돌체는 시야를 가리지 않는다 (자기 몸).</summary>
         protected virtual Transform OwnBody => transform;
 
@@ -38,6 +41,7 @@ namespace RobotPretend
         public bool CanSee(RobotPlayer player)
         {
             if (!IsActive || player == null) return false;
+            if (Jammable && (JamField.Covers(EyeTransform.position) || JamField.Covers(player.transform.position))) return false;
             return CanSeePoint(player.ChestPoint, player) || CanSeePoint(player.HeadPoint, player);
         }
 
