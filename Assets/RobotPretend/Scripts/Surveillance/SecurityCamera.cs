@@ -5,11 +5,15 @@ namespace RobotPretend
     /// <summary>
     /// 좌우로 천천히 도는 감시 카메라.
     /// 회전은 서버 시간으로 계산하므로 모든 플레이어 화면에서 똑같이 돈다 (따로 동기화할 필요 없음).
-    /// 시야 범위가 반투명 원뿔과 스포트라이트로 보이고, 나를 보고 있으면 빨갛게 변한다.
+    ///
+    /// 시야는 "바닥에 비치는 은은한 부채꼴"로 보여준다 (공중에 원뿔을 띄우면 1인칭에서 화면을 가려서).
+    /// 평소엔 연한 노랑, 다른 사람을 보면 주황, 나를 보면 빨강.
     /// </summary>
     public class SecurityCamera : SurveillanceEye
     {
         [Header("회전")]
+        [Tooltip("끄면 한 방향만 보는 고정 카메라 (챕터 1 초반용). 켜면 좌우로 고개를 돌린다")]
+        public bool sweeping = true;
         [Tooltip("좌우로 도는 기둥 (비우면 자기 자신)")]
         public Transform head;
         [Tooltip("좌우로 도는 전체 각도 (도)")]
@@ -25,13 +29,23 @@ namespace RobotPretend
         public Color idleColor = new Color(1f, 0.92f, 0.55f, 1f);
         public Color seeingOtherColor = new Color(1f, 0.6f, 0.15f, 1f);
         public Color seeingMeColor = new Color(1f, 0.15f, 0.1f, 1f);
-        [Range(0f, 1f)] public float coneAlpha = 0.12f;
-        [Tooltip("원뿔에 쓸 반투명 머티리얼 (씬 생성기가 넣어준다). 비우면 코드로 만든다.")]
+        [Tooltip("바닥 시야 표시의 진하기 (0 = 안 보임)")]
+        [Range(0f, 1f)] public float floorAlpha = 0.16f;
+        [Tooltip("바닥 시야 표시 가장자리 선의 진하기")]
+        [Range(0f, 1f)] public float edgeAlpha = 0.5f;
+        [Tooltip("스포트라이트 밝기")]
+        public float spotIntensity = 2.5f;
+        [Tooltip("(예전 원뿔용, 지금은 안 씀)")]
         public Material coneMaterialTemplate;
 
+        const int Segments = 28;
+        const float FloorY = 0.03f;
+
         float m_BaseYaw;
-        MeshRenderer m_Cone;
-        Material m_ConeMat;
+        Mesh m_FloorMesh;
+        Material m_FloorMat;
+        Vector3[] m_Verts;
+        Color[] m_Colors;
 
         public override Transform EyeTransform => head != null ? head : transform;
 
@@ -39,7 +53,8 @@ namespace RobotPretend
         {
             if (head == null) head = transform;
             m_BaseYaw = head.eulerAngles.y;
-            BuildCone();
+            if (spotLight != null) spotLight.intensity = spotIntensity;
+            BuildFloorMarker();
         }
 
         void Update()
@@ -49,70 +64,105 @@ namespace RobotPretend
             if (director != null && director.IsAssembling) period *= 0.6f; // 조립 중엔 더 빨리 돈다
 
             double t = GameClock.Now / period + phaseOffset;
-            float yaw = m_BaseYaw + Mathf.Sin((float)(t % 1.0) * Mathf.PI * 2f) * sweepAngle * 0.5f;
+            float yaw = sweeping ? m_BaseYaw + Mathf.Sin((float)(t % 1.0) * Mathf.PI * 2f) * sweepAngle * 0.5f : m_BaseYaw;
             head.rotation = Quaternion.Euler(pitch, yaw, 0f);
 
-            UpdateColor();
-        }
-
-        void UpdateColor()
-        {
-            Color c = idleColor;
-            var local = RobotPlayer.Local;
-            if (local != null && CanSee(local)) c = seeingMeColor;
-            else
-            {
-                foreach (var p in RobotPlayer.All)
-                {
-                    if (p != local && CanSee(p)) { c = seeingOtherColor; break; }
-                }
-            }
-
+            Color c = CurrentColor();
             if (spotLight != null) spotLight.color = c;
-            if (m_ConeMat != null)
-            {
-                Color cc = c; cc.a = coneAlpha;
-                if (m_ConeMat.HasProperty("_BaseColor")) m_ConeMat.SetColor("_BaseColor", cc);
-                if (m_ConeMat.HasProperty("_Color")) m_ConeMat.SetColor("_Color", cc);
-            }
+            UpdateFloorMarker(c);
         }
 
-        /// <summary>시야를 보여주는 반투명 원뿔을 코드로 만든다.</summary>
-        void BuildCone()
+        Color CurrentColor()
         {
-            var go = new GameObject("ViewCone");
-            go.transform.SetParent(head, false);
+            var local = RobotPlayer.Local;
+            if (local != null && CanSee(local)) return seeingMeColor;
+            foreach (var p in RobotPlayer.All)
+                if (p != local && CanSee(p)) return seeingOtherColor;
+            return idleColor;
+        }
+
+        // ---------------- 바닥 시야 표시 ----------------
+
+        /// <summary>바닥에 깔리는 부채꼴 메쉬 (세계 좌표 그대로, 매 프레임 갱신).</summary>
+        void BuildFloorMarker()
+        {
+            var go = new GameObject($"{name}_FloorView");
             var mf = go.AddComponent<MeshFilter>();
-            m_Cone = go.AddComponent<MeshRenderer>();
-            m_Cone.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            m_Cone.receiveShadows = false;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
 
-            const int segments = 24;
-            float len = range;
-            float radius = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * len;
-            var verts = new Vector3[segments + 1];
-            var tris = new int[segments * 6]; // 앞뒷면 모두 (안쪽에서도 보이게)
-            verts[0] = Vector3.zero;
-            for (int i = 0; i < segments; i++)
+            // 칸마다 꼭짓점 3개: 가까운 끝, 먼 끝, 테두리 선
+            int vCount = (Segments + 1) * 3;
+            m_Verts = new Vector3[vCount];
+            m_Colors = new Color[vCount];
+            var tris = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < Segments; i++)
             {
-                float a = i / (float)segments * Mathf.PI * 2f;
-                verts[i + 1] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, len);
-                tris[i * 3] = 0;
-                tris[i * 3 + 1] = i + 1;
-                tris[i * 3 + 2] = (i + 1) % segments + 1;
-                int b = segments * 3 + i * 3;
-                tris[b] = 0;
-                tris[b + 1] = (i + 1) % segments + 1;
-                tris[b + 2] = i + 1;
+                int a = i * 3, b = (i + 1) * 3;
+                tris.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });             // 안쪽 면
+                tris.AddRange(new[] { a + 1, b + 1, a + 2, a + 2, b + 1, b + 2 }); // 테두리
             }
-            var mesh = new Mesh { name = "ViewConeMesh", vertices = verts, triangles = tris };
-            mesh.RecalculateNormals();
-            mf.sharedMesh = mesh;
+            m_FloorMesh = new Mesh { name = "CameraFloorView" };
+            m_FloorMesh.MarkDynamic();
+            m_FloorMesh.vertices = m_Verts;
+            m_FloorMesh.colors = m_Colors;
+            m_FloorMesh.SetTriangles(tris, 0);
+            mf.sharedMesh = m_FloorMesh;
 
-            m_ConeMat = coneMaterialTemplate != null
-                ? new Material(coneMaterialTemplate)
-                : MaterialUtil.CreateTransparent(idleColor, coneAlpha);
-            m_Cone.sharedMaterial = m_ConeMat;
+            // Sprites/Default: 빛을 안 받고 반투명이 확실하게 되는 기본 셰이더 (기본/URP 둘 다 동작)
+            Shader sh = Shader.Find("Sprites/Default");
+            if (sh == null) sh = Shader.Find("UI/Default");
+            m_FloorMat = new Material(sh) { renderQueue = 3000 };
+            mr.sharedMaterial = m_FloorMat;
+        }
+
+        void UpdateFloorMarker(Color c)
+        {
+            if (m_FloorMesh == null) return;
+            Transform eye = EyeTransform;
+            Vector3 origin = eye.position;
+            float half = fieldOfView * 0.5f;
+            float h = Mathf.Max(0.1f, origin.y - FloorY);
+            float maxGround = Mathf.Sqrt(Mathf.Max(0f, range * range - h * h)); // 이보다 멀면 못 본다
+            float near = GroundDistance(origin.y, pitch + half, maxGround);
+            float far = GroundDistance(origin.y, pitch - half, maxGround);
+
+            Color fill = c; fill.a = floorAlpha;
+            Color edge = c; edge.a = edgeAlpha;
+            Vector3 ground = new Vector3(origin.x, FloorY, origin.z);
+
+            for (int i = 0; i <= Segments; i++)
+            {
+                float yawOff = Mathf.Lerp(-half, half, i / (float)Segments);
+                Vector3 dir = Quaternion.Euler(0f, eye.eulerAngles.y + yawOff, 0f) * Vector3.forward;
+                m_Verts[i * 3] = ground + dir * near;
+                m_Verts[i * 3 + 1] = ground + dir * far;
+                m_Verts[i * 3 + 2] = ground + dir * (far + 0.18f);
+                m_Colors[i * 3] = fill;
+                m_Colors[i * 3 + 1] = fill;
+                m_Colors[i * 3 + 2] = edge;
+            }
+            // 양 옆 끝도 진하게
+            m_Colors[0] = m_Colors[1] = edge;
+            m_Colors[Segments * 3] = m_Colors[Segments * 3 + 1] = edge;
+
+            m_FloorMesh.vertices = m_Verts;
+            m_FloorMesh.colors = m_Colors;
+            m_FloorMesh.RecalculateBounds();
+        }
+
+        /// <summary>아래로 angleDown도 기울어진 시선이 바닥에 닿는 수평 거리.</summary>
+        static float GroundDistance(float height, float angleDown, float maxGround)
+        {
+            if (angleDown <= 1f) return maxGround;
+            return Mathf.Min(height / Mathf.Tan(angleDown * Mathf.Deg2Rad), maxGround);
+        }
+
+        void OnDestroy()
+        {
+            if (m_FloorMesh != null) Destroy(m_FloorMesh);
+            if (m_FloorMat != null) Destroy(m_FloorMat);
         }
 
         void OnDrawGizmosSelected()

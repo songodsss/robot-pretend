@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 오르도의 목소리 흉내 (녹음 재생) - 기본 뼈대.
+    ///
+    /// 호스트가 가끔(40~80초마다) 최근에 말한 플레이어 한 명을 골라,
+    /// 엉뚱한 곳(함정 근처 스피커나 NPC 로봇)에서 그 사람의 녹음을 틀게 한다.
+    /// 각 컴퓨터는 자기가 들었던 그 사람의 말 중 하나를 같은 기계음 필터로 튼다.
+    /// 그래서 "진짜 동료 목소리인지, 오르도가 튼 녹음인지" 소리만으로는 알 수 없다.
+    ///
+    /// 나중에 할 것: 함정으로 유도하는 위치 고르기, "그럴듯한 대답", 통신 방해 구간.
+    /// </summary>
+    public class OrdoMimic : NetworkBehaviour
+    {
+        [Tooltip("첫 흉내까지 기다리는 시간 (초). 튜토리얼이 끝난 뒤에 시작하도록 넉넉히")]
+        public float firstDelay = 150f;
+        public float minInterval = 40f;
+        public float maxInterval = 80f;
+        [Tooltip("이 시간 안에 말한 적 있는 플레이어만 흉내 낸다 (초)")]
+        public float recentSpeakerWindow = 90f;
+        [Tooltip("녹음을 틀 수 있는 곳들 (비우면 NPC 로봇 위치를 쓴다)")]
+        public Transform[] speakerPoints;
+        public float playVolume = 1f;
+
+        double m_NextAt;
+        readonly Dictionary<ulong, float> m_LastTalked = new Dictionary<ulong, float>();
+        readonly RobotVoiceFilter m_Filter = new RobotVoiceFilter();
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsServer) m_NextAt = GameClock.Now + firstDelay;
+        }
+
+        void Update()
+        {
+            if (!IsSpawned || !IsServer) return;
+
+            foreach (var p in RobotPlayer.All)
+                if (p.Has(RobotPlayer.Flag.Talking)) m_LastTalked[p.OwnerClientId] = Time.time;
+
+            var director = ChapterDirector.Instance;
+            if (director != null && !director.IsPlaying) return;
+            if (GameClock.Now < m_NextAt) return;
+            m_NextAt = GameClock.Now + Random.Range(minInterval, maxInterval);
+
+            var candidates = new List<ulong>();
+            foreach (var kv in m_LastTalked)
+                if (Time.time - kv.Value < recentSpeakerWindow) candidates.Add(kv.Key);
+            if (candidates.Count == 0) return;
+
+            ulong speaker = candidates[Random.Range(0, candidates.Count)];
+            Vector3 pos = PickPlace(speaker);
+            PlayMimicRpc(speaker, pos, Random.Range(0, int.MaxValue));
+        }
+
+        /// <summary>말한 사람에게서 떨어진 곳을 고른다.</summary>
+        Vector3 PickPlace(ulong speaker)
+        {
+            var places = new List<Vector3>();
+            if (speakerPoints != null)
+                foreach (var t in speakerPoints) if (t != null) places.Add(t.position);
+            if (places.Count == 0)
+                foreach (var npc in FindObjectsByType<NpcWorker>(FindObjectsSortMode.None))
+                    places.Add(npc.transform.position + Vector3.up * 1.6f);
+            if (places.Count == 0) return Vector3.up * 2f;
+
+            Vector3 speakerPos = Vector3.zero;
+            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == speaker) speakerPos = p.transform.position;
+            // 말한 사람에게서 6 m 이상 떨어진 곳 중 하나
+            var far = places.FindAll(v => Vector3.Distance(v, speakerPos) > 6f);
+            var pool = far.Count > 0 ? far : places;
+            return pool[Random.Range(0, pool.Count)];
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void PlayMimicRpc(ulong speaker, Vector3 position, int seed)
+        {
+            var phrase = VoiceMemory.Pick(speaker, seed);
+            if (phrase == null) return; // 이 컴퓨터는 그 사람 목소리를 아직 못 들었음
+
+            var data = (float[])phrase.Clone();
+            m_Filter.Process(data, data.Length, VoiceMemory.SampleRate);
+            var clip = AudioClip.Create("OrdoMimic", data.Length, 1, VoiceMemory.SampleRate, false);
+            clip.SetData(data, 0);
+
+            var go = new GameObject("OrdoMimicVoice");
+            go.transform.position = position;
+            var src = go.AddComponent<AudioSource>();
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 1.5f;
+            src.maxDistance = 16f;
+            src.volume = playVolume;
+            src.clip = clip;
+            src.Play();
+            Destroy(go, clip.length + 0.5f);
+        }
+    }
+}

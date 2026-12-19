@@ -19,6 +19,8 @@ namespace RobotPretend
         [Header("보일 때 초당 오르는 양")]
         public float runningPerSecond = 40f;
         public float airbornePerSecond = 55f;
+        [Tooltip("대시 (질주보다 훨씬 수상하다)")]
+        public float dashingPerSecond = 160f;
         public float talkingPerSecond = 15f;
         public float carryingSmallPerSecond = 6f;
         public float carryingHeavyPerSecond = 9f;
@@ -82,7 +84,8 @@ namespace RobotPretend
                 return;
             }
 
-            bool seen = SurveillanceEye.AnyCanSee(m_Player);
+            float seenMul = SurveillanceEye.SeenMultiplier(m_Player);
+            bool seen = seenMul > 0f;
             SetSeen(seen);
 
             float rate = 0f;
@@ -92,6 +95,7 @@ namespace RobotPretend
             {
                 if (m_Player.Has(RobotPlayer.Flag.Running)) rate += runningPerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Airborne)) rate += airbornePerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Dashing)) rate += dashingPerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Talking)) rate += talkingPerSecond;
 
                 var carry = m_Player.Carry;
@@ -104,6 +108,9 @@ namespace RobotPretend
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
                 else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging))
                     rate += loiteringPerSecond;
+
+                // 고정 카메라처럼 순한 눈은 천천히 오른다
+                if (rate > 0f) rate *= seenMul;
 
                 // 조립 중에는 감시 AI가 가장 공격적이다
                 if (director != null && director.IsAssembling) rate *= rate > 0f ? 1.5f : 1f;

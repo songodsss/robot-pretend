@@ -70,6 +70,8 @@ namespace RobotPretend.EditorTools
             BuildEnvironment();
             BuildLevel();
             BuildGameplay();
+            BuildHideout();
+            BuildOrdoEye(s_Level);
             BuildNetworkAndUi(playerPrefab);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -102,6 +104,7 @@ namespace RobotPretend.EditorTools
             SaveMat("BlackRubber", MaterialUtil.CreateLit(new Color(0.08f, 0.08f, 0.09f), 0.1f));
             SaveMat("SafetyYellow", MaterialUtil.CreateLit(new Color(0.98f, 0.82f, 0.1f), 0.2f));
             SaveMat("Copper", MaterialUtil.CreateLit(new Color(0.78f, 0.45f, 0.25f), 0.6f, 0.8f));
+            SaveMat("LampPanel", MaterialUtil.CreateEmissive(new Color(0.92f, 0.96f, 1f), 1.6f));
             SaveMat("CyanGlow", MaterialUtil.CreateEmissive(new Color(0.2f, 0.95f, 1f), 2.5f));
             SaveMat("RedGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.15f, 0.1f), 2.5f));
             SaveMat("GreenGlow", MaterialUtil.CreateEmissive(new Color(0.3f, 1f, 0.45f), 1.5f));
@@ -163,6 +166,7 @@ namespace RobotPretend.EditorTools
 
             root.AddComponent<RobotPlayer>();
             root.AddComponent<SuspicionMeter>();
+            root.AddComponent<VoiceChat>();
 
             var model = CreateRobotModel(root.transform, 1f);
             var visual = root.AddComponent<RobotVisual>();
@@ -292,26 +296,32 @@ namespace RobotPretend.EditorTools
             var sun = new GameObject("Directional Light");
             var l = sun.AddComponent<Light>();
             l.type = LightType.Directional;
-            l.color = new Color(1f, 0.97f, 0.9f);
-            l.intensity = 0.7f;
+            // 1막: 하얀 공장 조명 + 머스터드. 실내라서 해는 약하게, 그림자만 살짝
+            l.color = new Color(0.95f, 0.97f, 1f);
+            l.intensity = 0.4f;
             l.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
+            l.shadowStrength = 0.55f;
+            sun.transform.rotation = Quaternion.Euler(62f, -30f, 0f);
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.47f);
+            // 위(천장)는 밝고 아래(바닥)는 조금 어두운 3단 주변광
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.65f, 0.70f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.47f, 0.50f);
+            RenderSettings.ambientGroundColor = new Color(0.26f, 0.25f, 0.24f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.12f, 0.13f, 0.15f);
-            RenderSettings.fogStartDistance = 25f;
-            RenderSettings.fogEndDistance = 70f;
+            RenderSettings.fogColor = FogColor;
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 90f;
 
             s_Level = new GameObject("Level").transform;
         }
 
         // =====================================================================
-        // 맵: 조립 라인 홀 (28 x 20) + 정비실 (10 x 10) + 수용 케이지
+        // 맵: 구역 A 조립 라인 홀 (28 x 20) → 구역 B 부품 창고 통로 (12 x 12) → 구역 C 정비실 (10 x 10)
         // =====================================================================
 
+        static readonly Color FogColor = new Color(0.20f, 0.21f, 0.23f);
         const float WallH = 4.5f;
         const float WallT = 0.3f;
 
@@ -321,27 +331,76 @@ namespace RobotPretend.EditorTools
 
             // 바닥
             Box("Floor_Hall", new Vector3(0, -0.1f, 0), new Vector3(28, 0.2f, 20), "Concrete", L);
-            Box("Floor_Maintenance", new Vector3(19, -0.1f, 0), new Vector3(10, 0.2f, 10), "FloorDark", L);
+            Box("Floor_Storage", new Vector3(20, -0.1f, 0), new Vector3(12, 0.2f, 12), "Concrete", L);
+            Box("Floor_Maintenance", new Vector3(31, -0.1f, 0), new Vector3(10, 0.2f, 10), "FloorDark", L);
 
-            // 홀 벽 (동쪽 벽 가운데에 정비실 문)
+            // 벽: 충돌은 보이지 않는 상자가 맡고, 겉모습은 공장 키트 벽 조각(wall_straight, wall_doorway)
+            bool kit = AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + "wall_straight.fbx") != null;
+
+            // 홀 벽 (동쪽 벽 가운데에 창고 문)
             Box("Wall_N", new Vector3(0, WallH / 2, 10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
             Box("Wall_S", new Vector3(0, WallH / 2, -10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
             Box("Wall_W", new Vector3(-14, WallH / 2, 0), new Vector3(WallT, WallH, 20), "OffWhite", L);
             Box("Wall_E_N", new Vector3(14, WallH / 2, 5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
             Box("Wall_E_S", new Vector3(14, WallH / 2, -5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
-            Box("Wall_E_Lintel", new Vector3(14, 3.6f, 0), new Vector3(WallT, 1.8f, 2.8f), "OffWhite", L);
-            Box("Door_Frame_N", new Vector3(14, 1.35f, 1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
-            Box("Door_Frame_S", new Vector3(14, 1.35f, -1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+            Box("Wall_E_Lintel", new Vector3(14, (WallH + DoorH) / 2, 0), new Vector3(WallT, WallH - DoorH, 2.8f), "OffWhite", L);
+            if (kit)
+            {
+                KitWallRun("Kit_Hall_N", new Vector3(-14, 0, 10), new Vector3(14, 0, 10), Vector3.back, L);
+                KitWallRun("Kit_Hall_S", new Vector3(-14, 0, -10), new Vector3(14, 0, -10), Vector3.forward, L);
+                KitWallRun("Kit_Hall_W", new Vector3(-14, 0, -10), new Vector3(-14, 0, 10), Vector3.right, L);
+                KitWallWithDoor("Kit_Hall_E", new Vector3(14, 0, -10), new Vector3(14, 0, 10), Vector3.left, L);
+                HideBoxWalls(L, "Wall_");
+            }
+            else
+            {
+                Box("Door_Frame_N", new Vector3(14, 1.35f, 1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+                Box("Door_Frame_S", new Vector3(14, 1.35f, -1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+                // 벽 아래 머스터드 띠 (1막 색)
+                Box("Trim_N", new Vector3(0, 0.25f, 9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
+                Box("Trim_S", new Vector3(0, 0.25f, -9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
+                Box("Trim_W", new Vector3(-13.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 20), "Mustard", L, false);
+            }
 
-            // 벽 아래 머스터드 띠 (1막 색)
-            Box("Trim_N", new Vector3(0, 0.25f, 9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
-            Box("Trim_S", new Vector3(0, 0.25f, -9.8f), new Vector3(28, 0.5f, 0.1f), "Mustard", L, false);
-            Box("Trim_W", new Vector3(-13.8f, 0.25f, 0), new Vector3(0.1f, 0.5f, 20), "Mustard", L, false);
+            // ---- 구역 B: 부품 창고 통로 (x 14~26). 회전 CCTV가 처음 나오는 곳 ----
+            Box("Store_Wall_N", new Vector3(20, WallH / 2, 6), new Vector3(12 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Store_Wall_S", new Vector3(20, WallH / 2, -6), new Vector3(12 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Store_Wall_E_N", new Vector3(26, WallH / 2, 3.7f), new Vector3(WallT, WallH, 4.6f), "OffWhite", L);
+            Box("Store_Wall_E_S", new Vector3(26, WallH / 2, -3.7f), new Vector3(WallT, WallH, 4.6f), "OffWhite", L);
+            Box("Store_Wall_E_Lintel", new Vector3(26, (WallH + DoorH) / 2, 0), new Vector3(WallT, WallH - DoorH, 2.8f), "OffWhite", L);
+            if (kit)
+            {
+                KitWallRun("Kit_Store_N", new Vector3(14, 0, 6), new Vector3(26, 0, 6), Vector3.back, L);
+                KitWallRun("Kit_Store_S", new Vector3(14, 0, -6), new Vector3(26, 0, -6), Vector3.forward, L);
+                KitWallWithDoor("Kit_Store_E", new Vector3(26, 0, -6), new Vector3(26, 0, 6), Vector3.left, L);
+                HideBoxWalls(L, "Store_Wall_");
+            }
+            else
+            {
+                Box("Store_Door_N", new Vector3(26, 1.35f, 1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+                Box("Store_Door_S", new Vector3(26, 1.35f, -1.45f), new Vector3(0.5f, 2.7f, 0.15f), "Mustard", L);
+                Box("Store_Trim_N", new Vector3(20, 0.25f, 5.8f), new Vector3(12, 0.5f, 0.1f), "Mustard", L, false);
+                Box("Store_Trim_S", new Vector3(20, 0.25f, -5.8f), new Vector3(12, 0.5f, 0.1f), "Mustard", L, false);
+            }
+            // 선반 4개: 가운데 통로는 카메라가 훑고, 선반 뒤 틈은 숨을 곳
+            Shelf(new Vector3(17.5f, 0, 3.6f), L);
+            Shelf(new Vector3(22.5f, 0, 3.6f), L);
+            Shelf(new Vector3(17.5f, 0, -3.6f), L);
+            Shelf(new Vector3(22.5f, 0, -3.6f), L);
+            KitProp("crate_stack", new Vector3(24.6f, 0, -4.8f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_single", new Vector3(15.4f, 0, -4.9f), 20f, new Vector3(1f, 1f, 1f), L);
 
-            // 정비실 벽
-            Box("Maint_Wall_N", new Vector3(19, WallH / 2, 5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
-            Box("Maint_Wall_S", new Vector3(19, WallH / 2, -5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
-            Box("Maint_Wall_E", new Vector3(24, WallH / 2, 0), new Vector3(WallT, WallH, 10), "OffWhite", L);
+            // ---- 구역 C: 정비실 (x 26~36). 챕터 1의 목적지 ----
+            Box("Maint_Wall_N", new Vector3(31, WallH / 2, 5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_S", new Vector3(31, WallH / 2, -5), new Vector3(10 + WallT, WallH, WallT), "OffWhite", L);
+            Box("Maint_Wall_E", new Vector3(36, WallH / 2, 0), new Vector3(WallT, WallH, 10), "OffWhite", L);
+            if (kit)
+            {
+                KitWallRun("Kit_Maint_N", new Vector3(26, 0, 5), new Vector3(36, 0, 5), Vector3.back, L);
+                KitWallRun("Kit_Maint_S", new Vector3(26, 0, -5), new Vector3(36, 0, -5), Vector3.forward, L);
+                KitWallRun("Kit_Maint_E", new Vector3(36, 0, -5), new Vector3(36, 0, 5), Vector3.left, L);
+                HideBoxWalls(L, "Maint_Wall_");
+            }
 
             // 가운데 통로 안전선
             Box("Stripe_N", new Vector3(-1, 0.01f, 1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
@@ -368,12 +427,12 @@ namespace RobotPretend.EditorTools
             // 남쪽: 창고 구역
             KitProp("crate_stack", new Vector3(-6, 0, -8.4f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
             KitProp("crate_single", new Vector3(8, 0, -8.6f), 30f, new Vector3(1f, 1f, 1f), L);
-            KitProp("crate_stack", new Vector3(11.2f, 0, -6.6f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
+            KitProp("crate_stack", new Vector3(11.2f, 0, -7.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
 
             // 정비실 소품
-            KitProp("workbench", new Vector3(18, 0, -4.1f), 180f, new Vector3(2f, 1f, 0.9f), L);
-            KitProp("workbench", new Vector3(22.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
-            KitProp("vent_grate", new Vector3(16, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
+            KitProp("workbench", new Vector3(30, 0, -4.1f), 180f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("workbench", new Vector3(34.8f, 0, 2.5f), -90f, new Vector3(2f, 1f, 0.9f), L);
+            KitProp("vent_grate", new Vector3(28, 0, 4.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), L);
 
             // 수용 케이지 (홀 북서쪽 구석). 창살 사이로 안팎이 보인다.
             BuildCage(L);
@@ -381,14 +440,27 @@ namespace RobotPretend.EditorTools
             // 튜토리얼 거울: 시작 위치 근처 통로의 반사 유리
             BuildMirror(new Vector3(-7f, 0, 0f), L);
 
-            // 천장 조명
-            for (int x = -10; x <= 10; x += 10)
-                for (int z = -6; z <= 6; z += 12)
-                    PointLight("CeilingLight", new Vector3(x, 4.2f, z), new Color(1f, 0.96f, 0.88f), 14f, 1.3f, L);
-            PointLight("MaintLight", new Vector3(19, 3.8f, 0), new Color(1f, 0.9f, 0.7f), 10f, 1.2f, L);
+            // 천장 조명 (1막: 차가운 흰빛). 매달린 등 패널이 빛나고, 그 아래에 점광원
+            var white = new Color(0.94f, 0.97f, 1f);
+            foreach (float x in new[] { -10.5f, -3.5f, 3.5f, 10.5f })
+                foreach (float z in new[] { -6.5f, 0f, 6.5f })
+                    CeilingLamp("HallLamp", new Vector3(x, 4.3f, z), white, 10.5f, 1.25f, L);
+            // 작업대 줄 위 머스터드 작업등 (1막 포인트 색)
+            foreach (float z in new[] { 2.3f, -2.3f })
+                PointLight("TaskLight", new Vector3(-3f, 2.6f, z), new Color(1f, 0.78f, 0.4f), 6f, 0.6f, L);
+
+            // 창고: 조금 어둡고 따뜻한 빛, 한 등은 낡아서 가끔 깜빡인다 (숨어 다니는 구간)
+            CeilingLamp("StoreLamp_W", new Vector3(17, 4.1f, 0), new Color(1f, 0.88f, 0.68f), 8.5f, 0.95f, L);
+            var flicker = CeilingLamp("StoreLamp_E", new Vector3(23, 4.1f, 0), new Color(1f, 0.88f, 0.68f), 8.5f, 0.95f, L);
+            flicker.gameObject.AddComponent<LightFlicker>();
+
+            // 정비실: 하얀 빛 + 음성 기록 쪽 청록색 (목적지가 눈에 띄게)
+            CeilingLamp("MaintLamp", new Vector3(31, 4.1f, 0), white, 9.5f, 1.2f, L);
+            PointLight("MaintAccent", new Vector3(30, 2.2f, -3.2f), new Color(0.3f, 0.9f, 1f), 5f, 0.9f, L);
 
             Sign("조립 라인 A", new Vector3(-13.8f, 3.4f, 5), 90f, new Color(0.15f, 0.15f, 0.15f), L);
-            Sign("정비실 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+            Sign("부품 창고 →", new Vector3(13.8f, 3.4f, -3f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
+            Sign("정비실 →", new Vector3(25.8f, 3.4f, -2.6f), -90f, new Color(0.15f, 0.15f, 0.15f), L);
         }
 
         static void BuildCage(Transform parent)
@@ -462,6 +534,20 @@ namespace RobotPretend.EditorTools
             go.isStatic = true;
         }
 
+        /// <summary>창고 선반 (길이 3.2 m, 높이 2.6 m). 상자가 올려져 있다.</summary>
+        static void Shelf(Vector3 floorPos, Transform parent)
+        {
+            var sh = new GameObject("Shelf").transform;
+            sh.SetParent(parent, false);
+            Box("Shelf_Body", floorPos + new Vector3(0, 1.3f, 0), new Vector3(3.2f, 2.6f, 0.9f), "DarkSteel", sh);
+            for (int i = 0; i < 3; i++)
+            {
+                float y = 0.5f + i * 0.85f;
+                Box("Shelf_Edge", floorPos + new Vector3(0, y, 0.47f * Mathf.Sign(-floorPos.z)), new Vector3(3.22f, 0.08f, 0.04f), "Mustard", sh, false);
+                Box("Shelf_Box", floorPos + new Vector3(-0.9f + i * 0.7f, y + 0.25f, 0.2f * Mathf.Sign(-floorPos.z)), new Vector3(0.55f, 0.42f, 0.4f), "OffWhite", sh, false);
+            }
+        }
+
         static void Conveyor(Vector3 center, float length, Transform parent)
         {
             var c = new GameObject("Conveyor").transform;
@@ -507,16 +593,19 @@ namespace RobotPretend.EditorTools
 
             // ---- 충전소 ----
             ChargingStation(new Vector3(-12.6f, 0, -7.8f), 90f);
-            ChargingStation(new Vector3(23.2f, 0, -3.8f), -90f);
+            ChargingStation(new Vector3(35.2f, 0, -3.8f), -90f);
 
             // ---- 감시 카메라 3대 ----
-            SecurityCam("Camera_West", new Vector3(-13.6f, 3.8f, 0f), 90f, 0f);
-            SecurityCam("Camera_South", new Vector3(0f, 3.8f, -9.6f), 0f, 0.33f);
-            SecurityCam("Camera_East", new Vector3(13.6f, 3.8f, -6.5f), -60f, 0.66f);
+            // ---- 감시 카메라: 난이도 단계 ----
+            // 구역 A (튜토리얼 직후): 고정 카메라 1대, 불량 의심이 절반 속도로 오른다
+            SecurityCam("Camera_A_Fixed", new Vector3(-13.6f, 3.8f, 0f), 90f, 0f, sweeping: false, multiplier: 0.5f);
+            // 구역 B (챕터 중반): 고개를 돌리는 회전 카메라 첫 등장
+            SecurityCam("Camera_B_Sweep", new Vector3(25.6f, 3.8f, 4.2f), -110f, 0f, sweeping: true, multiplier: 1f, sweep: 90f);
+            // (2막부터: 카메라 대수 증가 + 드론 경비)
 
             // ---- 조립대 (탈출구) + 음성 기록: 정비실 ----
             var exitGo = new GameObject("ExitZone_AssemblyBay");
-            exitGo.transform.position = new Vector3(20.5f, 0, 0.5f);
+            exitGo.transform.position = new Vector3(32.5f, 0, 0.5f);
             exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
             var exit = exitGo.AddComponent<ExitZone>();
             exit.size = new Vector3(4f, 3f, 4f);
@@ -525,12 +614,219 @@ namespace RobotPretend.EditorTools
             Sign("탈출 장치 조립대", exitGo.transform.position + new Vector3(1.9f, 2.6f, 0), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
 
             var logGo = new GameObject("VoiceLog_01");
-            logGo.transform.position = new Vector3(18, 1.05f, -4.1f);
+            logGo.transform.position = new Vector3(30, 1.05f, -4.1f);
             logGo.AddComponent<VoiceLog>().unlocks = Ability.Run; // 첫 기록: 질주 해제 (점프는 다음 챕터 기록에서)
             Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
             Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
             PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
 
+            BuildClues(L);
+        }
+
+        // ---------------- 챕터 1 단서 (설계 페이지 "단서" 탭 기준) ----------------
+
+        static void BuildClues(Transform L)
+        {
+            // 1) 작업대 밑 메모 (조사, 숨은): 작업 동작 순서를 알려 준다
+            var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, new Vector3(-1f, 0.3f, -3.1f), 1.6f);
+            memo.lines = new[] { "(작업대 밑에 손톱으로 새긴 글씨)", "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다.\"" };
+            Box("Memo", new Vector3(-1f, 0.02f, -3.35f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
+
+            // 2) 옆 로봇의 중얼거림 (근접 3 m, 숨은): 다른 로봇 안에도 사람이 남아 있다
+            var murmur = Clue("ch1_b_murmur", "옆 로봇의 중얼거림", false, ClueTrigger.Mode.Proximity, new Vector3(3f, 1.4f, 2.2f), 3f);
+            murmur.speaker = "옆 작업 로봇";
+            murmur.sound = ClueTrigger.Sound.Murmur;
+            murmur.lines = new[] { "작업 효율 98%... 작업 효율 98%...", "...민지야.", "...작업 효율 98%. 오르도께 감사를." };
+
+            // 3) 톡, 톡, 톡 소리 (근접 10 m + 가만히 서 있기, 메인): 소리가 정비실로 이끈다
+            var knock = Clue("ch1_c_knock", "톡, 톡, 톡 소리", true, ClueTrigger.Mode.Proximity, new Vector3(26f, 1f, 0f), 10f);
+            knock.requireStill = true;
+            knock.stillSeconds = 1.5f;
+            knock.sound = ClueTrigger.Sound.Knocks;
+            var knockAt = new GameObject("KnockSoundPoint").transform;
+            knockAt.SetParent(knock.transform, false);
+            knockAt.position = new Vector3(30f, 1.1f, -4.1f); // 정비실 녹음기 자리
+            knock.soundPoint = knockAt;
+            knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 정비실 쪽이다.)" };
+
+            // 4) 환기구의 긁힌 자국 세 줄 (시선 3초, 숨은): 챕터 3 비밀 통로 복선
+            var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, new Vector3(28f, 0.08f, 4.4f), 1f);
+            vent.lookDistance = 6f;
+            vent.lookAngle = 12f;
+            vent.lookSeconds = 3f;
+            vent.lines = new[] { "(환기구 덮개에 긁힌 자국 세 줄. 안쪽에서 긁은 것 같다.)" };
+            for (int i = 0; i < 3; i++)
+                Box("Scratch", new Vector3(27.8f + i * 0.18f, 0.115f, 4.4f), new Vector3(0.03f, 0.01f, 0.7f), "BlackRubber", vent.transform, false);
+
+            // 5) 숨은 기록 1-B (조사 + 카메라 시야 밖, 숨은): 배터리 용량 +20%
+            var b1 = Clue("ch1_e_log1b", "숨은 기록 1-B", false, ClueTrigger.Mode.Interact, new Vector3(1f, 0.35f, 9.5f), 1.9f);
+            b1.requireUnseen = true;
+            b1.speaker = "한서진";
+            b1.sound = ClueTrigger.Sound.Recorder;
+            b1.upgrade = ClueUpgrade.BatteryPlus20;
+            b1.interactVerb = "듣기";
+            b1.lines = new[] { "(톡, 톡, 톡)", "여기까지 찾아왔구나. 배터리 제한도 조금 풀어 둘게.", "오래 버텨. 다들 기다리고 있어." };
+            Recorder(b1.transform, L);
+
+            // 6) 음성 기록 #2 (조사, 메인): 대시 해금. 부품 창고 선반 맨 안쪽
+            var log2 = Clue("ch1_f_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, new Vector3(15.3f, 0.95f, 5.3f), 1.8f);
+            log2.requireVoiceLog1 = true;
+            log2.speaker = "한서진";
+            log2.sound = ClueTrigger.Sound.Recorder;
+            log2.unlocks = Ability.Dash;
+            log2.interactVerb = "듣기";
+            log2.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "그 몸은 원래 빨라. 필요할 때만 써.",
+                "Ctrl을 누르면 짧게 튀어 나갈 수 있어. 카메라 앞에선 절대 쓰지 마.",
+                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
+            };
+            Box("Log2_Stand", new Vector3(15.3f, 0.4f, 5.3f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
+            Recorder(log2.transform, L);
+
+            // 7) 부품 보관실 재고표 (조사, 메인): 대형 배터리가 어디 있는지 알려 준다
+            var stock = Clue("ch1_g_stock", "재고 단말기", true, ClueTrigger.Mode.Interact, new Vector3(19f, 1.2f, -5.4f), 1.9f);
+            stock.speaker = "재고 단말기";
+            stock.lines = new[]
+            {
+                "구리 코일 12 · 기어 40 · 대형 배터리 3",
+                "대형 배터리 1개: '분실' 처리. 마지막 위치 = 조립 라인 A 충전소 옆.",
+            };
+            Box("Terminal", new Vector3(19f, 0.7f, -5.6f), new Vector3(0.7f, 1.4f, 0.35f), "DarkSteel", stock.transform);
+            Box("TerminalScreen", new Vector3(19f, 1.15f, -5.41f), new Vector3(0.55f, 0.35f, 0.02f), "CyanGlow", stock.transform, false);
+        }
+
+        // ---------------- 숨은 기지 (로비): 방을 만들면 여기서 모인다 ----------------
+        // 공장 홀에서 멀리 떨어진 곳(x -60~-44)에 있다. 안개 때문에 공장에서는 안 보인다.
+
+        static void BuildHideout()
+        {
+            var B = new GameObject("Hideout").transform;
+            B.SetParent(s_Level, false);
+            Vector3 c = new Vector3(-52f, 0f, 0f);
+            const float half = 8f;
+
+            Box("Hideout_Floor", c + new Vector3(0, -0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), "FloorDark", s_Level);
+            Box("Hideout_Wall_N", c + new Vector3(0, WallH / 2, half), new Vector3(half * 2 + WallT, WallH, WallT), "OffWhite", s_Level);
+            Box("Hideout_Wall_S", c + new Vector3(0, WallH / 2, -half), new Vector3(half * 2 + WallT, WallH, WallT), "OffWhite", s_Level);
+            Box("Hideout_Wall_W", c + new Vector3(-half, WallH / 2, 0), new Vector3(WallT, WallH, half * 2), "OffWhite", s_Level);
+            Box("Hideout_Wall_E", c + new Vector3(half, WallH / 2, 0), new Vector3(WallT, WallH, half * 2), "OffWhite", s_Level);
+            Box("Hideout_Ceiling", c + new Vector3(0, WallH + 0.1f, 0), new Vector3(half * 2, 0.2f, half * 2), "DarkSteel", s_Level, false);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + "wall_straight.fbx") != null)
+            {
+                KitWallRun("Kit_Hideout_N", c + new Vector3(-half, 0, half), c + new Vector3(half, 0, half), Vector3.back, B);
+                KitWallRun("Kit_Hideout_S", c + new Vector3(-half, 0, -half), c + new Vector3(half, 0, -half), Vector3.forward, B);
+                KitWallRun("Kit_Hideout_W", c + new Vector3(-half, 0, -half), c + new Vector3(-half, 0, half), Vector3.right, B);
+                KitWallRun("Kit_Hideout_E", c + new Vector3(half, 0, -half), c + new Vector3(half, 0, half), Vector3.left, B);
+                HideBoxWalls(s_Level, "Hideout_Wall_");
+            }
+
+            // 가운데: 각성 장치 (아직 미완성. 챕터마다 훔친 부품이 붙는다)
+            var dev = new GameObject("AwakeningDevice").transform;
+            dev.SetParent(B, false);
+            dev.position = c;
+            Cylinder("Base", new Vector3(0, 0.2f, 0), new Vector3(2.6f, 0.2f, 2.6f), "DarkSteel", dev);
+            Cylinder("Column", new Vector3(0, 1.2f, 0), new Vector3(0.7f, 0.8f, 0.7f), "Mustard", dev);
+            Cylinder("RingLow", new Vector3(0, 1.0f, 0), new Vector3(1.6f, 0.03f, 1.6f), "CyanGlow", dev);
+            Cylinder("RingHigh", new Vector3(0, 1.8f, 0), new Vector3(1.3f, 0.03f, 1.3f), "CyanGlow", dev);
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            core.name = "Core";
+            Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.transform.SetParent(dev, false);
+            core.transform.localPosition = new Vector3(0, 2.25f, 0);
+            core.transform.localScale = Vector3.one * 0.55f;
+            core.GetComponent<MeshRenderer>().sharedMaterial = Mat("CyanGlow");
+            var devCol = dev.gameObject.AddComponent<CapsuleCollider>();
+            devCol.center = new Vector3(0, 1.2f, 0);
+            devCol.height = 2.4f;
+            devCol.radius = 1.3f;
+            PointLight("DeviceGlow", c + Vector3.up * 2.2f, new Color(0.3f, 0.9f, 1f), 7f, 1.4f, B);
+            Sign("각성 장치", c + new Vector3(0, 3.1f, 0), -90f, new Color(0.4f, 0.95f, 1f), B);
+
+            // 챕터 선택 단말기 (장치 오른쪽)
+            var termGo = new GameObject("LobbyTerminal");
+            termGo.transform.SetParent(B, false);
+            termGo.transform.position = c + new Vector3(2.4f, 0, -1.6f);
+            termGo.AddComponent<LobbyTerminal>();
+            Box("TerminalBody", termGo.transform.position + new Vector3(0, 0.6f, 0), new Vector3(0.8f, 1.2f, 0.5f), "DarkSteel", termGo.transform);
+            Box("TerminalScreen", termGo.transform.position + new Vector3(-0.41f, 1.0f, 0), new Vector3(0.02f, 0.4f, 0.4f), "GreenGlow", termGo.transform, false);
+            PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
+
+            // 따뜻한 조명 (기지는 사람의 공간이라 공장과 다르게 주황빛)
+            var warm = new Color(1f, 0.72f, 0.45f);
+            foreach (var o in new[] { new Vector3(-5, 3.4f, -5), new Vector3(5, 3.4f, -5), new Vector3(-5, 3.4f, 5), new Vector3(5, 3.4f, 5) })
+                CeilingLamp("HideoutLamp", c + o, warm, 9f, 1.1f, B);
+
+            // 소품: 상자, 작업대, 낡은 매트리스, 벽 글씨
+            KitProp("crate_stack", c + new Vector3(-6.2f, 0, -6.2f), 0f, new Vector3(1.8f, 1.8f, 1.8f), B);
+            KitProp("crate_single", c + new Vector3(6.3f, 0, 6.2f), 25f, new Vector3(1f, 1f, 1f), B);
+            KitProp("workbench", c + new Vector3(6.6f, 0, -3f), -90f, new Vector3(2f, 1f, 0.9f), B);
+            KitProp("charging_station", c + new Vector3(-7.3f, 0, 4.5f), 90f, new Vector3(1f, 2f, 1f), B);
+            Box("Mattress_1", c + new Vector3(-5.5f, 0.12f, 6.4f), new Vector3(2f, 0.24f, 1f), "Mustard", B);
+            Box("Mattress_2", c + new Vector3(-2.6f, 0.12f, 6.6f), new Vector3(2f, 0.24f, 1f), "OffWhite", B);
+            Sign("깨어난 우리의 기지", c + new Vector3(0, 3.2f, half - 0.2f), 180f, new Color(1f, 0.75f, 0.4f), B);
+
+            // 로비 시작 위치 4곳 (장치를 바라보게)
+            Vector3[] spots = { new Vector3(-3.5f, 0, -1.5f), new Vector3(-3.5f, 0, 1.5f), new Vector3(-1.5f, 0, -3.5f), new Vector3(-1.5f, 0, 3.5f) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var go = new GameObject($"LobbySpawn_{i}");
+                Vector3 p = c + spots[i];
+                Vector3 look = c - p; look.y = 0f;
+                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(look));
+                var sp = go.AddComponent<SpawnPoint>();
+                sp.index = i;
+                sp.lobby = true;
+            }
+        }
+
+        // 홀 북쪽 벽의 오르도의 빨간 눈 (타이틀 배경에서도 보인다)
+        static void BuildOrdoEye(Transform L)
+        {
+            var root = new GameObject("OrdoEye").transform;
+            root.SetParent(L, false);
+            root.position = new Vector3(2f, 3.7f, 9.55f);
+            root.rotation = Quaternion.Euler(0, 180f, 0);
+            Box("Mount", root.position + new Vector3(0, 0, 0.15f), new Vector3(0.5f, 0.5f, 0.3f), "DarkSteel", root, false);
+            var head = new GameObject("Head").transform;
+            head.SetParent(root, false);
+            head.localPosition = new Vector3(0, -0.1f, 0.2f);
+            var housing = Box("Housing", Vector3.zero, new Vector3(0.6f, 0.45f, 0.7f), "OffWhite", head, false);
+            housing.transform.localPosition = Vector3.zero;
+            var lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lens.name = "RedEye";
+            Object.DestroyImmediate(lens.GetComponent<Collider>());
+            lens.transform.SetParent(head, false);
+            lens.transform.localPosition = new Vector3(0, 0, 0.36f);
+            lens.transform.localScale = Vector3.one * 0.3f;
+            lens.GetComponent<MeshRenderer>().sharedMaterial = Mat("RedGlow");
+            var glow = PointLight("EyeGlow", Vector3.zero, new Color(1f, 0.15f, 0.1f), 4f, 1.6f, head);
+            glow.transform.localPosition = new Vector3(0, 0, 0.6f);
+            var eye = root.gameObject.AddComponent<OrdoEye>();
+            eye.head = head;
+            eye.glow = glow;
+        }
+
+        static ClueTrigger Clue(string id, string title, bool main, ClueTrigger.Mode mode, Vector3 pos, float radius)
+        {
+            var go = new GameObject("Clue_" + id);
+            go.transform.position = pos;
+            var c = go.AddComponent<ClueTrigger>();
+            c.id = id;
+            c.title = title;
+            c.main = main;
+            c.mode = mode;
+            c.radius = radius;
+            return c;
+        }
+
+        static void Recorder(Transform clue, Transform L)
+        {
+            Vector3 p = clue.position;
+            Box("Recorder", p + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", clue, false);
+            Box("RecorderLight", p + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", clue, false);
+            PointLight("RecorderGlow", p + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 2.5f, 1.2f, clue);
         }
 
         static void MakeWorkstation(Vector3 benchPos, float yaw, Transform parent)
@@ -592,7 +888,7 @@ namespace RobotPretend.EditorTools
             PointLight("ChargeGlow", pos + Vector3.up * 1.5f, new Color(0.3f, 0.95f, 1f), 4f, 1.4f, go.transform);
         }
 
-        static void SecurityCam(string name, Vector3 pos, float yaw, float phase)
+        static void SecurityCam(string name, Vector3 pos, float yaw, float phase, bool sweeping = true, float multiplier = 1f, float sweep = 70f)
         {
             var go = new GameObject(name);
             go.transform.position = pos;
@@ -623,7 +919,9 @@ namespace RobotPretend.EditorTools
             cam.pitch = 30f;
             cam.fieldOfView = 55f;
             cam.range = 13f;
-            cam.sweepAngle = 70f;
+            cam.sweepAngle = sweep;
+            cam.sweeping = sweeping;
+            cam.suspicionMultiplier = multiplier;
             cam.sweepPeriod = 10f;
             cam.phaseOffset = phase;
             cam.spotLight = spot;
@@ -639,10 +937,12 @@ namespace RobotPretend.EditorTools
             director.AddComponent<NetworkObject>();
             director.AddComponent<ChapterDirector>();
             director.AddComponent<FirmwareUpdate>();
+            director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
+            director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
 
             // 부품 3개
             MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
-            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(12.6f, 0, -8.6f), PartShape.Coil);
+            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(20f, 0, 5.1f), PartShape.Coil); // 창고 북쪽 선반 뒤
             MakePart("Part_BigBattery", "대형 배터리", true, new Vector3(-10.5f, 0, -8.2f), PartShape.Battery);
 
             // 경비 로봇
@@ -706,8 +1006,8 @@ namespace RobotPretend.EditorTools
         static void BuildGuard()
         {
             var go = new GameObject("GuardRobot");
-            var homePos = new Vector3(12f, 0, 8.2f);
-            go.transform.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+            var homePos = new Vector3(15.4f, 0, 4.8f); // 창고 북서쪽 초소
+            go.transform.SetPositionAndRotation(homePos, Quaternion.Euler(0, 135f, 0));
 
             go.AddComponent<NetworkObject>();
             var nt = go.AddComponent<NetworkTransform>();
@@ -762,14 +1062,14 @@ namespace RobotPretend.EditorTools
             paths.SetParent(s_Level, false);
             var home = new GameObject("GuardHome").transform;
             home.SetParent(paths, false);
-            home.SetPositionAndRotation(homePos, Quaternion.Euler(0, -120f, 0));
+            home.SetPositionAndRotation(homePos, Quaternion.Euler(0, 135f, 0));
             guard.home = home;
 
             Vector3[] pts =
             {
-                new Vector3(8, 0, 7), new Vector3(-9.5f, 0, 6.2f), new Vector3(-12, 0, 0),
+                new Vector3(12, 0, 0), new Vector3(8, 0, 7), new Vector3(-9.5f, 0, 6.2f), new Vector3(-12, 0, 0),
                 new Vector3(-11.5f, 0, -7), new Vector3(9, 0, -7), new Vector3(12, 0, 0),
-                new Vector3(19, 0, 0), new Vector3(12, 0, 0),
+                new Vector3(20, 0, 0), new Vector3(31, 0, 0), new Vector3(20, 0, 0),
             };
             var list = new List<Transform>();
             for (int i = 0; i < pts.Length; i++)
@@ -780,8 +1080,8 @@ namespace RobotPretend.EditorTools
                 list.Add(t);
             }
             guard.patrolPoints = list.ToArray();
-            guard.navBoundsCenter = new Vector3(4f, 1f, 0f);
-            guard.navBoundsSize = new Vector3(44f, 8f, 24f);
+            guard.navBoundsCenter = new Vector3(11f, 1f, 0f);
+            guard.navBoundsSize = new Vector3(54f, 8f, 24f);
 
             // 경비 초소 표시
             Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "SafetyYellow", s_Level, false);
@@ -806,7 +1106,7 @@ namespace RobotPretend.EditorTools
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
+            cam.backgroundColor = FogColor;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 200f;
             cam.fieldOfView = 65f;
@@ -819,6 +1119,7 @@ namespace RobotPretend.EditorTools
             ui.AddComponent<ConnectionMenu>();
             ui.AddComponent<GameHud>();
             ui.AddComponent<TutorialDirector>();
+            ui.AddComponent<TitleScreen>(); // 접속 전: 1인칭으로 조립 라인을 둘러보는 타이틀 배경
         }
 
         // =====================================================================
@@ -864,6 +1165,16 @@ namespace RobotPretend.EditorTools
             l.intensity = intensity;
             l.shadows = LightShadows.None;
             return l;
+        }
+
+        /// <summary>매달린 등: 빛나는 패널 + 아래쪽 점광원. 반환값은 빛.</summary>
+        static Light CeilingLamp(string name, Vector3 pos, Color color, float range, float intensity, Transform parent)
+        {
+            Box(name + "_Panel", pos, new Vector3(1.6f, 0.06f, 0.35f), "LampPanel", parent, false);
+            Box(name + "_Housing", pos + Vector3.up * 0.06f, new Vector3(1.7f, 0.08f, 0.45f), "DarkSteel", parent, false);
+            Box(name + "_Cable", pos + Vector3.up * 0.6f, new Vector3(0.03f, 1.1f, 0.03f), "DarkSteel", parent, false);
+            // 깜빡임 스크립트(LightFlicker)는 같은 부모 아래의 "이름_Panel"을 찾아 같이 끈다
+            return PointLight(name, pos + Vector3.down * 0.3f, color, range, intensity, parent);
         }
 
         static void Sign(string text, Vector3 pos, float yaw, Color color, Transform parent)
@@ -933,6 +1244,127 @@ namespace RobotPretend.EditorTools
             go = Box(kitName + "_box", floorPos + Vector3.up * fallbackSize.y * 0.5f, fallbackSize, "DarkSteel", parent);
             go.transform.rotation = Quaternion.Euler(0, yaw, 0);
             return go;
+        }
+
+        const float DoorH = 2.8f;     // 키트 문 높이 (wall_doorway)
+        const float KitPiece = 4f;    // 키트 벽 한 조각 길이
+
+        /// <summary>
+        /// from→to 직선을 키트 벽 조각(wall_straight)으로 채운다. 겉모습만 놓고 충돌은 상자 벽이 맡는다.
+        /// inward: 방 안쪽 방향 (파이프와 배전함이 있는 앞면이 그쪽을 본다).
+        /// </summary>
+        static void KitWallRun(string name, Vector3 from, Vector3 to, Vector3 inward, Transform parent)
+        {
+            float len = Vector3.Distance(from, to);
+            if (len < 0.5f) return;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / KitPiece));
+            Vector3 dir = (to - from) / len;
+            float piece = len / n;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 c = from + dir * (piece * (i + 0.5f));
+                KitWallPiece(name + "_" + i, "wall_straight", c, dir, piece, inward, parent);
+            }
+        }
+
+        /// <summary>가운데에 문(너비 약 2.8 m)이 있는 벽: 양옆은 일반 벽, 가운데는 wall_doorway.</summary>
+        static void KitWallWithDoor(string name, Vector3 from, Vector3 to, Vector3 inward, Transform parent)
+        {
+            float len = Vector3.Distance(from, to);
+            Vector3 dir = (to - from) / len;
+            Vector3 mid = (from + to) * 0.5f;
+            // 키트 문 구멍은 조각 길이 4 m 중 1.8 m. 구멍이 2.8 m가 되도록 문 조각을 늘린다.
+            float doorPiece = KitPiece * 2.8f / 1.8f;
+            Vector3 a = mid - dir * (doorPiece * 0.5f);
+            Vector3 b = mid + dir * (doorPiece * 0.5f);
+            KitWallRun(name + "_A", from, a, inward, parent);
+            KitWallPiece(name + "_Door", "wall_doorway", mid, dir, doorPiece, inward, parent);
+            KitWallRun(name + "_B", b, to, inward, parent);
+        }
+
+        /// <summary>
+        /// 키트 벽 조각 하나를 center에 놓는다. FBX 축 방향이 어떻게 들어왔든
+        /// 실제 모양(경계 상자)을 재서 길이 방향과 앞면 방향을 맞춘다.
+        /// </summary>
+        static GameObject KitWallPiece(string name, string kitName, Vector3 center, Vector3 dir, float length, Vector3 inward, Transform parent)
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + kitName + ".fbx");
+            if (fbx == null) return null;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = Vector3.zero;
+
+            // 키트 충돌체는 쓰지 않는다 (늘린 메시 충돌체에 걸리지 않게)
+            foreach (var col in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+            var rends = go.GetComponentsInChildren<Renderer>();
+            if (rends.Length == 0) { Object.DestroyImmediate(go); return null; }
+            float tall = Bounds(rends).size.y;
+            if (tall > 50f) go.transform.localScale *= 0.01f;          // cm 단위로 들어온 경우
+            else if (tall < 0.05f) go.transform.localScale *= 100f;
+
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;   // 벽 두께 방향
+            Quaternion bestRot = Quaternion.identity;
+            float bestScore = float.NegativeInfinity;
+            for (int k = 0; k < 4; k++)
+            {
+                var rot = Quaternion.Euler(0, 90f * k, 0);
+                go.transform.rotation = rot;
+                var bb = Bounds(rends);
+                float along = Mathf.Abs(Vector3.Dot(bb.size, Abs(dir)));
+                float thick = Mathf.Abs(Vector3.Dot(bb.size, Abs(side)));
+                if (along < thick) continue;   // 길이 방향이 맞지 않음
+                // 앞면 쪽으로 파이프가 튀어나와 있어서, 경계 상자 가운데가 기준점보다 앞쪽에 있다
+                float front = Vector3.Dot(bb.center - go.transform.position, inward);
+                if (front > bestScore) { bestScore = front; bestRot = rot; }
+            }
+            go.transform.rotation = bestRot;
+
+            // 길이를 맞춘다 (높이와 두께는 그대로)
+            var b = Bounds(rends);
+            float curLen = Mathf.Abs(Vector3.Dot(b.size, Abs(dir)));
+            if (curLen > 0.01f)
+            {
+                Vector3 localAxis = go.transform.InverseTransformDirection(dir);
+                Vector3 s = go.transform.localScale;
+                float f = length / curLen;
+                int ax = Mathf.Abs(localAxis.x) > Mathf.Abs(localAxis.y)
+                    ? (Mathf.Abs(localAxis.x) > Mathf.Abs(localAxis.z) ? 0 : 2)
+                    : (Mathf.Abs(localAxis.y) > Mathf.Abs(localAxis.z) ? 1 : 2);
+                s[ax] *= f;
+                go.transform.localScale = s;
+            }
+
+            // 길이 방향 가운데와 바닥을 맞추고, 두께 방향은 기준점(벽 판 가운데)을 벽 선에 둔다
+            b = Bounds(rends);
+            Vector3 pos = go.transform.position;
+            float alongOff = Vector3.Dot(center - b.center, dir);
+            float sideOff = Vector3.Dot(center - pos, side);
+            pos += dir * alongOff + side * sideOff;
+            pos.y += center.y - b.min.y;
+            go.transform.position = pos;
+            SetStaticRecursive(go);
+            return go;
+        }
+
+        static Bounds Bounds(Renderer[] rends)
+        {
+            var b = rends[0].bounds;
+            foreach (var r in rends) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+
+        /// <summary>키트 벽을 놓은 뒤, 같은 자리의 상자 벽은 충돌만 남기고 안 보이게 한다.</summary>
+        static void HideBoxWalls(Transform parent, string prefix)
+        {
+            foreach (Transform t in parent)
+            {
+                if (!t.name.StartsWith(prefix)) continue;
+                var r = t.GetComponent<MeshRenderer>();
+                if (r != null) r.enabled = false;
+            }
         }
 
         static void SetStaticRecursive(GameObject go)

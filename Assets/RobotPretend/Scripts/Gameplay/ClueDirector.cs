@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 챕터의 단서를 관리한다 (Director 오브젝트에 붙는다).
+    ///
+    /// - 근접/시선 단서는 각자 컴퓨터가 내 로봇 기준으로 확인하고, 호스트에게 "찾았어요"를 보낸다.
+    /// - 조사 단서는 F를 누르면 보낸다.
+    /// - 호스트가 거리와 조건을 다시 확인한 뒤 발견 표시를 켠다. 표시는 모두에게 동기화된다.
+    /// - 새로 켜진 단서는 모든 컴퓨터에서 자막과 소리로 재생된다. 능력과 업그레이드는 팀 전체에게 적용된다.
+    /// </summary>
+    public class ClueDirector : NetworkBehaviour
+    {
+        public static ClueDirector Instance { get; private set; }
+
+        readonly NetworkVariable<uint> m_Found = new NetworkVariable<uint>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<ushort> m_Upgrades = new NetworkVariable<ushort>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        // 이 컴퓨터에서 재생할 자막 줄
+        struct Line { public string speaker; public string text; public float seconds; }
+        readonly Queue<Line> m_Lines = new Queue<Line>();
+        Line m_Current;
+        float m_CurrentUntil;
+
+        string m_Toast;
+        float m_ToastUntil;
+
+        // 근접/시선 판정용 (내 로봇)
+        readonly HashSet<int> m_Reported = new HashSet<int>();
+        readonly Dictionary<int, float> m_LookTime = new Dictionary<int, float>();
+        float m_StillTime;
+        float m_ReportCooldownUntil;
+
+        AudioSource m_Audio;
+        AudioClip m_KnockClip, m_MurmurClip, m_RecorderClip, m_FoundClip;
+
+        public static float BatteryMultiplier =>
+            Instance != null && (Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 1.2f : 1f;
+
+        public ClueUpgrade Upgrades => (ClueUpgrade)m_Upgrades.Value;
+        public int Total => Mathf.Min(32, ClueTrigger.All.Count);
+        public int FoundCount
+        {
+            get
+            {
+                uint v = m_Found.Value; int n = 0;
+                while (v != 0) { n += (int)(v & 1u); v >>= 1; }
+                return n;
+            }
+        }
+
+        public bool IsFound(int index) => index >= 0 && index < 32 && (m_Found.Value & (1u << index)) != 0;
+
+        /// <summary>HUD 자막: (이름, 내용). 없으면 null.</summary>
+        public string CurrentSpeaker => Time.time < m_CurrentUntil ? m_Current.speaker : null;
+        public string CurrentLine => Time.time < m_CurrentUntil ? m_Current.text : null;
+        public string Toast => Time.time < m_ToastUntil ? m_Toast : null;
+
+        void Awake()
+        {
+            Instance = this;
+            m_Audio = gameObject.AddComponent<AudioSource>();
+            m_Audio.playOnAwake = false;
+            m_Audio.spatialBlend = 0f;
+            m_Audio.volume = 0.8f;
+            m_KnockClip = ToneUtil.Knocks();
+            m_MurmurClip = ToneUtil.Beeps(210f, 4, 0.09f, 0.16f);
+            m_RecorderClip = ToneUtil.Beeps(1240f, 2, 0.05f, 0.08f);
+            m_FoundClip = ToneUtil.Sweep(520f, 880f, 0.25f);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            m_Found.OnValueChanged += OnFoundChanged;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            m_Found.OnValueChanged -= OnFoundChanged;
+        }
+
+        public override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (Instance == this) Instance = null;
+        }
+
+        void OnFoundChanged(uint previous, uint current)
+        {
+            uint added = current & ~previous;
+            if (current == 0)
+            {
+                // 처음부터 다시: 이 컴퓨터의 기록도 지운다
+                m_Reported.Clear();
+                m_LookTime.Clear();
+                m_Lines.Clear();
+                m_CurrentUntil = 0f;
+                return;
+            }
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < 32; i++)
+            {
+                if ((added & (1u << i)) == 0) continue;
+                PlayLocally(all[i]);
+            }
+        }
+
+        void PlayLocally(ClueTrigger clue)
+        {
+            m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + $"  ({FoundCount}/{Total})";
+            if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
+            m_ToastUntil = Time.time + 5f;
+
+            if (clue.lines != null)
+                foreach (var l in clue.lines)
+                    m_Lines.Enqueue(new Line { speaker = clue.speaker, text = l, seconds = clue.secondsPerLine });
+
+            AudioClip clip = null;
+            switch (clue.sound)
+            {
+                case ClueTrigger.Sound.Knocks: clip = m_KnockClip; break;
+                case ClueTrigger.Sound.Murmur: clip = m_MurmurClip; break;
+                case ClueTrigger.Sound.Recorder: clip = m_RecorderClip; break;
+            }
+            if (clip != null)
+            {
+                Vector3 at = clue.soundPoint != null ? clue.soundPoint.position : clue.Position;
+                AudioSource.PlayClipAtPoint(clip, at, 1f);
+            }
+            m_Audio.PlayOneShot(m_FoundClip, 0.4f);
+        }
+
+        void Update()
+        {
+            // 자막 진행
+            if (Time.time >= m_CurrentUntil && m_Lines.Count > 0)
+            {
+                m_Current = m_Lines.Dequeue();
+                m_CurrentUntil = Time.time + m_Current.seconds;
+            }
+
+            if (!IsSpawned) return;
+            var me = RobotPlayer.Local;
+            if (me == null || me.Has(RobotPlayer.Flag.InTutorial)) return;
+            if (me.Suspicion != null && me.Suspicion.IsDetained) return;
+
+            m_StillTime = me.Has(RobotPlayer.Flag.Moving) ? 0f : m_StillTime + Time.deltaTime;
+            if (Time.time < m_ReportCooldownUntil) return;
+
+            var cam = Camera.main;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < 32; i++)
+            {
+                var clue = all[i];
+                if (clue.mode == ClueTrigger.Mode.Interact || IsFound(i) || m_Reported.Contains(i)) continue;
+                if (!LocalConditionsMet(clue, me)) { m_LookTime.Remove(i); continue; }
+
+                bool ok = false;
+                if (clue.mode == ClueTrigger.Mode.Proximity)
+                {
+                    ok = Vector3.Distance(me.transform.position, clue.Position) <= clue.radius;
+                }
+                else if (clue.mode == ClueTrigger.Mode.Look && cam != null)
+                {
+                    Vector3 to = clue.Position - cam.transform.position;
+                    bool looking = to.magnitude <= clue.lookDistance && Vector3.Angle(cam.transform.forward, to) <= clue.lookAngle;
+                    float t = looking ? (m_LookTime.TryGetValue(i, out float v) ? v : 0f) + Time.deltaTime : 0f;
+                    m_LookTime[i] = t;
+                    ok = t >= clue.lookSeconds;
+                }
+
+                if (ok)
+                {
+                    m_Reported.Add(i);
+                    m_ReportCooldownUntil = Time.time + 0.5f;
+                    ReportRpc(i);
+                    break;
+                }
+            }
+        }
+
+        bool LocalConditionsMet(ClueTrigger clue, RobotPlayer me)
+        {
+            if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
+            if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
+            if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return false;
+            return true;
+        }
+
+        // ------------------------------------------------------------------
+        // 조사 (F)
+        // ------------------------------------------------------------------
+
+        ClueTrigger FindInteractable(RobotPlayer me, out int index)
+        {
+            index = -1;
+            ClueTrigger best = null;
+            float bestDist = float.MaxValue;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < 32; i++)
+            {
+                var c = all[i];
+                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i)) continue;
+                float d = Vector3.Distance(me.transform.position, c.Position);
+                if (d <= c.radius && d < bestDist) { bestDist = d; best = c; index = i; }
+            }
+            return best;
+        }
+
+        /// <summary>F를 눌렀을 때. 조사할 단서가 있으면 true.</summary>
+        public bool TryInteract(RobotPlayer me)
+        {
+            var clue = FindInteractable(me, out int index);
+            if (clue == null) return false;
+            if (!LocalConditionsMet(clue, me))
+            {
+                if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
+                    m_Toast = "녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
+                else if (clue.requireUnseen)
+                    m_Toast = "지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.";
+                else
+                    m_Toast = "아직은 아무 일도 일어나지 않아요.";
+                m_ToastUntil = Time.time + 2.5f;
+                return true;
+            }
+            ReportRpc(index);
+            return true;
+        }
+
+        public string GetInteractHint(RobotPlayer me)
+        {
+            var clue = FindInteractable(me, out _);
+            if (clue == null) return null;
+            string hint = $"[F] {clue.title} {clue.interactVerb}";
+            if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) hint += "  <color=#ff8866>(카메라가 보고 있어요)</color>";
+            return hint;
+        }
+
+        // ------------------------------------------------------------------
+        // 서버 판정
+        // ------------------------------------------------------------------
+
+        [Rpc(SendTo.Server)]
+        void ReportRpc(int index, RpcParams rpcParams = default)
+        {
+            var all = ClueTrigger.All;
+            if (index < 0 || index >= all.Count || index >= 32 || IsFound(index)) return;
+            var clue = all[index];
+
+            RobotPlayer player = null;
+            foreach (var p in RobotPlayer.All)
+                if (p.OwnerClientId == rpcParams.Receive.SenderClientId) { player = p; break; }
+            if (player == null) return;
+
+            // 거리 확인 (네트워크 지연을 감안해 여유를 둔다)
+            float limit = (clue.mode == ClueTrigger.Mode.Look ? clue.lookDistance : clue.radius) + 1.5f;
+            if (Vector3.Distance(player.transform.position, clue.Position) > limit) return;
+            if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
+            if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
+
+            m_Found.Value |= 1u << index;
+            if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
+            if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
+        }
+
+        /// <summary>처음부터 다시 (서버 전용).</summary>
+        public void ServerReset()
+        {
+            if (!IsServer) return;
+            m_Found.Value = 0;
+            m_Upgrades.Value = 0;
+        }
+    }
+}

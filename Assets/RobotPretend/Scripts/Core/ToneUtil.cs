@@ -34,6 +34,31 @@ namespace RobotPretend
             return clip;
         }
 
+        /// <summary>"톡, 톡, 톡" 두드림 (한서진이 녹음 전에 마이크를 두드리던 소리).</summary>
+        public static AudioClip Knocks(int count = 3, float gapSeconds = 0.42f)
+        {
+            int knock = (int)(0.12f * Rate);
+            int gap = (int)(gapSeconds * Rate);
+            int total = count * gap + knock;
+            var data = new float[total];
+            var rng = new System.Random(11);
+            for (int k = 0; k < count; k++)
+            {
+                int start = k * gap;
+                for (int i = 0; i < knock && start + i < total; i++)
+                {
+                    float t = i / (float)Rate;
+                    float env = Mathf.Exp(-t * 45f);
+                    float body = Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * 420f * t) * 0.3f;
+                    float click = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 300f);
+                    data[start + i] += (body * env + click * 0.6f) * 0.6f;
+                }
+            }
+            var clip = AudioClip.Create("Knocks", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         /// <summary>높이가 내려가는 "우우웅" 소리 (정지 신호).</summary>
         public static AudioClip Sweep(float fromFreq, float toFreq, float seconds)
         {

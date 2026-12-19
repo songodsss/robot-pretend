@@ -35,8 +35,12 @@ namespace RobotPretend
 
             var director = ChapterDirector.Instance;
             var nm = NetworkManager.Singleton;
-            if (director != null && director.IsSpawned && !director.IsPlaying && nm != null && nm.IsHost && GameInput.RestartPressed)
-                director.RestartRpc();
+            bool resultScreen = director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby;
+            if (resultScreen && nm != null && nm.IsHost)
+            {
+                if (GameInput.RestartPressed) director.RestartRpc();
+                else if (GameInput.ReturnToBasePressed) director.ReturnToLobbyRpc();
+            }
         }
 
         void OnGUI()
@@ -62,8 +66,13 @@ namespace RobotPretend
                 if (!local.Can(Ability.Move)) return;
             }
 
+            // ---- 위: 숨은 기지 (로비) ----
+            if (director != null && director.IsSpawned && director.IsInLobby)
+            {
+                DrawLobby(w, director);
+            }
             // ---- 위: 챕터 / 목표 / 남은 시간 ----
-            if (director != null && director.IsSpawned && !inTutorial)
+            else if (director != null && director.IsSpawned && !inTutorial)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
                 int secs = Mathf.CeilToInt(director.SecondsLeft);
@@ -80,6 +89,14 @@ namespace RobotPretend
             float bx = 30, by = H - 190;
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 172));
             Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
+            var voice = local.GetComponent<VoiceChat>();
+            if (voice != null)
+            {
+                string mic = !voice.HasMicrophone ? "<color=#888888>마이크 없음</color>"
+                    : voice.IsSpeaking ? "<color=#ff7766>● 말하는 중</color>"
+                    : (voice.pushToTalk ? "<color=#88aa99>V: 말하기</color>" : "<color=#88aa99>자동 음성</color>");
+                Label(new Rect(bx + 200, by, 200, 30), mic, 18, TextAnchor.MiddleRight);
+            }
             Label(new Rect(bx, by + 36, 120, 26), "배터리", 20, TextAnchor.MiddleLeft);
             Bar(new Rect(bx + 110, by + 42, 290, 16), local.Battery01, new Color(0.2f, 0.9f, 1f));
             if (sus != null)
@@ -124,6 +141,9 @@ namespace RobotPretend
             // ---- 새 능력 알림 ----
             string toast = director != null ? director.Toast : null;
             if (toast != null) Banner(w, 230, toast, new Color(0.5f, 1f, 1f), 96);
+            var clues = ClueDirector.Instance;
+            string clueToast = clues != null ? clues.Toast : null;
+            if (clueToast != null) Banner(w, toast != null ? 340 : 230, clueToast, new Color(1f, 0.85f, 0.45f), 72);
 
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
@@ -138,21 +158,28 @@ namespace RobotPretend
 
             // ---- 자막 (음성 기록) ----
             string line = director != null ? director.GetVoiceLogLine() : null;
+            string speaker = "한서진";
+            if (line == null && clues != null && clues.CurrentLine != null)
+            {
+                line = clues.CurrentLine;
+                speaker = clues.CurrentSpeaker;
+            }
             if (line != null)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 120, 1120, 70));
-                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), $"<color=#ffd36b>한서진:</color> {line}", 24, TextAnchor.MiddleCenter);
+                string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
+                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
             }
 
             // ---- 결과 ----
-            if (director != null && director.IsSpawned && !director.IsPlaying)
+            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
             {
                 bool win = director.CurrentState == ChapterDirector.State.Escaped;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
                 Label(new Rect(w / 2 - 400, 420, 800, 80), win ? "탈출 성공!" : "전수 검사에 걸렸어요", 54, TextAnchor.MiddleCenter,
                     win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
                 var nm = NetworkManager.Singleton;
-                string sub = nm != null && nm.IsHost ? "R 키를 누르면 처음부터 다시 시작해요" : "호스트가 다시 시작하길 기다리는 중...";
+                string sub = nm != null && nm.IsHost ? "R 다시 하기 · B 숨은 기지로 돌아가기" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
 
@@ -174,12 +201,29 @@ namespace RobotPretend
                 "WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)\n" +
                 "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
+                "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
                 "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
-                "V  말하기 (음성채팅 대신 임시)\n" +
-                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기\n\n" +
+                "V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)\n" +
+                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악 · I  Steam 친구 초대(방장)\n\n" +
                 "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
                 19, TextAnchor.UpperLeft);
+        }
+
+        void DrawLobby(float w, ChapterDirector director)
+        {
+            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 120));
+            Label(new Rect(w / 2 - 500, 18, 600, 34), "숨은 기지", 26, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.45f));
+            int count = RobotPlayer.All.Count;
+            Label(new Rect(w / 2 + 100, 18, 400, 34), $"모인 동료 {count}/4", 24, TextAnchor.MiddleRight);
+            var nm = NetworkManager.Singleton;
+            bool host = nm != null && nm.IsHost;
+            var steam = SteamLobby.Instance;
+            string invite = host && steam != null && steam.InLobby ? " · [I] Steam 친구 초대" : "";
+            string text = host
+                ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
+                : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
+            Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
         }
 
         void Banner(float w, float y, string text, Color color, float height = 70f)

@@ -7,10 +7,9 @@ namespace RobotPretend
     /// <summary>
     /// 접속 메뉴. "방 만들기"를 누른 사람이 호스트(방장), 다른 사람은 호스트의 IP를 넣고 "참가하기".
     ///
-    /// 지금은 IP 주소로 직접 접속하는 방식이다.
-    /// - 같은 컴퓨터에서 창 2개로 테스트: IP 127.0.0.1 그대로
-    /// - 같은 와이파이의 친구: 호스트 컴퓨터의 내부 IP (예: 192.168.0.12)
-    /// - 인터넷 너머 친구: 다음 단계에서 Steam 친구 초대로 바꿀 예정 (README 참고)
+    /// 접속 방법 두 가지
+    /// - Steam 친구 초대 (SteamLobby): Steam이 켜져 있으면 "Steam 친구와 방 만들기" → 초대창에서 친구 초대
+    /// - IP 직접 접속: 같은 컴퓨터에서 창 2개로 테스트하거나(127.0.0.1), 같은 와이파이의 친구(내부 IP)
     /// </summary>
     public class ConnectionMenu : MonoBehaviour
     {
@@ -19,8 +18,21 @@ namespace RobotPretend
 
         string m_Status = "";
 
+        void Awake()
+        {
+            // Steam 친구 초대 기능은 씬을 다시 만들지 않아도 저절로 붙는다
+#if UNITY_2023_1_OR_NEWER
+            var nm = FindAnyObjectByType<NetworkManager>();
+#else
+            var nm = FindObjectOfType<NetworkManager>();
+#endif
+            if (nm != null && nm.GetComponent<SteamLobby>() == null)
+                nm.gameObject.AddComponent<SteamLobby>();
+        }
+
         void Start()
         {
+            ApplySettings();
             var nm = NetworkManager.Singleton;
             if (nm != null)
             {
@@ -42,7 +54,7 @@ namespace RobotPretend
         void OnConnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
-            if (nm != null && clientId == nm.LocalClientId) m_Status = "";
+            if (nm != null && clientId == nm.LocalClientId) { m_Status = ""; m_Page = Page.Main; }
         }
 
         void OnDisconnected(ulong clientId)
@@ -50,7 +62,12 @@ namespace RobotPretend
             var nm = NetworkManager.Singleton;
             if (nm == null) return;
             if (!nm.IsServer && clientId == nm.LocalClientId)
-                m_Status = "연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.";
+            {
+                var steam = SteamLobby.Instance;
+                m_Status = steam != null && steam.UsingSteam
+                    ? "친구의 방과 연결이 끊겼어요."
+                    : "연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.";
+            }
         }
 
         void OnGUI()
@@ -64,7 +81,7 @@ namespace RobotPretend
 
             float scale = Screen.height / 1080f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float w = 1920f;
+            float w = Screen.width / scale;
 
             if (!nm.IsListening)
             {
@@ -73,50 +90,180 @@ namespace RobotPretend
             else if (!nm.IsServer && !nm.IsConnectedClient)
             {
                 Box(new Rect(w / 2 - 250, 460, 500, 110), "");
-                Label(new Rect(w / 2 - 230, 480, 460, 40), $"{address}:{port} 에 접속하는 중...", 26, TextAnchor.MiddleCenter);
-                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), "취소")) nm.Shutdown();
+                var steam = SteamLobby.Instance;
+                string what = steam != null && steam.UsingSteam ? "친구의 방" : $"{address}:{port}";
+                Label(new Rect(w / 2 - 230, 480, 460, 40), $"{what} 에 접속하는 중...", 26, TextAnchor.MiddleCenter);
+                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), "취소"))
+                {
+                    nm.Shutdown();
+                    if (steam != null) steam.OnSessionEnded();
+                }
             }
         }
 
+        enum Page { Main, NewGame, Join, Settings }
+        Page m_Page = Page.Main;
+
+        const string PrefVolume = "rp_volume";
+        const string PrefSensitivity = "rp_sensitivity";
+
+        void ApplySettings()
+        {
+            AudioListener.volume = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
+            if (PlayerCamera.Instance != null)
+                PlayerCamera.Instance.mouseSensitivity = PlayerPrefs.GetFloat(PrefSensitivity, 2.2f);
+        }
+
+        /// <summary>
+        /// 타이틀 메뉴. 오르도 공장의 작업 단말기 화면처럼 회사 말투로 쓴다.
+        /// 작업 재개(이어하기) / 신규 배정(새 게임) / 동료 호출(친구 참가) / 설정 / 종료
+        /// </summary>
         void DrawMainMenu(NetworkManager nm, float w)
         {
-            var area = new Rect(w / 2 - 330, 230, 660, 560);
-            Box(area, "");
-            Label(new Rect(area.x, area.y + 25, area.width, 60), "로봇인 척하기 (가제)", 44, TextAnchor.MiddleCenter);
-            Label(new Rect(area.x, area.y + 85, area.width, 34), "챕터 1 프로토타입 · 2~4인 협동", 22, TextAnchor.MiddleCenter);
+            // 왼쪽 1/3은 부드럽게 어둡게 깔고 로고와 메뉴를 둔다. 오른쪽 2/3은 배경(조립 라인)이 그대로 보인다.
+            DrawLeftGradient(w);
 
-            float y = area.y + 150;
-            if (GUI.Button(new Rect(area.x + 130, y, 400, 64), "방 만들기 (호스트)", ButtonStyle()))
+            // 왼쪽 위: 제목 (배경은 TitleScreen이 1인칭으로 조립 라인을 보여 준다)
+            Label(new Rect(70, 70, 900, 90), "로봇인 척하기", 72, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
+            Label(new Rect(74, 150, 900, 40), "(가제) · 2~4인 협동 · 챕터 1 프로토타입", 22, TextAnchor.MiddleLeft, new Color(0.85f, 0.85f, 0.8f));
+
+            var r = new Rect(70, 260, 620, 560);
+            TerminalStyle.Panel(r);
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 14, r.width - 48, 30), "ORDO 작업 단말기 v0.1  ::  UNIT U-07", 20, TerminalStyle.Dim);
+            float blink = Mathf.Repeat(Time.time, 1f) < 0.5f ? 1f : 0f;
+            string cursor = blink > 0f ? "_" : " ";
+
+            switch (m_Page)
+            {
+                case Page.Main: DrawPageMain(nm, r, cursor); break;
+                case Page.NewGame: DrawPageNewGame(nm, r); break;
+                case Page.Join: DrawPageJoin(nm, r); break;
+                case Page.Settings: DrawPageSettings(r); break;
+            }
+
+            string status = m_Status;
+            var steam = SteamLobby.Instance;
+            if (string.IsNullOrEmpty(status) && steam != null && steam.IsReady && !string.IsNullOrEmpty(steam.Status)) status = steam.Status;
+            if (!string.IsNullOrEmpty(status))
+                TerminalStyle.Text(new Rect(r.x + 24, r.yMax - 56, r.width - 48, 48), status, 18, TerminalStyle.Red);
+        }
+
+        static Texture2D s_Gradient;
+
+        static void DrawLeftGradient(float w)
+        {
+            if (s_Gradient == null)
+            {
+                const int n = 256;
+                s_Gradient = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int i = 0; i < n; i++)
+                {
+                    float x = i / (n - 1f);
+                    // 왼쪽 0~55%는 진하게, 그 뒤로 부드럽게 사라진다
+                    float a = x < 0.55f ? 0.82f : Mathf.Lerp(0.82f, 0f, Mathf.SmoothStep(0f, 1f, (x - 0.55f) / 0.45f));
+                    s_Gradient.SetPixel(i, 0, new Color(0.02f, 0.03f, 0.04f, a));
+                }
+                s_Gradient.Apply();
+            }
+            GUI.DrawTexture(new Rect(0, 0, w * 0.48f, 1080f), s_Gradient);
+        }
+
+        void DrawPageMain(NetworkManager nm, Rect r, string cursor)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 작업 명령을 선택하십시오" + cursor, 24, TerminalStyle.Green);
+            float y = r.y + 110;
+            // 저장 기능이 아직 없어서 비활성
+            TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 재개", false, "저장된 작업 없음"); y += 64;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; m_Page = Page.NewGame; }
+            y += 64;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
+            y += 64;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "설정", true)) m_Page = Page.Settings;
+            y += 64;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 종료", true, "게임 끄기"))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
+        }
+
+        void DrawPageNewGame(NetworkManager nm, Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 신규 배정 :: 숨은 기지에서 동료를 모읍니다", 22, TerminalStyle.Green);
+            float y = r.y + 110;
+            var steam = SteamLobby.Instance;
+            bool steamReady = steam != null && steam.IsReady;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "Steam 친구와 방 만들기", steamReady && !steam.IsBusy, steamReady ? "추천" : "Steam 꺼짐"))
+            {
+                m_Status = "";
+                steam.HostWithFriends();
+            }
+            y += 60;
+            string line = steamReady
+                ? $"Steam: {steam.PersonaName} · 방을 만들면 초대창이 떠요 (게임 중 I 키)"
+                : (steam != null && !string.IsNullOrEmpty(steam.Status) ? steam.Status : "Steam을 켜고 게임을 다시 켜면 친구 초대를 쓸 수 있어요");
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 50), line, 17, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            y += 62;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "IP로 방 만들기", true, $"포트 {port}"))
             {
                 SetConnection(nm, listenAll: true);
                 if (!nm.StartHost()) m_Status = "방을 만들지 못했어요. 포트가 이미 쓰이고 있을 수 있어요.";
             }
+            y += 64;
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 50), "혼자 시험: 게임을 두 개 켜서 하나는 여기, 하나는 '동료 호출'", 17, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { m_Status = ""; m_Page = Page.Main; }
+        }
 
-            y += 100;
-            Label(new Rect(area.x + 60, y, 200, 40), "호스트 IP", 22, TextAnchor.MiddleLeft);
-            address = GUI.TextField(new Rect(area.x + 200, y, 260, 40), address, 64, FieldStyle());
-            Label(new Rect(area.x + 470, y, 60, 40), "포트", 22, TextAnchor.MiddleLeft);
-            port = GUI.TextField(new Rect(area.x + 530, y, 90, 40), port, 5, FieldStyle());
-
-            y += 60;
-            if (GUI.Button(new Rect(area.x + 130, y, 400, 64), "참가하기", ButtonStyle()))
+        void DrawPageJoin(NetworkManager nm, Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 동료 호출 :: 동료의 방에 합류합니다", 22, TerminalStyle.Green);
+            float y = r.y + 104;
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60),
+                "Steam 친구: 게임을 켜 둔 채로 Steam 채팅에 온 초대에서 '게임 참가'를 누르면 저절로 들어가요.", 18, TerminalStyle.Green, TextAnchor.UpperLeft);
+            y += 84;
+            TerminalStyle.Text(new Rect(r.x + 32, y, 140, 40), "호스트 IP", 20, TerminalStyle.Amber);
+            address = GUI.TextField(new Rect(r.x + 170, y, 260, 40), address, 64, FieldStyle());
+            TerminalStyle.Text(new Rect(r.x + 440, y, 60, 40), "포트", 20, TerminalStyle.Amber);
+            port = GUI.TextField(new Rect(r.x + 500, y, 90, 40), port, 5, FieldStyle());
+            y += 58;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "IP로 참가하기", true))
             {
                 SetConnection(nm, listenAll: false);
                 if (!nm.StartClient()) m_Status = "참가를 시작하지 못했어요.";
                 else m_Status = "";
             }
+            y += 64;
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 50), "같은 컴퓨터: 127.0.0.1 · 같은 와이파이: 호스트의 내부 IP", 17, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { m_Status = ""; m_Page = Page.Main; }
+        }
 
-            y += 90;
-            Label(new Rect(area.x + 30, y, area.width - 60, 80),
-                "혼자 테스트: 이 게임을 두 번 켜서 하나는 '방 만들기', 하나는 '참가하기'\n같은 와이파이 친구: 호스트 컴퓨터의 IP를 넣고 참가",
-                18, TextAnchor.UpperCenter);
+        void DrawPageSettings(Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 설정", 22, TerminalStyle.Green);
+            float y = r.y + 116;
 
-            if (!string.IsNullOrEmpty(m_Status))
-                Label(new Rect(area.x + 20, area.y + area.height - 50, area.width - 40, 40), m_Status, 20, TextAnchor.MiddleCenter, new Color(1f, 0.5f, 0.4f));
+            float vol = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
+            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"전체 소리  {Mathf.RoundToInt(vol * 100)}%", 22, TerminalStyle.Amber);
+            float nv = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), vol, 0f, 1f);
+            if (!Mathf.Approximately(nv, vol)) { PlayerPrefs.SetFloat(PrefVolume, nv); ApplySettings(); }
+            y += 64;
+
+            float sens = PlayerPrefs.GetFloat(PrefSensitivity, 2.2f);
+            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"마우스 감도  {sens:0.0}", 22, TerminalStyle.Amber);
+            float ns = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), sens, 0.5f, 6f);
+            if (!Mathf.Approximately(ns, sens)) { PlayerPrefs.SetFloat(PrefSensitivity, ns); ApplySettings(); }
+            y += 64;
+
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "배경음악은 게임 중 M 키로 끄고 켜요. 조작법은 게임 중 H 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { PlayerPrefs.Save(); m_Page = Page.Main; }
         }
 
         void SetConnection(NetworkManager nm, bool listenAll)
         {
+            SteamLobby.UseIpTransport(nm);
             var utp = nm.NetworkConfig.NetworkTransport as UnityTransport;
             if (utp == null) utp = nm.GetComponent<UnityTransport>();
             if (utp == null) { m_Status = "UnityTransport가 없어요."; return; }

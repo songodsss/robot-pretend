@@ -17,6 +17,10 @@ namespace RobotPretend
         [Tooltip("볼 수 있는 거리 (m)")]
         public float range = 13f;
 
+        [Header("난이도")]
+        [Tooltip("이 눈에 보일 때 불량 의심이 오르는 속도 배율. 튜토리얼 직후 구역은 0.5처럼 낮게")]
+        public float suspicionMultiplier = 1f;
+
         static readonly RaycastHit[] s_Hits = new RaycastHit[16];
 
         /// <summary>눈의 위치와 바라보는 방향.</summary>
@@ -61,11 +65,15 @@ namespace RobotPretend
             return true;
         }
 
-        public static bool AnyCanSee(RobotPlayer player)
+        public static bool AnyCanSee(RobotPlayer player) => SeenMultiplier(player) > 0f;
+
+        /// <summary>이 플레이어를 보고 있는 눈 중 가장 큰 배율. 아무도 안 보면 0.</summary>
+        public static float SeenMultiplier(RobotPlayer player)
         {
+            float best = 0f;
             for (int i = 0; i < All.Count; i++)
-                if (All[i].CanSee(player)) return true;
-            return false;
+                if (All[i].suspicionMultiplier > best && All[i].CanSee(player)) best = All[i].suspicionMultiplier;
+            return best;
         }
     }
 }
