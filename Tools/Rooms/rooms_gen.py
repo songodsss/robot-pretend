@@ -1,0 +1,930 @@
+# -*- coding: utf-8 -*-
+"""
+맵 그림(art/environment/*.png)을 보고 만든 방 배치 데이터 생성기.
+실행: python3 Tools/Rooms/rooms_gen.py  ->  Assets/RobotPretend/Data/Rooms/rooms.json
+Unity 메뉴 "Robot Pretend/3. 방 디자인 씬 만들기"가 이 JSON을 읽어 씬을 만든다.
+
+좌표: 1 unit = 1 m. 방마다 origin(월드) 기준 로컬 좌표. x 0..w, z 0..d, 바닥 y=0.
+층 높이: B2 -14, B1 -7, 1F 0, 2F 7, 3F 14, 옥상 21.
+"""
+import json, math, os
+
+FLOOR = {"B2": -14, "B1": -7, "1F": 0, "2F": 7, "3F": 14, "R": 21}
+
+# ---------------------------------------------------------------- 기본 조각
+def box(p, s, mat, r=None, col=True, name=""):
+    e = {"t": "box", "p": list(p), "s": list(s), "mat": mat}
+    if r: e["r"] = list(r)
+    if not col: e["nocol"] = True
+    if name: e["name"] = name
+    return e
+
+def cyl(p, radius, h, mat, axis="y", col=True, name=""):
+    e = {"t": "cyl", "p": list(p), "s": [radius * 2, h, radius * 2], "mat": mat, "axis": axis}
+    if not col: e["nocol"] = True
+    if name: e["name"] = name
+    return e
+
+def kit(m, p, yaw=0, fb=(1, 1, 1)):
+    return {"t": "kit", "m": m, "p": list(p), "r": [0, yaw, 0], "s": list(fb)}
+
+def light(p, c=(1, .95, .85), rng=10, i=1.2, spot=None):
+    e = {"t": "light", "p": list(p), "c": list(c), "range": rng, "i": i}
+    if spot: e["kind"] = "spot"; e["r"] = list(spot)
+    return e
+
+def marker(kind, p, label="", yaw=0):
+    return {"t": "marker", "kind": kind, "p": list(p), "r": [0, yaw, 0], "label": label}
+
+WARM = (1, .82, .55); COOL = (.85, .93, 1); RED = (1, .2, .15); CYAN = (.3, .9, 1); ORANGE = (1, .55, .2)
+
+# ---------------------------------------------------------------- 방 껍데기
+def slab(cx, cy, cz, sx, sy, sz, mat, hole=None, name="Slab"):
+    """판 하나. hole = (x, z, 폭, 깊이) 이면 그 자리를 비우고 네 조각으로 만든다."""
+    if not hole: return [box((cx, cy, cz), (sx, sy, sz), mat, name=name)]
+    hx, hz, hw, hd = hole
+    x0, x1, z0, z1 = cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2
+    a0, a1, b0, b1 = hx - hw / 2, hx + hw / 2, hz - hd / 2, hz + hd / 2
+    o = []
+    if a0 > x0: o.append(box(((x0 + a0) / 2, cy, cz), (a0 - x0, sy, sz), mat, name=name))
+    if x1 > a1: o.append(box(((a1 + x1) / 2, cy, cz), (x1 - a1, sy, sz), mat, name=name))
+    if b0 > z0: o.append(box((hx, cy, (z0 + b0) / 2), (hw, sy, b0 - z0), mat, name=name))
+    if z1 > b1: o.append(box((hx, cy, (b1 + z1) / 2), (hw, sy, z1 - b1), mat, name=name))
+    return o
+
+def shell(w, d, h, doors=None, ceiling=True, wall="OffWhite", floor="Concrete", low=None,
+          lights=True, lc=COOL, li=1.1, pil=True, ceil_hole=None, floor_hole=None):
+    """doors: {"N"/"S"/"E"/"W": [(중심, 폭, 높이), ...]}  N = z=d 쪽, S = z=0, W = x=0, E = x=w.
+    low: 낮은 벽(그림의 잘린 앞벽처럼 허리 높이) 대신 쓸 면 목록 — 게임에선 전부 막힌 벽이라 기본 None."""
+    doors = doors or {}
+    out = slab(w / 2, -0.15, d / 2, w + 0.6, 0.3, d + 0.6, floor, floor_hole, "Floor")
+    T = 0.3
+    for side in "NSWE":
+        length = w if side in "NS" else d
+        ops = sorted(doors.get(side, []))
+        hh = h if not (low and side in low) else 1.2
+        # 문 = (중심, 폭, 높이[, 바닥에서 띄운 높이]). 벽을 세로 띠로 잘라 문이 없는 부분만 세운다.
+        ops = [tuple(o) + (0,) if len(o) == 3 else tuple(o) for o in ops]
+        cuts = sorted({0.0, float(length)} | {max(0, min(length, c - ow / 2)) for (c, ow, oh, oy) in ops} | {max(0, min(length, c + ow / 2)) for (c, ow, oh, oy) in ops})
+        segs = []
+        for a, b in zip(cuts, cuts[1:]):
+            m = (a + b) / 2
+            holes = sorted((oy, min(hh, oy + oh)) for (c, ow, oh, oy) in ops if c - ow / 2 <= m <= c + ow / 2)
+            y = 0.0
+            for (h0, h1) in holes:
+                if h0 > y: segs.append((a, b, y, h0))
+                y = max(y, h1)
+            if y < hh: segs.append((a, b, y, hh))
+        ops = [(c, ow, oh) for (c, ow, oh, oy) in ops]
+        for (a, b, y0, y1) in segs:
+            if b - a < 0.05: continue
+            mid = (a + b) / 2; L = b - a; H = y1 - y0
+            if side == "S": p, s = (mid, y0 + H / 2, -T / 2), (L, H, T)
+            elif side == "N": p, s = (mid, y0 + H / 2, d + T / 2), (L, H, T)
+            elif side == "W": p, s = (-T / 2, y0 + H / 2, mid), (T, H, L)
+            else: p, s = (w + T / 2, y0 + H / 2, mid), (T, H, L)
+            out.append(box(p, s, wall, name="Wall_" + side))
+            # 바닥 띠 (노랑/검정 경고선 느낌)
+            if y0 == 0:
+                if side == "S": bp, bs = (mid, 0.25, 0.02), (L, 0.5, 0.06)
+                elif side == "N": bp, bs = (mid, 0.25, d - 0.02), (L, 0.5, 0.06)
+                elif side == "W": bp, bs = (0.02, 0.25, mid), (0.06, 0.5, L)
+                else: bp, bs = (w - 0.02, 0.25, mid), (0.06, 0.5, L)
+                out.append(box(bp, bs, "Hazard", col=False, name="Stripe"))
+        if pil and not (low and side in low):
+            n = max(1, int(length // 4))
+            for k in range(n + 1):
+                q = min(length, k * length / n)
+                if any(abs(q - c) < ow / 2 + 0.4 for (c, ow, oh) in ops): continue
+                if side == "S": p = (q, hh / 2, 0.15)
+                elif side == "N": p = (q, hh / 2, d - 0.15)
+                elif side == "W": p = (0.15, hh / 2, q)
+                else: p = (w - 0.15, hh / 2, q)
+                out.append(box(p, (0.45, hh, 0.45), "DarkSteel", col=False, name="Pilaster"))
+    if ceiling:
+        out += slab(w / 2, h + 0.15, d / 2, w + 0.6, 0.3, d + 0.6, "ConcreteDark", ceil_hole, "Ceiling")
+    if lights:
+        nx, nz = max(1, round(w / 8)), max(1, round(d / 8))
+        for i in range(nx):
+            for j in range(nz):
+                x = (i + .5) * w / nx; z = (j + .5) * d / nz
+                if ceiling:
+                    out.append(box((x, h - 0.08, z), (2.2, 0.12, 0.35), "LightPanel", col=False, name="LampStrip"))
+                out.append(light((x, h - 0.6, z), lc, rng=max(9, h * 2), i=li))
+    return out
+
+def door_frame(side, c, w, d, ow=2.4, oh=3):
+    """문 틀(머스터드) — shell 의 구멍과 맞춘다."""
+    o = []
+    if side in "NS":
+        z = 0 if side == "S" else d
+        o += [box((c - ow / 2 - .15, oh / 2, z), (.3, oh, .5), "Mustard", col=False), box((c + ow / 2 + .15, oh / 2, z), (.3, oh, .5), "Mustard", col=False),
+              box((c, oh + .15, z), (ow + .6, .3, .5), "Mustard", col=False)]
+    else:
+        x = 0 if side == "W" else w
+        o += [box((x, oh / 2, c - ow / 2 - .15), (.5, oh, .3), "Mustard", col=False), box((x, oh / 2, c + ow / 2 + .15), (.5, oh, .3), "Mustard", col=False),
+              box((x, oh + .15, c), (.5, .3, ow + .6), "Mustard", col=False)]
+    return o
+
+def rail(a, b, y, mat="SafetyYellow"):
+    """두 점 사이 난간 (높이 1.05)."""
+    (x1, z1), (x2, z2) = a, b
+    L = math.hypot(x2 - x1, z2 - z1); yaw = math.degrees(math.atan2(x2 - x1, z2 - z1))
+    mx, mz = (x1 + x2) / 2, (z1 + z2) / 2
+    o = [box((mx, y + 1.05, mz), (0.07, 0.07, L), mat, r=(0, yaw, 0), col=False),
+         box((mx, y + 0.55, mz), (0.05, 0.05, L), mat, r=(0, yaw, 0), col=False),
+         box((mx, y + 0.55, mz), (0.04, 1.1, L), "Invisible", r=(0, yaw, 0), name="RailBlock")]
+    n = max(1, int(L // 1.5))
+    for k in range(n + 1):
+        t = k / n
+        o.append(box((x1 + (x2 - x1) * t, y + .53, z1 + (z2 - z1) * t), (.07, 1.06, .07), mat, col=False))
+    return o
+
+def deck(x0, z0, x1, z1, y, mat="Grate", rails="NSWE", gap=None):
+    """철망 발판(캣워크/중이층). gap: 난간을 비울 면과 구간 {"S":(a,b)}"""
+    o = [box(((x0 + x1) / 2, y - 0.06, (z0 + z1) / 2), (x1 - x0, 0.12, z1 - z0), mat, name="Deck"),
+         box(((x0 + x1) / 2, y - 0.2, (z0 + z1) / 2), (x1 - x0, 0.14, 0.15), "DarkSteel", col=False)]
+    gap = gap or {}
+    edges = {"S": ((x0, z0), (x1, z0)), "N": ((x0, z1), (x1, z1)), "W": ((x0, z0), (x0, z1)), "E": ((x1, z0), (x1, z1))}
+    for s in rails:
+        (a, b) = edges[s]
+        if s in gap:
+            g0, g1 = gap[s]
+            if s in "NS":
+                if g0 > x0: o += rail(a, (g0, a[1]), y)
+                if g1 < x1: o += rail((g1, a[1]), b, y)
+            else:
+                if g0 > z0: o += rail(a, (a[0], g0), y)
+                if g1 < z1: o += rail((a[0], g1), b, y)
+        else:
+            o += rail(a, b, y)
+    return o
+
+def posts(xs, zs, y_top, mat="Mustard", t=0.3):
+    return [box((x, y_top / 2, z), (t, y_top, t), mat, name="Post") for x in xs for z in zs]
+
+def stair(x, z, y0, y1, yaw, width=1.4):
+    """계단: (x,z)에서 시작해 yaw 방향으로 올라간다. 경사 ~38도. 콜라이더는 매끈한 경사판."""
+    H = y1 - y0; run = H / math.tan(math.radians(38)); L = math.hypot(run, H)
+    dx, dz = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+    cx, cz = x + dx * run / 2, z + dz * run / 2
+    ang = math.degrees(math.atan2(H, run))
+    o = [box((cx, y0 + H / 2, cz), (width, 0.12, L), "Grate", r=(-ang, yaw, 0), name="StairRamp")]
+    steps = int(H / 0.25)
+    for k in range(steps):
+        t = (k + .5) / steps
+        o.append(box((x + dx * run * t, y0 + H * t + 0.04, z + dz * run * t), (width, 0.06, run / steps * 0.9), "DarkSteel",
+                     r=(0, yaw, 0), col=False))
+    # 양옆 난간
+    px, pz = dz * width / 2, -dx * width / 2
+    for sgn in (1, -1):
+        o.append(box((cx + px * sgn, y0 + H / 2 + 1.0, cz + pz * sgn), (0.06, 0.06, L), "SafetyYellow", r=(-ang, yaw, 0), col=False))
+    return o
+
+def shelf_row(x, z, n, yaw=0, full=True):
+    """선반 n칸 (kit 하나 2.4 m)"""
+    o = []
+    dx, dz = math.cos(math.radians(yaw)), -math.sin(math.radians(yaw))
+    for k in range(n):
+        o.append(kit("shelf_full" if (full and k % 3 != 2) else "shelf_empty", (x + dx * 2.45 * k, 0, z + dz * 2.45 * k), yaw, (2.4, 3, 1)))
+    return o
+
+def crates(x, z, pattern="sss"):
+    o = []
+    for k, c in enumerate(pattern):
+        if c == "s": o.append(kit("crate_single", (x + k * 1.1, 0, z), 15 * k, (1, 1, 1)))
+        if c == "S": o.append(kit("crate_stack", (x + k * 1.1, 0, z), 0, (2, 2, 1)))
+        if c == "p": o.append(kit("pallet_boxes", (x + k * 1.3, 0, z), 0, (1.2, 1, 1)))
+    return o
+
+def pipe(a, b, r=0.22, mat="PipeGray"):
+    """직선 배관 (축 정렬 a->b, 3D 점)"""
+    ax = [abs(b[i] - a[i]) for i in range(3)]
+    k = ax.index(max(ax)); L = ax[k]
+    c = [(a[i] + b[i]) / 2 for i in range(3)]
+    axis = "xyz"[k]
+    o = [cyl(c, r, L, mat, axis=axis, col=False)]
+    # 이음 고리
+    n = int(L // 2.5)
+    for j in range(1, n + 1):
+        p = list(a); p[k] = a[k] + (b[k] - a[k]) * j / (n + 1)
+        o.append(cyl(p, r * 1.18, 0.14, "DarkSteel", axis=axis, col=False))
+    return o
+
+def pipe_path(pts, r=0.22, mat="PipeGray"):
+    o = []
+    for i in range(len(pts) - 1): o += pipe(pts[i], pts[i + 1], r, mat)
+    for p in pts[1:-1]: o.append({"t": "sphere", "p": list(p), "s": [r * 2.3] * 3, "mat": mat, "nocol": True})
+    return o
+
+def gate(kind, p, size, label):
+    """능력 문: dash = 빠르게 닫히는 셔터, jam = 레이저 보안 격자, scan = 스캔 문. 둘러보기 메뉴에서 그 능력을 켜야 지나간다."""
+    return {"t": "gate", "kind": kind, "p": list(p), "s": list(size), "label": label}
+
+def alcove(x0, z0, x1, z1, h=2.6, mat="Concrete", open_side="E"):
+    """방 바깥에 붙은 작은 비밀 칸 (벽, 바닥, 천장). open_side 는 방 쪽 (방 벽의 문으로 드나듦)."""
+    T = 0.3; o = [box(((x0 + x1) / 2, -0.15, (z0 + z1) / 2), (x1 - x0, 0.3, z1 - z0), "ConcreteDark", name="AlcoveFloor"),
+                  box(((x0 + x1) / 2, h + 0.15, (z0 + z1) / 2), (x1 - x0 + 0.6, 0.3, z1 - z0 + 0.6), "ConcreteDark", name="AlcoveCeiling")]
+    if open_side != "W": o.append(box((x0 - T / 2, h / 2, (z0 + z1) / 2), (T, h, z1 - z0 + 0.6), mat))
+    if open_side != "E": o.append(box((x1 + T / 2, h / 2, (z0 + z1) / 2), (T, h, z1 - z0 + 0.6), mat))
+    o += [box(((x0 + x1) / 2, h / 2, z0 - T / 2), (x1 - x0, h, T), mat), box(((x0 + x1) / 2, h / 2, z1 + T / 2), (x1 - x0, h, T), mat)]
+    o.append(light(((x0 + x1) / 2, h - 0.4, (z0 + z1) / 2), CYAN, 4, 0.8))
+    return o
+
+def cam(p, yaw, label="감시 카메라"):
+    return [marker("camera", p, label, yaw)]
+
+def ac_unit(x, z, y=0, yaw=0):
+    return [box((x, y + .6, z), (1.8, 1.2, 1.3), "PipeGray", r=(0, yaw, 0)),
+            cyl((x, y + 1.22, z), .55, .06, "DarkSteel", col=False),
+            cyl((x, y + 1.25, z), .12, .08, "PipeGray", col=False)]
+
+# ---------------------------------------------------------------- 방들
+ROOMS = []
+
+def room(id, name, act, floor, origin_xz, size, items, note="", fog=None, ambient=None, outdoor=False, spawn=None, hidden=False):
+    x, z = origin_xz
+    ROOMS.append({"id": id, "name": name, "act": act, "floor": floor,
+                  "origin": [x, FLOOR[floor], z], "size": list(size), "note": note,
+                  "fog": list(fog) if fog else None, "ambient": list(ambient) if ambient else None,
+                  "outdoor": outdoor, "hidden": hidden, "spawn": list(spawn) if spawn else [size[0] / 2, 0.1, 1.5],
+                  "items": items})
+
+# ====================== 1막: 생산동 =========================================
+
+# --- 포드실 (3F, 스폰): 양쪽 벽을 따라 수면 포드 줄, 가운데 아래층 계단, 머리 위 철골 보
+def pods():
+    w, d, h = 24, 16, 6
+    it = shell(w, d, h, doors={"S": [(4, 2.4, 3)]})
+    it += door_frame("S", 4, w, d)
+    for k in range(9):                                   # 북쪽 벽 포드 9개
+        x = 2.2 + k * 2.4
+        it += [box((x, 1.25, d - 1.0), (1.5, 2.5, 1.3), "OffWhite", name="Pod"),
+               box((x, 2.62, d - 1.0), (1.6, 0.25, 1.4), "Mustard", col=False),
+               box((x, 1.3, d - 0.33), (1.1, 1.9, 0.06), "Glass", col=False, name="PodGlass"),
+               box((x, 2.2, d - 0.3), (0.5, 0.12, 0.05), "CyanGlow", col=False)]
+    for k in range(5):                                   # 남쪽 벽 포드 (문 피해서)
+        x = 9 + k * 2.6
+        it += [box((x, 1.25, 1.0), (1.5, 2.5, 1.3), "OffWhite", name="Pod"),
+               box((x, 2.62, 1.0), (1.6, 0.25, 1.4), "Mustard", col=False),
+               box((x, 1.3, 1.67), (1.1, 1.9, 0.06), "Glass", col=False, name="PodGlass"),
+               box((x, 2.2, 1.7), (0.5, 0.12, 0.05), "CyanGlow", col=False)]
+    # 가운데 섬: 아래층(2F 캣워크실)으로 내려가는 계단 구멍
+    it += [box((12, 0.02, 8), (5, 0.04, 3.2), "Hazard", col=False)]
+    it += rail((9.5, 6.4), (14.5, 6.4), 0) + rail((9.5, 9.6), (14.5, 9.6), 0) + rail((14.5, 6.4), (14.5, 9.6), 0)
+    it += [box((12, -0.5, 8), (4.6, 0.6, 2.8), "DarkSteel", name="StairWell"),
+           marker("link", (10, 0.1, 8), "계단 → 2F 감독관 캣워크", 90)]
+    # 천장 철골 보 2개
+    it += [box((12, h - 0.7, 5), (w, 0.35, 0.35), "DarkSteel", col=False), box((12, h - 0.7, 11), (w, 0.35, 0.35), "DarkSteel", col=False)]
+    it += [box((x, h - 0.45, 8), (0.25, 0.25, 6), "DarkSteel", col=False) for x in (4, 12, 20)]
+    it += crates(20.5, 6, "ss") + [kit("vent_grate", (6, 0, 6)), kit("vent_grate", (18, 0, 10))]
+    it += cam((23.6, 5.3, 15.6), 225) + [marker("spawn", (4.6, 0.1, d - 2.5), "U-07 포드 (시작 지점)", 180)]
+    it += [marker("clue", (2.2, 1.2, d - 2), "튜토리얼: 포드 유리에 비친 내 모습")]
+    return it
+room("pods", "포드실", 1, "3F", (0, 0), (24, 16, 6), pods(), "시작 지점. 작업 로봇이 잠드는 수면 포드 줄.", spawn=(4.6, 0.1, 13.5))
+
+# --- 부품 보관실 (3F): 선반 미로, 천장 채광창, 바닥 리프트 구멍, 부품 터미널
+def storage():
+    w, d, h = 20, 16, 6
+    it = shell(w, d, h, doors={"S": [(15, 2.4, 3)]}, ceil_hole=(10, 8, 2.4, 2.0))
+    it += door_frame("S", 15, w, d)
+    it += [kit("crate_stack", (10, 0, 8), 0, (2, 2, 1)), marker("secret", (10, 2.1, 8), "[슈퍼점프] 상자 위에서 뛰면 채광창 → 옥상 배관 지대", 0)]
+    it += [marker("voicelog", (2.5, 3.4, 9.5), "[슈퍼점프] 숨은 기록 1-B · 배터리 용량 +", 0)]
+    it += shelf_row(1.5, d - 1.2, 3) + shelf_row(10, d - 1.2, 3)
+    it += shelf_row(2.5, 9.5, 2) + shelf_row(2.5, 6.5, 2, full=False)
+    it += shelf_row(10.5, 9.5, 2) + shelf_row(10.5, 6.5, 2)
+    it += [kit("shelf_full", (18.8, 0, 3.5), 90, (2.4, 3, 1)), kit("shelf_full", (18.8, 0, 6.5), 90, (2.4, 3, 1))]
+    # 천장 채광창 (밤빛) — 슈퍼점프로 지붕 배관실(옥상)로
+    it += [box((10, h + 0.1, 8 - 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False), box((10, h + 0.1, 8 + 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False),
+           light((10, h - 1, 8), (.6, .7, 1), 8, 0.8)]
+    # 바닥 화물 리프트 구멍(난간)
+    it += [box((15.5, 0.02, 3.2), (3, 0.04, 3), "Hazard", col=False)] + rail((14, 1.7), (17, 1.7), 0) + rail((14, 4.7), (17, 4.7), 0) + rail((17, 1.7), (17, 4.7), 0)
+    it += [kit("records_terminal", (5.5, 0, 2), 0, (.8, 2, .6)), marker("voicelog", (5.5, 1.3, 2.7), "음성 기록 #2 · 대시 해금", 0)]
+    it += crates(1.5, 2, "sS") + [kit("pallet_boxes", (8.5, 0, 2.2), 0, (1.2, 1, 1))]
+    it += cam((19.6, 5.3, 15.6), 225)
+    return it
+room("storage", "부품 보관실", 1, "3F", (26, 0), (20, 16, 6), storage(), "선반 미로. 대시 해금 기록(#2). 채광창은 슈퍼점프 출구.")
+
+# --- 감독관 캣워크 (2F): 높이 2.5 m 캣워크 + 관제 데스크, 아래 작업대/컨베이어, 계단
+def catwalk():
+    w, d, h = 20, 16, 7
+    it = shell(w, d, h, doors={"S": [(16, 2.4, 3)], "W": [(10, 1.4, 2.2)]}, li=1.0)
+    it += door_frame("S", 16, w, d)
+    it += alcove(-3.6, 8.6, -0.3, 11.4) + [gate("dash", (-0.15, 1.1, 10), (0.3, 2.2, 1.4), "[대시] 2초마다 닫히는 셔터"),
+           marker("voicelog", (-2, 1.0, 10), "[대시] 숨은 기록 2-B · 대시 거리 +", 90)]
+    Y = 2.5
+    it += deck(1, d - 4.5, 15, d - 0.4, Y, rails="S", gap={"S": (12.5, 14)})            # 뒤쪽 긴 캣워크
+    it += deck(0.4, 4, 3.4, d - 4.5, Y, rails="E")                                     # 왼쪽 팔
+    it += posts([1.2, 5, 9, 13.5], [d - 4.3], Y, "Mustard") + posts([3.2], [5, 8], Y, "Mustard")
+    it += [box((6, Y + 0.6, d - 1.2), (4, 1.2, 0.9), "Mustard", name="SupervisorDesk"),
+           box((6, Y + 1.5, d - 0.9), (3.6, 0.9, 0.1), "Screen", col=False),
+           marker("camera", (8.5, Y + 2.5, d - 1), "감독관 시야", 180)]
+    it += stair(13.3, d - 4.6 - 3.2, 0, Y, 0)                                          # 바닥 -> 캣워크
+    # 아래층: 작업대 2줄 + 컨베이어
+    it += [kit("conveyor_straight", (2.5, 0, 6.5), 0, (4, .9, 1.2)), kit("conveyor_straight", (6.5, 0, 6.5), 0, (4, .9, 1.2))]
+    it += [kit("workbench", (5, 0, 4.4), 0, (2, 1.8, 1)), kit("workbench", (8, 0, 4.4), 0, (2, 1.8, 1)),
+           kit("workbench", (13, 0, 3), 0, (2, 1.8, 1)), kit("workbench", (16, 0, 3), 0, (2, 1.8, 1))]
+    it += crates(14, 9, "SSs") + crates(17.5, 12, "s")
+    # 유리 패널 (튜토리얼 거울) — 계단 아래
+    it += [marker("mirror", (18.9, 0, 8), "유리 패널 · 내 모습 확인", 270)]
+    it += cam((0.4, 6.3, 0.4), 45) + cam((19.6, 6.3, 15.6), 225)
+    it += [marker("link", (10, 0.1, d - 0.8), "위층 포드실 계단 (천장 구멍)", 0)]
+    return it
+room("catwalk", "감독관 캣워크", 1, "2F", (0, 0), (20, 16, 7), catwalk(), "중간 높이 2.5 m 층. 계단 아래 유리 패널이 튜토리얼 거울.")
+
+# --- 도장 부스 (2F): 도장 터널(머스터드), 컨베이어, 노란 안개, 대형 환풍기, 유리 연결 통로 입구
+def paint():
+    w, d, h = 20, 14, 6
+    it = shell(w, d, h, doors={"S": [(10, 2.4, 3)], "E": [(5, 3.0, 3.2)]}, wall="OffWhite")
+    it += door_frame("S", 10, w, d) + door_frame("E", 5, w, d, 3.0, 3.2)
+    it += [kit("conveyor_straight", (1 + 4 * k, 0, 7), 0, (4, .9, 1.2)) for k in range(5)]
+    # 도장 터널
+    it += [box((9.5, 2.6, 5.6), (6, 2.8, 0.25), "Mustard"), box((9.5, 2.6, 8.4), (6, 2.8, 0.25), "Mustard"),
+           box((9.5, 4.1, 7), (6.4, 0.4, 3.2), "Mustard"), box((6.5, 2.6, 7), (0.25, 3.2, 3.2), "OffWhite", col=False, name="TunnelRib"),
+           box((12.5, 2.6, 7), (0.25, 3.2, 3.2), "OffWhite", col=False, name="TunnelRib"),
+           light((9.5, 3.2, 7), (1, .85, .35), 9, 1.6)]
+    it += [{"t": "fx", "kind": "mist", "p": [9.5, 1.5, 7], "s": [9, 3, 6], "c": [0.95, 0.8, 0.25], "label": "도장 안개 (카메라 시야 차단)"}]
+    for x in (3, 15):                                      # 도장 로봇 팔(상자 대용)
+        it += [box((x, 0.6, 9), (0.8, 1.2, 0.8), "DarkSteel"), box((x, 1.7, 8.6), (0.3, 1.4, 0.3), "Mustard", col=False)]
+    it += [box((x, 0.02, 8 + (x % 3)), (1.6, 0.02, 1.1), "PaintSplat", col=False) for x in (6, 11, 14)]
+    for z in (3, 11):                                      # 벽 환풍기
+        it += [cyl((0.35, 3.6, z), 1.0, 0.25, "DarkSteel", axis="x", col=False), cyl((0.45, 3.6, z), 0.85, 0.08, "PipeGray", axis="x", col=False)]
+    it += [cyl((w - 0.35, 3.6, 11), 1.0, 0.25, "DarkSteel", axis="x", col=False)]
+    it += [box((17, 1.0, 1.2), (2.4, 2, 0.6), "DarkSteel", name="SuitRack"), kit("shelf_empty", (1.5, 0, 12.6), 0, (2.4, 3, 1))]
+    # 동쪽 유리 다리 시작
+    it += cam((19.6, 5.3, 13.6), 225, "카메라 (안개 속에선 못 봄)")
+    return it
+room("paint", "도장 부스", 1, "2F", (22, 0), (20, 14, 6), paint(), "노란 도장 안개가 카메라를 가린다. 동쪽 문은 유리 연결 다리.",
+     fog=(0.9, 0.82, 0.55))
+
+# --- 불량품 처리장 (1F): 원형 슈트 구멍(서버실로), 파쇄기, 불량품 수레, 크레인 집게
+def scrap():
+    w, d, h = 20, 16, 6
+    it = shell(w, d, h, doors={"S": [(14, 2.4, 3)]}, floor_hole=(6, 7, 2.4, 2.4))
+    it += door_frame("S", 14, w, d)
+    # 원형 슈트 (B2 서버실로 가는 길) — 둘레 경고선
+    it += [box((6, 0.02, 7), (3.2, 0.04, 3.2), "Hazard", col=False)] + rail((4.4, 5.4), (7.6, 5.4), 0) + rail((7.6, 5.4), (7.6, 8.6), 0) + rail((4.4, 8.6), (7.6, 8.6), 0)
+    it += [box((6, -0.4, 7 + s * 1.35), (2.7, 0.8, 0.3), "DarkSteel", name="ChuteWall") for s in (-1, 1)] + [box((6 + s * 1.35, -0.4, 7), (0.3, 0.8, 2.4), "DarkSteel", name="ChuteWall") for s in (-1, 1)]
+    it += [marker("secret", (5, 0.2, 7), "[지름길] 슈트로 뛰어내리면 B1 주조실 (한 방향)", 270),
+           box((3.4, 2.2, 8.6), (0.2, 3.6, 3.6), "Grate", r=(0, 30, 0), col=False, name="ChuteLid")]
+    # 파쇄기
+    it += [box((12, 1.5, 12), (3.2, 3, 2.6), "Mustard", name="Shredder"), box((12, 3.4, 12), (3.6, 0.8, 3.0), "DarkSteel"),
+           box((12, 0.7, 10.3), (2.2, 0.6, 1.0), "DarkSteel", col=False), light((12, 4.5, 12), WARM, 6, 0.8)]
+    for (x, z) in [(2.5, 13.5), (17, 13.5), (17.5, 7), (16, 2), (8.5, 2)]:           # 불량품 수레
+        it += [box((x, 0.55, z), (1.8, 0.8, 1.2), "Mustard", name="ScrapCart"), box((x, 1.05, z), (1.5, 0.3, 0.9), "Scrap", col=False)]
+    it += [box((9.5, 0.9, 4.5), (2.4, 0.1, 1.0), "DarkSteel"), box((9.5, 0.45, 4.5), (2.2, 0.9, 0.8), "DarkSteel", name="SortTable")]
+    it += [box((10.5, h - 0.4, 7), (w - 2, 0.3, 0.3), "DarkSteel", col=False), box((10, h - 1.2, 7), (0.6, 1, 0.6), "Mustard", col=False, name="Hoist")]
+    it += cam((0.4, 5.3, 0.4), 45)
+    return it
+room("scrap", "불량품 처리장", 1, "1F", (0, 0), (20, 16, 6), scrap(), "원형 슈트로 뛰어들면 B2 서버실. 파쇄기 소음이 발소리를 덮는다.")
+
+# --- 주조실 (B1): 용융 금속 수로(주황 빛), 프레스기 줄, 매달린 바가지, 금고형 문(주조 리프트)
+def foundry():
+    w, d, h = 22, 14, 6
+    it = shell(w, d, h, doors={"S": [(11, 2.4, 3)]}, wall="Concrete", lc=WARM, li=0.8, ceil_hole=(6, 7, 2.4, 2.4))
+    it += [box((6, 0.02, 7.6), (2.4, 0.04, 2.4), "Hazard", col=False), marker("secret", (6, 0.3, 8.4), "슈트 착지 지점 (위 불량품 처리장에서 떨어짐)", 0)]
+    it += door_frame("S", 11, w, d)
+    # 용융 수로 (대각 느낌으로 두 조각)
+    it += [box((8, 0.03, 6), (12, 0.06, 1.4), "Molten", col=False, name="MoltenChannel"), box((8, -0.25, 6), (12.4, 0.4, 1.8), "DarkSteel"),
+           box((15.5, 0.03, 8.5), (1.4, 0.06, 6), "Molten", col=False), box((15.5, -0.25, 8.5), (1.8, 0.4, 6.4), "DarkSteel")]
+    it += [light((x, 0.8, 6), ORANGE, 6, 1.8) for x in (4, 8, 12)] + [light((15.5, 0.8, 10), ORANGE, 6, 1.8)]
+    for k in range(4):                                     # 프레스기 (수로 양쪽)
+        x = 3 + k * 3.2
+        it += [box((x, 0.8, 3.8), (1.8, 1.6, 1.4), "Mustard", name="Press"), box((x, 1.9, 3.8), (1.2, 0.6, 1.0), "DarkSteel", col=False),
+               box((x + 1.2, 0.8, 8.3), (1.8, 1.6, 1.4), "Mustard", name="Press")]
+    # 매달린 바가지 + 크레인 보
+    it += [box((6, h - 0.5, 10), (w - 2, 0.35, 0.35), "DarkSteel", col=False), box((6, 3.6, 10.5), (3, 1.6, 2), "Rust", name="Bucket")]
+    it += [box((6 + s, 4.8, 10.5), (0.05, 1.4, 0.05), "DarkSteel", col=False) for s in (-1.2, 1.2)]
+    # 금고형 문 = 주조 리프트 (B2로)
+    it += [cyl((16, 1.9, d - 0.2), 1.9, 0.4, "Rust", axis="z", col=False, name="VaultDoor"), cyl((16, 1.9, d - 0.45), 0.5, 0.2, "DarkSteel", axis="z", col=False),
+           marker("link", (16, 0.1, d - 1), "주조 리프트 (B2 서버실 · 아직 잠김)", 0)]
+    it += [box((20.5, 1.0, 3), (0.8, 2, 1.6), "DarkSteel", name="ControlBox"), box((20.1, 1.4, 3), (0.05, 0.6, 1.2), "Screen", col=False)]
+    it += cam((21.6, 5.3, 0.4), 315)
+    return it
+room("foundry", "주조실", 1, "B1", (0, 0), (22, 14, 6), foundry(), "용융 수로 옆은 뜨거워서 배터리가 빨리 단다. 북쪽 리프트는 서버실로.",
+     ambient=(0.35, 0.22, 0.15))
+
+# --- 냉각수 처리장 (B1): 큰 탱크 2 + 원통 보일러 2, 위 캣워크, 바닥 냉각수 웅덩이, 안개
+def coolant():
+    w, d, h = 20, 16, 7
+    it = shell(w, d, h, doors={"S": [(14, 2.4, 3)], "E": [(8, 1.6, 2.2)]}, wall="Concrete", lc=CYAN, li=0.9)
+    it += door_frame("S", 14, w, d)
+    for x in (13.5, 17):                                     # 세로 탱크
+        it += [cyl((x, 2.4, d - 3), 1.5, 4.8, "PipeWhite", name="Tank"), {"t": "sphere", "p": [x, 4.8, d - 3], "s": [3, 1.4, 3], "mat": "PipeWhite", "nocol": True},
+               box((x - 1.5, 2.5, d - 3), (0.06, 2.2, 0.2), "CyanGlow", col=False)]
+    for x in (4, 8):                                         # 누운 보일러
+        it += [cyl((x, 1.5, d - 4), 1.3, 3.2, "PipeWhite", axis="z", name="Boiler"), cyl((x, 1.5, d - 5.7), 1.15, 0.3, "Mustard", axis="z", col=False)]
+    it += pipe_path([(1, 4.8, d - 1), (12, 4.8, d - 1), (12, 4.8, d - 3), (13.5, 4.8, d - 3)], 0.25, "PipeYellow")
+    it += pipe_path([(4, 3, d - 2.2), (4, 5.6, d - 2.2), (19, 5.6, d - 2.2)], 0.2, "PipeGray")
+    it += deck(1, d - 2.0, 19, d - 0.3, 3.6, rails="S", gap={"S": (1, 2.3)}) + stair(1.6, d - 2.0 - 3.6 / math.tan(math.radians(38)), 0, 3.6, 0, 1.2)
+    it += posts([3, 9, 15], [d - 2.0], 3.6, "DarkSteel")
+    # 냉각수 웅덩이 (미끄러움)
+    it += [box((9, 0.02, 5), (6, 0.04, 4), "Coolant", col=False, name="CoolantPool")] + rail((6, 3), (12, 3), 0) + rail((6, 7), (12, 7), 0)
+    it += [box((15.5, 0.9, 6), (1, 1.8, 0.7), "DarkSteel"), box((15.5, 1.3, 5.6), (0.8, 0.5, 0.05), "Screen", col=False)]
+    it += [{"t": "fx", "kind": "mist", "p": [10, 0.8, 8], "s": [18, 1.6, 14], "c": [0.7, 0.85, 0.9], "label": "냉각 안개"}]
+    it += [box((w - 0.1, 1.1, 8), (0.3, 2.4, 2.0), "Rust", col=False, name="HatchFrame"), marker("link", (w - 1, 0.1, 8), "배관 통로 → 숨은 기지", 90)]
+    it += cam((19.6, 6.3, 0.4), 315)
+    return it
+room("coolant", "냉각수 처리장", 1, "B1", (24, 0), (20, 16, 7), coolant(), "안개와 증기 소리. 서쪽 배관 해치가 숨은 기지로 이어진다.",
+     fog=(0.55, 0.7, 0.75), ambient=(0.2, 0.3, 0.35))
+
+# ====================== 마당 ===============================================
+
+def yard():
+    w, d, h = 30, 24, 6.5
+    it = shell(w, d, h, doors={"S": [(4, 3, 3.2)], "E": [(12, 4, 4.2)]}, ceiling=False, wall="Concrete", floor="Asphalt", lights=False, floor_hole=(9, 14.5, 2.0, 2.0))
+    it += [box((9, 0.02, 14.5), (2.8, 0.04, 2.8), "Hazard", col=False), marker("secret", (10.6, 0.2, 14.5), "[지름길] 맨홀 → 숨은 기지 (승강기)", 90)]
+    it += [box((15, 0.01, 12), (0.25, 0.02, 20), "SafetyYellow", col=False), box((22, 0.01, 6), (6, 0.02, 0.25), "SafetyYellow", col=False)]
+    it += [box((x, 0.01, 3), (0.5, 0.02, 3), "OffWhite", col=False) for x in (6, 7, 8, 9)]         # 횡단보도
+    # 하역장 + 셔터 + 트럭
+    it += [kit("loading_dock", (2, 0, 18), 90, (4, 1.2, 3)), kit("wall_shutter", (0.3, 0, 16), 90, (4, 4.2, .6))]
+    it += [box((8, 1.6, 17), (7, 2.8, 2.4), "OffWhite", name="TruckBox"), box((12.6, 1.3, 17), (2.2, 2.2, 2.4), "PipeGray", name="TruckCab"),
+           box((13.2, 1.8, 17), (0.06, 0.9, 2), "Glass", col=False)] + [cyl((x, 0.45, 17 + s), 0.45, 0.4, "Rubber", axis="z", col=False) for x in (6, 9.5, 12.5) for s in (-1.1, 1.1)]
+    # 컨테이너 더미 (2단)
+    cols = ["ContainerRed", "ContainerTeal", "ContainerYellow", "ContainerBlue"]
+    k = 0
+    for (x, z, y) in [(20, 4, 0), (20, 6.6, 0), (20, 4, 2.6), (24.5, 4, 0), (24.5, 6.6, 0), (24.5, 9.2, 0), (24.5, 6.6, 2.6), (19, 19, 0), (19, 21.4, 0)]:
+        it += [box((x, y + 1.3, z), (4.2, 2.5, 2.4), cols[k % 4], name="Container")]; k += 1
+    # 서치라이트 탑 2
+    for (x, z, yaw) in [(28.5, 22, 225), (28.5, 1.5, 315)]:
+        it += [box((x, 4, z), (0.9, 8, 0.9), "DarkSteel", name="TowerLeg"), box((x, 8.1, z), (1.4, 0.4, 1.4), "Mustard", col=False),
+               marker("searchlight", (x, 8.6, z), "서치라이트 (돌면서 훑음)", yaw)]
+    # 위를 지나가는 유리 다리 그림자용 기둥
+    it += [box((15, 3.5, 5), (0.8, 7, 0.8), "DarkSteel", name="BridgePier"), box((27, 3.5, 5), (0.8, 7, 0.8), "DarkSteel", name="BridgePier")]
+    it += crates(10, 7, "pps") + [box((x, 0.01, z), (2, 0.01, 1.4), "Puddle", col=False) for (x, z) in [(5, 10), (17, 13), (23, 16)]]
+    it += [light((1, 4, 6), WARM, 10, 1.3), light((29, 4, 12), WARM, 10, 1.3), light((2, 4.5, 18), WARM, 9, 1.2)]
+    return it
+room("yard", "마당", 2, "1F", (52, 0), (30, 24, 6.5), yard(), "야외. 서치라이트가 훑는다. 컨테이너 사이와 트럭 밑이 숨을 곳.",
+     outdoor=True, ambient=(0.16, 0.18, 0.26))
+
+def bridge():
+    L, wdt = 46, 3.2
+    it = [box((L / 2, -0.1, wdt / 2), (L, 0.2, wdt), "Grate", name="BridgeFloor")]
+    for z in (0, wdt):
+        it += [box((L / 2, 1.6, z), (L, 3.2, 0.06), "Glass", name="BridgeGlass")]
+        it += [box((x, 1.6, z), (0.18, 3.2, 0.18), "DarkSteel", col=False) for x in range(0, L + 1, 3)]
+        it += [box((x + 1.5, 1.6, z), (0.1, 3.6, 0.1), "DarkSteel", r=(0, 0, 50 if (x // 3) % 2 else -50), col=False) for x in range(0, L, 3)]
+    it += [box((L / 2, 3.25, wdt / 2), (L, 0.06, wdt), "Glass", name="BridgeRoof")] + [box((x, 3.25, wdt / 2), (0.18, 0.18, wdt), "DarkSteel", col=False) for x in range(0, L + 1, 3)]
+    it += [box((L / 2, 0.05, z), (L, 0.1, 0.25), "Mustard", col=False) for z in (0.15, wdt - 0.15)]
+    it += [light((x, 2.9, wdt / 2), COOL, 6, 0.7) for x in (5, 15, 25, 35, 43)]
+    it += cam((23, 2.9, 0.2), 0, "다리 가운데 카메라")
+    it += [marker("link", (0.5, 0.1, wdt / 2), "← 생산동 2F 도장 부스", 270), marker("link", (L - 0.5, 0.1, wdt / 2), "물류 창고 2층 선반대 →", 90)]
+    return it
+room("bridge", "유리 연결 다리", 2, "2F", (42, 3.4), (46, 3.2, 3.3), bridge(), "마당 위 2층. 사방이 유리라 서치라이트에 보인다. 몸을 낮춰 지나가기.",
+     outdoor=True, spawn=(1.5, 0.1, 1.6))
+
+def hideout():
+    w, d, h = 18, 14, 4.5
+    it = shell(w, d, h, doors={"W": [(6, 1.6, 2.2)]}, wall="Concrete", lc=WARM, li=0.9, ceil_hole=(7, 12.5, 2.0, 2.0))
+    it += [{"t": "lift", "p": [7, 0, 12.5], "s": [1.6, 2.2, 1.6], "stops": [0, 7], "speed": 1.5, "dwell": 5.0, "label": "[지름길] 맨홀 승강기 ↔ 마당"}]
+    it += [box((7, 5.75, 12.5 + sg * 1.15), (2.6, 2.5, 0.3), "Concrete", name="ManholeShaft") for sg in (-1, 1)] + [box((7 + sg * 1.15, 5.75, 12.5), (0.3, 2.5, 2.0), "Concrete", name="ManholeShaft") for sg in (-1, 1)]
+    # 깨움 장치 (가운데) — 누운 원통 + 링 + 파란 코어
+    it += [box((9, 0.5, 7), (4.4, 1.0, 2.4), "DarkSteel", name="DeviceBase"),
+           cyl((9, 1.6, 7), 1.0, 3.2, "PipeGray", axis="x", name="DeviceBody"),
+           cyl((10.4, 1.6, 7), 1.35, 0.5, "Mustard", axis="x", col=False), cyl((7.6, 1.6, 7), 1.25, 0.5, "DarkSteel", axis="x", col=False),
+           cyl((9, 1.6, 7), 0.6, 1.6, "CyanGlow", axis="x", col=False, name="DeviceCore"), light((9, 2.2, 7), CYAN, 7, 2.0),
+           marker("device", (9, 0.1, 5), "깨움 장치 (훔친 부품으로 조립)", 0)]
+    for (a, b) in [((6, 6.4), (2.5, 4)), ((6.2, 7.6), (3, 10)), ((11.8, 6.6), (15, 5)), ((11.6, 7.8), (13, 11))]:   # 바닥 케이블
+        (x1, z1), (x2, z2) = a, b; L = math.hypot(x2 - x1, z2 - z1)
+        it.append(box(((x1 + x2) / 2, 0.08, (z1 + z2) / 2), (0.16, 0.16, L), "Rubber", r=(0, math.degrees(math.atan2(x2 - x1, z2 - z1)), 0), col=False))
+    # 천막 칸막이 3 (초록/파랑/베이지)
+    for (x, z, sx, mat) in [(3, 10.5, 4.5, "TarpGreen"), (12.5, 11, 5, "TarpBlue"), (4, 12.5, 0.1, "TarpBeige")]:
+        it += [box((x, 1.3, z), (sx if sx > 1 else 0.06, 2.6, 0.06 if sx > 1 else 3), mat, col=False, name="Tarp")]
+        it += posts([x - sx / 2, x + sx / 2] if sx > 1 else [x], [z], 2.8, "Rust", 0.15)
+    it += [box((15.5, 0.45, 9), (2, 0.9, 0.9), "Wood", name="Workbench"), box((15.5, 0.95, 9), (1.6, 0.1, 0.6), "DarkSteel", col=False),
+           box((14.6, 0.45, 3), (1.9, 0.4, 0.8), "TarpGreen", name="Cot"), box((4, 0.45, 9), (1.6, 0.9, 0.8), "Wood", name="Desk"),
+           box((4, 1.1, 9.2), (0.6, 0.35, 0.25), "DarkSteel", col=False, name="Radio"), box((3, 1.8, d - 0.2), (1.6, 1.0, 0.05), "Wood", col=False, name="Corkboard")]
+    it += [cyl((x, 0.5, z), 0.35, 1.0, "Rust", name="Barrel") for (x, z) in [(16.8, 5), (16.8, 6), (6, 1.6), (6.8, 1.6)]]
+    it += crates(1, 1.5, "ss") + crates(15.5, 12.5, "S")
+    # 꼬마전구 줄
+    for (a, b) in [((1, 11), (8, 11.5)), ((10, 11.5), (17, 11))]:
+        for k in range(8):
+            t = k / 7; x = a[0] + (b[0] - a[0]) * t; z = a[1] + (b[1] - a[1]) * t
+            it.append({"t": "sphere", "p": [x, h - 0.6 - 0.25 * math.sin(t * math.pi), z], "s": [0.14] * 3, "mat": "BulbGlow", "nocol": True})
+        it.append(light(((a[0] + b[0]) / 2, h - 0.9, (a[1] + b[1]) / 2), WARM, 7, 0.9))
+    it += [marker("voicelog", (4, 1.1, 8.6), "기지 무전기 · 모은 음성 기록 다시 듣기", 0), marker("link", (0.6, 0.1, 6), "배관 통로 → 냉각수 처리장", 270)]
+    return it
+room("hideout", "숨은 기지", 1, "B1", (54, 2), (18, 14, 4.5), hideout(), "카메라 없음. 따뜻한 빛. 가운데 깨움 장치를 조금씩 조립한다.",
+     ambient=(0.3, 0.25, 0.2))
+
+# ====================== 2막: 물류동 =========================================
+
+def warehouse():
+    w, d, h = 28, 20, 13
+    it = shell(w, d, h, doors={"W": [(12, 4, 4.2), (5, 3.2, 3.3, 7)], "N": [(18, 4, 4.2), (23, 4, 4.2)]}, ceiling=False, wall="Concrete", lc=WARM, li=0.6, lights=False)
+    for row in range(4):                                     # 선반 4줄 x 5
+        z = 4 + row * 3.2
+        it += shelf_row(3.6, z, 5) + shelf_row(3.6, z + 1.05, 5, full=(row % 2 == 0))
+    for k in range(3):                                       # 선반 위 2단(높이) — 슈퍼점프로 올라탈 수 있다
+        it += [box((8.5, 3.3, 4.5 + k * 3.2 * 1.4), (12.5, 0.12, 2.1), "Wood", name="ShelfTop")]
+    # 머리 위 드론 레일 + 순찰 드론(빨간 원뿔)
+    for z in (5, 11.5):
+        it += [box((14, 9.5, z), (26, 0.35, 0.5), "DarkSteel", col=False, name="DroneRail")]
+    for (x, z) in [(5, 5), (11, 11.5), (17, 5), (8, 11.5)]:
+        it += [marker("drone", (x, 9.0, z), "순찰 드론 (빨간 원뿔 아래로 보면 걸림)", 0)]
+    # 중이층 관제 데스크 + 계단
+    it += deck(21, 13, 27.6, 19.6, 3.0, rails="SW", gap={"W": (13, 15)}) + posts([21.2, 27.4], [13.2], 3.0, "SafetyYellow")
+    it += stair(21 - 3.0 / math.tan(math.radians(38)), 14.0, 0, 3.0, 90, 1.2)
+    it += [box((25, 3.6, 18.8), (3, 1.2, 0.9), "DarkSteel"), box((25, 4.4, 19.1), (2.4, 0.8, 0.06), "Screen", col=False),
+           marker("clue", (24, 3.6, 18), "물류 터미널 · 반출 기록"), light((24.5, 5.5, 17), CYAN, 6, 1.0)]
+    it += [kit("wall_shutter", (16, 0, d - 0.3), 0, (4, 4.2, .6)), kit("wall_shutter", (21, 0, d - 0.3), 0, (4, 4.2, .6))]
+    it += [box((22, 1.3, 7), (6, 2.5, 2.4), "ContainerBlue", name="Container"), box((24, 1.3, 3.5), (5, 2.5, 2.4), "ContainerYellow", name="Container")]
+    it += crates(17, 2.5, "sss") + crates(19, 9.5, "pps")
+    it += [box((x, 0.01, 0.8), (0.3, 0.02, 1.5), "SafetyYellow", col=False) for x in (18, 18.5, 19)]
+    it += [light((x, 11.5, z), WARM, 14, 0.8) for x in (5, 14, 23) for z in (5, 14)]
+    it += cam((0.4, 8, 0.4), 45) + cam((27.6, 8, 0.4), 315)
+    it += [marker("link", (14, 12.8, 10), "위쪽 3F: 천장 크레인 통로", 0)]
+    it += [marker("voicelog", (8.5, 3.45, 4.5), "[슈퍼점프] 숨은 기록 4-C · 착지 소음 줄이기", 0)]
+    # 2층 높이 선반대 (유리 다리 도착) + 내려가는 계단
+    it += deck(0.2, 1.0, 3.2, 9.2, 7.0, rails="NE", gap={"N": (0.7, 2.1)}) + posts([3.0], [1.2, 5, 9.0], 7.0, "DarkSteel")
+    it += stair(1.4, 9.2 + 7.0 / math.tan(math.radians(38)), 0, 7.0, 180, 1.4)
+    it += [marker("link", (1.6, 7.1, 3), "← 유리 연결 다리 (생산동 2F)", 270)]
+    return it
+room("warehouse", "물류 창고", 2, "1F", (88, 0), (28, 20, 13), warehouse(), "1-2층 높이 창고. 어둡고, 드론이 빨간 빛으로 훑는다. 선반 위가 안전 지대.",
+     ambient=(0.18, 0.16, 0.14))
+
+def crane():
+    # 창고(28x20) 바로 위 3F: 바닥 없이 통로만. 창고 천장을 덮는 지붕은 여기서.
+    w, d, h = 28, 20, 6
+    it = [box((w / 2, h + 0.15, d / 2), (w + 0.6, 0.3, d + 0.6), "ConcreteDark", name="Roof")]
+    for (x, z, sx, sz) in [(0, d / 2, 0.3, d), (w, d / 2, 0.3, d), (w / 2, 0, w, 0.3)]:
+        it.append(box((x, h / 2 - 1, z), (sx, h + 2, sz), "Concrete", name="UpperWall"))
+    # 북쪽 벽: 3F 복도로 가는 문 (가운데 다리 끝, x 14)
+    it += [box((6.4, h / 2 - 1, d + 0.15), (12.8, h + 2, 0.3), "Concrete", name="UpperWall"), box((21.4, h / 2 - 1, d + 0.15), (13.2, h + 2, 0.3), "Concrete", name="UpperWall"),
+           box((14, -1.0, d + 0.15), (2.4, 2.0, 0.3), "Concrete"), box((14, 3 + (h - 3) / 2, d + 0.15), (2.4, h - 3, 0.3), "Concrete")]
+    it += door_frame("N", 14, w, d)
+    Y = 0
+    it += deck(0.2, 0.2, 27.8, 1.6, Y, rails="N") + deck(0.2, 18.4, 27.8, 19.8, Y, rails="S")      # 양 끝 통로
+    it += deck(13.2, 1.6, 14.8, 18.4, Y, rails="WE")                                                 # 가운데 다리
+    it += deck(0.2, 1.6, 1.6, 18.4, Y, rails="E")
+    # 크레인 레일 + 크레인 (머스터드 큰 보)
+    for z in (3.5, 16.5):
+        it += [box((w / 2, 2.6, z), (w - 0.6, 0.4, 0.5), "DarkSteel", col=False, name="CraneRail")]
+    it += [box((19, 2.9, 10), (1.2, 0.7, 13.5), "Mustard", name="CraneBridge"), box((19, 2.3, 9), (1.6, 1.2, 1.6), "Mustard", name="Trolley"),
+           box((19, -1.5, 9), (0.05, 6, 0.05), "DarkSteel", col=False), box((19, -4.6, 9), (1.4, 0.4, 1.4), "SafetyYellow", col=False, name="Hook")]
+    it += [marker("voicelog", (19, 3.4, 10), "[슈퍼점프] 크레인 위 숨은 기록 9-B · 배터리 용량 +", 0)]
+    # 천장 배관
+    it += pipe((0.5, 4.6, 7), (27.5, 4.6, 7), 0.3, "PipeGray") + pipe((0.5, 4.9, 13), (27.5, 4.9, 13), 0.22, "PipeYellow")
+    it += [light((x, 4, z), WARM, 10, 0.9) for x in (4, 14, 24) for z in (1, 19)]
+    it += cam((27.6, 4.5, 19.6), 225)
+    it += [marker("link", (14, 0.1, 19), "3F 복도 → 관제실 / 계단실", 0)]
+    return it
+room("crane", "천장 크레인 통로", 2, "3F", (88, 0), (28, 20, 6), crane(), "창고 바로 위 철망 통로. 아래가 다 보이지만 카메라도 아래를 본다.",
+     spawn=(14, 0.2, 18.8))
+
+def freight():
+    # 승강기 샤프트 B1~3F (높이 28). 각 층 승강장. 케이지는 가운데.
+    w, d = 8, 8
+    it = []
+    H = 28
+    it += [box((w / 2, -0.15, d / 2), (w, 0.3, d), "Concrete", name="PitFloor")]
+    for (x, z, sx, sz) in [(0, d / 2, 0.3, d), (w, d / 2, 0.3, d), (w / 2, d, w, 0.3)]:
+        it.append(box((x, H / 2, z), (sx, H, sz), "Concrete", name="ShaftWall"))
+    for k in range(5):                                        # 층마다 앞쪽(S) 벽 + 문
+        y = k * 7
+        it += [box((1.5, y + 3.5, 0), (3, 7, 0.3), "Concrete", name="ShaftFront"), box((6.5, y + 3.5, 0), (3, 7, 0.3), "Concrete", name="ShaftFront"),
+               box((4, y + 5.25, 0), (2, 3.5, 0.3), "Concrete"), box((4, y + 1.75, -0.1), (2.2, 3.5, 0.1), "Mustard", col=False, name="LiftDoorFrame")]
+        it += [box((1, y - 0.06, 4.6), (2, 0.12, 6.8), "Grate", name="Landing"), box((7, y - 0.06, 4.6), (2, 0.12, 6.8), "Grate", name="Landing")]
+        it += [box((7.6, y + 1.4, 0.4), (0.3, 0.5, 0.1), "RedGlow" if k % 2 else "GreenGlow", col=False), light((4, y + 5.8, 4), WARM, 8, 0.8)]
+        lbl = ["B1 케이블 터널", "1F 창고", "2F 유리 다리", "3F 크레인 통로/관제실", "옥상 드론 격납고"][k]
+        it += [marker("link", (4, y + 0.1, 0.8), "화물 승강기 · " + lbl, 180)]
+    for x in (2.2, 5.8):                                      # 철골 탑
+        for z in (2.2, 5.8):
+            it += [box((x, H / 2, z), (0.25, H, 0.25), "DarkSteel", col=False)]
+    it += [box((4, y, 4), (3.6, 0.1, 3.6), "DarkSteel", col=False) for y in range(0, H, 4)]
+    it += [{"t": "lift", "p": [4, 0, 1.9], "s": [3.2, 3.1, 3.2], "stops": [0, 7, 14, 21, 28], "speed": 2.0, "dwell": 4.0,
+            "label": "화물 승강기 (층마다 4초 멈춤. 올라타면 같이 움직인다)"}]
+    it += [cyl((4, H - 0.5, 4), 0.6, 1.0, "DarkSteel", axis="x", col=False, name="Winch")]
+    return it
+room("freight", "화물 승강기", 2, "B1", (118, 24.6), (8, 8, 35), freight(), "B1부터 옥상까지. 케이지에 타면 층마다 멈춘다. 지붕에 타면 카메라 없이 층을 옮긴다.",
+     spawn=(4, 7.1, -1.5))
+
+def control():
+    w, d, h = 18, 14, 6
+    it = shell(w, d, h, doors={"S": [(15, 2.4, 3)], "W": [(4, 1.4, 2.4)]}, wall="Concrete", lc=(.6, .7, .9), li=0.6)
+    it += alcove(-3.6, 2.6, -0.3, 5.4) + [gate("jam", (-0.15, 1.2, 4), (0.3, 2.4, 1.4), "[통신 방해] 레이저 보안 문"),
+           kit("server_rack_short", (-2.6, 0, 4), 90, (.7, 1.3, 1)), marker("voicelog", (-1.6, 1.0, 4), "[통신 방해] 숨은 기록 5-B · 방해 시간 +", 90)]
+    # 모니터 벽 (북쪽, 살짝 휘게 3면)
+    for (x, z, yaw) in [(4, d - 2.2, 30), (9, d - 0.6, 0), (14, d - 2.2, -30)]:
+        it += [box((x, 3.2, z), (4.8, 3.2, 0.3), "DarkSteel", r=(0, yaw, 0), name="MonitorWall"),
+               box((x, 3.2, z - 0.17 * math.cos(math.radians(yaw))), (4.5, 2.9, 0.05), "Screen", r=(0, yaw, 0), col=False)]
+    # 곡선 콘솔
+    for (x, z, yaw) in [(6.5, 8.5, 25), (9, 9.2, 0), (11.5, 8.5, -25)]:
+        it += [box((x, 0.55, z), (2.6, 1.1, 1.1), "Mustard", r=(0, yaw, 0), name="Console"), box((x, 1.15, z - 0.2), (2.4, 0.1, 0.7), "Screen", r=(-20, yaw, 0), col=False)]
+    # 오르도의 눈 (천장에서 내려온 팔 + 빨간 렌즈)
+    it += [box((9, h - 1, 10.5), (0.3, 2, 0.3), "DarkSteel", col=False), {"t": "sphere", "p": [9, h - 2.3, 10.5], "s": [1.1, 1.1, 1.1], "mat": "DarkSteel", "nocol": True},
+           {"t": "sphere", "p": [9, h - 2.35, 9.95], "s": [0.5, 0.5, 0.2], "mat": "RedGlow", "nocol": True}, light((9, h - 2.6, 9.4), RED, 9, 2.2),
+           marker("ordo", (9, h - 2.3, 10.5), "오르도의 눈", 180)]
+    it += [kit("server_rack_tall", (1, 0, 9), 90, (.7, 2.3, 1)), kit("server_rack_tall", (1, 0, 10.2), 90, (.7, 2.3, 1)), kit("server_rack_short", (1, 0, 11.4), 90, (.7, 1.3, 1))]
+    it += [box((16.8, 1.2, 10), (0.8, 2.4, 1.4), "DarkSteel", name="Cabinet")]
+    # 아래로 내려가는 계단 구멍 (재포맷 라인)
+    it += [box((14, -0.5, 3.5), (4, 0.6, 3), "DarkSteel")] + rail((12, 2), (16, 2), 0) + rail((12, 5), (16, 5), 0)
+    it += [marker("link", (14, 0.1, 3.5), "계단 ↓ 재포맷 라인 (2F)", 0)]
+    # 사다리 + 천장 해치 (방송탑 쪽)
+    it += [box((2, 3, d - 0.4), (0.8, 6, 0.1), "DarkSteel", col=False, name="Ladder"), box((2, h + 0.1, d - 1), (1.4, 0.3, 1.4), "Mustard", col=False)]
+    it += [kit("records_terminal", (5, 0, 2), 0, (.8, 2, .6)), marker("voicelog", (5, 1.3, 2.7), "음성 기록 #5 · 통신 방해 해금", 0)]
+    it += [box((3, 0.08, 6), (0.12, 0.12, 6), "Rubber", col=False)]
+    return it
+room("control", "오르도 관제실", 2, "3F", (98, 24.6), (18, 14, 6), control(), "모니터 벽에 모든 카메라 화면. 오르도의 빨간 눈. 통신 방해 해금 기록(#5).",
+     ambient=(0.12, 0.13, 0.2))
+
+def cable():
+    w, d, h = 26, 8, 5
+    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)]}, wall="Concrete", lc=(.5, .7, .9), li=0.5)
+    it += door_frame("S", 6, w, d)
+    # 케이블 트레이 (양쪽 벽 + 바닥 아치)
+    for z in (0.6, d - 0.6):
+        for y in (1.2, 2.6, 3.8):
+            it += [box((w / 2, y, z), (w - 1, 0.08, 0.6), "DarkSteel", col=False, name="CableTray"),
+                   cyl((w / 2, y + 0.12, z - 0.12), 0.08, w - 1.2, "Rubber", axis="x", col=False), cyl((w / 2, y + 0.12, z + 0.12), 0.07, w - 1.2, "CableRed", axis="x", col=False)]
+    for x in (5, 11, 17):                                     # 철골 아치 + 케이블 묶음
+        it += [box((x, h / 2, 0.3), (0.3, h, 0.3), "DarkSteel", col=False), box((x, h / 2, d - 0.3), (0.3, h, 0.3), "DarkSteel", col=False),
+               box((x, h - 0.4, d / 2), (0.3, 0.3, d), "DarkSteel", col=False)]
+    it += [box((x, 0.01, d / 2), (0.9, 0.02, d - 1.6), "Grate", col=False) for x in range(2, w, 2)]
+    # 붉은 빛 점검구 (B2 서버실로)
+    it += [box((13, 0.02, 4), (2, 0.05, 1.6), "RedGlow", col=False, name="ServiceHatch"), light((13, 0.6, 4), RED, 5, 1.5),
+           marker("link", (13, 0.1, 4), "케이블 점검구 → B2 서버실", 0)]
+    it += [box((9, 1.1, d - 1.1), (1.0, 2.2, 0.7), "Mustard", name="Locker"), box((3, 1.1, d - 1), (0.1, 2.2, 0.8), "DarkSteel", r=(0, 0, 15), col=False, name="Ladder")]
+    it += [box((20, 0.4, 2), (1.6, 0.8, 0.7), "Mustard")]
+    # 동쪽: 화물 승강기 문
+    it += [box((w - 0.2, 1.6, 4), (0.3, 3.2, 2.8), "DarkSteel", col=False), box((w - 0.35, 3.4, 4), (0.1, 0.3, 0.3), "RedGlow", col=False)]
+    it += [light((x, 3, 4), (.4, .8, 1), 6, 0.5) for x in (3, 23)]
+    it += cam((25.6, 4.3, 0.4), 315)
+    return it
+room("cable", "케이블 터널", 2, "B1", (92, 24.6), (26, 8, 5), cable(), "좁고 어둡다. 빨간 점검구는 B2 서버실로 (아직 잠김).",
+     ambient=(0.1, 0.12, 0.16))
+
+def hangar():
+    w, d, h = 20, 16, 7
+    it = shell(w, d, h, doors={"N": [(16, 2.4, 3)]}, ceiling=False, wall="Concrete", lights=False, low="SE")
+    # 드론 착륙 패드 6개 (청록 원)
+    for (x, z) in [(4, 4), (8, 4), (4, 9), (8, 9), (12.5, 4), (12.5, 9)]:
+        it += [cyl((x, 0.04, z), 1.3, 0.08, "DarkSteel", col=False), cyl((x, 0.06, z), 1.1, 0.06, "CyanGlow", col=False), cyl((x, 0.09, z), 0.9, 0.06, "DarkSteel", col=False),
+               marker("drone", (x, 0.5, z), "충전 중인 드론 (켜지면 순찰)", 0)]
+    for (x, z) in [(2, 6.5), (10.5, 6.5), (14.5, 9)]:
+        it += [box((x, 0.7, z), (0.6, 1.4, 0.6), "Mustard"), box((x + 0.4, 1.4, z), (0.9, 0.2, 0.2), "Mustard", col=False)]
+    # 정비 부스 (높은 단) + 계단 + 연결 다리 → 방송탑
+    it += [box((6, 2.0, 13.5), (8, 4, 4), "Concrete", name="Booth"), box((6, 2.6, 11.45), (5, 1.6, 0.06), "Screen", col=False),
+           box((6, 4.05, 13.5), (8.2, 0.1, 4.2), "DarkSteel"), ac_unit(4, 13.5, 4.1)[0]]
+    it += [cyl((8.5, 4.6, 14), 0.6, 0.1, "PipeGray", col=False), box((8.5, 4.3, 14), (0.1, 0.6, 0.1), "DarkSteel", col=False)]
+    it += deck(10, 12.8, 19.8, 14.2, 4.0, rails="NS", gap={"S": (10.2, 11.8)}) + stair(11, 12.8 - 4.0 / math.tan(math.radians(38)), 0, 4.0, 0, 1.2)
+    # 방송탑 (철골 피라미드)
+    tx, tz = 17.5, 4.5
+    for k in range(6):
+        s = 2.6 - k * 0.38; y = k * 2.2
+        it += [box((tx + sx * s / 2, y + 1.1, tz + sz * s / 2), (0.14, 2.2, 0.14), "DarkSteel", col=False) for sx in (-1, 1) for sz in (-1, 1)]
+        it += [box((tx, y + 2.2, tz), (s, 0.1, s), "DarkSteel", col=False)]
+    it += [box((tx, 13.5, tz), (0.08, 2, 0.08), "DarkSteel", col=False), {"t": "sphere", "p": [tx, 14.6, tz], "s": [0.3] * 3, "mat": "RedGlow", "nocol": True},
+           light((tx, 14.5, tz), RED, 10, 1.5), box((tx, 0.6, tz), (3, 1.2, 3), "Concrete", name="TowerBase"),
+           marker("link", (tx, 1.3, tz), "방송탑 (엔딩: 열쇠 목소리를 공장 전체에 방송)", 0)]
+    it += [box((x, 0.01, 0.8), (1.6, 0.02, 0.3), "Hazard", col=False) for x in (3, 7, 11)]
+    it += [light((6, 3.5, 11), CYAN, 9, 1.0), light((12, 3, 6), (.5, .6, .9), 12, 0.6)]
+    it += cam((19.6, 6.3, 15.6), 225)
+    return it
+room("hangar", "드론 격납고 · 방송탑", 3, "R", (90, 0), (20, 16, 7), hangar(), "옥상. 충전 중인 드론 6대. 동쪽 방송탑이 마지막 목적지.",
+     outdoor=True, ambient=(0.12, 0.14, 0.24))
+
+# ====================== 3막: 관리동 =========================================
+
+def lobby():
+    w, d, h = 16, 14, 7
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="OffWhite", lc=WARM, li=1.0)
+    it += door_frame("W", 10.3, w, d)
+    it += [box((4, 1.5, 0.1), (2.8, 3, 0.08), "Glass", col=False, name="EntranceGlass")]
+    it += [box((1.5, 1.8, 0.1), (2.6, 2.2, 0.1), "Glass", col=False)]
+    # 스캔 게이트 + 개찰구 + 줄 서는 기둥
+    it += [kit("scan_gate", (7.5, 0, 6), 0, (2.6, 3.1, 2.2)), light((7.5, 2.6, 6), RED, 4, 1.2), marker("scanner", (7.5, 0.1, 6), "전신 스캔 게이트", 0)]
+    it += [box((10, 0.5, 6), (0.3, 1.0, 1.6), "DarkSteel", name="Turnstile"), box((11.5, 0.5, 6), (0.3, 1.0, 1.6), "DarkSteel", name="Turnstile")]
+    it += [cyl((x, 0.5, 3.5), 0.08, 1.0, "DarkSteel") for x in (3.5, 5, 6.5)] + [box((5, 0.9, 3.5), (3, 0.05, 0.05), "Rubber", col=False)]
+    # 경비 부스
+    it += [box((5, 1.2, 9), (2.8, 2.4, 2.2), "OffWhite", name="GuardBooth"), box((5, 1.6, 7.88), (2.4, 1.0, 0.05), "Glass", col=False),
+           box((5, 2.5, 9), (3.0, 0.2, 2.4), "Mustard", col=False), kit("records_terminal", (5, 0, 10.6), 180, (.8, 2, .6)),
+           marker("voicelog", (5, 1.3, 9.4), "음성 기록 #6 · 스캔 위장 해금", 180)]
+    # 금고문 (B1 수용 케이지로)
+    it += [cyl((w - 0.2, 1.7, 10.5), 1.6, 0.4, "PipeGray", axis="x", col=False, name="VaultDoor"), cyl((w - 0.45, 1.7, 10.5), 0.5, 0.2, "DarkSteel", axis="x", col=False),
+           marker("link", (w - 1, 0.1, 10.5), "금고문 ↓ B1 수용 케이지", 90)]
+    # 중이층 + 계단 (2F 복도로)
+    it += deck(0.2, 10, 6.5, 13.8, 3.5, rails="SE", gap={"S": (5, 6.5)}) + stair(5.75, 10 - 3.5 / math.tan(math.radians(38)), 0, 3.5, 0, 1.3)
+    it += [box((3, 4.2, 12.5), (1.6, 1.2, 0.5), "DarkSteel"), marker("link", (1, 3.6, 13), "2F 복도 →", 0)]
+    it += [box((12.5, 0.45, 2), (2.4, 0.9, 1), "DarkSteel", name="Desk"), box((12.5, 1.2, 2.2), (0.6, 0.5, 0.05), "Screen", col=False)]
+    it += [box((x, 0.45, 12.8), (0.8, 0.9, 0.6), "PipeGray", name="Locker") for x in (9.5, 10.4, 11.3)]
+    it += [box((1.5, 0.4, 3), (0.6, 0.8, 2.4), "DarkSteel", name="Bench")]
+    it += [box((x, 0.01, 5), (0.6, 0.02, 0.25), "SafetyYellow", r=(0, 45, 0), col=False) for x in (2, 3)]
+    it += cam((15.6, 6.3, 0.4), 315) + cam((0.4, 6.3, 13.6), 135)
+    return it
+room("lobby", "검문소 로비", 3, "1F", (134, 12), (16, 14, 7), lobby(), "관리동 입구. 전신 스캔 게이트. 경비 부스 안에 스캔 위장 해금 기록(#6).")
+
+def cage():
+    w, d, h = 22, 18, 6
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="Concrete", lc=(1, .5, .45), li=0.6)
+    it += door_frame("W", 10.3, w, d)
+    def cell(x, z, open_side=None):
+        o = [box((x, 0.06, z), (2.6, 0.12, 2.6), "DarkSteel")]
+        for k in range(7):
+            t = -1.2 + k * 0.4
+            o += [box((x + t, 1.25, z - 1.25), (0.06, 2.4, 0.06), "Cage", col=False), box((x + t, 1.25, z + 1.25), (0.06, 2.4, 0.06), "Cage", col=False),
+                  box((x - 1.25, 1.25, z + t), (0.06, 2.4, 0.06), "Cage", col=False), box((x + 1.25, 1.25, z + t), (0.06, 2.4, 0.06), "Cage", col=False)]
+        o += [box((x, 2.5, z), (2.6, 0.12, 2.6), "Mustard", col=False)]
+        o += [box((x, 1.25, z + s * 1.25), (2.5, 2.4, 0.05), "Invisible") for s in (-1, 1)] + [box((x + s * 1.25, 1.25, z), (0.05, 2.4, 2.5), "Invisible") for s in (-1, 1)]
+        o += [light((x, 2.3, z), RED, 3, 0.4)]
+        return o
+    for i, x in enumerate((4, 7.2, 10.4)):
+        it += cell(x, 14.5)
+    for i, x in enumerate((13.6, 16.8)):
+        it += cell(x, 14.5)
+    for x in (4, 7.2, 13.6, 16.8):
+        it += cell(x, 4)
+    it += [marker("voicelog", (20.5, 1.0, 2), "[스캔 위장 뒤] 숨은 기록 8-B · 위장 시간 +", 0)]
+    it += [marker("cage", (10.4, 0.1, 4), "수용 케이지 (잡힌 팀원 구출: 제어반을 3초 조작)", 0)]
+    # 매달린 케이지 + 레일
+    it += [box((w / 2, h - 0.5, 9.2), (w - 1, 0.3, 0.4), "DarkSteel", col=False), box((w / 2, h - 0.5, 9.2), (0.4, 0.3, d - 2), "DarkSteel", col=False)]
+    it += [box((6, 3.2, 9.2), (1.2, 1.8, 1.2), "Cage", col=False, name="HangingCage"), box((6, 4.6, 9.2), (0.05, 1.4, 0.05), "DarkSteel", col=False)]
+    # 제어반
+    it += [box((11, 0.7, 8.8), (2.2, 1.4, 0.9), "Mustard", name="ControlPanel"), box((11, 1.35, 8.5), (1.9, 0.5, 0.05), "Screen", r=(-25, 0, 0), col=False),
+           marker("rescue", (11, 0.1, 8), "구출 제어반", 180)]
+    it += [box((x, 3.6, 0.4), (0.25, 0.25, 0.1), "RedGlow", col=False) for x in (3, 9, 15, 20)]
+    it += pipe((0.5, 5.2, d - 0.5), (21.5, 5.2, d - 0.5), 0.25) + pipe((0.5, 5.5, 0.5), (21.5, 5.5, 0.5), 0.18, "PipeGray")
+    it += cam((21.6, 5.3, 0.4), 315) + cam((0.4, 5.3, 17.6), 135)
+    return it
+room("cage", "수용 케이지 구역", 2, "B1", (134, 12), (22, 18, 6), cage(), "잡히면 여기로 끌려온다. 팀원이 제어반으로 구출.", ambient=(0.25, 0.15, 0.15))
+
+def roofpipe():
+    w, d, h = 24, 18, 2.4
+    it = shell(w, d, h, doors={"S": [(4, 2.4, 2.4)]}, ceiling=False, wall="Concrete", lights=False, pil=True, floor_hole=(14, 8, 2.4, 2.0))
+    # 큰 배관 묶음 (노랑/회색), 남서쪽
+    for k, (mat, z) in enumerate([("PipeYellow", 6.5), ("PipeGray", 7.4), ("PipeYellow", 8.3), ("PipeGray", 9.2)]):
+        it += pipe_path([(0.5, 0.9 + k * 0.05, z), (11, 0.9 + k * 0.05, z), (11, 0.9 + k * 0.05, z + 4 - k)], 0.32 if k % 2 == 0 else 0.26, mat)
+    it += [box((x, 0.4, z), (0.25, 0.8, 1.2), "DarkSteel", col=False) for x in (2, 5, 8) for z in (7, 8.8)]
+    it += [box((x, 0.6, z), (1.0, 1.2, 4.2), "Invisible", name="PipeBlock") for x in (2, 5, 8) for z in (7.9,)]
+    # 실외기
+    for (x, z) in [(2, 2), (5, 2), (8.5, 15.5), (14, 15.5)]:
+        it += ac_unit(x, z)
+    # 높은 배관 다리 (철망) — 배관 위를 건너간다
+    it += deck(3, 11.5, 10, 13.5, 2.2, rails="NS") + stair(10 + 2.2 / math.tan(math.radians(38)), 12.5, 0, 2.2, 270, 1.0)
+    # 굴뚝 + 덕트
+    it += [cyl((6, 2.5, 15), 0.5, 5, "PipeGray", name="Stack"), cyl((6, 5.1, 15), 0.7, 0.2, "DarkSteel", col=False)]
+    it += pipe_path([(13, 1.2, 1), (13, 1.2, 4.5), (18, 1.2, 4.5)], 0.45, "PipeWhite")
+    # 채광창 (부품 보관실 위) — 열 수 있음
+    it += [box((14, 0.25, 6.85), (2.8, 0.5, 0.3), "DarkSteel", name="SkylightFrame"), box((14, 0.25, 9.15), (2.8, 0.5, 0.3), "DarkSteel", name="SkylightFrame"),
+           box((12.65, 0.25, 8), (0.3, 0.5, 2.0), "DarkSteel", name="SkylightFrame"),
+           box((15.4, 1.3, 8), (0.06, 1.8, 2.4), "Glass", r=(0, 0, -25), col=False, name="SkylightLidOpen"),
+           marker("secret", (14, 0.6, 8), "[지름길] 채광창 ↓ 부품 보관실 (뛰어내리기)", 0)]
+    # 동쪽 높은 별채 (사다리)
+    it += [box((21.5, 1.5, 13), (5, 3, 6), "Concrete", name="Annex"), box((19, 1.5, 13), (0.1, 3, 0.6), "DarkSteel", col=False, name="Ladder")]
+    it += rail((19, 10), (24, 10), 3.0) + rail((19, 16), (24, 16), 3.0)
+    it += [box((21.5, 3.1, 16.0), (0.5, 0.3, 0.3), "RedGlow", col=False), light((21.5, 3.6, 16), RED, 6, 1.0)]
+    it += [light((x, 2.6, z), WARM, 7, 0.9) for (x, z) in [(1, 10), (23, 1), (12, 17.5)]]
+    it += crates(16, 2, "ss")
+    return it
+room("roofpipe", "옥상 배관 지대", 3, "R", (22, 0), (24, 18, 2.4), roofpipe(), "생산동 지붕. 밤하늘 아래 배관 사이로 숨는다. 채광창은 부품 보관실로.",
+     outdoor=True, ambient=(0.12, 0.14, 0.24))
+
+
+# ====================== 연결: 복도, 계단실, 통로 =============================
+# 방들의 문 위치에 맞춰 복도를 깐다. 복도 벽은 방 벽과 맞닿는 곳은 비우고(방 벽의 문으로 드나듦),
+# 나머지만 세운다. 층 사이는 건물마다 계단실(지그재그 계단) + 화물 승강기.
+
+def _faces(floor_y, h):
+    """같은 높이대에 있는 방들의 바깥면 목록"""
+    out = []
+    for r in ROOMS:
+        ox, oy, oz = r["origin"]; w, d, rh = r["size"]
+        if oy - 0.01 <= floor_y + 1.0 <= oy + rh + 0.01:
+            out.append((ox, oz, w, d))
+    return out
+
+def hall(id, name, floor_y, x0, x1, z0, z1, h=3.5, outdoor=False, open_=None, act=0, wall="Concrete", lc=COOL):
+    """복도. open_: {"N": [(a,b)], ...} 다른 복도와 이어지는 곳 (벽 없음)."""
+    open_ = dict(open_ or {})
+    w, d = x1 - x0, z1 - z0
+    faces = _faces(floor_y, h)
+    T = 0.3
+    cover = {"N": [], "S": [], "W": [], "E": []}
+    for (ox, oz, rw, rd) in faces:
+        if abs(oz - (z1 + T)) < 0.06: cover["N"].append((ox - T - x0, ox + rw + T - x0))
+        if abs(oz + rd - (z0 - T)) < 0.06: cover["S"].append((ox - T - x0, ox + rw + T - x0))
+        if abs(ox + rw - (x0 - T)) < 0.06: cover["W"].append((oz - T - z0, oz + rd + T - z0))
+        if abs(ox - (x1 + T)) < 0.06: cover["E"].append((oz - T - z0, oz + rd + T - z0))
+    for side, rngs in open_.items():
+        for (a, b) in rngs:
+            cover[side].append((a - (x0 if side in "NS" else z0), b - (x0 if side in "NS" else z0)))
+    it = [box((w / 2, -0.15, d / 2), (w, 0.3, d), "Grate" if outdoor else "ConcreteDark", name="HallFloor")]
+    wh = 1.1 if outdoor else h
+    for side in "NSWE":
+        length = w if side in "NS" else d
+        cuts = sorted({0.0, length} | {max(0, min(length, a)) for (a, b) in cover[side]} | {max(0, min(length, b)) for (a, b) in cover[side]})
+        for a, b in zip(cuts, cuts[1:]):
+            m = (a + b) / 2
+            if b - a < 0.05 or any(ca <= m <= cb for (ca, cb) in cover[side]): continue
+            L = b - a
+            if side == "S": pp, ss = (m, wh / 2, -T / 2), (L, wh, T)
+            elif side == "N": pp, ss = (m, wh / 2, d + T / 2), (L, wh, T)
+            elif side == "W": pp, ss = (-T / 2, wh / 2, m), (T, wh, L)
+            else: pp, ss = (w + T / 2, wh / 2, m), (T, wh, L)
+            it.append(box(pp, ss, "SafetyYellow" if outdoor else wall, name="HallWall"))
+            if outdoor:
+                it.append(box((pp[0], wh + 0.05, pp[2]), (ss[0] + 0.02, 0.1, ss[2] + 0.02), "DarkSteel", col=False))
+    if not outdoor:
+        it.append(box((w / 2, h + 0.15, d / 2), (w + 0.6, 0.3, d + 0.6), "ConcreteDark", name="Ceiling"))
+        it.append(box((w / 2, 0.01, d / 2) if w > d else (w / 2, 0.01, d / 2), (w - 0.6, 0.02, 0.12) if w > d else (0.12, 0.02, d - 0.6), "SafetyYellow", col=False))
+        n = max(1, round(max(w, d) / 6))
+        for k in range(n):
+            t = (k + .5) / n
+            x, z = (w * t, d / 2) if w > d else (w / 2, d * t)
+            it += [box((x, h - 0.06, z), (1.2, 0.1, 0.3) if w > d else (0.3, 0.1, 1.2), "LightPanel", col=False), light((x, h - 0.5, z), lc, 8, 0.9)]
+    else:
+        n = max(1, round(max(w, d) / 8))
+        for k in range(n):
+            t = (k + .5) / n
+            x, z = (w * t, 0.2) if w > d else (0.2, d * t)
+            it += [box((x, 1.6, z), (0.12, 3.2, 0.12), "DarkSteel", col=False), light((x, 3.0, z), WARM, 9, 1.0)]
+    fl = [k for k, v in FLOOR.items() if abs(v - floor_y) < 0.1]
+    ROOMS.append({"id": id, "name": name, "act": act, "floor": fl[0] if fl else "1F", "origin": [x0, floor_y, z0], "size": [w, d, h],
+                  "note": "복도", "outdoor": outdoor, "hidden": True, "spawn": [w / 2, 0.1, d / 2], "items": it})
+
+def core(id, name, x0, z0, y_bottom, n_floors, door_side, door_c, labels):
+    """계단실: 층마다 7 m. 층 승강장(문 쪽, 깊이 2.4) → 1번 계단(+z) → 중간참 → 2번 계단(-z) → 다음 층 승강장."""
+    w, d = 4.4, 10.0
+    top = (n_floors - 1) * 7
+    H = top + 3.6
+    T = 0.3
+    run = 3.5 / math.tan(math.radians(38))
+    it = [box((w / 2, -0.15, d / 2), (w + 0.6, 0.3, d + 0.6), "ConcreteDark", name="Floor")]
+    # 벽 (문 구멍 포함) — shell 의 벽 로직을 그대로 쓰려고 doors 로 만든다
+    doors = {door_side: [(door_c, 2.2, 3.0, k * 7) for k in range(n_floors)]}
+    walls = shell(w, d, H, doors=doors, ceiling=True, wall="Concrete", lights=False, pil=False)
+    it += [e for e in walls if e.get("name") != "Floor"]
+    for k in range(n_floors):
+        y = k * 7
+        if k > 0:
+            it.append(box((w / 2, y - 0.1, 1.2), (w, 0.2, 2.4), "Grate", name="Landing"))
+        it += [light((w / 2, y + 3.0, 1.2), COOL, 7, 0.8), box((w / 2, y + 3.3, 1.2), (1.0, 0.08, 0.25), "LightPanel", col=False)]
+        it += [marker("link", ((door_c if door_side in "NS" else (0.8 if door_side == "W" else w - 0.8)), y + 0.1, (0.8 if door_side == "S" else 1.2)), labels[k], 0)]
+        if k < n_floors - 1:
+            it += stair(1.0, 2.4, y, y + 3.5, 0, 1.4)
+            it.append(box((w / 2, y + 3.4, 2.4 + run + (d - 2.4 - run) / 2), (w, 0.2, d - 2.4 - run), "Grate", name="MidLanding"))
+            it += stair(3.4, 2.4 + run, y + 3.5, y + 7, 180, 1.4)
+            it.append(box((2.2, y + 3.5, 2.4 + run / 2), (0.15, 7.0, run - 0.3), "Concrete", name="Divider"))
+            it += [light((w / 2, y + 6.4, d - 1.2), COOL, 6, 0.6)]
+    ROOMS.append({"id": id, "name": name, "act": 0, "floor": [k for k, v in FLOOR.items() if abs(v - y_bottom) < 0.1][0],
+                  "origin": [x0, y_bottom, z0], "size": [w, d, H], "note": "계단실 · B1부터 옥상까지", "outdoor": False, "hidden": True,
+                  "spawn": [w / 2, 0.1, 1.2], "items": it})
+
+def build_connections():
+    F = FLOOR
+    # ---- 생산동 (방들 남쪽 복도, 서쪽 끝 계단실)
+    core("core_prod", "생산동 계단실", -8.7, -4.3, F["B1"], 5, "E", 1.2,
+         ["B1 · 주조실 / 냉각수 처리장", "1F · 불량품 처리장 / 마당", "2F · 감독관 캣워크 / 도장 부스", "3F · 포드실 / 부품 보관실", "옥상 · 배관 지대"])
+    hall("hall_prod_b1", "생산동 B1 복도", F["B1"], -4.0, 44.3, -4.3, -0.3, lc=WARM)
+    hall("hall_prod_1f", "생산동 1F 복도", F["1F"], -4.0, 58.5, -4.3, -0.3)
+    hall("hall_prod_2f", "생산동 2F 복도", F["2F"], -4.0, 42.3, -4.3, -0.3)
+    hall("hall_prod_3f", "생산동 3F 복도", F["3F"], -4.0, 46.3, -4.3, -0.3)
+    hall("hall_prod_r", "생산동 옥상 통로", F["R"], -4.0, 46.3, -4.3, -0.3, outdoor=True)
+    # ---- 냉각수 처리장 ↔ 숨은 기지 (몸을 숙여 지나가는 배관 통로)
+    hall("crawl_hideout", "배관 통로", F["B1"], 44.3, 53.7, 7.2, 8.8, h=2.2, wall="Rust", lc=WARM)
+    # ---- 마당 ↔ 물류 창고 (1F 짧은 통로)
+    hall("pass_yard_wh", "하역 통로", F["1F"], 82.3, 87.7, 10.0, 14.0, h=4.2, lc=WARM)
+    # ---- 물류동 (창고 북쪽 복도, 동쪽 끝 계단실 + 화물 승강기)
+    core("core_logi", "물류동 계단실", 126.3, 24.6, F["B1"], 5, "S", 2.2,
+         ["B1 · 케이블 터널 / 수용 케이지", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])
+    hall("hall_logi_b1", "물류동 B1 복도", F["B1"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
+    hall("hall_logi_1f", "물류동 1F 복도", F["1F"], 88.0, 133.7, 20.3, 24.3, lc=WARM)
+    hall("hall_logi_2f", "물류동 2F 복도", F["2F"], 116.3, 131.0, 20.3, 24.3, lc=WARM)
+    hall("hall_logi_3f", "물류동 3F 복도", F["3F"], 88.0, 131.0, 20.3, 24.3, lc=(.6, .7, .9))
+    hall("hall_logi_r", "물류동 옥상 통로", F["R"], 88.0, 131.0, 20.3, 24.3, outdoor=True, open_={"S": [(104.8, 107.2)]})
+    hall("hall_hangar", "격납고 입구", F["R"], 104.8, 107.2, 16.3, 20.3, outdoor=True, open_={"N": [(104.8, 107.2)]})
+
+build_connections()
+
+def _room(i): return next(r for r in ROOMS if r["id"] == i)
+# 스캔 위장: 물류동 B1 복도 끝 (수용 케이지 구역 앞). 검문소 로비에서 #6을 들은 뒤 통과.
+_room("hall_logi_b1")["items"] += [gate("scan", (43.0, 1.75, 2.0), (0.3, 3.5, 4.0), "[스캔 위장] 전신 스캔 문 → 수용 케이지 구역")]
+
+# ---------------------------------------------------------------- 검사 + 출력
+def check():
+    # 같은 층에서 방이 겹치지 않는지 (crane은 warehouse 위라 제외)
+    bad = []
+    for i, a in enumerate(ROOMS):
+        for b in ROOMS[i + 1:]:
+            ax0, ay0, az0 = a["origin"]; bx0, by0, bz0 = b["origin"]
+            ax1, ay1, az1 = ax0 + a["size"][0], ay0 + a["size"][2], az0 + a["size"][1]
+            bx1, by1, bz1 = bx0 + b["size"][0], by0 + b["size"][2], bz0 + b["size"][1]
+            if ax0 < bx1 and bx0 < ax1 and az0 < bz1 and bz0 < az1 and ay0 < by1 and by0 < ay1:
+                bad.append((a["id"], b["id"]))
+    return bad
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = os.path.normpath(os.path.join(here, "..", "..", "Assets", "RobotPretend", "Data", "Rooms", "rooms.json"))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    # 숫자 정리
+    def rnd(o):
+        if isinstance(o, float): return round(o, 3)
+        if isinstance(o, list): return [rnd(x) for x in o]
+        if isinstance(o, dict): return {k: rnd(v) for k, v in o.items() if v is not None}
+        return o
+    data = {"version": 1, "rooms": rnd(ROOMS)}
+    json.dump(data, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    n = sum(len(r["items"]) for r in ROOMS)
+    print(f"{len(ROOMS)} rooms, {n} items -> {out}")
+    print("overlaps:", check())

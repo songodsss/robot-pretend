@@ -1,0 +1,698 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RobotPretend.EditorTools
+{
+    /// <summary>
+    /// 맵 그림 19장을 보고 만든 방들을 한 씬에 세워 주는 도구.
+    /// Unity 위쪽 메뉴: Robot Pretend > 3. 방 디자인 씬 만들기 (둘러보기)
+    ///
+    /// 방 데이터: Assets/RobotPretend/Data/Rooms/rooms.json
+    ///   (Tools/Rooms/rooms_gen.py 로 다시 만들 수 있다. 숫자를 바꾸고 다시 실행 → 메뉴 다시 실행)
+    /// 방은 실제 건물 위치(생산동 | 마당 | 물류동 | 관리동, B2 ~ 옥상)에 놓인다.
+    /// 방 사이 복도는 아직 없어서, 둘러보기에서 Esc → 방 목록으로 순간이동한다.
+    /// 챕터 1 프로토타입 씬(PrototypeSceneBuilder)과는 따로 있는 씬이라 서로 덮어쓰지 않는다.
+    /// </summary>
+    public static class RoomLayoutBuilder
+    {
+        const string Root = "Assets/RobotPretend";
+        const string DataPath = Root + "/Data/Rooms/rooms.json";
+        const string MatDir = Root + "/Generated/RoomMaterials";
+        const string ScenePath = Root + "/Scenes/Factory_Rooms.unity";
+        const string KitDir = Root + "/Art/Models/FactoryKit/";
+
+        static readonly Dictionary<string, Material> s_Mats = new Dictionary<string, Material>();
+        static readonly Dictionary<string, GameObject> s_Kit = new Dictionary<string, GameObject>();
+        static Font s_Font;
+
+        // ---------------------------------------------------------------- JSON 모양
+        [Serializable] class RoomFile { public int version; public RoomData[] rooms; }
+
+        [Serializable]
+        class RoomData
+        {
+            public string id, name, floor, note;
+            public int act;
+            public float[] origin, size, fog, ambient, spawn;
+            public bool outdoor, hidden;
+            public Item[] items;
+        }
+
+        [Serializable]
+        class Item
+        {
+            public string t, m, mat, axis, kind, label, name;
+            public float[] p, s, r, c, stops;
+            public float range, i, speed, dwell;
+            public bool nocol;
+        }
+
+        // ---------------------------------------------------------------- 메뉴
+        [MenuItem("Robot Pretend/3. 방 디자인 씬 만들기 (둘러보기)", priority = 20)]
+        public static void BuildFromMenu()
+        {
+            if (!File.Exists(DataPath))
+            {
+                EditorUtility.DisplayDialog("방 데이터가 없어요", DataPath + " 파일이 필요해요.", "확인");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("방 디자인 씬 만들기",
+                    "맵 그림 19장으로 만든 방들을 Factory_Rooms 씬에 세워요.\n" +
+                    "챕터 1 씬은 건드리지 않아요. 계속할까요?", "만들기", "취소"))
+                return;
+            Build();
+        }
+
+        [MenuItem("Robot Pretend/4. 방 디자인 씬 열기", priority = 21)]
+        public static void OpenScene()
+        {
+            if (File.Exists(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
+            else EditorUtility.DisplayDialog("씬이 없어요", "먼저 '3. 방 디자인 씬 만들기'를 실행하세요.", "확인");
+        }
+
+        public static void Build()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var file = JsonUtility.FromJson<RoomFile>(File.ReadAllText(DataPath));
+            if (file == null || file.rooms == null || file.rooms.Length == 0)
+            {
+                EditorUtility.DisplayDialog("읽기 실패", "rooms.json 을 읽지 못했어요.", "확인");
+                return;
+            }
+
+            EnsureFolder(Root, "Generated");
+            EnsureFolder(Root + "/Generated", "RoomMaterials");
+            EnsureFolder(Root, "Scenes");
+            s_Mats.Clear();
+            s_Kit.Clear();
+            s_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            CreateMaterials();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            BuildEnvironment();
+
+            var level = new GameObject("Rooms").transform;
+            RoomInfo first = null;
+            try
+            {
+                for (int n = 0; n < file.rooms.Length; n++)
+                {
+                    var rd = file.rooms[n];
+                    EditorUtility.DisplayProgressBar("방 만드는 중", rd.name, (float)n / file.rooms.Length);
+                    var info = BuildRoom(rd, level);
+                    if (first == null) first = info;
+                }
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+
+            BuildWalker(first);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("완료!",
+                $"방 {file.rooms.Length}곳을 만들었어요.\n\n" +
+                "▶ (Play)를 누르면 포드실에서 시작해요.\n" +
+                "WASD 이동, Shift 달리기, Space 점프, 마우스로 둘러보기.\n" +
+                "Esc를 누르면 방 목록이 나와요. 누르면 그 방으로 순간이동하고, 슈퍼점프도 켤 수 있어요.", "좋아요");
+        }
+
+        // ---------------------------------------------------------------- 머티리얼
+        static void CreateMaterials()
+        {
+            void Lit(string n, float r, float g, float b, float sm = 0.2f, float me = 0f) => Save(n, MaterialUtil.CreateLit(new Color(r, g, b), sm, me));
+            void Glow(string n, float r, float g, float b, float k) => Save(n, MaterialUtil.CreateEmissive(new Color(r, g, b), k));
+            void Clear(string n, float r, float g, float b, float a) => Save(n, MaterialUtil.CreateTransparent(new Color(r, g, b), a));
+
+            Lit("Concrete", 0.56f, 0.56f, 0.55f, 0.1f);
+            Lit("ConcreteDark", 0.30f, 0.31f, 0.33f, 0.1f);
+            Lit("OffWhite", 0.84f, 0.82f, 0.76f, 0.2f);
+            Lit("Mustard", 0.83f, 0.62f, 0.16f, 0.3f);
+            Lit("SafetyYellow", 0.96f, 0.80f, 0.12f, 0.25f);
+            Lit("DarkSteel", 0.22f, 0.24f, 0.27f, 0.45f, 0.6f);
+            Lit("Hazard", 0.12f, 0.12f, 0.12f, 0.2f);
+            Lit("Grate", 0.33f, 0.35f, 0.38f, 0.4f, 0.5f);
+            Lit("PipeGray", 0.58f, 0.61f, 0.65f, 0.45f, 0.4f);
+            Lit("PipeWhite", 0.86f, 0.87f, 0.86f, 0.4f, 0.2f);
+            Lit("PipeYellow", 0.85f, 0.63f, 0.18f, 0.45f, 0.3f);
+            Lit("Rust", 0.48f, 0.27f, 0.17f, 0.2f, 0.3f);
+            Lit("Scrap", 0.40f, 0.42f, 0.44f, 0.5f, 0.7f);
+            Lit("PaintSplat", 0.92f, 0.74f, 0.18f, 0.6f);
+            Lit("Asphalt", 0.20f, 0.21f, 0.23f, 0.15f);
+            Lit("Puddle", 0.10f, 0.12f, 0.16f, 0.95f);
+            Lit("Wood", 0.62f, 0.45f, 0.28f, 0.15f);
+            Lit("Rubber", 0.07f, 0.07f, 0.08f, 0.1f);
+            Lit("CableRed", 0.55f, 0.10f, 0.08f, 0.2f);
+            Lit("Cage", 0.30f, 0.30f, 0.32f, 0.5f, 0.6f);
+            Lit("ContainerRed", 0.62f, 0.22f, 0.18f, 0.3f, 0.3f);
+            Lit("ContainerTeal", 0.22f, 0.46f, 0.46f, 0.3f, 0.3f);
+            Lit("ContainerYellow", 0.80f, 0.58f, 0.18f, 0.3f, 0.3f);
+            Lit("ContainerBlue", 0.24f, 0.32f, 0.46f, 0.3f, 0.3f);
+            Lit("TarpGreen", 0.36f, 0.48f, 0.34f, 0.05f);
+            Lit("TarpBlue", 0.30f, 0.42f, 0.56f, 0.05f);
+            Lit("TarpBeige", 0.78f, 0.72f, 0.58f, 0.05f);
+            Lit("Void", 0.01f, 0.01f, 0.01f, 0f);
+            Glow("LightPanel", 0.95f, 0.97f, 1f, 1.6f);
+            Glow("CyanGlow", 0.2f, 0.92f, 1f, 2.4f);
+            Glow("RedGlow", 1f, 0.12f, 0.08f, 2.6f);
+            Glow("GreenGlow", 0.3f, 1f, 0.45f, 1.6f);
+            Glow("Screen", 0.35f, 0.75f, 0.95f, 1.3f);
+            Glow("Molten", 1f, 0.45f, 0.08f, 3.2f);
+            Glow("BulbGlow", 1f, 0.82f, 0.5f, 2.2f);
+            Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
+            Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
+            Clear("LabelBack", 0.05f, 0.06f, 0.08f, 0.6f);
+        }
+
+        static void Save(string name, Material m)
+        {
+            string path = $"{MatDir}/{name}.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+            {
+                existing.shader = m.shader;
+                existing.CopyPropertiesFromMaterial(m);
+                existing.shaderKeywords = m.shaderKeywords;
+                existing.renderQueue = m.renderQueue;
+                EditorUtility.SetDirty(existing);
+                s_Mats[name] = existing;
+                return;
+            }
+            m.name = name;
+            AssetDatabase.CreateAsset(m, path);
+            s_Mats[name] = m;
+        }
+
+        static Material Mat(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return s_Mats["Concrete"];
+            return s_Mats.TryGetValue(name, out var m) ? m : s_Mats["Concrete"];
+        }
+
+        static Material MistMat(Color c)
+        {
+            string key = "Mist_" + ColorUtility.ToHtmlStringRGB(c);
+            if (!s_Mats.ContainsKey(key)) Save(key, MaterialUtil.CreateTransparent(c, 0.10f));
+            return s_Mats[key];
+        }
+
+        // ---------------------------------------------------------------- 빛, 분위기
+        static void BuildEnvironment()
+        {
+            var moon = new GameObject("Moonlight");
+            var l = moon.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = new Color(0.62f, 0.7f, 0.95f);
+            l.intensity = 0.35f;
+            l.shadows = LightShadows.Soft;
+            moon.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.36f, 0.37f, 0.41f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.10f, 0.11f, 0.13f);
+            RenderSettings.fogStartDistance = 25f;
+            RenderSettings.fogEndDistance = 80f;
+        }
+
+        // ---------------------------------------------------------------- 방 하나
+        static RoomInfo BuildRoom(RoomData rd, Transform level)
+        {
+            var root = new GameObject($"Room_{rd.id} ({rd.name})");
+            root.transform.SetParent(level, false);
+            root.transform.position = V(rd.origin);
+
+            var info = root.AddComponent<RoomInfo>();
+            info.roomId = rd.id;
+            info.displayName = rd.name;
+            info.act = rd.act;
+            info.floorLabel = FloorLabel(rd.floor);
+            info.note = rd.note;
+            info.size = new Vector3(rd.size[0], rd.size[2], rd.size[1]);
+            info.spawnLocal = rd.spawn != null && rd.spawn.Length == 3 ? V(rd.spawn) : new Vector3(1, 0.1f, 1);
+            info.outdoor = rd.outdoor;
+            info.showInList = !rd.hidden;
+            if (rd.fog != null && rd.fog.Length >= 3) { info.hasFog = true; info.fogColor = new Color(rd.fog[0], rd.fog[1], rd.fog[2]); }
+            if (rd.ambient != null && rd.ambient.Length >= 3) { info.hasAmbient = true; info.ambient = new Color(rd.ambient[0], rd.ambient[1], rd.ambient[2]); }
+
+            var geo = new GameObject("Geometry").transform; geo.SetParent(root.transform, false);
+            var lights = new GameObject("Lights").transform; lights.SetParent(root.transform, false);
+            var marks = new GameObject("Markers").transform; marks.SetParent(root.transform, false);
+
+            if (rd.items != null)
+                foreach (var it in rd.items)
+                {
+                    try { BuildItem(it, geo, lights, marks); }
+                    catch (Exception e) { Debug.LogWarning($"[방 디자인] {rd.id}: {it.t} 만들기 실패 - {e.Message}"); }
+                }
+
+            // 방 이름 판 (입구 쪽 바닥 위)
+            if (!rd.hidden) Label(rd.name, info.spawnLocal + new Vector3(0, 2.6f, 1.2f), new Color(1f, 0.85f, 0.35f), root.transform, 0.22f);
+            return info;
+        }
+
+        static string FloorLabel(string f) => f == "R" ? "옥상" : f;
+
+        static void BuildItem(Item it, Transform geo, Transform lights, Transform marks)
+        {
+            switch (it.t)
+            {
+                case "box": Prim(PrimitiveType.Cube, it, geo); break;
+                case "sphere": Prim(PrimitiveType.Sphere, it, geo); break;
+                case "cyl": Prim(PrimitiveType.Cylinder, it, geo); break;
+                case "kit": Kit(it, geo); break;
+                case "light": MakeLight(it, lights); break;
+                case "marker": Marker(it, marks); break;
+                case "fx": Fx(it, geo); break;
+                case "lift": Lift(it, marks); break;
+                case "gate": Gate(it, marks); break;
+            }
+        }
+
+        static GameObject Prim(PrimitiveType type, Item it, Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = string.IsNullOrEmpty(it.name) ? (it.mat ?? type.ToString()) : it.name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = V(it.p);
+            Vector3 s = V(it.s);
+            Quaternion rot = it.r != null && it.r.Length == 3 ? Quaternion.Euler(it.r[0], it.r[1], it.r[2]) : Quaternion.identity;
+
+            if (type == PrimitiveType.Cylinder)
+            {
+                // 기본 원기둥: 지름 1, 높이 2. s = (지름, 높이, 지름)
+                s = new Vector3(s.x, s.y * 0.5f, s.z);
+                if (it.axis == "x") rot *= Quaternion.Euler(0, 0, 90);
+                else if (it.axis == "z") rot *= Quaternion.Euler(90, 0, 0);
+                // 납작한 원판도 맞게 부딪히도록 캡슐 대신 메시 충돌체
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                if (!it.nocol) go.AddComponent<MeshCollider>();
+            }
+            go.transform.localRotation = rot;
+            go.transform.localScale = s;
+
+            if (it.mat == "Invisible") Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            else go.GetComponent<MeshRenderer>().sharedMaterial = Mat(it.mat);
+            if (it.nocol)
+            {
+                var col = go.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+            }
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null && (it.mat == "Glass" || it.mat == "LightPanel" || it.mat == "Coolant" || (it.mat ?? "").EndsWith("Glow")))
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.isStatic = true;
+            return go;
+        }
+
+        /// <summary>키트 FBX를 바닥 위치에 놓는다 (바닥에 붙이고 가운데 맞춤). 없으면 같은 크기의 상자.</summary>
+        static void Kit(Item it, Transform parent)
+        {
+            if (!s_Kit.TryGetValue(it.m, out var fbx))
+            {
+                fbx = AssetDatabase.LoadAssetAtPath<GameObject>(KitDir + it.m + ".fbx");
+                s_Kit[it.m] = fbx;
+            }
+            float yaw = it.r != null && it.r.Length == 3 ? it.r[1] : 0f;
+            Vector3 floor = V(it.p);
+            if (fbx != null)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+                go.name = it.m;
+                go.transform.SetParent(parent, false);
+                go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                go.transform.localPosition = Vector3.zero;
+                var rends = go.GetComponentsInChildren<Renderer>();
+                if (rends.Length > 0)
+                {
+                    Bounds b = WorldBounds(rends);
+                    float big = Mathf.Max(b.size.x, b.size.y, b.size.z);
+                    if (big > 50f) go.transform.localScale *= 0.01f;
+                    else if (big < 0.05f) go.transform.localScale *= 100f;
+                    b = WorldBounds(rends);
+                    Vector3 target = parent.TransformPoint(floor);
+                    go.transform.position += target - new Vector3(b.center.x, b.min.y, b.center.z);
+                    if (go.GetComponentInChildren<Collider>() == null)
+                    {
+                        b = WorldBounds(rends);
+                        var bc = go.AddComponent<BoxCollider>();
+                        bc.center = go.transform.InverseTransformPoint(b.center);
+                        Vector3 ls = go.transform.InverseTransformVector(b.size);
+                        bc.size = new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z));
+                    }
+                    SetStatic(go);
+                    return;
+                }
+                Object.DestroyImmediate(go);
+            }
+            // 대신 상자
+            Vector3 fb = it.s != null && it.s.Length == 3 ? V(it.s) : Vector3.one;
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = it.m + "_box";
+            box.transform.SetParent(parent, false);
+            box.transform.localPosition = floor + Vector3.up * fb.y * 0.5f;
+            box.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            box.transform.localScale = fb;
+            box.GetComponent<MeshRenderer>().sharedMaterial = Mat("DarkSteel");
+            box.isStatic = true;
+        }
+
+        static Bounds WorldBounds(Renderer[] rends)
+        {
+            var b = rends[0].bounds;
+            foreach (var r in rends) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static Light MakeLight(Item it, Transform parent)
+        {
+            var go = new GameObject(it.kind == "spot" ? "Spot" : "Lamp");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = V(it.p);
+            var l = go.AddComponent<Light>();
+            l.type = it.kind == "spot" ? LightType.Spot : LightType.Point;
+            if (it.kind == "spot" && it.r != null && it.r.Length == 3) go.transform.localRotation = Quaternion.Euler(it.r[0], it.r[1], it.r[2]);
+            l.color = it.c != null && it.c.Length >= 3 ? new Color(it.c[0], it.c[1], it.c[2]) : Color.white;
+            l.range = it.range > 0 ? it.range : 10f;
+            l.intensity = it.i > 0 ? it.i : 1f;
+            l.shadows = LightShadows.None;
+            return l;
+        }
+
+        // ---------------------------------------------------------------- 표시물
+        static void Marker(Item it, Transform parent)
+        {
+            Vector3 p = V(it.p);
+            float yaw = it.r != null && it.r.Length == 3 ? it.r[1] : 0f;
+            var root = new GameObject($"Marker_{it.kind}");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = p;
+            root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+
+            switch (it.kind)
+            {
+                case "camera":
+                {
+                    // 벽 받침 + 머리(좌우로 훑음) + 빨간 불빛 원뿔
+                    Child(PrimitiveType.Cube, "Mount", root.transform, new Vector3(0, 0.15f, 0), new Vector3(0.15f, 0.3f, 0.15f), "DarkSteel");
+                    var head = new GameObject("Head").transform;
+                    head.SetParent(root.transform, false);
+                    head.localRotation = Quaternion.Euler(28f, 0, 0);
+                    Child(PrimitiveType.Cube, "Body", head, new Vector3(0, 0, 0.2f), new Vector3(0.3f, 0.28f, 0.55f), "OffWhite");
+                    Child(PrimitiveType.Sphere, "Lens", head, new Vector3(0, 0, 0.5f), new Vector3(0.16f, 0.16f, 0.06f), "RedGlow");
+                    var spot = new GameObject("ViewCone").AddComponent<Light>();
+                    spot.transform.SetParent(head, false);
+                    spot.transform.localPosition = new Vector3(0, 0, 0.55f);
+                    spot.type = LightType.Spot;
+                    spot.spotAngle = 45f;
+                    spot.range = 14f;
+                    spot.intensity = 1.6f;
+                    spot.color = new Color(1f, 0.35f, 0.3f);
+                    var sw = head.gameObject.AddComponent<TourSpin>();
+                    sw.mode = TourSpin.Mode.Sweep; sw.amount = 35f; sw.speed = 0.35f; sw.phase = p.x * 0.37f;
+                    break;
+                }
+                case "searchlight":
+                {
+                    var head = new GameObject("Lamp").transform;
+                    head.SetParent(root.transform, false);
+                    head.localRotation = Quaternion.Euler(35f, 0, 0);
+                    Child(PrimitiveType.Cylinder, "Housing", head, Vector3.zero, new Vector3(0.7f, 0.35f, 0.7f), "DarkSteel", new Vector3(90, 0, 0));
+                    Child(PrimitiveType.Cylinder, "Glass", head, new Vector3(0, 0, 0.36f), new Vector3(0.6f, 0.02f, 0.6f), "BulbGlow", new Vector3(90, 0, 0));
+                    var spot = new GameObject("Beam").AddComponent<Light>();
+                    spot.transform.SetParent(head, false);
+                    spot.transform.localPosition = new Vector3(0, 0, 0.4f);
+                    spot.type = LightType.Spot; spot.spotAngle = 22f; spot.range = 40f; spot.intensity = 4f;
+                    spot.color = new Color(1f, 0.93f, 0.75f);
+                    var sw = head.gameObject.AddComponent<TourSpin>();
+                    sw.mode = TourSpin.Mode.Sweep; sw.amount = 55f; sw.speed = 0.25f; sw.phase = p.z;
+                    break;
+                }
+                case "drone":
+                {
+                    var body = new GameObject("Drone").transform;
+                    body.SetParent(root.transform, false);
+                    Child(PrimitiveType.Cube, "Body", body, Vector3.zero, new Vector3(0.55f, 0.18f, 0.55f), "DarkSteel");
+                    foreach (var o in new[] { new Vector3(0.4f, 0.08f, 0.4f), new Vector3(-0.4f, 0.08f, 0.4f), new Vector3(0.4f, 0.08f, -0.4f), new Vector3(-0.4f, 0.08f, -0.4f) })
+                        Child(PrimitiveType.Cylinder, "Rotor", body, o, new Vector3(0.36f, 0.01f, 0.36f), "PipeGray");
+                    Child(PrimitiveType.Sphere, "Eye", body, new Vector3(0, -0.12f, 0), new Vector3(0.14f, 0.1f, 0.14f), "RedGlow");
+                    if (p.y > 2f) // 날고 있는 드론만 빨간 빛을 아래로
+                    {
+                        var spot = new GameObject("ScanCone").AddComponent<Light>();
+                        spot.transform.SetParent(body, false);
+                        spot.transform.localPosition = new Vector3(0, -0.15f, 0);
+                        spot.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                        spot.type = LightType.Spot; spot.spotAngle = 40f; spot.range = 12f; spot.intensity = 2.5f;
+                        spot.color = new Color(1f, 0.15f, 0.1f);
+                    }
+                    var bob = body.gameObject.AddComponent<TourSpin>();
+                    bob.mode = TourSpin.Mode.Bob; bob.amount = 0.15f; bob.speed = 0.8f; bob.phase = p.x;
+                    break;
+                }
+                case "elevator":
+                {
+                    // 승강기 케이지: 위아래로 천천히 (B1 ~ 3F 사이)
+                    var cage = new GameObject("LiftCage").transform;
+                    cage.SetParent(root.transform, false);
+                    cage.localPosition = new Vector3(0, -7f, 0);
+                    Child(PrimitiveType.Cube, "Floor", cage, new Vector3(0, 0.05f, 0), new Vector3(3.2f, 0.1f, 3.2f), "Grate", null, true);
+                    Child(PrimitiveType.Cube, "Roof", cage, new Vector3(0, 3.1f, 0), new Vector3(3.2f, 0.1f, 3.2f), "Mustard", null, true);
+                    foreach (var o in new[] { new Vector3(1.55f, 1.55f, 1.55f), new Vector3(-1.55f, 1.55f, 1.55f), new Vector3(1.55f, 1.55f, -1.55f), new Vector3(-1.55f, 1.55f, -1.55f) })
+                        Child(PrimitiveType.Cube, "Post", cage, o, new Vector3(0.12f, 3.1f, 0.12f), "Mustard");
+                    Child(PrimitiveType.Cube, "Back", cage, new Vector3(0, 1.55f, 1.58f), new Vector3(3.1f, 3.0f, 0.05f), "Cage", null, true);
+                    var lift = cage.gameObject.AddComponent<TourSpin>();
+                    lift.mode = TourSpin.Mode.Elevator; lift.amount = 21f; lift.speed = 0.03f;
+                    break;
+                }
+                case "mirror":
+                {
+                    // 튜토리얼 유리 패널 모양 (실제 반사는 챕터 씬의 Mirror가 한다)
+                    Child(PrimitiveType.Cube, "Back", root.transform, new Vector3(0, 1.1f, -0.05f), new Vector3(1.3f, 2.2f, 0.08f), "DarkSteel", null, true);
+                    Child(PrimitiveType.Cube, "Glass", root.transform, new Vector3(0, 1.15f, 0.0f), new Vector3(1.2f, 1.9f, 0.02f), "Screen");
+                    Child(PrimitiveType.Cube, "FrameTop", root.transform, new Vector3(0, 2.22f, 0), new Vector3(1.36f, 0.08f, 0.1f), "Mustard");
+                    break;
+                }
+                default:
+                {
+                    // 단서/음성 기록/연결 등: 바닥 원 + 빛나는 점
+                    string mat = it.kind == "voicelog" ? "CyanGlow" : it.kind == "link" ? "Mustard" : it.kind == "ordo" ? "RedGlow" : it.kind == "secret" ? "Molten" : "GreenGlow";
+                    if (it.kind != "ordo" && it.kind != "spawn")
+                    {
+                        if (p.y < 0.5f) Child(PrimitiveType.Cylinder, "Ring", root.transform, new Vector3(0, 0.02f - p.y, 0), new Vector3(0.7f, 0.01f, 0.7f), mat);
+                        var dot = Child(PrimitiveType.Sphere, "Dot", root.transform, new Vector3(0, 0.6f, 0), new Vector3(0.18f, 0.18f, 0.18f), mat);
+                        var bob = dot.AddComponent<TourSpin>(); bob.mode = TourSpin.Mode.Bob; bob.amount = 0.08f; bob.speed = 1.2f;
+                    }
+                    break;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(it.label) && it.kind != "camera")
+            {
+                Color c = it.kind == "voicelog" ? new Color(0.4f, 0.95f, 1f) : it.kind == "link" ? new Color(1f, 0.8f, 0.3f)
+                    : it.kind == "clue" ? new Color(0.5f, 1f, 0.55f) : it.kind == "secret" ? new Color(1f, 0.55f, 0.25f) : new Color(0.92f, 0.92f, 0.9f);
+                float y = it.kind == "elevator" ? -4f : 1.15f;
+                Label(it.label, root.transform.localPosition + new Vector3(0, y, 0), c, parent, 0.09f);
+            }
+        }
+
+        /// <summary>타고 다니는 승강기 케이지 (TourPlatform). p = 맨 아래 바닥 가운데, s = 케이지 크기.</summary>
+        static void Lift(Item it, Transform parent)
+        {
+            Vector3 size = it.s != null && it.s.Length == 3 ? V(it.s) : new Vector3(3, 3, 3);
+            var cage = new GameObject("LiftCage").transform;
+            cage.SetParent(parent, false);
+            cage.localPosition = V(it.p);
+            float hx = size.x / 2, hz = size.z / 2;
+            Child(PrimitiveType.Cube, "Floor", cage, new Vector3(0, -0.06f, 0), new Vector3(size.x, 0.12f, size.z), "Grate", null, true);
+            Child(PrimitiveType.Cube, "Roof", cage, new Vector3(0, size.y, 0), new Vector3(size.x, 0.12f, size.z), "Mustard", null, true);
+            foreach (var o in new[] { new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
+                Child(PrimitiveType.Cube, "Post", cage, o + Vector3.up * size.y / 2, new Vector3(0.12f, size.y, 0.12f), "Mustard");
+            Child(PrimitiveType.Cube, "Back", cage, new Vector3(0, size.y / 2, hz), new Vector3(size.x, size.y, 0.05f), "Cage", null, true);
+            Child(PrimitiveType.Cube, "SideL", cage, new Vector3(-hx, size.y / 2, 0), new Vector3(0.05f, size.y, size.z), "Cage", null, true);
+            Child(PrimitiveType.Cube, "SideR", cage, new Vector3(hx, size.y / 2, 0), new Vector3(0.05f, size.y, size.z), "Cage", null, true);
+            Child(PrimitiveType.Cube, "Rail", cage, new Vector3(0, 1.0f, -hz), new Vector3(size.x, 0.06f, 0.06f), "SafetyYellow");
+            var lamp = new GameObject("CageLamp").AddComponent<Light>();
+            lamp.transform.SetParent(cage, false);
+            lamp.transform.localPosition = new Vector3(0, size.y - 0.4f, 0);
+            lamp.range = 5f; lamp.intensity = 1f; lamp.color = new Color(1f, 0.85f, 0.6f);
+            var plat = cage.gameObject.AddComponent<TourPlatform>();
+            if (it.stops != null && it.stops.Length >= 2) plat.stops = it.stops;
+            plat.speed = it.speed > 0 ? it.speed : 2f;
+            plat.dwell = it.dwell > 0 ? it.dwell : 4f;
+            if (!string.IsNullOrEmpty(it.label)) Label(it.label, V(it.p) + new Vector3(0, 2.4f, -hz - 0.3f), new Color(1f, 0.8f, 0.3f), parent, 0.07f);
+        }
+
+        /// <summary>능력 문 (TourGate). p = 가운데, s = 막는 크기.</summary>
+        static void Gate(Item it, Transform parent)
+        {
+            Vector3 size = it.s != null && it.s.Length == 3 ? V(it.s) : new Vector3(0.3f, 2.4f, 1.4f);
+            var root = new GameObject("Gate_" + it.kind);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = V(it.p) - Vector3.up * size.y / 2; // 바닥 기준
+            var col = root.AddComponent<BoxCollider>();
+            col.center = Vector3.up * size.y / 2;
+            col.size = size;
+            var g = root.AddComponent<TourGate>();
+            g.blocker = col;
+            g.height = size.y;
+            bool alongZ = size.z >= size.x;
+            Vector3 panel = alongZ ? new Vector3(0.08f, size.y, size.z) : new Vector3(size.x, size.y, 0.08f);
+            switch (it.kind)
+            {
+                case "dash":
+                    g.need = TourGate.Need.Dash;
+                    var sh = Child(PrimitiveType.Cube, "Shutter", root.transform, Vector3.up * size.y / 2, panel, "Mustard");
+                    g.moving = sh.transform;
+                    Child(PrimitiveType.Cube, "Stripe", sh.transform, new Vector3(0, -0.45f, 0), new Vector3(1.05f, 0.08f, 1.05f), "Hazard");
+                    break;
+                case "jam":
+                {
+                    g.need = TourGate.Need.Jam;
+                    var lasers = new GameObject("Lasers");
+                    lasers.transform.SetParent(root.transform, false);
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float y = 0.25f + k * (size.y - 0.4f) / 5f;
+                        Child(PrimitiveType.Cube, "Laser", lasers.transform, new Vector3(0, y, 0), alongZ ? new Vector3(0.03f, 0.03f, size.z) : new Vector3(size.x, 0.03f, 0.03f), "RedGlow");
+                    }
+                    var l = new GameObject("Glow").AddComponent<Light>();
+                    l.transform.SetParent(lasers.transform, false);
+                    l.transform.localPosition = Vector3.up * size.y / 2; l.color = new Color(1f, 0.15f, 0.1f); l.range = 4f; l.intensity = 1.2f;
+                    g.hideWhenOpen = new[] { lasers };
+                    break;
+                }
+                case "scan":
+                {
+                    g.need = TourGate.Need.Scan;
+                    float half = alongZ ? size.z / 2 : size.x / 2;
+                    var a = Child(PrimitiveType.Cube, "FrameL", root.transform, alongZ ? new Vector3(0, size.y / 2, -half) : new Vector3(-half, size.y / 2, 0), new Vector3(0.25f, size.y, 0.25f), "Screen");
+                    var b = Child(PrimitiveType.Cube, "FrameR", root.transform, alongZ ? new Vector3(0, size.y / 2, half) : new Vector3(half, size.y / 2, 0), new Vector3(0.25f, size.y, 0.25f), "Screen");
+                    var c = Child(PrimitiveType.Cube, "FrameTop", root.transform, new Vector3(0, size.y, 0), alongZ ? new Vector3(0.25f, 0.25f, size.z) : new Vector3(size.x, 0.25f, 0.25f), "Screen");
+                    var curtain = Child(PrimitiveType.Cube, "ScanCurtain", root.transform, Vector3.up * size.y / 2, alongZ ? new Vector3(0.02f, size.y, size.z) : new Vector3(size.x, size.y, 0.02f), "Glass");
+                    g.tintRenderers = new Renderer[] { a.GetComponent<Renderer>(), b.GetComponent<Renderer>(), c.GetComponent<Renderer>() };
+                    g.hideWhenOpen = new[] { curtain };
+                    break;
+                }
+            }
+            if (!string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
+        }
+
+        static void Fx(Item it, Transform parent)
+        {
+            if (it.kind != "mist") return;
+            // 낮은 반투명 판 여러 장으로 만든 가짜 안개 (충돌 없음)
+            Color c = it.c != null && it.c.Length >= 3 ? new Color(it.c[0], it.c[1], it.c[2]) : Color.gray;
+            Vector3 p = V(it.p), s = V(it.s);
+            var root = new GameObject("Mist").transform;
+            root.SetParent(parent, false);
+            for (int k = 0; k < 4; k++)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(q.GetComponent<Collider>());
+                q.name = "MistLayer";
+                q.transform.SetParent(root, false);
+                q.transform.localPosition = p + new Vector3(0, (k - 1.5f) * s.y * 0.25f, 0);
+                q.transform.localScale = new Vector3(s.x * (1f - k * 0.08f), 0.02f, s.z * (1f - k * 0.08f));
+                var mr = q.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = MistMat(c);
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        static GameObject Child(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, string mat, Vector3? euler = null, bool collider = false)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            if (euler.HasValue) go.transform.localRotation = Quaternion.Euler(euler.Value);
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = Mat(mat);
+            if (mat.EndsWith("Glow")) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        static void Label(string text, Vector3 localPos, Color color, Transform parent, float size)
+        {
+            var go = new GameObject("Label_" + text);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = Wrap(text, 18);
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.characterSize = size;
+            tm.fontSize = 48;
+            tm.color = color;
+            if (s_Font != null)
+            {
+                tm.font = s_Font;
+                go.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
+            }
+            var bb = go.AddComponent<TourSpin>();
+            bb.mode = TourSpin.Mode.Billboard;
+        }
+
+        static string Wrap(string s, int max)
+        {
+            if (s.Length <= max) return s;
+            var parts = s.Split(' ');
+            var sb = new System.Text.StringBuilder();
+            int line = 0;
+            foreach (var w in parts)
+            {
+                if (line > 0 && line + w.Length + 1 > max) { sb.Append('\n'); line = 0; }
+                else if (line > 0) { sb.Append(' '); line++; }
+                sb.Append(w); line += w.Length;
+            }
+            return sb.ToString();
+        }
+
+        // ---------------------------------------------------------------- 둘러보는 사람
+        static void BuildWalker(RoomInfo start)
+        {
+            var go = new GameObject("RoomTourWalker");
+            var cc = go.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.4f; cc.slopeLimit = 50f;
+            go.transform.position = start != null ? start.SpawnWorld : Vector3.up;
+            go.transform.rotation = Quaternion.Euler(0, 180, 0);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(go.transform, false);
+            camGo.transform.localPosition = new Vector3(0, 1.6f, 0);
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.10f, 0.11f, 0.13f);
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 200f;
+            cam.fieldOfView = 75f;
+            camGo.AddComponent<AudioListener>();
+
+            var tour = go.AddComponent<RoomTour>();
+            tour.viewCamera = cam;
+        }
+
+        // ---------------------------------------------------------------- 도우미
+        static Vector3 V(float[] a) => a != null && a.Length >= 3 ? new Vector3(a[0], a[1], a[2]) : Vector3.zero;
+
+        static void SetStatic(GameObject go)
+        {
+            go.isStatic = true;
+            foreach (Transform t in go.transform) SetStatic(t.gameObject);
+        }
+
+        static void EnsureFolder(string parent, string child)
+        {
+            if (!AssetDatabase.IsValidFolder(parent + "/" + child)) AssetDatabase.CreateFolder(parent, child);
+        }
+    }
+}
