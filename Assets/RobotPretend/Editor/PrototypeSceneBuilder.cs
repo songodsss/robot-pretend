@@ -72,6 +72,7 @@ namespace RobotPretend.EditorTools
             BuildGameplay();
             BuildHideout();
             BuildChapter2();
+            BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildNetworkAndUi(playerPrefab);
 
@@ -928,6 +929,107 @@ namespace RobotPretend.EditorTools
                 C2(4, 0, -9.5f), C2(18, 0, -6f), C2(18, 0, 9.5f), C2(4, 0, 9.5f), C2(-2, 0, -1.75f),
             };
             BuildGuard("GuardRobot_Ch2", 2, C2(3f, 0, -10.5f), 0f, pts, C2(0, 1f, 0), new Vector3(48f, 8f, 28f));
+        }
+
+        // =====================================================================
+        // 2막 시험장 (에디터 전용, 챕터 번호 99): 드론, "이상 개체" 게이지, 재포맷 라인을 시험한다
+        // 챕터 1 공장 남쪽 멀리 (z = -60). 2막 색: 주황 나트륨 불빛
+        // =====================================================================
+
+        static readonly Vector3 TB = new Vector3(0f, 0f, -60f);
+        static Vector3 T2(float x, float y, float z) => TB + new Vector3(x, y, z);
+
+        static void BuildAct2TestBay()
+        {
+            const int ch = ChapterDirector.TestChapter;
+            var L = new GameObject("Act2_TestBay").transform;
+            L.SetParent(s_Level, false);
+            const float hx = 14f, hz = 9f;
+
+            Box("TB_Floor", T2(0, -0.1f, 0), new Vector3(hx * 2, 0.2f, hz * 2), "FloorDark", L);
+            Box("TB_Wall_N", T2(0, WallH / 2, hz), new Vector3(hx * 2 + WallT, WallH, WallT), "OffWhite", L);
+            Box("TB_Wall_S", T2(0, WallH / 2, -hz), new Vector3(hx * 2 + WallT, WallH, WallT), "OffWhite", L);
+            Box("TB_Wall_W", T2(-hx, WallH / 2, 0), new Vector3(WallT, WallH, hz * 2), "OffWhite", L);
+            Box("TB_Wall_E", T2(hx, WallH / 2, 0), new Vector3(WallT, WallH, hz * 2), "OffWhite", L);
+            Box("TB_Ceiling", T2(0, WallH + 0.1f, 0), new Vector3(hx * 2, 0.2f, hz * 2), "DarkSteel", L, false);
+            for (int i = 0; i < 3; i++)
+                CeilingLamp($"TB_Lamp{i}", T2(-8 + i * 8, 4.1f, 0), new Color(1f, 0.62f, 0.3f), 13f, 1.7f, L);
+            Sign("2막 시험장 · 드론 / 이상 개체 / 재포맷 라인", T2(0, 3.4f, -8.8f), 0f, new Color(1f, 0.6f, 0.3f), L);
+
+            // 작업대와 시작 위치
+            float[] xs = { -9f, -5f, -1f, 3f };
+            foreach (float x in xs) MakeWorkstation(T2(x, 0, -7.6f), 180f, L);
+            for (int i = 0; i < 4; i++) Spawn(i, T2(xs[i], 0, -6.6f), 180f, ch);
+            Npc("TB_NPC_1", T2(7, 0, -6.6f), 180f, NpcWorker.Job.Work);
+
+            // 드론 2대
+            Drone("TB_Drone_A", ch, new[] { T2(-11, 0, -3), T2(11, 0, -3), T2(11, 0, 5), T2(-11, 0, 5) }, 0f);
+            Drone("TB_Drone_B", ch, new[] { T2(0, 0, 6), T2(0, 0, -4) }, 7f);
+
+            // 재포맷 라인: 케이지 모양을 다시 쓰고, 옆에 재포맷기와 컨베이어를 둔다
+            BuildCage(L, new Vector3(T2(-11.2f, 0, 5.5f).x + 12.5f, 0f, T2(0, 0, 5.5f).z - 8.2f), ch);
+            foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
+                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+            Conveyor(T2(-6.5f, 0, 7.8f), 7f, L);
+            Box("TB_Reformatter", T2(-1.8f, 1.4f, 7.8f), new Vector3(2.2f, 2.8f, 2f), "DarkSteel", L);
+            Box("TB_ReformatterMouth", T2(-2.95f, 1.2f, 7.8f), new Vector3(0.1f, 1.2f, 1.4f), "RedGlow", L, false);
+            PointLight("TB_ReformatGlow", T2(-3.5f, 1.6f, 7.8f), new Color(1f, 0.2f, 0.1f), 6f, 2.2f, L);
+            Sign("재포맷 라인", T2(-1.8f, 3.2f, 6.75f), 180f, new Color(1f, 0.35f, 0.3f), L);
+
+            // 부품 1개 + 출구
+            MakePart("TB_Part_Coil", "시험용 코일", false, T2(10f, 0, 6.5f), PartShape.Coil, ch);
+            var exitGo = new GameObject("TB_ExitZone");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = T2(11.5f, 0, -6.5f);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(3.5f, 3f, 3.5f);
+            Box("TB_ExitPlate", T2(11.5f, 0.01f, -6.5f), new Vector3(3.5f, 0.02f, 3.5f), "GreenGlow", exitGo.transform, false);
+
+            // 경비 로봇 (재포맷 라인에 보내는 역할)
+            Vector3[] pts = { T2(-10, 0, 1), T2(10, 0, 1), T2(10, 0, -4), T2(-10, 0, -4) };
+            BuildGuard("GuardRobot_TestBay", ch, T2(12, 0, 1), -90f, pts, T2(0, 1f, 0), new Vector3(32f, 8f, 22f));
+        }
+
+        static void Drone(string name, int chapter, Vector3[] waypoints, float phase)
+        {
+            var go = new GameObject(name);
+            go.transform.position = waypoints[0] + Vector3.up * 3.4f;
+            Box("Body", go.transform.position, new Vector3(0.7f, 0.22f, 0.7f), "DarkSteel", go.transform, false);
+            Box("Stripe", go.transform.position + Vector3.up * 0.12f, new Vector3(0.5f, 0.04f, 0.5f), "Mustard", go.transform, false);
+            var rotors = new List<Transform>();
+            for (int i = 0; i < 4; i++)
+            {
+                float ax = (i % 2 == 0 ? 1 : -1) * 0.48f, az = (i < 2 ? 1 : -1) * 0.48f;
+                Box("Arm" + i, go.transform.position + new Vector3(ax * 0.5f, 0, az * 0.5f), new Vector3(0.08f, 0.05f, 0.08f) + new Vector3(Mathf.Abs(ax), 0, Mathf.Abs(az)) * 0.0f, "DarkSteel", go.transform, false);
+                var rotor = Box("Rotor" + i, go.transform.position + new Vector3(ax, 0.1f, az), new Vector3(0.5f, 0.02f, 0.06f), "BlackRubber", go.transform, false);
+                rotors.Add(rotor.transform);
+            }
+            var eye = new GameObject("Eye").transform;
+            eye.SetParent(go.transform, false);
+            eye.localPosition = new Vector3(0, -0.15f, 0.3f);
+            eye.localRotation = Quaternion.Euler(55f, 0, 0); // 앞쪽 아래를 비스듬히 본다
+            var lens = Box("Lens", eye.position, new Vector3(0.14f, 0.1f, 0.06f), "RedGlow", eye, false);
+            lens.transform.localPosition = Vector3.zero;
+            var lightGo = new GameObject("Spot");
+            lightGo.transform.SetParent(eye, false);
+            var spot = lightGo.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.range = 9f;
+            spot.spotAngle = 60f;
+            spot.intensity = 5f;
+            spot.shadows = LightShadows.None;
+
+            var d = go.AddComponent<SecurityDrone>();
+            d.waypoints = waypoints;
+            d.chapter = chapter;
+            d.phaseOffset = phase;
+            d.eye = eye;
+            d.rotors = rotors.ToArray();
+            d.spot = spot;
+            d.fieldOfView = 60f;
+            d.range = 8f;
+            d.suspicionMultiplier = 1.2f;
         }
 
         // ---------------- 숨은 기지 (로비): 방을 만들면 여기서 모인다 ----------------

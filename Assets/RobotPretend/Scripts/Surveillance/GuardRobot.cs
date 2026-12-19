@@ -24,7 +24,7 @@ namespace RobotPretend
             {
                 int ch = ChapterDirector.Current;
                 foreach (var g in All) if (g.chapter == ch) return g;
-                return All.Count > 0 ? All[0] : null;
+                return null;
             }
         }
 

@@ -69,6 +69,10 @@ namespace RobotPretend
         public bool IsSeen => m_Seen.Value;
         /// <summary>잡혀서 수용 케이지에 갇혀 있는가.</summary>
         public bool IsDetained => m_Detained.Value;
+        readonly NetworkVariable<double> m_DetainedAt = new NetworkVariable<double>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>갇힌 지 몇 초 지났나.</summary>
+        public float DetainedSeconds => m_Detained.Value ? (float)(GameClock.Now - m_DetainedAt.Value) : 0f;
 
         void Awake()
         {
@@ -187,6 +191,7 @@ namespace RobotPretend
             if (!IsServer || m_Detained.Value) return;
             Part.ServerDropAllHeldBy(OwnerClientId);
             m_Detained.Value = true;
+            m_DetainedAt.Value = GameClock.Now;
             m_Value.Value = Max;
             var cell = HoldingCell.Instance;
             if (cell != null) m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);

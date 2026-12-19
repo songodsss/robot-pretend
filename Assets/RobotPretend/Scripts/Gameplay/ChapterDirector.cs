@@ -20,6 +20,9 @@ namespace RobotPretend
         public string chapter2Title = "챕터 2 · 부품 보관실";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
         public const int ChapterCount = 2;
+        /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재포맷 라인 시험).</summary>
+        public const int TestChapter = 99;
+        public string testTitle = "2막 시험장 (에디터 전용)";
         [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
         public float cycleSeconds = WorkSchedule.CycleSeconds;
         [Tooltip("이 챕터의 사이클 수. 마지막 사이클의 전수 검사 전에 탈출해야 한다.")]
@@ -69,7 +72,7 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
-        public string ChapterTitle => Chapter == 2 ? chapter2Title : chapterTitle;
+        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
@@ -192,6 +195,18 @@ namespace RobotPretend
                 if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
                 return;
             }
+            // 재포맷 라인 (2막): 시간 안에 못 구하면 모두 체크포인트로
+            var line = HoldingCell.Instance;
+            if (line != null && line.IsReformatLine)
+            {
+                foreach (var p in RobotPlayer.All)
+                {
+                    if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < line.reformatSeconds) continue;
+                    AnnounceRpc(3, 0);
+                    m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
+                    return;
+                }
+            }
             if (AllPlayersDetained())
             {
                 m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
@@ -290,6 +305,7 @@ namespace RobotPretend
         {
             if (code == 1) m_Toast = $"전수 검사 통과 ({value}명) · 체크포인트 저장\n걸린 동료는 수용 케이지에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
+            else if (code == 3) m_Toast = "재포맷 완료... 체크포인트로 돌아갑니다";
             m_ToastUntil = Time.time + 5f;
         }
 
@@ -352,7 +368,8 @@ namespace RobotPretend
         public void StartChapterRpc(int chapter, RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
-            if (chapter < 1 || chapter > UnlockedChapters || CurrentState != State.Lobby) return; // 열린 챕터만
+            bool test = chapter == TestChapter && Application.isEditor;
+            if (!test && (chapter < 1 || chapter > UnlockedChapters) || CurrentState != State.Lobby) return; // 열린 챕터만
             ServerStartChapter(chapter);
         }
 
@@ -368,7 +385,7 @@ namespace RobotPretend
 
         void ServerStartChapter(int chapter)
         {
-            m_Chapter.Value = (byte)Mathf.Clamp(chapter, 1, ChapterCount);
+            m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
             // 앞 챕터에서 얻은 능력은 그대로 (챕터 1: 질주 + 대시)
             if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)(Ability.Run | Ability.Dash);
@@ -403,6 +420,7 @@ namespace RobotPretend
         /// <summary>방장 컴퓨터에 진행을 저장한다.</summary>
         void ServerSave(bool cleared)
         {
+            if (Chapter == TestChapter) return; // 시험장은 저장하지 않는다
             var d = SaveGame.Load();
             d.abilities |= m_TeamAbilities.Value;
             if (cleared)

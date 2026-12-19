@@ -363,7 +363,7 @@ namespace RobotPretend
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return "[F] 수용 케이지 열기 (동료 구출)";
+                return cage.IsReformatLine ? "[F] 재포맷 라인 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";

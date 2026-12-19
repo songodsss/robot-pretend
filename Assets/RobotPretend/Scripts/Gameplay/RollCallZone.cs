@@ -8,14 +8,14 @@ namespace RobotPretend
         static readonly System.Collections.Generic.List<RollCallZone> s_List = new System.Collections.Generic.List<RollCallZone>();
         [Tooltip("어느 챕터의 것인가 (1부터)")]
         public int chapter = 1;
-        /// <summary>지금 챕터의 것 (없으면 아무거나 첫 번째).</summary>
+        /// <summary>지금 챕터의 것 (없으면 null).</summary>
         public static RollCallZone Instance
         {
             get
             {
                 int ch = ChapterDirector.Current;
                 foreach (var x in s_List) if (x.chapter == ch) return x;
-                return s_List.Count > 0 ? s_List[0] : null;
+                return null; // 이 챕터에 없으면 없음
             }
         }
         public Vector3 size = new Vector3(22f, 3f, 3.2f);

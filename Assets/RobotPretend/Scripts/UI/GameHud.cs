@@ -105,7 +105,7 @@ namespace RobotPretend
             Bar(new Rect(bx + 110, by + 42, 290, 16), local.Battery01, new Color(0.2f, 0.9f, 1f));
             if (sus != null)
             {
-                Label(new Rect(bx, by + 72, 120, 26), "불량 의심", 20, TextAnchor.MiddleLeft);
+                Label(new Rect(bx, by + 72, 120, 26), GaugeStage.Current, 20, TextAnchor.MiddleLeft);
                 Color sc = Color.Lerp(new Color(1f, 0.85f, 0.2f), new Color(1f, 0.15f, 0.1f), sus.Value01);
                 Bar(new Rect(bx + 110, by + 78, 290, 16), sus.Value01, sc);
                 string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
@@ -134,9 +134,25 @@ namespace RobotPretend
             if (director != null && director.IsCheckpointPending)
                 Banner(w, 430, "전원 포획! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
-                Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+            {
+                var cellLine = HoldingCell.Instance;
+                if (cellLine != null && cellLine.IsReformatLine)
+                    Banner(w, 430, $"이상 개체로 판정돼 재포맷 라인에 올랐어요! 재포맷까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 비상 정지 버튼(F)을 눌러야 내려올 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
+                else
+                    Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+            }
             else if (HoldingCell.AnyoneDetained())
-                Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+            {
+                var cellLine = HoldingCell.Instance;
+                if (cellLine != null && cellLine.IsReformatLine)
+                {
+                    float worst = 0f;
+                    foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
+                    Banner(w, 430, $"동료가 재포맷 라인에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 비상 정지 버튼(F)을 누르세요", new Color(1f, 0.45f, 0.3f));
+                }
+                else
+                    Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+            }
             else if (guard != null && guard.IsChasing)
                 Banner(w, 430, sus != null && sus.Value >= SuspicionMeter.Max
                     ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
