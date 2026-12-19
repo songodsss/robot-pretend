@@ -74,6 +74,7 @@ namespace RobotPretend.EditorTools
             BuildHideout();
             BuildChapter2();
             BuildChapter3();
+            BuildChapter4();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildCutsceneStages();
@@ -123,6 +124,7 @@ namespace RobotPretend.EditorTools
             SaveMat("Corrugated", MaterialUtil.CreateLit(new Color(0.46f, 0.4f, 0.33f), 0.35f, 0.4f));
             SaveMat("WarmGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.75f, 0.42f), 3f));
             SaveMat("FaceGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.88f, 0.82f), 2.2f));
+            SaveMat("Sodium", MaterialUtil.CreateEmissive(new Color(1f, 0.6f, 0.25f), 1.8f));
             SaveMat("GlassPane", MaterialUtil.CreateTransparent(new Color(0.75f, 0.88f, 0.95f), 0.14f));
             SaveMat("CyanRing", MaterialUtil.CreateTransparent(new Color(0.3f, 0.95f, 1f), 0.35f));
             SaveMat("FaceHolo", MaterialUtil.CreateTransparent(new Color(1f, 0.45f, 0.4f), 0.45f));
@@ -1188,6 +1190,367 @@ namespace RobotPretend.EditorTools
             BuildGuard("GuardRobot_Ch3", ch, C3(14f, 0, -6f), -90f, pts, C3(0, 1f, 0), new Vector3(44f, 6f, 32f));
         }
 
+
+        // =====================================================================
+        // 챕터 4 · 물류동 (2막 시작). 밤. 서쪽 마당(하역 작업대, 탐조등 2개) → 동쪽 물류 창고(선반 미로, 드론, 크레인).
+        // 게이지 "이상 개체", 잡히면 재포맷 라인. 부품 3개를 창고 동쪽 화물 승강기로.
+        // 마당 → 창고 길: 하역장 셔터 (운반 교대·충전 시간에만 열림) / 유리 다리 (2층, 빠르지만 카메라가 다 봄)
+        // =====================================================================
+
+        static readonly Vector3 Ch4 = new Vector3(0f, 0f, 215f);
+        static Vector3 C4(float x, float y, float z) => Ch4 + new Vector3(x, y, z);
+
+        static void BuildChapter4()
+        {
+            const int ch = 4;
+            var L = new GameObject("Chapter4").transform;
+            L.SetParent(s_Level, false);
+            var sodium = new Color(1f, 0.62f, 0.3f);
+            const float H = 10f, ledge = 4f, crane = 7.2f;
+
+            // ================= 마당 (x -36 ~ -8, z -14 ~ 14) =================
+            Box("C4_Yard_Floor", C4(-22, -0.1f, 0), new Vector3(28, 0.2f, 28), "FloorDark", L);
+            Box("C4_Yard_Sky", C4(-22, 14f, 0), new Vector3(30, 0.2f, 30), "BlackRubber", L, false); // 밤: 햇빛을 가린다
+            Box("C4_Yard_WallW", C4(-36, H / 2, 0), new Vector3(WallT, H, 28), "OffWhite", L);
+            Box("C4_Yard_FenceN", C4(-22, 2f, 14), new Vector3(28, 4f, WallT), "DarkSteel", L);
+            Box("C4_Yard_FenceS", C4(-22, 2f, -14), new Vector3(28, 4f, WallT), "DarkSteel", L);
+            Invisible("C4_Yard_HighN", C4(-22, 9f, 14), new Vector3(28, 10f, WallT), L);
+            Invisible("C4_Yard_HighS", C4(-22, 9f, -14), new Vector3(28, 10f, WallT), L);
+            Box("C4_TruckLane_N", C4(-22, 0.01f, 3.2f), new Vector3(26, 0.02f, 0.15f), "SafetyYellow", L, false);
+            Box("C4_TruckLane_S", C4(-22, 0.01f, -3.2f), new Vector3(26, 0.02f, 0.15f), "SafetyYellow", L, false);
+            Sign("물류동 · 하역장", C4(-8.4f, 5.4f, -4f), -90f, sodium, L);
+
+            // 트럭 (엄폐물)
+            Box("C4_Truck_Box", C4(-15f, 1.9f, -7.5f), new Vector3(7f, 3.2f, 2.6f), "OffWhite", L);
+            Box("C4_Truck_Cab", C4(-19.8f, 1.4f, -7.5f), new Vector3(2.2f, 2.4f, 2.5f), "Mustard", L);
+            Box("C4_Truck_Win", C4(-20.9f, 1.9f, -7.5f), new Vector3(0.05f, 0.8f, 2f), "GlassPane", L, false);
+            for (int i = 0; i < 3; i++)
+                Box("C4_YardCrates", C4(-24f + i * 1.3f, 0.6f, 8.5f + (i % 2) * 0.4f), new Vector3(1.2f, 1.2f, 1.2f), "Mustard", L);
+
+            // 나트륨 가로등
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -32f + i * 11f;
+                Box($"C4_LampPost{i}", C4(x, 2.5f, 13.4f), new Vector3(0.15f, 5f, 0.15f), "DarkSteel", L, false);
+                Box($"C4_LampHead{i}", C4(x, 5f, 13.0f), new Vector3(0.5f, 0.15f, 0.7f), "Sodium", L, false);
+                PointLight($"C4_YardLamp{i}", C4(x, 4.6f, 12.6f), sodium, 12f, 1.1f, L);
+            }
+
+            // 하역 작업대 (플레이어 배정 자리, 서쪽) + 시작 위치
+            float[] wz = { -6f, -2f, 2f, 6f, 10f };
+            foreach (float z in wz) MakeWorkstation(C4(-32.5f, 0, z), -90f, L);
+            for (int i = 0; i < 4; i++) Spawn(i, C4(-31.5f, 0, wz[i]), -90f, ch);
+            Npc("C4_NPC_Unloader", C4(-31.5f, 0, 10f), -90f, NpcWorker.Job.Work);
+            var yardCarrier = Npc("C4_NPC_YardCarrier", C4(-28f, 0, -1f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(yardCarrier, C4(-28f, 0, -1f), C4(-21f, 0, -1f));
+            ChargingStation(C4(-35.4f, 0, -9f), 90f);
+
+            // 점호 대기선 + 스캔 빔 (마당 남쪽)
+            var roll = new GameObject("C4_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = C4(-25f, 0, -11f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(18f, 3f, 3f);
+            Box("C4_RollLine_N", C4(-25f, 0.01f, -9.5f), new Vector3(18f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C4_RollLine_S", C4(-25f, 0.01f, -12.5f), new Vector3(18f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C4_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = C4(-34f, 0, -11f);
+            Box("Beam", C4(-34f, 1.5f, -11f), new Vector3(0.08f, 3f, 3.2f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", C4(-34f, 2f, -11f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = Ch4.x - 34f;
+            sb.toX = Ch4.x - 16f;
+
+            // 탐조등 2개 (마당 가운데를 엇갈려 훑는다. 펌웨어 업데이트 중에는 멈추고 꺼진다)
+            SearchLightPole("C4_SearchLight_N", C4(-17f, 0, 13.3f), 180f, 0f, ch, L);
+            SearchLightPole("C4_SearchLight_S", C4(-17f, 0, -13.3f), 0f, 0.5f, ch, L);
+
+            // ================= 유리 다리 (2층, z 10 ~ 12, y 4) =================
+            for (int i = 0; i < 16; i++)
+            {
+                float h = (i + 1) * 0.25f;
+                Box($"C4_BridgeStair{i}", C4(-34.6f, h / 2f, 2.2f + i * 0.5f), new Vector3(2f, h, 0.5f), "DarkSteel", L);
+            }
+            Box("C4_Bridge_Floor", C4(-21.8f, ledge - 0.1f, 11f), new Vector3(28.4f, 0.2f, 2f), "DarkSteel", L);
+            Invisible("C4_Bridge_SideN", C4(-21.8f, ledge + 1.2f, 12.05f), new Vector3(28.4f, 2.4f, 0.1f), L);
+            Invisible("C4_Bridge_SideS", C4(-20.8f, ledge + 1.2f, 9.95f), new Vector3(26.4f, 2.4f, 0.1f), L);
+            Box("C4_Bridge_Roof", C4(-21.8f, ledge + 2.5f, 11f), new Vector3(28.4f, 0.1f, 2.2f), "GlassPane", L, false);
+            foreach (float gz in new[] { 12.05f, 9.95f })
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "C4_Bridge_Glass";
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(L, false);
+                g.transform.position = C4(-21.8f, ledge + 1.2f, gz);
+                g.transform.localScale = new Vector3(28.4f, 2.4f, 0.04f);
+                g.GetComponent<MeshRenderer>().sharedMaterial = Mat("GlassPane");
+            }
+            Sign("유리 다리 · 물류동 2층", C4(-35.6f, ledge + 1.8f, 9f), 90f, sodium, L);
+            // 다리를 정면으로 보는 카메라 (창고 서쪽 벽 위): 빠르지만 다 보인다
+            var bridgeCam = SecurityCam("C4_Cam_Bridge", C4(-8.6f, ledge + 2.2f, 11f), -90f, 0f, sweeping: false, multiplier: 1.4f);
+            bridgeCam.pitch = 5f;
+            bridgeCam.range = 28f;
+            bridgeCam.fieldOfView = 26f;
+
+            // ================= 물류 창고 (x -8 ~ 30, z -16 ~ 16, 높이 10) =================
+            Box("C4_Wh_Floor", C4(11, -0.1f, 0), new Vector3(38, 0.2f, 32), "Concrete", L);
+            Box("C4_Wh_Ceiling", C4(11, H + 0.1f, 0), new Vector3(38, 0.2f, 32), "DarkSteel", L);
+            Box("C4_Wh_WallN", C4(11, H / 2, 16), new Vector3(38 + WallT, H, WallT), "OffWhite", L);
+            Box("C4_Wh_WallS", C4(11, H / 2, -16), new Vector3(38 + WallT, H, WallT), "OffWhite", L);
+            Box("C4_Wh_WallE", C4(30, H / 2, 0), new Vector3(WallT, H, 32), "OffWhite", L);
+            // 서쪽 벽: 1층 셔터 (z -2 ~ 2), 2층 다리 문 (z 10 ~ 12, y 4 ~ 6.5)
+            Box("C4_Wh_WallW_S", C4(-8, H / 2, -9f), new Vector3(WallT, H, 14f), "OffWhite", L);
+            Box("C4_Wh_WallW_M", C4(-8, H / 2, 6f), new Vector3(WallT, H, 8f), "OffWhite", L);
+            Box("C4_Wh_WallW_N", C4(-8, H / 2, 14f), new Vector3(WallT, H, 4f), "OffWhite", L);
+            Box("C4_Wh_ShutterLintel", C4(-8, (3.6f + H) / 2f, 0), new Vector3(WallT, H - 3.6f, 4f), "OffWhite", L);
+            Box("C4_Wh_BridgeDoorLow", C4(-8, ledge / 2f, 11f), new Vector3(WallT, ledge, 2f), "OffWhite", L);
+            Box("C4_Wh_BridgeDoorTop", C4(-8, (6.5f + H) / 2f, 11f), new Vector3(WallT, H - 6.5f, 2f), "OffWhite", L);
+            Box("C4_Wh_Stripe", C4(11, 0.3f, -15.8f), new Vector3(38, 0.6f, 0.1f), "Mustard", L, false);
+
+            // 하역장 셔터: 트럭이 들어오는 시간 (운반 교대, 충전 시간)에만 열린다
+            var shutterGo = new GameObject("C4_LoadingShutter");
+            shutterGo.transform.SetParent(L, false);
+            shutterGo.transform.position = C4(-8f, 0, 0);
+            var door = Box("Door", C4(-8f, 1.8f, 0), new Vector3(0.2f, 3.6f, 4f), "SafetyYellow", shutterGo.transform, true);
+            var shutter = shutterGo.AddComponent<TimedShutter>();
+            shutter.chapter = ch;
+            shutter.door = door.transform;
+            shutter.blocker = door.GetComponent<Collider>();
+            shutter.warnLight = PointLight("ShutterWarn", C4(-8.6f, 4.0f, 0), new Color(1f, 0.6f, 0.1f), 6f, 2.5f, shutterGo.transform);
+            Sign("트럭 하역 시간에만 열림", C4(-8.25f, 4.4f, 2.6f), -90f, new Color(1f, 0.6f, 0.1f), shutterGo.transform);
+
+            // 2층 다리 문 안쪽 발판 → 북쪽 선반 꼭대기로
+            Box("C4_Wh_Ledge", C4(-6f, ledge - 0.1f, 11.5f), new Vector3(4f, 0.2f, 5f), "DarkSteel", L);
+
+            // 지게차 길 (가운데, 동서)
+            Box("C4_Fork_N", C4(10, 0.01f, 2.5f), new Vector3(34, 0.02f, 0.15f), "SafetyYellow", L, false);
+            Box("C4_Fork_S", C4(10, 0.01f, -2.5f), new Vector3(34, 0.02f, 0.15f), "SafetyYellow", L, false);
+
+            // 선반 미로 (높이 4 m, 위를 걸을 수 있다). 가운데 x 9 ~ 12는 가로 통로
+            foreach (float z in new[] { 5f, 9f, 13f, -5f, -9f, -13f })
+            {
+                TallShelf(C4(2.5f, 0, z), 13f, L);
+                TallShelf(C4(19f, 0, z), 14f, L);
+            }
+            // 선반 위로 오르는 상자 계단 (서쪽 끝)
+            foreach (float z in new[] { 7f, -7f })
+            {
+                Box("C4_StepCrate1", C4(-5.4f, 0.65f, z), new Vector3(1.2f, 1.3f, 1.2f), "Mustard", L);
+                Box("C4_StepCrate2", C4(-4.6f, 1.3f, z + 0.8f), new Vector3(1.0f, 2.6f, 0.4f), "Mustard", L);
+            }
+
+            // 크레인 통로 (7.2 m): 지게차 길 위. 선반 꼭대기에서 슈퍼점프로만
+            Box("C4_Crane_Walk", C4(11f, crane - 0.1f, 0f), new Vector3(34f, 0.2f, 1.4f), "DarkSteel", L);
+            Box("C4_Crane_RailN", C4(11f, crane + 1f, 0.7f), new Vector3(34f, 0.06f, 0.06f), "SafetyYellow", L, false);
+            Box("C4_Crane_RailS", C4(11f, crane + 1f, -0.7f), new Vector3(34f, 0.06f, 0.06f), "SafetyYellow", L, false);
+            foreach (float x in new[] { 3f, 20f })
+                Box("C4_Crane_Trolley", C4(x, crane - 0.1f, 0f), new Vector3(2.2f, 0.2f, 8.6f), "Mustard", L); // 선반 쪽으로 뻗은 발판
+            for (int i = 0; i < 5; i++)
+                Box($"C4_Crane_Hanger{i}", C4(-4f + i * 8f, (crane + H) / 2f, 0f), new Vector3(0.08f, H - crane, 0.08f), "DarkSteel", L, false);
+
+            // 조명 (나트륨 주황)
+            for (int i = 0; i < 4; i++)
+            {
+                CeilingLamp($"C4_Lamp_A{i}", C4(-2 + i * 9, 9.6f, -8), sodium, 15f, 1.6f, L);
+                CeilingLamp($"C4_Lamp_B{i}", C4(-2 + i * 9, 9.6f, 8), sodium, 15f, 1.4f, L);
+            }
+
+            // 화물 승강기 (동쪽, 탈출)
+            var exitGo = new GameObject("C4_ExitZone_FreightLift");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = C4(27.6f, 0, 0);
+            exitGo.transform.rotation = Quaternion.Euler(0, 90f, 0);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(4f, 3f, 4f);
+            Box("LiftPlate", C4(27.6f, 0.01f, 0), new Vector3(4f, 0.02f, 4f), "GreenGlow", exitGo.transform, false);
+            Box("LiftFrame_Top", C4(27.6f, 3.2f, 0), new Vector3(4.4f, 0.2f, 4.4f), "SafetyYellow", exitGo.transform, false);
+            Sign("화물 승강기", C4(29.75f, 3.8f, 0), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+
+            // 재포맷 라인 (2막: 잡히면 여기. 40초 안에 동료가 구해야 한다)
+            float cx = 24f, cz = -12.5f;
+            BuildCage(L, new Vector3(Ch4.x + cx + 12.5f, 0f, Ch4.z + cz - 8.2f), ch);
+            foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
+                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+            Box("C4_Reformatter", C4(cx + 3.6f, 1.4f, cz), new Vector3(2f, 2.8f, 2.4f), "DarkSteel", L);
+            Box("C4_ReformatterMouth", C4(cx + 2.55f, 1.2f, cz), new Vector3(0.1f, 1.2f, 1.4f), "RedGlow", L, false);
+            PointLight("C4_ReformatGlow", C4(cx + 2f, 1.6f, cz), new Color(1f, 0.2f, 0.1f), 6f, 2.2f, L);
+            Sign("재포맷 라인", C4(cx, 3.4f, -15.7f), 0f, new Color(1f, 0.35f, 0.3f), L);
+
+            // ---- NPC ----
+            var fork = Npc("C4_NPC_Forklift", C4(-4f, 0, 0f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(fork, C4(-4f, 0, 0f), C4(24f, 0, 0f));
+            Habit(fork, NpcHabit.Kind.Hum);
+            var u01 = Npc("C4_U01_Maintenance", C4(0f, 0, 14.8f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, C4(0f, 0, 14.8f), C4(22f, 0, 14.8f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Npc("C4_NPC_Sorter", C4(26f, 0, 8f), 90f, NpcWorker.Job.Work);
+
+            // ---- 감시: 드론 2대 (선반 통로), 바닥 카메라 3대 ----
+            Drone("C4_Drone_N", ch, new[] { C4(-6.2f, 0, 7f), C4(27.5f, 0, 7f), C4(27.5f, 0, 11f), C4(-6.2f, 0, 11f) }, 0f);
+            Drone("C4_Drone_S", ch, new[] { C4(27.5f, 0, -7f), C4(-6.2f, 0, -7f), C4(-6.2f, 0, -11f), C4(27.5f, 0, -11f) }, 0.5f);
+            SecurityCam("C4_Cam_SE", C4(29.6f, 5f, -15.6f), -45f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
+            SecurityCam("C4_Cam_NW", C4(-7.6f, 5f, 15.6f), 135f, 3f, sweeping: true, multiplier: 1f, sweep: 60f);
+            SecurityCam("C4_Cam_Lane", C4(10.5f, 6f, 15.6f), 180f, 0f, sweeping: false);
+
+            // ---- 부품 3개 ----
+            MakePart("C4_Part_Chip", "운송 기록 칩", false, C4(9f, crane, 0f), PartShape.Gear, ch);         // 크레인 통로 (슈퍼점프)
+            MakePart("C4_Part_Motor", "드론 레일 모터", false, C4(18f, ledge, -9f), PartShape.Coil, ch);      // 남쪽 선반 꼭대기
+            MakePart("C4_Part_Cell", "대형 축전지", true, C4(23f, 0, 11f), PartShape.Battery, ch);           // 북동쪽 선반 통로 (둘이 들기)
+
+            // ---- 경비 로봇 (지게차 길과 가로 통로) ----
+            Vector3[] pts = { C4(-5, 0, -1.2f), C4(26, 0, -1.2f), C4(26, 0, 1.2f), C4(10.5f, 0, 1.2f), C4(10.5f, 0, -14f), C4(10.5f, 0, 1.2f), C4(-5, 0, 1.2f) };
+            BuildGuard("GuardRobot_Ch4", ch, C4(26f, 0, 4f), -90f, pts, C4(11f, 1f, 0), new Vector3(40f, 6f, 34f));
+
+            // ---- 단서 ----
+            var yard = Clue("ch4_a_yard", "마당 건너기", true, ClueTrigger.Mode.Proximity, C4(-5.5f, 1f, 0f), 2.5f);
+            yard.chapter = ch;
+            yard.place = "물류동 · 하역장 안쪽";
+            yard.lines = new[] { "(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)", "(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)" };
+
+            var poster = Clue("ch4_b_poster", "수배 포스터", false, ClueTrigger.Mode.Look, C4(-28f, 1.8f, 13.8f), 1f);
+            poster.chapter = ch;
+            poster.place = "마당 · 북쪽 울타리";
+            poster.lookDistance = 6f;
+            poster.lookAngle = 12f;
+            poster.lookSeconds = 2.5f;
+            poster.lines = new[]
+            {
+                "(빛바랜 포스터. \"미변환 인원 신고 시 효율 점수 +500\")",
+                "(누군가 그 위에 매직으로 적었다: \"우리는 아직 밖에 있다\")",
+            };
+            Box("Poster", C4(-28f, 1.8f, 13.82f), new Vector3(1.1f, 1.4f, 0.02f), "OffWhite", poster.transform, false);
+
+            var log4c = Clue("ch4_c_log4c", "숨은 기록 4-C", false, ClueTrigger.Mode.Interact, C4(20f, crane + 0.9f, 3.6f), 1.8f);
+            log4c.chapter = ch;
+            log4c.place = "크레인 통로 · 동쪽 발판 끝";
+            log4c.speaker = "한서진";
+            log4c.sound = ClueTrigger.Sound.Recorder;
+            log4c.upgrade = ClueUpgrade.SuperJumpQuiet;
+            log4c.interactVerb = "음성 기록 듣기";
+            log4c.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "크레인 위까지 왔네. 착지할 때 쿵 소리가 나지? 무릎 완충 설정을 바꿔 뒀어.",
+                "이제 높은 데서 내려와도 조용할 거야. 배터리도 덜 써.",
+            };
+            Recorder(log4c.transform, L);
+
+            var term = Clue("ch4_d_terminal", "운송 기록 단말기", true, ClueTrigger.Mode.Interact, C4(2f, 1.2f, -15.3f), 1.8f);
+            term.chapter = ch;
+            term.place = "물류 창고 · 남쪽 벽";
+            term.speaker = "운송 기록 단말기";
+            term.requireUnseen = true;
+            term.interactVerb = "운송 기록 조회";
+            term.lines = new[]
+            {
+                "조회: 연구동 반출 물품",
+                "\"연구 자료 상자 R-7 → 재포맷 라인 경유 → 관리동 보관소\"",
+                "(조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)",
+            };
+            Box("Terminal", C4(2f, 1.0f, -15.6f), new Vector3(0.9f, 2f, 0.5f), "DarkSteel", term.transform);
+            Box("TerminalScreen", C4(2f, 1.4f, -15.33f), new Vector3(0.7f, 0.5f, 0.03f), "CyanGlow", term.transform, false);
+
+            var crate = Clue("ch4_e_crate", "빈 상자 R-7", true, ClueTrigger.Mode.Look, C4(15f, 0.5f, 11f), 1f);
+            crate.chapter = ch;
+            crate.place = "선반 미로 · 북쪽 통로";
+            crate.lookDistance = 5f;
+            crate.lookAngle = 14f;
+            crate.lookSeconds = 2f;
+            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 재포맷 라인을 거쳐서.)" };
+            Box("CrateR7", C4(15f, 0.4f, 11f), new Vector3(1f, 0.8f, 0.8f), "Mustard", crate.transform);
+
+            var conf = Clue("ch4_f_confiscated", "압수품 선반", false, ClueTrigger.Mode.Interact, C4(25.5f, 1f, 15.2f), 1.8f);
+            conf.chapter = ch;
+            conf.place = "물류 창고 · 북동쪽 압수품 선반";
+            conf.speaker = "한서진";
+            conf.sound = ClueTrigger.Sound.Recorder;
+            conf.interactVerb = "상자 조사";
+            conf.lines = new[]
+            {
+                "(운동화, 휴대폰, 머리끈, 아이 그림... 변환 전에 압수한 물건들이다.)",
+                "(맨 아래 상자에 녹음기. 숨은 기록 4-B.)",
+                "여기 있는 물건 주인들, 전부 아직 이 공장 안에 있어. 몸만 바뀌었을 뿐이야.",
+            };
+            Box("ConfShelf", C4(25.5f, 1.2f, 15.5f), new Vector3(3f, 2.4f, 0.8f), "DarkSteel", conf.transform);
+            Sign("압수품", C4(25.5f, 2.7f, 15.05f), 180f, new Color(1f, 0.6f, 0.2f), conf.transform);
+
+            var forkHum = Clue("ch4_g_forklift", "지게차 로봇의 콧노래", false, ClueTrigger.Mode.Proximity, fork.transform.position + Vector3.up, 5f);
+            forkHum.transform.SetParent(fork.transform, true);
+            forkHum.chapter = ch;
+            forkHum.place = "물류 창고 · 지게차 길";
+            forkHum.requireStill = true;
+            forkHum.stillSeconds = 1.5f;
+            forkHum.sound = ClueTrigger.Sound.Murmur;
+            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(…어디서 들었더라. 음성 기록 끝에 나오던 그 멜로디와 비슷하다.)" };
+
+            var railU01 = Clue("ch4_h_u01", "드론 레일을 고치는 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
+            railU01.transform.SetParent(u01.transform, true);
+            railU01.chapter = ch;
+            railU01.place = "물류 창고 · 북쪽 레일 아래";
+            railU01.lines = new[] { "(정비 로봇 U-01이 드론 레일을 고치고 있다.)", "(지나가는 우리를 보고... 잠깐 멈췄다가, 다시 일한다.)" };
+        }
+
+        /// <summary>기둥 위 탐조등. 아래쪽을 크게 훑는다.</summary>
+        static void SearchLightPole(string name, Vector3 floorPos, float yaw, float phase, int chapter, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = floorPos;
+            Box("Pole", floorPos + new Vector3(0, 4f, 0), new Vector3(0.25f, 8f, 0.25f), "DarkSteel", go.transform);
+            var head = new GameObject("Head").transform;
+            head.SetParent(go.transform, false);
+            head.position = floorPos + new Vector3(0, 8.2f, 0);
+            head.rotation = Quaternion.Euler(50f, yaw, 0f);
+            var housing = Box("Housing", head.position, new Vector3(0.7f, 0.7f, 0.9f), "DarkSteel", head, false);
+            housing.transform.localRotation = Quaternion.identity;
+            var lens = Box("Lens", head.position, new Vector3(0.6f, 0.6f, 0.05f), "LampPanel", head, false);
+            lens.transform.localPosition = new Vector3(0, 0, 0.46f);
+            lens.transform.localRotation = Quaternion.identity;
+            var lightGo = new GameObject("Spot");
+            lightGo.transform.SetParent(head, false);
+            var spot = lightGo.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.range = 22f;
+            spot.spotAngle = 30f;
+            spot.intensity = 9f;
+            spot.shadows = LightShadows.Hard;
+            var sl = go.AddComponent<SearchLight>();
+            sl.chapter = chapter;
+            sl.head = head;
+            sl.spot = spot;
+            sl.pitch = 50f;
+            sl.fieldOfView = 26f;
+            sl.range = 20f;
+            sl.sweepAngle = 55f;
+            sl.sweepPeriod = 9f;
+            sl.phaseOffset = phase;
+            sl.suspicionMultiplier = 1.3f;
+        }
+
+        /// <summary>창고 선반 (높이 4 m, 깊이 1.2 m, 위를 걸을 수 있다). 상자가 층마다 올려져 있다.</summary>
+        static void TallShelf(Vector3 center, float length, Transform parent)
+        {
+            var sh = new GameObject("TallShelf").transform;
+            sh.SetParent(parent, false);
+            Box("Body", center + new Vector3(0, 2f, 0), new Vector3(length, 4f, 1.2f), "DarkSteel", sh);
+            for (int lv = 0; lv < 3; lv++)
+            {
+                float y = 0.9f + lv * 1.2f;
+                Box("Edge", center + new Vector3(0, y, 0.62f), new Vector3(length, 0.07f, 0.04f), "Mustard", sh, false);
+                Box("Edge", center + new Vector3(0, y, -0.62f), new Vector3(length, 0.07f, 0.04f), "Mustard", sh, false);
+                for (float x = -length / 2f + 0.8f; x < length / 2f - 0.5f; x += 1.7f)
+                    Box("Box", center + new Vector3(x + (lv % 2) * 0.4f, y + 0.3f, 0), new Vector3(0.9f, 0.5f, 1.24f), lv % 2 == 0 ? "OffWhite" : "Mustard", sh, false);
+            }
+            Box("TopEdge", center + new Vector3(0, 4.02f, 0), new Vector3(length, 0.04f, 1.2f), "SafetyYellow", sh, false);
+        }
+
         // =====================================================================
         // 2막 시험장 (에디터 전용, 챕터 번호 99): 드론, "이상 개체" 게이지, 재포맷 라인을 시험한다
         // 챕터 1 공장 남쪽 멀리 (z = -60). 2막 색: 주황 나트륨 불빛
@@ -1640,7 +2003,7 @@ namespace RobotPretend.EditorTools
             PointLight("ChargeGlow", pos + Vector3.up * 1.5f, new Color(0.3f, 0.95f, 1f), 4f, 1.4f, go.transform);
         }
 
-        static void SecurityCam(string name, Vector3 pos, float yaw, float phase, bool sweeping = true, float multiplier = 1f, float sweep = 70f)
+        static SecurityCamera SecurityCam(string name, Vector3 pos, float yaw, float phase, bool sweeping = true, float multiplier = 1f, float sweep = 70f)
         {
             var go = new GameObject(name);
             go.transform.position = pos;
@@ -1678,6 +2041,7 @@ namespace RobotPretend.EditorTools
             cam.phaseOffset = phase;
             cam.spotLight = spot;
             cam.coneMaterialTemplate = Mat("ConeTransparent");
+            return cam;
         }
 
         // ---------------- 네트워크 오브젝트 (씬 최상위에 둔다) ----------------

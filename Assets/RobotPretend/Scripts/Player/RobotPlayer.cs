@@ -214,7 +214,7 @@ namespace RobotPretend
             bool grounded = m_Controller.isGrounded;
             if (grounded && m_VerticalVelocity < 0f) m_VerticalVelocity = -2f;
             bool super = GameInput.RunHeld && Can(Ability.SuperJump);
-            float cost = super ? superJumpCost : jumpCost;
+            float cost = super ? superJumpCost * (ClueDirector.SuperJumpQuiet ? 0.75f : 1f) : jumpCost;
             if (inputEnabled && Can(Ability.Jump) && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= cost)
             {
                 m_VerticalVelocity = Mathf.Sqrt(2f * (super ? superJumpHeight : jumpHeight) * -gravity);

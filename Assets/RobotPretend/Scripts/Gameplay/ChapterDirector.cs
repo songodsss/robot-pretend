@@ -19,8 +19,9 @@ namespace RobotPretend
         public string chapterTitle = "챕터 1 · 깨어남";
         public string chapter2Title = "챕터 2 · 부품 보관실";
         public string chapter3Title = "챕터 3 · 감독관의 통로";
+        public string chapter4Title = "챕터 4 · 물류동";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
-        public const int ChapterCount = 3;
+        public const int ChapterCount = 4;
         /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재포맷 라인 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
@@ -73,7 +74,7 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
-        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
+        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
@@ -150,6 +151,11 @@ namespace RobotPretend
             {
                 m_Toast = ChapterTitle + " · 출발";
                 m_ToastUntil = Time.time + 3f;
+                if (Chapter == 4)
+                {
+                    m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 재포맷 라인으로 끌려가요";
+                    m_ToastUntil = Time.time + 7f;
+                }
             }
             // 챕터 3 (1막 마지막)을 깨면 숨은 기지 컷신
             if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint);
@@ -450,6 +456,7 @@ namespace RobotPretend
             // 앞 챕터에서 얻은 능력은 그대로 (챕터 1: 질주 + 대시)
             if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)(Ability.Run | Ability.Dash);
             if (m_Chapter.Value >= 3) m_TeamAbilities.Value |= (ushort)Ability.Jump; // 챕터 2: 높이 뛰기
+            if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             ResetPlayersAndGuards();
             m_CycleEnd.Value = GameClock.Now + cycleSeconds;
             m_CycleIndex.Value = 0;
@@ -524,17 +531,25 @@ namespace RobotPretend
             switch (CurrentState)
             {
                 case State.Assembling:
+                    if (Chapter == 4) return $"부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3) return $"부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
+                    if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재포맷 라인을 거쳐 갔다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     return Chapter == 2 ? "화물 승강기 출발! 챕터 2 클리어" : "탈출 장치 조립 완료! 챕터 1 클리어";
                 case State.Failed:
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
                     string s;
-                    if (Chapter == 3)
+                    if (Chapter == 4)
+                    {
+                        s = $"부품을 훔쳐 창고 동쪽 화물 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        s += "\n마당은 탐조등이 엇갈리는 틈에 (펌웨어 업데이트 땐 탐조등도 멈춰요)";
+                        s += "\n하역장 셔터는 운반 교대·충전 시간에만 열려요. 유리 다리는 빠르지만 다 보여요";
+                    }
+                    else if (Chapter == 3)
                     {
                         s = $"부품을 훔쳐 홀 남동쪽 비상 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (!m_VoiceLogHeard.Value) s += "\n캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)";

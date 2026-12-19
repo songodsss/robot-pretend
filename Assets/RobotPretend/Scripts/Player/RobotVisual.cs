@@ -209,7 +209,7 @@ namespace RobotPretend
                 }
                 m_LastStep = step;
                 if (airborne && !m_WasAirborne) m_Audio.PlayOneShot(s_JumpServo, 0.5f);
-                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, 0.6f); m_Land = 1f; }
+                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, ClueDirector.SuperJumpQuiet ? 0.2f : 0.6f); m_Land = 1f; }
                 if (dashing && !m_WasDashing) m_Audio.PlayOneShot(s_DashServo, 0.55f);
             }
             m_WasAirborne = airborne;
