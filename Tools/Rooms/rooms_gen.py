@@ -235,9 +235,13 @@ def cam(p, yaw, label="감시 카메라"):
     return [marker("camera", p, label, yaw)]
 
 def ac_unit(x, z, y=0, yaw=0):
-    return [box((x, y + .6, z), (1.8, 1.2, 1.3), "PipeGray", r=(0, yaw, 0)),
-            cyl((x, y + 1.22, z), .55, .06, "DarkSteel", col=False),
-            cyl((x, y + 1.25, z), .12, .08, "PipeGray", col=False)]
+    return [kit("cooling_unit", (x, y, z), yaw, (2.6, 1.2, 1.2))]
+
+def npc(x, z, yaw=0, y=0, pose="work", label=""):
+    """작업 로봇 (U-07 모델). pose: work = 작업대 앞에서 손 움직임, stand = 가만히, sleep = 포드 안 정지"""
+    e = {"t": "npc", "p": [x, y, z], "r": [0, yaw, 0], "kind": pose}
+    if label: e["label"] = label
+    return e
 
 # ---------------------------------------------------------------- 방들
 ROOMS = []
@@ -257,18 +261,26 @@ def pods():
     w, d, h = 24, 16, 6
     it = shell(w, d, h, doors={"S": [(4, 2.4, 3)]})
     it += door_frame("S", 4, w, d)
-    for k in range(9):                                   # 북쪽 벽 포드 9개
+    def pod(x, z, face, robot, empty_door=False):
+        """열린 수면 포드: 뒤판·옆판·바닥·지붕 + 앞 유리. face = +1 (앞이 +z) / -1 (앞이 -z). robot = 안에 잠든 로봇."""
+        back = z - face * 0.55; front = z + face * 0.62
+        o = [box((x, 1.25, back), (1.5, 2.5, 0.2), "OffWhite", name="PodBack"),
+             box((x - 0.72, 1.25, z), (0.12, 2.5, 1.3), "OffWhite", name="PodSide"), box((x + 0.72, 1.25, z), (0.12, 2.5, 1.3), "OffWhite", name="PodSide"),
+             box((x, 0.08, z), (1.5, 0.16, 1.3), "DarkSteel", name="PodBase"), box((x, 2.6, z), (1.6, 0.25, 1.45), "Mustard", name="PodRoof"),
+             box((x, 2.25, back + face * 0.11), (0.5, 0.12, 0.04), "CyanGlow", col=False), light((x, 2.3, z), CYAN, 2.5, 0.5)]
+        if empty_door:   # 내 포드: 유리 문이 옆으로 열려 있다
+            o.append(box((x + 0.95, 1.3, front), (0.06, 2.0, 1.1), "Glass", r=(0, 70, 0), col=False, name="PodGlassOpen"))
+        else:
+            o += [box((x, 1.3, front), (1.3, 2.0, 0.05), "Glass", col=False, name="PodGlass"), box((x, 1.25, front), (1.3, 2.5, 0.05), "Invisible")]
+        if robot: o.append(npc(x, z, 0 if face > 0 else 180, 0.16, "sleep"))
+        return o
+    for k in range(9):                                   # 북쪽 벽 포드 9개 (앞이 -z)
         x = 2.2 + k * 2.4
-        it += [box((x, 1.25, d - 1.0), (1.5, 2.5, 1.3), "OffWhite", name="Pod"),
-               box((x, 2.62, d - 1.0), (1.6, 0.25, 1.4), "Mustard", col=False),
-               box((x, 1.3, d - 0.33), (1.1, 1.9, 0.06), "Glass", col=False, name="PodGlass"),
-               box((x, 2.2, d - 0.3), (0.5, 0.12, 0.05), "CyanGlow", col=False)]
-    for k in range(5):                                   # 남쪽 벽 포드 (문 피해서)
+        it += pod(x, d - 1.0, -1, robot=(k not in (1, 5)), empty_door=(k == 1))
+    for k in range(5):                                   # 남쪽 벽 포드 (앞이 +z)
         x = 9 + k * 2.6
-        it += [box((x, 1.25, 1.0), (1.5, 2.5, 1.3), "OffWhite", name="Pod"),
-               box((x, 2.62, 1.0), (1.6, 0.25, 1.4), "Mustard", col=False),
-               box((x, 1.3, 1.67), (1.1, 1.9, 0.06), "Glass", col=False, name="PodGlass"),
-               box((x, 2.2, 1.7), (0.5, 0.12, 0.05), "CyanGlow", col=False)]
+        it += pod(x, 1.0, 1, robot=(k % 2 == 0))
+    it += [kit("charging_station", (x, 0, d - 2.6), 180, (.8, 1.7, .8)) for x in (21.5, 23)]
     # 가운데 섬: 아래층(2F 캣워크실)으로 내려가는 계단 구멍
     it += [box((12, 0.02, 8), (5, 0.04, 3.2), "Hazard", col=False)]
     it += rail((9.5, 6.4), (14.5, 6.4), 0) + rail((9.5, 9.6), (14.5, 9.6), 0) + rail((14.5, 6.4), (14.5, 9.6), 0)
@@ -300,6 +312,7 @@ def storage():
     # 바닥 화물 리프트 구멍(난간)
     it += [box((15.5, 0.02, 3.2), (3, 0.04, 3), "Hazard", col=False)] + rail((14, 1.7), (17, 1.7), 0) + rail((14, 4.7), (17, 4.7), 0) + rail((17, 1.7), (17, 4.7), 0)
     it += [kit("records_terminal", (5.5, 0, 2), 0, (.8, 2, .6)), marker("voicelog", (5.5, 1.3, 2.7), "음성 기록 #2 · 대시 해금", 0)]
+    it += [npc(16, 13.6, 0)]
     it += crates(1.5, 2, "sS") + [kit("pallet_boxes", (8.5, 0, 2.2), 0, (1.2, 1, 1))]
     it += cam((19.6, 5.3, 15.6), 225)
     return it
@@ -326,6 +339,7 @@ def catwalk():
            kit("workbench", (13, 0, 3), 0, (2, 1.8, 1)), kit("workbench", (16, 0, 3), 0, (2, 1.8, 1))]
     it += crates(14, 9, "SSs") + crates(17.5, 12, "s")
     # 유리 패널 (튜토리얼 거울) — 계단 아래
+    it += [npc(5, 3.6, 0), npc(8, 3.6, 0), npc(13, 2.2, 0), npc(16, 2.2, 0), npc(6, d - 1.9, 0, 2.5, "stand")]
     it += [marker("mirror", (18.9, 0, 8), "유리 패널 · 내 모습 확인", 270)]
     it += cam((0.4, 6.3, 0.4), 45) + cam((19.6, 6.3, 15.6), 225)
     it += [marker("link", (10, 0.1, d - 0.8), "위층 포드실 계단 (천장 구멍)", 0)]
@@ -350,6 +364,7 @@ def paint():
     for z in (3, 11):                                      # 벽 환풍기
         it += [cyl((0.35, 3.6, z), 1.0, 0.25, "DarkSteel", axis="x", col=False), cyl((0.45, 3.6, z), 0.85, 0.08, "PipeGray", axis="x", col=False)]
     it += [cyl((w - 0.35, 3.6, 11), 1.0, 0.25, "DarkSteel", axis="x", col=False)]
+    it += [npc(4, 5.9, 0), npc(15, 5.9, 0)]
     it += [box((17, 1.0, 1.2), (2.4, 2, 0.6), "DarkSteel", name="SuitRack"), kit("shelf_empty", (1.5, 0, 12.6), 0, (2.4, 3, 1))]
     # 동쪽 유리 다리 시작
     it += cam((19.6, 5.3, 13.6), 225, "카메라 (안개 속에선 못 봄)")
@@ -372,6 +387,7 @@ def scrap():
            box((12, 0.7, 10.3), (2.2, 0.6, 1.0), "DarkSteel", col=False), light((12, 4.5, 12), WARM, 6, 0.8)]
     for (x, z) in [(2.5, 13.5), (17, 13.5), (17.5, 7), (16, 2), (8.5, 2)]:           # 불량품 수레
         it += [box((x, 0.55, z), (1.8, 0.8, 1.2), "Mustard", name="ScrapCart"), box((x, 1.05, z), (1.5, 0.3, 0.9), "Scrap", col=False)]
+    it += [npc(9.5, 3.6, 0), npc(14, 10.3, 0)]
     it += [box((9.5, 0.9, 4.5), (2.4, 0.1, 1.0), "DarkSteel"), box((9.5, 0.45, 4.5), (2.2, 0.9, 0.8), "DarkSteel", name="SortTable")]
     it += [box((10.5, h - 0.4, 7), (w - 2, 0.3, 0.3), "DarkSteel", col=False), box((10, h - 1.2, 7), (0.6, 1, 0.6), "Mustard", col=False, name="Hoist")]
     it += cam((0.4, 5.3, 0.4), 45)
@@ -398,6 +414,7 @@ def foundry():
     # 금고형 문 = 주조 리프트 (B2로)
     it += [cyl((16, 1.9, d - 0.2), 1.9, 0.4, "Rust", axis="z", col=False, name="VaultDoor"), cyl((16, 1.9, d - 0.45), 0.5, 0.2, "DarkSteel", axis="z", col=False),
            marker("link", (16, 0.1, d - 1), "주조 리프트 (B2 서버실 · 아직 잠김)", 0)]
+    it += [npc(6.2, 2.6, 0), npc(12.6, 2.6, 0)]
     it += [box((20.5, 1.0, 3), (0.8, 2, 1.6), "DarkSteel", name="ControlBox"), box((20.1, 1.4, 3), (0.05, 0.6, 1.2), "Screen", col=False)]
     it += cam((21.6, 5.3, 0.4), 315)
     return it
@@ -420,6 +437,7 @@ def coolant():
     it += posts([3, 9, 15], [d - 2.0], 3.6, "DarkSteel")
     # 냉각수 웅덩이 (미끄러움)
     it += [box((9, 0.02, 5), (6, 0.04, 4), "Coolant", col=False, name="CoolantPool")] + rail((6, 3), (12, 3), 0) + rail((6, 7), (12, 7), 0)
+    it += [npc(15.5, 7.0, 180)]
     it += [box((15.5, 0.9, 6), (1, 1.8, 0.7), "DarkSteel"), box((15.5, 1.3, 5.6), (0.8, 0.5, 0.05), "Screen", col=False)]
     it += [{"t": "fx", "kind": "mist", "p": [10, 0.8, 8], "s": [18, 1.6, 14], "c": [0.7, 0.85, 0.9], "label": "냉각 안개"}]
     it += [box((w - 0.1, 1.1, 8), (0.3, 2.4, 2.0), "Rust", col=False, name="HatchFrame"), marker("link", (w - 1, 0.1, 8), "배관 통로 → 숨은 기지", 90)]
@@ -519,7 +537,7 @@ def warehouse():
         it += [box((8.5, 3.3, 4.5 + k * 3.2 * 1.4), (12.5, 0.12, 2.1), "Wood", name="ShelfTop")]
     # 머리 위 드론 레일 + 순찰 드론(빨간 원뿔)
     for z in (5, 11.5):
-        it += [box((14, 9.5, z), (26, 0.35, 0.5), "DarkSteel", col=False, name="DroneRail")]
+        it += [kit("drone_rail", (2 + 4 * k + 2, 9.3, z), 0, (4, 0.7, 1.1)) for k in range(6)]
     for (x, z) in [(5, 5), (11, 11.5), (17, 5), (8, 11.5)]:
         it += [marker("drone", (x, 9.0, z), "순찰 드론 (빨간 원뿔 아래로 보면 걸림)", 0)]
     # 중이층 관제 데스크 + 계단
@@ -529,6 +547,7 @@ def warehouse():
            marker("clue", (24, 3.6, 18), "물류 터미널 · 반출 기록"), light((24.5, 5.5, 17), CYAN, 6, 1.0)]
     it += [kit("wall_shutter", (16, 0, d - 0.3), 0, (4, 4.2, .6)), kit("wall_shutter", (21, 0, d - 0.3), 0, (4, 4.2, .6))]
     it += [box((22, 1.3, 7), (6, 2.5, 2.4), "ContainerBlue", name="Container"), box((24, 1.3, 3.5), (5, 2.5, 2.4), "ContainerYellow", name="Container")]
+    it += [npc(18.5, 4.5, 270, 0, "stand"), npc(20, 11, 90, 0, "stand")]
     it += crates(17, 2.5, "sss") + crates(19, 9.5, "pps")
     it += [box((x, 0.01, 0.8), (0.3, 0.02, 1.5), "SafetyYellow", col=False) for x in (18, 18.5, 19)]
     it += [light((x, 11.5, z), WARM, 14, 0.8) for x in (5, 14, 23) for z in (5, 14)]
@@ -616,6 +635,7 @@ def control():
            {"t": "sphere", "p": [9, h - 2.35, 9.95], "s": [0.5, 0.5, 0.2], "mat": "RedGlow", "nocol": True}, light((9, h - 2.6, 9.4), RED, 9, 2.2),
            marker("ordo", (9, h - 2.3, 10.5), "오르도의 눈", 180)]
     it += [kit("server_rack_tall", (1, 0, 9), 90, (.7, 2.3, 1)), kit("server_rack_tall", (1, 0, 10.2), 90, (.7, 2.3, 1)), kit("server_rack_short", (1, 0, 11.4), 90, (.7, 1.3, 1))]
+    it += [npc(9, 7.6, 0)]
     it += [box((16.8, 1.2, 10), (0.8, 2.4, 1.4), "DarkSteel", name="Cabinet")]
     # 아래로 내려가는 계단 구멍 (재포맷 라인)
     it += [box((14, -0.5, 3.5), (4, 0.6, 3), "DarkSteel")] + rail((12, 2), (16, 2), 0) + rail((12, 5), (16, 5), 0)
@@ -677,6 +697,7 @@ def hangar():
     it += [box((tx, 13.5, tz), (0.08, 2, 0.08), "DarkSteel", col=False), {"t": "sphere", "p": [tx, 14.6, tz], "s": [0.3] * 3, "mat": "RedGlow", "nocol": True},
            light((tx, 14.5, tz), RED, 10, 1.5), box((tx, 0.6, tz), (3, 1.2, 3), "Concrete", name="TowerBase"),
            marker("link", (tx, 1.3, tz), "방송탑 (엔딩: 열쇠 목소리를 공장 전체에 방송)", 0)]
+    it += [npc(6, 10.6, 0)]
     it += [box((x, 0.01, 0.8), (1.6, 0.02, 0.3), "Hazard", col=False) for x in (3, 7, 11)]
     it += [light((6, 3.5, 11), CYAN, 9, 1.0), light((12, 3, 6), (.5, .6, .9), 12, 0.6)]
     it += cam((19.6, 6.3, 15.6), 225)
@@ -700,6 +721,7 @@ def lobby():
     it += [box((5, 1.2, 9), (2.8, 2.4, 2.2), "OffWhite", name="GuardBooth"), box((5, 1.6, 7.88), (2.4, 1.0, 0.05), "Glass", col=False),
            box((5, 2.5, 9), (3.0, 0.2, 2.4), "Mustard", col=False), kit("records_terminal", (5, 0, 10.6), 180, (.8, 2, .6)),
            marker("voicelog", (5, 1.3, 9.4), "음성 기록 #6 · 스캔 위장 해금", 180)]
+    it += [npc(5, 9.4, 180, 0, "stand", "경비 로봇")]
     # 금고문 (B1 수용 케이지로)
     it += [cyl((w - 0.2, 1.7, 10.5), 1.6, 0.4, "PipeGray", axis="x", col=False, name="VaultDoor"), cyl((w - 0.45, 1.7, 10.5), 0.5, 0.2, "DarkSteel", axis="x", col=False),
            marker("link", (w - 1, 0.1, 10.5), "금고문 ↓ B1 수용 케이지", 90)]
@@ -719,13 +741,7 @@ def cage():
     it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="Concrete", lc=(1, .5, .45), li=0.6)
     it += door_frame("W", 10.3, w, d)
     def cell(x, z, open_side=None):
-        o = [box((x, 0.06, z), (2.6, 0.12, 2.6), "DarkSteel")]
-        for k in range(7):
-            t = -1.2 + k * 0.4
-            o += [box((x + t, 1.25, z - 1.25), (0.06, 2.4, 0.06), "Cage", col=False), box((x + t, 1.25, z + 1.25), (0.06, 2.4, 0.06), "Cage", col=False),
-                  box((x - 1.25, 1.25, z + t), (0.06, 2.4, 0.06), "Cage", col=False), box((x + 1.25, 1.25, z + t), (0.06, 2.4, 0.06), "Cage", col=False)]
-        o += [box((x, 2.5, z), (2.6, 0.12, 2.6), "Mustard", col=False)]
-        o += [box((x, 1.25, z + s * 1.25), (2.5, 2.4, 0.05), "Invisible") for s in (-1, 1)] + [box((x + s * 1.25, 1.25, z), (0.05, 2.4, 2.5), "Invisible") for s in (-1, 1)]
+        o = [box((x, 0.06, z), (2.6, 0.12, 2.6), "DarkSteel"), kit("holding_cage", (x, 0.12, z), 0, (2.1, 2.4, 2.1))]
         o += [light((x, 2.3, z), RED, 3, 0.4)]
         return o
     for i, x in enumerate((4, 7.2, 10.4)):
@@ -734,6 +750,7 @@ def cage():
         it += cell(x, 14.5)
     for x in (4, 7.2, 13.6, 16.8):
         it += cell(x, 4)
+    it += [npc(7.2, 4, 180, 0.12, "sleep"), npc(16.8, 14.5, 0, 0.12, "sleep")]
     it += [marker("voicelog", (20.5, 1.0, 2), "[스캔 위장 뒤] 숨은 기록 8-B · 위장 시간 +", 0)]
     it += [marker("cage", (10.4, 0.1, 4), "수용 케이지 (잡힌 팀원 구출: 제어반을 3초 조작)", 0)]
     # 매달린 케이지 + 레일

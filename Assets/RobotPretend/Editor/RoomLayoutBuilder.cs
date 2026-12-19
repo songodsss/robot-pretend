@@ -25,6 +25,9 @@ namespace RobotPretend.EditorTools
         const string MatDir = Root + "/Generated/RoomMaterials";
         const string ScenePath = Root + "/Scenes/Factory_Rooms.unity";
         const string KitDir = Root + "/Art/Models/FactoryKit/";
+        const string U07Path = Root + "/Art/Models/U07/U07.fbx";
+        static GameObject s_U07;
+        static System.Reflection.MethodInfo s_Fit;
 
         static readonly Dictionary<string, Material> s_Mats = new Dictionary<string, Material>();
         static readonly Dictionary<string, GameObject> s_Kit = new Dictionary<string, GameObject>();
@@ -272,6 +275,7 @@ namespace RobotPretend.EditorTools
                 case "fx": Fx(it, geo); break;
                 case "lift": Lift(it, marks); break;
                 case "gate": Gate(it, marks); break;
+                case "npc": Npc(it, marks); break;
             }
         }
 
@@ -581,6 +585,34 @@ namespace RobotPretend.EditorTools
                 }
             }
             if (!string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
+        }
+
+        /// <summary>작업 로봇 U-07 모델. kind: work(작업 동작) / stand / sleep(정지). 모델이 없으면 건너뛴다.</summary>
+        static void Npc(Item it, Transform parent)
+        {
+            if (s_U07 == null) s_U07 = AssetDatabase.LoadAssetAtPath<GameObject>(U07Path);
+            if (s_U07 == null) return;
+            float yaw = it.r != null && it.r.Length == 3 ? it.r[1] : 0f;
+            var root = new GameObject("Robot_" + (it.kind ?? "work"));
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = V(it.p);
+            root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(s_U07);
+            model.name = "Model";
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            foreach (var c in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            // 키 1.8 m, 얼굴이 앞(+Z)을 보게: 챕터 1 빌더의 맞춤 함수를 그대로 쓴다
+            if (s_Fit == null) s_Fit = typeof(PrototypeSceneBuilder).GetMethod("FitRobotModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (s_Fit != null) s_Fit.Invoke(null, new object[] { model.transform, 1.8f });
+            var col = root.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0, 0.9f, 0); col.height = 1.8f; col.radius = 0.3f;
+            var vis = root.AddComponent<RobotVisual>();
+            vis.model = model.transform;
+            vis.workingOverride = it.kind == "work";
+            vis.frozen = it.kind == "sleep";
+            if (!string.IsNullOrEmpty(it.label)) Label(it.label, V(it.p) + Vector3.up * 2.2f, new Color(0.92f, 0.92f, 0.9f), parent, 0.08f);
         }
 
         static void Fx(Item it, Transform parent)
