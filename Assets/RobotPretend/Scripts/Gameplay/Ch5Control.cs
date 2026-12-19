@@ -59,7 +59,25 @@ namespace RobotPretend
         public static bool CamerasFrozen => Active && GameClock.Now < Instance.m_FreezeUntil.Value;
 
         /// <summary>끌려간 동료를 아직 못 구했다 (이때는 출발 못 한다).</summary>
-        public bool RescuePending => m_Phase.Value != 2 && RobotPlayer.All.Count >= 2;
+        public bool RescuePending
+        {
+            get
+            {
+                if (m_Phase.Value == 2 || RobotPlayer.All.Count < 2) return false;
+                if (m_Phase.Value == 0) return true;
+                foreach (var p in RobotPlayer.All)
+                    if (p.Suspicion != null && (p.Suspicion.IsDetained || p.Suspicion.IsBrainwashed)) return true;
+                return false; // 끌려갔던 동료가 재세뇌됐다가 열쇠 목소리로 깨어났다
+            }
+        }
+
+        /// <summary>서버 전용: 체크포인트 재시작으로 모두 풀려났다 → 구출을 못 했으면 다시 끌고 간다.</summary>
+        public void ServerOnCheckpoint()
+        {
+            if (!IsServer || m_Phase.Value != 1) return;
+            m_Phase.Value = 0;
+            m_KidnapAt = GameClock.Now + kidnapDelay;
+        }
 
         /// <summary>게이트가 열려 있는가 (암호를 맞혔거나, 재세뇌 처리 시간).</summary>
         public bool GateOpen
@@ -117,13 +135,6 @@ namespace RobotPretend
             if (playing && !m_WasPlaying) { ServerReset(); m_KidnapAt = GameClock.Now + kidnapDelay; }
             m_WasPlaying = playing;
             if (!playing) return;
-
-            // 체크포인트 재시작으로 다 풀려났는데 구출은 안 했다 → 다시 끌고 간다
-            if (m_Phase.Value == 1 && !HoldingCell.AnyoneDetained())
-            {
-                m_Phase.Value = 0;
-                m_KidnapAt = GameClock.Now + kidnapDelay;
-            }
 
             if (m_Phase.Value == 0 && m_KidnapAt > 0 && GameClock.Now >= m_KidnapAt && RobotPlayer.All.Count >= 2)
             {

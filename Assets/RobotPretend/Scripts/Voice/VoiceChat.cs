@@ -104,7 +104,7 @@ namespace RobotPretend
 
         void UpdateCapture()
         {
-            bool allowed = m_Player.Can(Ability.Talk) && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            bool allowed = m_Player.Can(Ability.Talk) && !m_Player.IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled); // 재세뇌되면 말 못 함
             bool keyHeld = allowed && GameInput.TalkHeld;
             if (m_MicClip == null)
             {

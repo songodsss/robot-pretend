@@ -61,7 +61,25 @@ namespace RobotPretend
         readonly NetworkVariable<bool> m_Detained = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        readonly NetworkVariable<bool> m_Brainwashed = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<byte> m_Plate = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<bool> m_KeyCharged = new NetworkVariable<bool>(true,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         RobotPlayer m_Player;
+
+        /// <summary>
+        /// 재세뇌됨: 몸은 평범한 작업 로봇이 되어 무리 속에 서 있다 (번호판도 바뀜, 습관 없음).
+        /// 본인은 화면이 까맣고 소리만 먹먹하게 들린다. 말도, 두드리기도, 아무것도 못 한다.
+        /// 동료가 열쇠 목소리 녹음기(Y)를 이 몸에 틀어야 깨어난다.
+        /// </summary>
+        public bool IsBrainwashed => m_Brainwashed.Value;
+        /// <summary>재세뇌 뒤 새 번호판 (0이면 원래 번호).</summary>
+        public int Plate => m_Plate.Value;
+        /// <summary>열쇠 목소리 녹음기가 충전돼 있는가 (한 번 쓰면 숨은 기지에서 다시 충전).</summary>
+        public bool KeyCharged => m_KeyCharged.Value;
 
         public float Value => m_Value.Value;
         public float Value01 => m_Value.Value / Max;
@@ -83,7 +101,7 @@ namespace RobotPretend
         {
             if (!IsSpawned || !IsServer) return;
 
-            if (m_Detained.Value) return; // 수용 케이지 안: 동료가 구출할 때까지 기다린다
+            if (m_Detained.Value || m_Brainwashed.Value) return; // 케이지 안이거나 재세뇌된 몸: 판정하지 않는다
 
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) { SetSeen(false); return; }
@@ -207,10 +225,56 @@ namespace RobotPretend
             if (cell != null) m_Player.TeleportRpc(cell.ReleasePosition, cell.transform.eulerAngles.y + 180f);
         }
 
+        /// <summary>서버 전용: 재세뇌실에서 시간이 다 됐다. 평범한 로봇이 되어 무리 속으로 보낸다.</summary>
+        public void ServerBrainwash()
+        {
+            if (!IsServer || m_Brainwashed.Value) return;
+            Part.ServerDropAllHeldBy(OwnerClientId);
+            m_Detained.Value = false;
+            m_Brainwashed.Value = true;
+            m_Value.Value = 0f;
+            m_Seen.Value = false;
+            m_Plate.Value = (byte)Random.Range(20, 100);
+
+            // 가까운 작업 로봇들 사이에 세운다 (재세뇌실에서 너무 가깝지 않은 곳)
+            var cell = HoldingCell.Instance;
+            Vector3 from = cell != null ? cell.transform.position : transform.position;
+            var npcs = FindObjectsByType<NpcWorker>(FindObjectsSortMode.None);
+            var picks = new System.Collections.Generic.List<NpcWorker>();
+            foreach (var n in npcs)
+            {
+                float d = Vector3.Distance(n.transform.position, from);
+                if (d < 70f && d > 6f) picks.Add(n);
+            }
+            if (picks.Count > 0)
+            {
+                var n = picks[Random.Range(0, picks.Count)];
+                Vector3 side = n.transform.right * (Random.value < 0.5f ? 1.4f : -1.4f);
+                m_Player.TeleportRpc(n.transform.position + side, n.transform.eulerAngles.y);
+            }
+        }
+
+        /// <summary>서버 전용: 열쇠 목소리를 들었다. 정신이 돌아온다.</summary>
+        public void ServerWake()
+        {
+            if (!IsServer || !m_Brainwashed.Value) return;
+            m_Brainwashed.Value = false;
+            m_Plate.Value = 0;
+            m_Value.Value = 30f;
+        }
+
+        public void ServerSetKeyCharged(bool charged)
+        {
+            if (IsServer && m_KeyCharged.Value != charged) m_KeyCharged.Value = charged;
+        }
+
         /// <summary>서버 전용: 처음 상태로 (재시작).</summary>
         public void ServerResetAll()
         {
             if (!IsServer) return;
+            m_Brainwashed.Value = false;
+            m_Plate.Value = 0;
+            m_KeyCharged.Value = true;
             m_Detained.Value = false;
             m_Value.Value = 0f;
             m_Seen.Value = false;

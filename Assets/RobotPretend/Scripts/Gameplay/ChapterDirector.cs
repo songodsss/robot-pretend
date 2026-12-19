@@ -67,6 +67,13 @@ namespace RobotPretend
         readonly NetworkVariable<int> m_CheckpointCycle = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         bool m_ScanDone;
+        readonly NetworkVariable<double> m_RescueStart = new NetworkVariable<double>(-1);
+        readonly NetworkVariable<ulong> m_Rescuer = new NetworkVariable<ulong>(ulong.MaxValue);
+        [Tooltip("재세뇌실 제어판을 이 시간(초) 동안 조작해야 구출된다")]
+        public float rescueSeconds = 3f;
+        /// <summary>제어판 구출 진행도 (0~1, 진행 중이 아니면 -1).</summary>
+        public float RescueProgress => m_RescueStart.Value < 0 ? -1f : Mathf.Clamp01((float)(GameClock.Now - m_RescueStart.Value) / rescueSeconds);
+
         readonly NetworkVariable<double> m_CheckpointAt = new NetworkVariable<double>(-1,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -217,18 +224,22 @@ namespace RobotPretend
                 if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
                 return;
             }
-            // 재세뇌실 (2막): 시간 안에 못 구하면 모두 체크포인트로
+            // 재세뇌실 (2막~): 시간 안에 못 구하면 그 사람은 재세뇌된다 (평범한 로봇이 되어 무리 속으로)
             var line = HoldingCell.Instance;
             if (line != null && line.IsReformatLine)
             {
                 foreach (var p in RobotPlayer.All)
                 {
                     if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < line.reformatSeconds) continue;
+                    p.Suspicion.ServerBrainwash();
                     AnnounceRpc(3, 0);
-                    m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
-                    return;
                 }
             }
+            ServerUpdateRescue();
+            // 열쇠 목소리 녹음기: 숨은 기지(단말기 옆)에서 다시 충전
+            foreach (var p in RobotPlayer.All)
+                if (p.Suspicion != null && !p.Suspicion.KeyCharged && LobbyTerminal.FindNear(p.transform.position) != null)
+                    p.Suspicion.ServerSetKeyCharged(true);
             if (AllPlayersDetained())
             {
                 m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
@@ -286,16 +297,33 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All) if (p.OwnerClientId == sender) rescuer = p;
             var cell = HoldingCell.Instance;
             if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
-            if (!cell.IsNearPanel(rescuer.transform.position)) return;
-            foreach (var p in RobotPlayer.All)
-                if (p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerRescue();
+            if (!cell.IsNearPanel(rescuer.transform.position) || m_RescueStart.Value >= 0) return;
+            m_Rescuer.Value = sender;
+            m_RescueStart.Value = GameClock.Now; // 제어판을 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
         }
 
+        void ServerUpdateRescue()
+        {
+            if (m_RescueStart.Value < 0) return;
+            RobotPlayer rescuer = null;
+            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == m_Rescuer.Value) rescuer = p;
+            var cell = HoldingCell.Instance;
+            bool ok = rescuer != null && cell != null && rescuer.Suspicion != null && !rescuer.Suspicion.IsDetained
+                      && !rescuer.IsBrainwashed && cell.IsNearPanel(rescuer.transform.position) && HoldingCell.AnyoneDetained();
+            if (!ok) { m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue; return; }
+            if (GameClock.Now - m_RescueStart.Value < rescueSeconds) return;
+            foreach (var p in RobotPlayer.All)
+                if (p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerRescue();
+            m_RescueStart.Value = -1;
+            m_Rescuer.Value = ulong.MaxValue;
+        }
+
+        /// <summary>움직일 수 있는 사람이 하나도 없다 (모두 갇혔거나 재세뇌됨) → 체크포인트.</summary>
         bool AllPlayersDetained()
         {
             if (RobotPlayer.All.Count == 0) return false;
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion == null || !p.Suspicion.IsDetained) return false;
+                if (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed)) return false;
             return true;
         }
 
@@ -309,7 +337,7 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
             {
                 var sus = p.Suspicion;
-                if (sus == null || sus.IsDetained) continue;
+                if (sus == null || sus.IsDetained || sus.IsBrainwashed) continue; // 재세뇌된 몸은 그냥 평범한 유닛으로 찍힌다
                 bool atBench = Workstation.FindNear(p.transform.position) != null;
                 if ((sus.Value < scanPassBelow || p.IsDisguised) && atBench) passed++; // 스캔 위장 중이면 정상 유닛으로 찍힌다
                 else sus.ServerDetain();
@@ -329,7 +357,7 @@ namespace RobotPretend
         {
             if (code == 1) m_Toast = $"전수 검사 통과 ({value}명) · 체크포인트 저장\n걸린 동료는 수용 케이지에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
-            else if (code == 3) m_Toast = "재세뇌 완료... 체크포인트로 돌아갑니다";
+            else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             m_ToastUntil = Time.time + 5f;
         }
@@ -359,6 +387,7 @@ namespace RobotPretend
             m_ScanDone = false;
             foreach (var part in Part.All) if (!part.IsDelivered) part.ServerResetToStart();
             ResetPlayersAndGuards();
+            if (Ch5Control.Instance != null) Ch5Control.Instance.ServerOnCheckpoint();
         }
 
         void ResetPlayersAndGuards(bool toLobby = false)
