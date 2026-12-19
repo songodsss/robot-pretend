@@ -947,6 +947,20 @@ namespace RobotPretend.EditorTools
             director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
 
+            // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
+            var roll = new GameObject("RollCallZone");
+            roll.transform.position = new Vector3(-1f, 0f, 0f);
+            roll.AddComponent<RollCallZone>();
+            Box("RollCallLine_N", new Vector3(-1f, 0.01f, 1.6f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("RollCallLine_S", new Vector3(-1f, 0.01f, -1.6f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Sign("점호 대기선", new Vector3(-12.4f, 1.6f, 0f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
+
+            var beam = new GameObject("ScanBeam");
+            beam.transform.position = new Vector3(-12f, 0f, 0f);
+            Box("Beam", new Vector3(-12f, 1.5f, 0f), new Vector3(0.08f, 3f, 3.4f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", new Vector3(-12f, 2f, 0f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            beam.AddComponent<ScanBeam>();
+
             // 부품 3개
             MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
             MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(20f, 0, 5.1f), PartShape.Coil); // 창고 북쪽 선반 뒤

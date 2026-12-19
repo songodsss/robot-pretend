@@ -75,11 +75,15 @@ namespace RobotPretend
             else if (director != null && director.IsSpawned && !inTutorial)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
-                int secs = Mathf.CeilToInt(director.SecondsLeft);
                 Label(new Rect(w / 2 - 500, 18, 600, 32), director.chapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
-                Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {secs / 60:0}:{secs % 60:00}", 24, TextAnchor.MiddleRight,
-                    secs < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
-                Label(new Rect(w / 2 - 500, 50, 1000, 64), director.GetObjectiveText(), 20, TextAnchor.UpperLeft);
+                int scan = Mathf.CeilToInt(director.SecondsToScan);
+                Label(new Rect(w / 2 + 100, 18, 400, 32), $"사이클 {director.CycleIndex + 1}/{director.cycles} · 전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
+                    scan < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
+                var slot = director.CurrentSlot;
+                int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
+                Label(new Rect(w / 2 - 500, 48, 1000, 28),
+                    $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 19, TextAnchor.MiddleLeft);
+                Label(new Rect(w / 2 - 500, 76, 1000, 40), director.GetObjectiveText(), 18, TextAnchor.UpperLeft);
 
                 if (director.IsAssembling)
                     Bar(new Rect(w / 2 - 300, 124, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));

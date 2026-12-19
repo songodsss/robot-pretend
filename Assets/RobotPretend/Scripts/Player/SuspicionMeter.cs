@@ -31,6 +31,14 @@ namespace RobotPretend
         [Tooltip("작업대에서 Q→E→Q 동작을 제대로 하고 있으면 오히려 내려간다")]
         public float workingPerSecond = -6f;
 
+        [Header("시간표 (12분 사이클)")]
+        [Tooltip("점호 때 통로 줄에 없으면 (안 보여도 오른다)")]
+        public float missingRollCallPerSecond = 25f;
+        [Tooltip("마감 경보 때 작업대 밖에서 보이면")]
+        public float awayAtClosingPerSecond = 8f;
+        [Tooltip("충전 시간에는 말소리가 충전 소음에 묻힌다 (배율)")]
+        public float talkingDuringChargingMultiplier = 0.3f;
+
         [Header("한 번에 오르는 양")]
         public float workMistakeBump = 12f;
 
@@ -90,13 +98,17 @@ namespace RobotPretend
 
             float rate = 0f;
             float dt = Time.deltaTime;
+            var block = director != null ? director.CurrentBlock : WorkSchedule.Block.Assembly1;
+            bool walkingAllowed = block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
+                                  || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall;
 
             if (seen)
             {
                 if (m_Player.Has(RobotPlayer.Flag.Running)) rate += runningPerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Airborne)) rate += airbornePerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Dashing)) rate += dashingPerSecond;
-                if (m_Player.Has(RobotPlayer.Flag.Talking)) rate += talkingPerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Talking))
+                    rate += talkingPerSecond * (block == WorkSchedule.Block.Charging ? talkingDuringChargingMultiplier : 1f);
 
                 var carry = m_Player.Carry;
                 if (carry == CarryKind.Small) rate += carryingSmallPerSecond;
@@ -106,8 +118,8 @@ namespace RobotPretend
 
                 bool atWorkstation = Workstation.FindNear(transform.position) != null;
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
-                else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging))
-                    rate += loiteringPerSecond;
+                else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging) && !walkingAllowed)
+                    rate += block == WorkSchedule.Block.Closing ? awayAtClosingPerSecond : loiteringPerSecond;
 
                 // 고정 카메라처럼 순한 눈은 천천히 오른다
                 if (rate > 0f) rate *= seenMul;
@@ -118,6 +130,13 @@ namespace RobotPretend
             else
             {
                 rate -= decayPerSecondUnseen;
+            }
+
+            // 점호: 통로에 한 줄로 서 있어야 한다 (오르도가 인원을 센다)
+            if (block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
+            {
+                var zone = RollCallZone.Instance;
+                if (zone != null && !zone.Contains(transform.position)) rate += missingRollCallPerSecond;
             }
 
             // 펌웨어 업데이트: 모두 멈춰야 한다

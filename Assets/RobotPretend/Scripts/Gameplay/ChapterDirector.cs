@@ -17,8 +17,12 @@ namespace RobotPretend
 
         [Header("챕터 1 설정")]
         public string chapterTitle = "챕터 1 · 깨어남";
-        [Tooltip("생산 사이클 길이 (초). 끝나면 전수 검사가 시작된다.")]
-        public float cycleSeconds = 600f;
+        [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
+        public float cycleSeconds = WorkSchedule.CycleSeconds;
+        [Tooltip("이 챕터의 사이클 수. 마지막 사이클의 전수 검사 전에 탈출해야 한다.")]
+        public int cycles = 3;
+        [Tooltip("전수 검사 통과 기준: 불량 의심이 이 값보다 낮고 작업대에 있어야 한다")]
+        public float scanPassBelow = 50f;
         [Tooltip("탈출에 필요한 부품 수")]
         public int requiredParts = 3;
         [Tooltip("부품이 다 모인 뒤 조립에 걸리는 시간 (초)")]
@@ -42,6 +46,13 @@ namespace RobotPretend
         readonly NetworkVariable<ushort> m_TeamAbilities = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
+        /// <summary>지금 몇 번째 사이클인가 (0부터).</summary>
+        readonly NetworkVariable<int> m_CycleIndex = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>마지막으로 통과한 체크포인트 = 다시 시작할 사이클 번호.</summary>
+        readonly NetworkVariable<int> m_CheckpointCycle = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        bool m_ScanDone;
         readonly NetworkVariable<double> m_CheckpointAt = new NetworkVariable<double>(-1,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -56,6 +67,14 @@ namespace RobotPretend
         public int Delivered => m_Delivered.Value;
         public float Assembly01 => m_Assembly.Value;
         public float SecondsLeft => Mathf.Max(0f, (float)(m_CycleEnd.Value - GameClock.Now));
+        /// <summary>이번 사이클이 시작되고 지난 시간 (초).</summary>
+        public float CycleElapsed => Mathf.Clamp(cycleSeconds - SecondsLeft, 0f, cycleSeconds);
+        public int CycleIndex => m_CycleIndex.Value;
+        public WorkSchedule.Slot CurrentSlot => WorkSchedule.At(CycleElapsed);
+        public WorkSchedule.Block CurrentBlock => CurrentSlot.block;
+        /// <summary>다음 시간표 칸까지 남은 초.</summary>
+        public float SecondsToNextBlock => Mathf.Max(0f, CurrentSlot.end * 60f - CycleElapsed);
+        public float SecondsToScan => Mathf.Max(0f, 12f * 60f - CycleElapsed);
         public bool VoiceLogHeard => m_VoiceLogHeard.Value;
         public Ability TeamAbilities => (Ability)m_TeamAbilities.Value;
         /// <summary>전원이 잡혀서 곧 체크포인트에서 다시 시작하는 중인가.</summary>
@@ -114,11 +133,25 @@ namespace RobotPretend
             if (!IsSpawned || !IsServer) return;
             if (!IsPlaying) return;
 
+            // 12:00 전수 검사: 작업대에 있고 의심이 절반 아래면 통과 (체크포인트)
+            if (!m_ScanDone && CycleElapsed >= 12f * 60f)
+            {
+                m_ScanDone = true;
+                ServerFullScan();
+            }
+
             if (GameClock.Now >= m_CycleEnd.Value)
             {
-                // 전수 검사 시작: 탈출하지 못했다
-                m_State.Value = (byte)State.Failed;
-                return;
+                if (m_CycleIndex.Value + 1 >= cycles)
+                {
+                    // 마지막 사이클의 전수 검사가 끝났다: 탈출하지 못했다
+                    m_State.Value = (byte)State.Failed;
+                    return;
+                }
+                // 다음 사이클
+                m_CycleIndex.Value++;
+                m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+                m_ScanDone = false;
             }
 
             // 전원 포획 → 잠시 뒤 체크포인트에서 다시
@@ -199,9 +232,41 @@ namespace RobotPretend
         /// 체크포인트 재시작: 이미 조립대에 납품한 부품과 남은 시간, 풀린 능력은 그대로 두고
         /// 플레이어, 아직 못 옮긴 부품, 경비 로봇, 펌웨어 타이머만 되돌린다.
         /// </summary>
+        void ServerFullScan()
+        {
+            int passed = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                var sus = p.Suspicion;
+                if (sus == null || sus.IsDetained) continue;
+                bool atBench = Workstation.FindNear(p.transform.position) != null;
+                if (sus.Value < scanPassBelow && atBench) passed++;
+                else sus.ServerDetain();
+            }
+            if (passed > 0)
+            {
+                m_CheckpointCycle.Value = Mathf.Min(m_CycleIndex.Value + 1, cycles - 1);
+                AnnounceRpc(1, passed);
+            }
+            else AnnounceRpc(2, 0);
+        }
+
+        /// <summary>모두에게 알림 (1 = 전수 검사 통과, 2 = 전원 실패)</summary>
+        [Rpc(SendTo.Everyone)]
+        void AnnounceRpc(byte code, int value)
+        {
+            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명) · 체크포인트 저장\n걸린 동료는 수용 케이지에 있어요";
+            else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
+            m_ToastUntil = Time.time + 5f;
+        }
+
         void ServerCheckpointRestart()
         {
             m_CheckpointAt.Value = -1;
+            // 마지막으로 통과한 전수 검사 직후(다음 사이클 시작)부터 다시
+            m_CycleIndex.Value = m_CheckpointCycle.Value;
+            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_ScanDone = false;
             foreach (var part in Part.All) if (!part.IsDelivered) part.ServerResetToStart();
             ResetPlayersAndGuards();
         }
@@ -273,6 +338,9 @@ namespace RobotPretend
             ServerResetChapterState();
             ResetPlayersAndGuards();
             m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_CycleIndex.Value = 0;
+            m_CheckpointCycle.Value = 0;
+            m_ScanDone = false;
             m_State.Value = (byte)State.Playing;
         }
 
