@@ -56,7 +56,9 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) return;
             if (GameClock.Now < m_NextAt) return;
-            m_NextAt = GameClock.Now + Random.Range(minInterval, maxInterval);
+            // 3막 (챕터 7 반전 뒤, 챕터 8~): 오르도가 사람을 사냥한다. 흉내가 훨씬 잦아진다
+            float hunt = Ch7Control.TwistDone || ChapterDirector.Current >= 8 && ChapterDirector.Current != ChapterDirector.TestChapter ? 0.4f : 1f;
+            m_NextAt = GameClock.Now + Random.Range(minInterval, maxInterval) * hunt;
 
             var candidates = new List<ulong>();
             foreach (var kv in m_LastTalked)
