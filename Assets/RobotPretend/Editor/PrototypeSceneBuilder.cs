@@ -946,6 +946,7 @@ namespace RobotPretend.EditorTools
             director.AddComponent<FirmwareUpdate>();
             director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
+            director.AddComponent<RobotTalk>(); // 로봇 말투 시험 (NPC가 말을 건다)
 
             // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
             var roll = new GameObject("RollCallZone");

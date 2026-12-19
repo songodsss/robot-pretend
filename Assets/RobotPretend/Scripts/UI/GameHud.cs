@@ -175,6 +175,9 @@ namespace RobotPretend
                 Label(new Rect(w / 2 - 540, H - 116, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
             }
 
+            // ---- 로봇 말투 시험 / 오르도 방송 ----
+            if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
+
             // ---- 결과 ----
             if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
             {
