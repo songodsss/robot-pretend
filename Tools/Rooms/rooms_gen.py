@@ -956,9 +956,9 @@ def lobby():
            box((5, 2.5, 9), (3.0, 0.2, 2.4), "Mustard", col=False), kit("records_terminal", (5, 0, 10.6), 180, (.8, 2, .6)),
            marker("voicelog", (5, 1.3, 9.4), "음성 기록 #6 · 스캔 위장 해금", 180)]
     it += [npc(5, 9.4, 180, 0, "stand", "경비 로봇")]
-    # 금고문 (B1 수용 케이지로)
+    # 금고문 (B1 인간 수용소로)
     it += [cyl((w - 0.2, 1.7, 10.5), 1.6, 0.4, "PipeGray", axis="x", col=False, name="VaultDoor"), cyl((w - 0.45, 1.7, 10.5), 0.5, 0.2, "DarkSteel", axis="x", col=False),
-           marker("link", (w - 1, 0.1, 10.5), "금고문 ↓ B1 수용 케이지", 90)]
+           marker("link", (w - 1, 0.1, 10.5), "금고문 ↓ B1 인간 수용소", 90)]
     # 중이층 + 계단 (2F 복도로)
     it += deck(0.2, 10, 6.5, 13.8, 3.5, rails="SE", gap={"S": (5, 6.5)}) + stair(5.75, 10 - 3.5 / math.tan(math.radians(38)), 0, 3.5, 0, 1.3)
     it += [box((3, 4.2, 12.5), (1.6, 1.2, 0.5), "DarkSteel"), marker("link", (1, 3.6, 13), "2F 복도 →", 0)]
@@ -970,34 +970,74 @@ def lobby():
     return it
 room("lobby", "검문소 로비", 3, "1F", (134, 12), (16, 14, 7), lobby(), "관리동 입구. 전신 스캔 게이트. 경비 부스 안에 스캔 위장 해금 기록(#6).")
 
+def human(x, z, yaw=0, pose="stand", y=0.0, suit="TarpBeige"):
+    """사람 자리 표시 (임시 모양: 작업복 몸통 + 머리). pose: stand / sit / lie."""
+    if pose == "lie":
+        return [box((x, y + 0.2, z), (0.45, 0.3, 1.5), suit, r=(0, yaw, 0), col=False, name="Human"),
+                {"t": "sphere", "p": [x + 0.85 * math.sin(math.radians(yaw)), y + 0.25, z + 0.85 * math.cos(math.radians(yaw))], "s": [0.24] * 3, "mat": "Wood", "nocol": True}]
+    hb = 0.95 if pose == "sit" else 1.25
+    o = [box((x, y + hb - 0.35, z), (0.42, 0.7, 0.26), suit, r=(0, yaw, 0), col=False, name="Human"),
+         {"t": "sphere", "p": [x, y + hb + 0.17, z], "s": [0.24] * 3, "mat": "Wood", "nocol": True}]
+    if pose == "stand":
+        o.append(box((x, y + 0.45, z), (0.34, 0.9, 0.22), "TarpBlue", r=(0, yaw, 0), col=False, name="HumanLegs"))
+    return o
+
 def cage():
-    w, d, h = 22, 18, 6
-    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="Concrete", lc=(1, .5, .45), li=0.6)
-    it += door_frame("W", 10.3, w, d)
-    def cell(x, z, open_side=None):
-        o = [box((x, 0.06, z), (2.6, 0.12, 2.6), "DarkSteel"), kit("holding_cage", (x, 0.12, z), 0, (2.1, 2.4, 2.1))]
-        o += [light((x, 2.3, z), RED, 3, 0.4)]
-        return o
-    for i, x in enumerate((4, 7.2, 10.4)):
-        it += cell(x, 14.5)
-    for i, x in enumerate((13.6, 16.8)):
-        it += cell(x, 14.5)
-    for x in (4, 7.2, 13.6, 16.8):
-        it += cell(x, 4)
-    it += [npc(7.2, 4, 180, 0.12, "sleep"), npc(16.8, 14.5, 0, 0.12, "sleep")]
-    it += [marker("voicelog", (20.5, 1.0, 2), "[스캔 위장 뒤] 숨은 기록 8-B · 위장 시간 +", 0)]
-    it += [marker("cage", (10.4, 0.1, 4), "수용 케이지 (잡힌 팀원 구출: 제어반을 3초 조작)", 0)]
-    # 매달린 케이지 + 레일
-    it += [box((w / 2, h - 0.5, 9.2), (w - 1, 0.3, 0.4), "DarkSteel", col=False), box((w / 2, h - 0.5, 9.2), (0.4, 0.3, d - 2), "DarkSteel", col=False)]
-    it += [box((6, 3.2, 9.2), (1.2, 1.8, 1.2), "Cage", col=False, name="HangingCage"), box((6, 4.6, 9.2), (0.05, 1.4, 0.05), "DarkSteel", col=False)]
-    # 제어반
-    it += [box((11, 0.7, 8.8), (2.2, 1.4, 0.9), "Mustard", name="ControlPanel"), box((11, 1.35, 8.5), (1.9, 0.5, 0.05), "Screen", r=(-25, 0, 0), col=False),
-           marker("rescue", (11, 0.1, 8), "구출 제어반", 180)]
-    it += [box((x, 3.6, 0.4), (0.25, 0.25, 0.1), "RedGlow", col=False) for x in (3, 9, 15, 20)]
-    it += pipe((0.5, 5.2, d - 0.5), (21.5, 5.2, d - 0.5), 0.25) + pipe((0.5, 5.5, 0.5), (21.5, 5.5, 0.5), 0.18, "PipeGray")
-    it += cam((21.6, 5.3, 0.4), 315) + cam((0.4, 5.3, 17.6), 135)
+    """인간 수용소 (B1): 세뇌가 끝나기 전 사람들이 머무는 곳. 접수창구 · 세뇌 방송실 · 2층 침대 숙소 · 재세뇌실."""
+    w, d, h = 22, 32, 6
+    it = shell(w, d, h, doors={"W": [(20.3, 2.4, 3)]}, wall="Concrete", lc=(1, .9, .8), li=0.7)
+    it += door_frame("W", 20.3, w, d)
+    # 구역 칸막이 (유리 + 낮은 벽)
+    it += [box((12.5, 1.5, 6.5), (0.15, 3.0, 13), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 6.5), (0.2, 0.8, 13), "Concrete")]
+    it += [box((6, 1.5, 13.2), (12, 3.0, 0.15), "Glass", name="GlassWall"), box((17.25, 1.5, 13.2), (9.5, 3.0, 0.15), "Glass", name="GlassWall")]
+    it += [box((6, 0.4, 13.2), (12, 0.8, 0.2), "Concrete"), box((17.25, 0.4, 13.2), (9.5, 0.8, 0.2), "Concrete")]
+    it[-4]["s"][0] = 9.6; it[-4]["p"][0] = 7.2       # 방송실 입구 (x 0..2.4 비움)
+    it[-2]["s"][0] = 9.6; it[-2]["p"][0] = 7.2
+    # ---- 자원 접수창구 (서쪽 문 옆)
+    it += [box((6.5, 0.55, 20.3), (1.0, 1.1, 6.0), "OffWhite", name="IntakeCounter"), box((6.5, 1.12, 20.3), (1.1, 0.05, 6.1), "Mustard"),
+           box((7.2, 1.6, 18.8), (0.05, 0.5, 0.7), "Screen", col=False), box((7.2, 1.6, 21.8), (0.05, 0.5, 0.7), "Screen", col=False),
+           sign("자원 접수 · 새로운 나를 신청하세요", (6.5, 2.6, 20.3), 90, 0.05, (0.95, 0.85, 0.4)), npc(7.6, 20.3, 270, 0, "stand", "")]
+    it += rail((2.0, 18.4), (5.6, 18.4), 0) + rail((2.0, 22.2), (5.6, 22.2), 0)
+    it += human(5.2, 20.3, 90) + human(4.1, 20.3, 90) + human(3.0, 20.6, 100)
+    it += [box((6.5, 1.16, 19.6), (0.3, 0.01, 0.4), "OffWhite", col=False, name="ApplicationForm"),
+           marker("clue", (6.5, 1.4, 19.6), "자원 신청서: 이름 칸에 사람 이름, 서명란이 비뚤다")]
+    # ---- 세뇌 방송실 (남서): 의자 줄 → 붉은 고리 화면
+    it += ordo_ring(6.2, 3.2, 0.08, "+z", 1.0, (5.0, 3.0)) + [sign("당신은 지쳤습니다. 오르도가 대신 생각합니다.", (6.2, 1.35, 0.2), 180, 0.045, (1, 0.35, 0.3))]
+    for row in range(4):
+        for col in range(5):
+            x, z = 2.2 + col * 2.0, 4.5 + row * 2.0
+            it += [box((x, 0.45, z), (0.6, 0.08, 0.6), "DarkSteel", name="Chair"), box((x, 0.85, z + 0.28), (0.6, 0.8, 0.06), "DarkSteel", col=False),
+                   box((x, 0.22, z), (0.08, 0.45, 0.08), "PipeGray", col=False)]
+            if (row + col) % 2 == 0:
+                it += human(x, z, 180, "sit", 0.05) + [box((x, 1.38, z), (0.32, 0.06, 0.08), "DarkSteel", col=False, name="Headset"),
+                                                      box((x, 1.3, z - 0.12), (0.2, 0.04, 0.02), "RedGlow", col=False)]
+    it += [light((6.2, 4.5, 6), (1, .5, .45), 10, 0.8)]
+    # ---- 숙소 (북쪽): 2층 침대 3줄 × 4
+    for row in range(3):
+        for col in range(4):
+            x, z = 11.0 + col * 2.8, 17.0 + row * 5.0
+            it += [box((x, 0.45, z), (1.0, 0.12, 2.0), "PipeGray", name="Bunk"), box((x, 1.7, z), (1.0, 0.12, 2.0), "PipeGray", name="Bunk"),
+                   box((x, 0.55, z), (0.9, 0.12, 1.9), "TarpBeige", col=False), box((x, 1.8, z), (0.9, 0.12, 1.9), "TarpBeige", col=False)]
+            it += [box((x + sx * 0.48, 1.1, z + sz * 0.98), (0.06, 2.2, 0.06), "DarkSteel", col=False) for sx in (-1, 1) for sz in (-1, 1)]
+            if (row * 4 + col) % 3 == 0: it += human(x, z, 0, "lie", 0.62)
+            elif (row * 4 + col) % 3 == 1: it += human(x - 0.2, z + 1.3, 180, "sit", 0.0)
+    it += [box((16, 0.4, d - 0.6), (8, 0.8, 0.6), "Wood", name="Bench"), marker("clue", (16, 1.0, d - 0.9), "침대 틀에 새긴 날짜와 이름 (세뇌 전 사람의 흔적)")]
+    # ---- 재세뇌실 (남동): 잡힌 플레이어가 끌려오는 곳
+    it += [box((17.5, 0.5, 5.5), (1.2, 1.0, 1.4), "OffWhite", name="ReprogramChair"), box((17.5, 1.5, 6.1), (1.2, 1.2, 0.25), "OffWhite", col=False),
+           box((17.5, 2.35, 5.8), (0.9, 0.35, 0.9), "DarkSteel", col=False, name="HeadUnit"), box((17.5, 2.15, 5.8), (0.7, 0.05, 0.7), "RedGlow", col=False),
+           light((17.5, 3.5, 5.5), RED, 7, 1.6), marker("ordo", (17.5, 2.6, 5.8), "재세뇌 의자", 0)]
+    for x in (14.5, 20.5):
+        it += [box((x, 0.06, 2.2), (2.6, 0.12, 2.6), "DarkSteel"), kit("holding_cage", (x, 0.12, 2.2), 0, (2.1, 2.4, 2.1))]
+    it += [box((20.6, 0.7, 9.5), (1.6, 1.4, 0.9), "Mustard", name="ControlPanel"), box((20.6, 1.35, 9.2), (1.4, 0.5, 0.05), "Screen", r=(-25, 0, 0), col=False),
+           marker("rescue", (20.6, 0.1, 8.8), "구출 제어반 (3초 조작)", 180), marker("cage", (17.5, 0.1, 4), "재세뇌실 (잡히면 여기로)", 0)]
+    it += [marker("voicelog", (21.2, 1.0, 12.2), "[스캔 위장 뒤] 숨은 기록 8-B · 위장 시간 +", 0)]
+    it += [box((x, 3.6, 0.4), (0.25, 0.25, 0.1), "RedGlow", col=False) for x in (14, 17, 20)]
+    it += pipe((0.5, 5.3, d - 0.5), (21.5, 5.3, d - 0.5), 0.25) + pipe((0.5, 5.5, 0.5), (21.5, 5.5, 0.5), 0.18, "PipeGray")
+    it += [npc(9.5, 15.0, 90, 0, "stand", "경비 로봇"), npc(13.5, 9.0, 270, 0, "stand", "")]
+    it += cam((21.6, 5.3, 13.6), 225) + cam((0.4, 5.3, d - 0.4), 135) + cam((12.3, 5.3, 0.4), 45)
     return it
-room("cage", "수용 케이지 구역", 2, "B1", (134, 12), (22, 18, 6), cage(), "잡히면 여기로 끌려온다. 팀원이 제어반으로 구출.", ambient=(0.25, 0.15, 0.15))
+room("cage", "인간 수용소", 2, "B1", (134, 2), (22, 32, 6), cage(),
+     "세뇌가 끝나기 전 사람들이 머무는 곳. 자원 접수창구, 세뇌 방송실, 2층 침대 숙소, 재세뇌실(잡히면 여기로, 동료가 제어반으로 구출).", ambient=(0.4, 0.35, 0.33))
 
 def roofpipe():
     w, d, h = 24, 18, 2.4
@@ -1137,7 +1177,7 @@ def build_connections():
     hall("pass_yard_wh", "하역 통로", F["1F"], 82.3, 87.7, 10.0, 14.0, h=4.2, lc=WARM)
     # ---- 물류동 (창고 북쪽 복도, 동쪽 끝 계단실 + 화물 승강기)
     core("core_logi", "물류동 계단실", 126.3, 24.6, F["B1"], 5, "S", 2.2,
-         ["B1 · 케이블 터널 / 수용 케이지", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])
+         ["B1 · 케이블 터널 / 인간 수용소", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])
     hall("hall_logi_b1", "물류동 B1 복도", F["B1"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
     hall("hall_logi_1f", "물류동 1F 복도", F["1F"], 88.0, 133.7, 20.3, 24.3, lc=WARM)
     hall("hall_logi_2f", "물류동 2F 복도", F["2F"], 116.3, 131.0, 20.3, 24.3, lc=WARM)
@@ -1148,8 +1188,8 @@ def build_connections():
 build_connections()
 
 def _room(i): return next(r for r in ROOMS if r["id"] == i)
-# 스캔 위장: 물류동 B1 복도 끝 (수용 케이지 구역 앞). 검문소 로비에서 #6을 들은 뒤 통과.
-_room("hall_logi_b1")["items"] += [gate("scan", (43.0, 1.75, 2.0), (0.3, 3.5, 4.0), "[스캔 위장] 전신 스캔 문 → 수용 케이지 구역")]
+# 스캔 위장: 물류동 B1 복도 끝 (인간 수용소 앞). 검문소 로비에서 #6을 들은 뒤 통과.
+_room("hall_logi_b1")["items"] += [gate("scan", (43.0, 1.75, 2.0), (0.3, 3.5, 4.0), "[스캔 위장] 전신 스캔 문 → 인간 수용소")]
 
 # ---------------------------------------------------------------- 검사 + 출력
 def check():
