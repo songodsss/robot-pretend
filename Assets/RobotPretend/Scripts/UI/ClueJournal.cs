@@ -22,6 +22,7 @@ namespace RobotPretend
             public float seconds;
             public bool found, main, isLog;
             public string reward;
+            public string voiceId;
         }
 
         readonly List<Entry> m_Entries = new List<Entry>();
@@ -68,7 +69,7 @@ namespace RobotPretend
 
             var e = m_Entries[m_Selected];
             if (e.found && e.isLog && (GameInput.InteractPressed || GameInput.SkipPressed) && ClueDirector.Instance != null)
-                ClueDirector.Instance.ReplayLocally(e.speaker, e.lines, e.seconds, true);
+                ClueDirector.Instance.ReplayLocally(e.speaker, e.lines, e.seconds, true, e.voiceId);
         }
 
         void Rebuild()
@@ -86,6 +87,7 @@ namespace RobotPretend
                     lines = log1.lines, seconds = log1.secondsPerLine,
                     found = director != null && director.VoiceLogHeard, main = true, isLog = true,
                     reward = log1.unlocks != Ability.None ? "능력: " + AbilityNames.Korean(log1.unlocks) : null,
+                    voiceId = log1.voiceFile,
                 });
             }
 
@@ -104,6 +106,7 @@ namespace RobotPretend
                     found = clues != null && clues.IsFound(i), main = c.main,
                     isLog = c.sound == ClueTrigger.Sound.Recorder || !string.IsNullOrEmpty(c.speaker),
                     reward = reward,
+                    voiceId = c.id,
                 });
             }
 

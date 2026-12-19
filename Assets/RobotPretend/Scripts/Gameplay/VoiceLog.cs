@@ -13,6 +13,8 @@ namespace RobotPretend
         static readonly List<VoiceLog> s_All = new List<VoiceLog>();
 
         public string title = "음성 기록 #1";
+        [Tooltip("진짜 목소리 파일 이름 (Resources/Voice/ 안). 없으면 자막만")]
+        public string voiceFile = "ch1_log1";
 
         [Tooltip("이 기록을 들으면 팀 전체에게 풀리는 로봇 능력")]
         public Ability unlocks = Ability.Run;

@@ -73,12 +73,20 @@ namespace RobotPretend
             if (IsServer) m_CycleEnd.Value = GameClock.Now + cycleSeconds;
             m_State.OnValueChanged += OnStateChanged;
             m_TeamAbilities.OnValueChanged += OnTeamAbilitiesChanged;
+            m_VoiceLogStart.OnValueChanged += OnVoiceLogStarted;
         }
 
         public override void OnNetworkDespawn()
         {
             m_TeamAbilities.OnValueChanged -= OnTeamAbilitiesChanged;
             m_State.OnValueChanged -= OnStateChanged;
+            m_VoiceLogStart.OnValueChanged -= OnVoiceLogStarted;
+        }
+
+        void OnVoiceLogStarted(double previous, double current)
+        {
+            var log = VoiceLog.First;
+            if (current >= 0 && log != null) VoiceFiles.Play(log.voiceFile); // 목소리 파일이 있으면 같이 재생
         }
 
         void OnStateChanged(byte previous, byte current)

@@ -121,6 +121,8 @@ namespace RobotPretend
                 foreach (var l in clue.lines)
                     m_Lines.Enqueue(new Line { speaker = clue.speaker, text = l, seconds = clue.secondsPerLine });
 
+            VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
+
             AudioClip clip = null;
             switch (clue.sound)
             {
@@ -270,8 +272,9 @@ namespace RobotPretend
         }
 
         /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>
-        public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound)
+        public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null)
         {
+            VoiceFiles.Play(voiceId);
             m_Lines.Clear();
             m_CurrentUntil = 0f;
             if (lines != null)
