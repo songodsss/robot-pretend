@@ -174,12 +174,31 @@ namespace RobotPretend
         public static readonly string[] VideoNames = { "opening", "hideout", "ordo_memory", "ending" };
         UnityEngine.Video.VideoPlayer m_Video;
         float m_VideoLength;
+        List<UnityEngine.Video.VideoClip> m_Clips2 = new List<UnityEngine.Video.VideoClip>();
+        int m_ClipIndex;
+
+        /// <summary>컷의 영상들: "opening.mp4" 하나, 또는 "opening_1.mp4", "opening_2.mp4"... 를 번호 순서대로.</summary>
+        static List<UnityEngine.Video.VideoClip> LoadVideos(int id)
+        {
+            var list = new List<UnityEngine.Video.VideoClip>();
+            var single = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
+            if (single != null) list.Add(single);
+            for (int i = 1; i <= 9; i++)
+            {
+                var c = Resources.Load<UnityEngine.Video.VideoClip>($"Cutscenes/{VideoNames[id]}_{i}");
+                if (c != null) list.Add(c);
+            }
+            return list;
+        }
 
         /// <summary>실제로 걸리는 초</summary>
         public static float RealLength(int id)
         {
-            var clip = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
-            return clip != null ? (float)clip.length : Cuts[id].length / Pace;
+            var clips = LoadVideos(id);
+            if (clips.Count == 0) return Cuts[id].length / Pace;
+            float sum = 0f;
+            foreach (var c in clips) sum += (float)c.length;
+            return sum;
         }
 
         /// <summary>지금 컷의 배경음악 이름 (Resources/Music)</summary>
@@ -238,8 +257,8 @@ namespace RobotPretend
         void Begin(int id, System.Action onDone)
         {
             if (m_Current >= 0) End(false);
-            var video = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
-            if (video != null && Camera.main != null) { BeginVideo(id, video, onDone); return; }
+            var videos = LoadVideos(id);
+            if (videos.Count > 0 && Camera.main != null) { BeginVideo(id, videos, onDone); return; }
             var stage = GameObject.Find("Cutscene_" + id);
             if (stage == null) { Debug.LogWarning($"[Cutscene] 무대 Cutscene_{id}가 없어요. 씬 만들기 메뉴를 다시 눌러 주세요."); onDone?.Invoke(); return; }
             var cam = Camera.main;
@@ -278,16 +297,20 @@ namespace RobotPretend
             Started?.Invoke(id);
         }
 
-        void BeginVideo(int id, UnityEngine.Video.VideoClip clip, System.Action onDone)
+        void BeginVideo(int id, List<UnityEngine.Video.VideoClip> clips, System.Action onDone)
         {
             m_Current = id;
             m_StartTime = Time.time;
             m_NextCue = int.MaxValue; // 영상에 소리가 들어 있으니 효과음은 안 튼다
             m_OnDone = onDone;
             m_Stage = null;
-            m_VideoLength = (float)clip.length;
+            m_Clips2 = clips;
+            m_ClipIndex = 0;
+            m_VideoLength = 0f;
+            foreach (var c in clips) m_VideoLength += (float)c.length;
             m_Video = Camera.main.gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
-            m_Video.clip = clip;
+            m_Video.clip = clips[0];
+            m_Video.loopPointReached += OnClipEnded;
             m_Video.renderMode = UnityEngine.Video.VideoRenderMode.CameraNearPlane;
             m_Video.targetCamera = Camera.main;
             m_Video.aspectRatio = UnityEngine.Video.VideoAspectRatio.FitInside;
@@ -302,6 +325,12 @@ namespace RobotPretend
             m_CamFlags = cam.clearFlags; m_CamBg = cam.backgroundColor;
             SaveGame.MarkCutsceneSeen(id);
             Started?.Invoke(id);
+        }
+
+        void OnClipEnded(UnityEngine.Video.VideoPlayer vp)
+        {
+            m_ClipIndex++;
+            if (m_ClipIndex < m_Clips2.Count) { vp.clip = m_Clips2[m_ClipIndex]; vp.Play(); }
         }
 
         void End(bool callback)
