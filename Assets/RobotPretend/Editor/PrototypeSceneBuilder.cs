@@ -629,17 +629,20 @@ namespace RobotPretend.EditorTools
         {
             // 1) 작업대 밑 메모 (조사, 숨은): 작업 동작 순서를 알려 준다
             var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, new Vector3(-1f, 0.3f, -3.1f), 1.6f);
+            memo.place = "조립 라인 A · 작업대 아래";
             memo.lines = new[] { "(작업대 밑에 손톱으로 새긴 글씨)", "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다.\"" };
             Box("Memo", new Vector3(-1f, 0.02f, -3.35f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
 
             // 2) 옆 로봇의 중얼거림 (근접 3 m, 숨은): 다른 로봇 안에도 사람이 남아 있다
             var murmur = Clue("ch1_b_murmur", "옆 로봇의 중얼거림", false, ClueTrigger.Mode.Proximity, new Vector3(3f, 1.4f, 2.2f), 3f);
             murmur.speaker = "옆 작업 로봇";
+            murmur.place = "조립 라인 A · 북쪽 작업대";
             murmur.sound = ClueTrigger.Sound.Murmur;
             murmur.lines = new[] { "작업 효율 98%... 작업 효율 98%...", "...민지야.", "...작업 효율 98%. 오르도께 감사를." };
 
             // 3) 톡, 톡, 톡 소리 (근접 10 m + 가만히 서 있기, 메인): 소리가 정비실로 이끈다
             var knock = Clue("ch1_c_knock", "톡, 톡, 톡 소리", true, ClueTrigger.Mode.Proximity, new Vector3(26f, 1f, 0f), 10f);
+            knock.place = "부품 창고 · 정비실 문 근처";
             knock.requireStill = true;
             knock.stillSeconds = 1.5f;
             knock.sound = ClueTrigger.Sound.Knocks;
@@ -651,6 +654,7 @@ namespace RobotPretend.EditorTools
 
             // 4) 환기구의 긁힌 자국 세 줄 (시선 3초, 숨은): 챕터 3 비밀 통로 복선
             var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, new Vector3(28f, 0.08f, 4.4f), 1f);
+            vent.place = "정비실 · 바닥 환기구";
             vent.lookDistance = 6f;
             vent.lookAngle = 12f;
             vent.lookSeconds = 3f;
@@ -660,6 +664,7 @@ namespace RobotPretend.EditorTools
 
             // 5) 숨은 기록 1-B (조사 + 카메라 시야 밖, 숨은): 배터리 용량 +20%
             var b1 = Clue("ch1_e_log1b", "숨은 기록 1-B", false, ClueTrigger.Mode.Interact, new Vector3(1f, 0.35f, 9.5f), 1.9f);
+            b1.place = "조립 라인 A · 북쪽 상자 더미 뒤";
             b1.requireUnseen = true;
             b1.speaker = "한서진";
             b1.sound = ClueTrigger.Sound.Recorder;
@@ -670,6 +675,7 @@ namespace RobotPretend.EditorTools
 
             // 6) 음성 기록 #2 (조사, 메인): 대시 해금. 부품 창고 선반 맨 안쪽
             var log2 = Clue("ch1_f_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, new Vector3(15.3f, 0.95f, 5.3f), 1.8f);
+            log2.place = "부품 창고 · 선반 맨 안쪽";
             log2.requireVoiceLog1 = true;
             log2.speaker = "한서진";
             log2.sound = ClueTrigger.Sound.Recorder;
@@ -688,6 +694,7 @@ namespace RobotPretend.EditorTools
             // 7) 부품 보관실 재고표 (조사, 메인): 대형 배터리가 어디 있는지 알려 준다
             var stock = Clue("ch1_g_stock", "재고 단말기", true, ClueTrigger.Mode.Interact, new Vector3(19f, 1.2f, -5.4f), 1.9f);
             stock.speaker = "재고 단말기";
+            stock.place = "부품 창고 · 남쪽 벽";
             stock.lines = new[]
             {
                 "구리 코일 12 · 기어 40 · 대형 배터리 3",
@@ -1119,6 +1126,7 @@ namespace RobotPretend.EditorTools
             ui.AddComponent<ConnectionMenu>();
             ui.AddComponent<GameHud>();
             ui.AddComponent<TutorialDirector>();
+            ui.AddComponent<ClueJournal>(); // J: 단서 수첩
             ui.AddComponent<TitleScreen>(); // 접속 전: 1인칭으로 조립 라인을 둘러보는 타이틀 배경
         }
 
@@ -1177,12 +1185,25 @@ namespace RobotPretend.EditorTools
             return PointLight(name, pos + Vector3.down * 0.3f, color, range, intensity, parent);
         }
 
+        /// <summary>
+        /// 글자 판. TextMesh는 한쪽 면에서만 바르게 보이고 뒤에서 보면 거울처럼 뒤집힌다.
+        /// 그래서 앞뒤로 한 장씩(뒤는 180도 돌린 것) 두어 어느 쪽에서 봐도 바르게 읽히게 한다.
+        /// </summary>
         static void Sign(string text, Vector3 pos, float yaw, Color color, Transform parent)
         {
             var go = new GameObject("Sign_" + text);
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
-            var tm = go.AddComponent<TextMesh>();
+            SignFace(go.transform, "Front", 0f, text, color);
+            SignFace(go.transform, "Back", 180f, text, color);
+        }
+
+        static void SignFace(Transform parent, string name, float yaw, string text, Color color)
+        {
+            var face = new GameObject(name);
+            face.transform.SetParent(parent, false);
+            face.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            var tm = face.AddComponent<TextMesh>();
             tm.text = text;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
@@ -1193,7 +1214,7 @@ namespace RobotPretend.EditorTools
             if (font != null)
             {
                 tm.font = font;
-                go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                face.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             }
         }
 

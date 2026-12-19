@@ -186,7 +186,7 @@ namespace RobotPretend
 
             var tutorial = TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
-            bool inputEnabled = !autopilot && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            bool inputEnabled = !autopilot && !ClueJournal.IsOpen && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
             Vector2 move = inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
 

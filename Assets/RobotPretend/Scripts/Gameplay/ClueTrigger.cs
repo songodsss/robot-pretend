@@ -30,6 +30,8 @@ namespace RobotPretend
         [Tooltip("저장과 동기화에 쓰는 이름. 챕터 안에서 겹치면 안 된다. 예: ch1_memo")]
         public string id = "ch1_clue";
         public string title = "단서";
+        [Tooltip("단서 수첩에 보이는 발견 장소")]
+        public string place = "";
         [Tooltip("메인 단서(길을 열거나 목표를 바꿈)인가, 숨은 단서(다시 하기용 수집)인가")]
         public bool main;
 

@@ -114,6 +114,7 @@ namespace RobotPretend
         {
             m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + $"  ({FoundCount}/{Total})";
             if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
+            m_Toast += "\n<size=20>J 키: 단서 수첩에서 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
             if (clue.lines != null)
@@ -266,6 +267,17 @@ namespace RobotPretend
             m_Found.Value |= 1u << index;
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
+        }
+
+        /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>
+        public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound)
+        {
+            m_Lines.Clear();
+            m_CurrentUntil = 0f;
+            if (lines != null)
+                foreach (var l in lines)
+                    m_Lines.Enqueue(new Line { speaker = speaker, text = l, seconds = secondsPerLine });
+            if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, 0.6f);
         }
 
         /// <summary>처음부터 다시 (서버 전용).</summary>
