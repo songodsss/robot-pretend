@@ -16,11 +16,12 @@ namespace RobotPretend
         Talk = 1 << 4,      // V: 말하기
         Run = 1 << 5,       // 로봇 능력: 질주
         Jump = 1 << 6,      // 로봇 능력: 높이 뛰기
+        Dash = 1 << 7,      // 로봇 능력: 대시 (짧게 빠르게 이동)
 
         /// <summary>튜토리얼이 끝나면 생기는 기본 조작</summary>
         Basic = Look | Move | Work | Interact | Talk,
         /// <summary>음성 기록으로 해금되는 로봇 능력</summary>
-        RobotPowers = Run | Jump,
+        RobotPowers = Run | Jump | Dash,
         All = 0xFFFF,
     }
 
@@ -37,6 +38,7 @@ namespace RobotPretend
                 case Ability.Talk: return "말하기 (V)";
                 case Ability.Run: return "질주 (Shift)";
                 case Ability.Jump: return "높이 뛰기 (Space)";
+                case Ability.Dash: return "대시 (Ctrl)";
                 default: return a.ToString();
             }
         }

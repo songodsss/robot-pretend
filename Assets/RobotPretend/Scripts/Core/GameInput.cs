@@ -32,6 +32,8 @@ namespace RobotPretend
         }
 
         public static bool RunHeld => Held(Key2.LeftShift);
+        /// <summary>대시 (로봇 능력)</summary>
+        public static bool DashPressed => Pressed(Key2.LeftCtrl);
         public static bool JumpPressed => Pressed(Key2.Space);
         public static bool InteractPressed => Pressed(Key2.F);
         public static bool WorkQPressed => Pressed(Key2.Q);
@@ -79,7 +81,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl }
 
         static bool Held(Key2 k)
         {
@@ -115,6 +117,7 @@ namespace RobotPretend
                 case Key2.S: return Key.S;
                 case Key2.D: return Key.D;
                 case Key2.LeftShift: return Key.LeftShift;
+                case Key2.LeftCtrl: return Key.LeftCtrl;
                 case Key2.Space: return Key.Space;
                 case Key2.F: return Key.F;
                 case Key2.Q: return Key.Q;
@@ -140,6 +143,7 @@ namespace RobotPretend
                 case Key2.S: return KeyCode.S;
                 case Key2.D: return KeyCode.D;
                 case Key2.LeftShift: return KeyCode.LeftShift;
+                case Key2.LeftCtrl: return KeyCode.LeftControl;
                 case Key2.Space: return KeyCode.Space;
                 case Key2.F: return KeyCode.F;
                 case Key2.Q: return KeyCode.Q;

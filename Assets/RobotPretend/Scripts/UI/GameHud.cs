@@ -132,6 +132,9 @@ namespace RobotPretend
             // ---- 새 능력 알림 ----
             string toast = director != null ? director.Toast : null;
             if (toast != null) Banner(w, 230, toast, new Color(0.5f, 1f, 1f), 96);
+            var clues = ClueDirector.Instance;
+            string clueToast = clues != null ? clues.Toast : null;
+            if (clueToast != null) Banner(w, toast != null ? 340 : 230, clueToast, new Color(1f, 0.85f, 0.45f), 72);
 
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
@@ -146,10 +149,17 @@ namespace RobotPretend
 
             // ---- 자막 (음성 기록) ----
             string line = director != null ? director.GetVoiceLogLine() : null;
+            string speaker = "한서진";
+            if (line == null && clues != null && clues.CurrentLine != null)
+            {
+                line = clues.CurrentLine;
+                speaker = clues.CurrentSpeaker;
+            }
             if (line != null)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 120, 1120, 70));
-                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), $"<color=#ffd36b>한서진:</color> {line}", 24, TextAnchor.MiddleCenter);
+                string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
+                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
             }
 
             // ---- 결과 ----
@@ -182,6 +192,7 @@ namespace RobotPretend
                 "WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)\n" +
                 "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
+                "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
                 "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
                 "V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)\n" +

@@ -19,6 +19,8 @@ namespace RobotPretend
         [Header("보일 때 초당 오르는 양")]
         public float runningPerSecond = 40f;
         public float airbornePerSecond = 55f;
+        [Tooltip("대시 (질주보다 훨씬 수상하다)")]
+        public float dashingPerSecond = 160f;
         public float talkingPerSecond = 15f;
         public float carryingSmallPerSecond = 6f;
         public float carryingHeavyPerSecond = 9f;
@@ -93,6 +95,7 @@ namespace RobotPretend
             {
                 if (m_Player.Has(RobotPlayer.Flag.Running)) rate += runningPerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Airborne)) rate += airbornePerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Dashing)) rate += dashingPerSecond;
                 if (m_Player.Has(RobotPlayer.Flag.Talking)) rate += talkingPerSecond;
 
                 var carry = m_Player.Carry;

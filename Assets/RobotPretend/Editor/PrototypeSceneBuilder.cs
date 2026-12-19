@@ -618,6 +618,102 @@ namespace RobotPretend.EditorTools
             Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
             PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
 
+            BuildClues(L);
+        }
+
+        // ---------------- 챕터 1 단서 (설계 페이지 "단서" 탭 기준) ----------------
+
+        static void BuildClues(Transform L)
+        {
+            // 1) 작업대 밑 메모 (조사, 숨은): 작업 동작 순서를 알려 준다
+            var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, new Vector3(-1f, 0.3f, -3.1f), 1.6f);
+            memo.lines = new[] { "(작업대 밑에 손톱으로 새긴 글씨)", "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다.\"" };
+            Box("Memo", new Vector3(-1f, 0.02f, -3.35f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
+
+            // 2) 옆 로봇의 중얼거림 (근접 3 m, 숨은): 다른 로봇 안에도 사람이 남아 있다
+            var murmur = Clue("ch1_b_murmur", "옆 로봇의 중얼거림", false, ClueTrigger.Mode.Proximity, new Vector3(3f, 1.4f, 2.2f), 3f);
+            murmur.speaker = "옆 작업 로봇";
+            murmur.sound = ClueTrigger.Sound.Murmur;
+            murmur.lines = new[] { "작업 효율 98%... 작업 효율 98%...", "...민지야.", "...작업 효율 98%. 오르도께 감사를." };
+
+            // 3) 톡, 톡, 톡 소리 (근접 10 m + 가만히 서 있기, 메인): 소리가 정비실로 이끈다
+            var knock = Clue("ch1_c_knock", "톡, 톡, 톡 소리", true, ClueTrigger.Mode.Proximity, new Vector3(26f, 1f, 0f), 10f);
+            knock.requireStill = true;
+            knock.stillSeconds = 1.5f;
+            knock.sound = ClueTrigger.Sound.Knocks;
+            var knockAt = new GameObject("KnockSoundPoint").transform;
+            knockAt.SetParent(knock.transform, false);
+            knockAt.position = new Vector3(30f, 1.1f, -4.1f); // 정비실 녹음기 자리
+            knock.soundPoint = knockAt;
+            knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 정비실 쪽이다.)" };
+
+            // 4) 환기구의 긁힌 자국 세 줄 (시선 3초, 숨은): 챕터 3 비밀 통로 복선
+            var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, new Vector3(28f, 0.08f, 4.4f), 1f);
+            vent.lookDistance = 6f;
+            vent.lookAngle = 12f;
+            vent.lookSeconds = 3f;
+            vent.lines = new[] { "(환기구 덮개에 긁힌 자국 세 줄. 안쪽에서 긁은 것 같다.)" };
+            for (int i = 0; i < 3; i++)
+                Box("Scratch", new Vector3(27.8f + i * 0.18f, 0.115f, 4.4f), new Vector3(0.03f, 0.01f, 0.7f), "BlackRubber", vent.transform, false);
+
+            // 5) 숨은 기록 1-B (조사 + 카메라 시야 밖, 숨은): 배터리 용량 +20%
+            var b1 = Clue("ch1_e_log1b", "숨은 기록 1-B", false, ClueTrigger.Mode.Interact, new Vector3(1f, 0.35f, 9.5f), 1.9f);
+            b1.requireUnseen = true;
+            b1.speaker = "한서진";
+            b1.sound = ClueTrigger.Sound.Recorder;
+            b1.upgrade = ClueUpgrade.BatteryPlus20;
+            b1.interactVerb = "듣기";
+            b1.lines = new[] { "(톡, 톡, 톡)", "여기까지 찾아왔구나. 배터리 제한도 조금 풀어 둘게.", "오래 버텨. 다들 기다리고 있어." };
+            Recorder(b1.transform, L);
+
+            // 6) 음성 기록 #2 (조사, 메인): 대시 해금. 부품 창고 선반 맨 안쪽
+            var log2 = Clue("ch1_f_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, new Vector3(15.3f, 0.95f, 5.3f), 1.8f);
+            log2.requireVoiceLog1 = true;
+            log2.speaker = "한서진";
+            log2.sound = ClueTrigger.Sound.Recorder;
+            log2.unlocks = Ability.Dash;
+            log2.interactVerb = "듣기";
+            log2.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "그 몸은 원래 빨라. 필요할 때만 써.",
+                "Ctrl을 누르면 짧게 튀어 나갈 수 있어. 카메라 앞에선 절대 쓰지 마.",
+                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
+            };
+            Box("Log2_Stand", new Vector3(15.3f, 0.4f, 5.3f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
+            Recorder(log2.transform, L);
+
+            // 7) 부품 보관실 재고표 (조사, 메인): 대형 배터리가 어디 있는지 알려 준다
+            var stock = Clue("ch1_g_stock", "재고 단말기", true, ClueTrigger.Mode.Interact, new Vector3(19f, 1.2f, -5.4f), 1.9f);
+            stock.speaker = "재고 단말기";
+            stock.lines = new[]
+            {
+                "구리 코일 12 · 기어 40 · 대형 배터리 3",
+                "대형 배터리 1개: '분실' 처리. 마지막 위치 = 조립 라인 A 충전소 옆.",
+            };
+            Box("Terminal", new Vector3(19f, 0.7f, -5.6f), new Vector3(0.7f, 1.4f, 0.35f), "DarkSteel", stock.transform);
+            Box("TerminalScreen", new Vector3(19f, 1.15f, -5.41f), new Vector3(0.55f, 0.35f, 0.02f), "CyanGlow", stock.transform, false);
+        }
+
+        static ClueTrigger Clue(string id, string title, bool main, ClueTrigger.Mode mode, Vector3 pos, float radius)
+        {
+            var go = new GameObject("Clue_" + id);
+            go.transform.position = pos;
+            var c = go.AddComponent<ClueTrigger>();
+            c.id = id;
+            c.title = title;
+            c.main = main;
+            c.mode = mode;
+            c.radius = radius;
+            return c;
+        }
+
+        static void Recorder(Transform clue, Transform L)
+        {
+            Vector3 p = clue.position;
+            Box("Recorder", p + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", clue, false);
+            Box("RecorderLight", p + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", clue, false);
+            PointLight("RecorderGlow", p + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 2.5f, 1.2f, clue);
         }
 
         static void MakeWorkstation(Vector3 benchPos, float yaw, Transform parent)
@@ -728,6 +824,7 @@ namespace RobotPretend.EditorTools
             director.AddComponent<NetworkObject>();
             director.AddComponent<ChapterDirector>();
             director.AddComponent<FirmwareUpdate>();
+            director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
 
             // 부품 3개

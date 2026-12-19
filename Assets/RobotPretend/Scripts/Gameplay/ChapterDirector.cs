@@ -213,6 +213,13 @@ namespace RobotPretend
 
         // ---------------- 재시작 ----------------
 
+        /// <summary>팀 전체에게 로봇 능력을 푼다 (서버 전용. 단서/숨은 기록용).</summary>
+        public void ServerUnlock(Ability abilities)
+        {
+            if (!IsServer || abilities == Ability.None) return;
+            m_TeamAbilities.Value |= (ushort)abilities;
+        }
+
         [Rpc(SendTo.Server)]
         public void RestartRpc(RpcParams rpcParams = default)
         {
@@ -221,6 +228,7 @@ namespace RobotPretend
             ResetPlayersAndGuards();
             m_CheckpointAt.Value = -1;
             m_TeamAbilities.Value = 0;
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerReset();
 
             m_Delivered.Value = 0;
             m_Assembly.Value = 0f;
@@ -244,6 +252,8 @@ namespace RobotPretend
                 default:
                     string s = $"부품을 훔쳐 정비실 조립대로 옮기세요 ({m_Delivered.Value}/{requiredParts})";
                     if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
+                    var clues = ClueDirector.Instance;
+                    if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";
                     return s;
             }
         }

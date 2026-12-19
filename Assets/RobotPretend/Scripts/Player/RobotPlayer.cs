@@ -45,6 +45,12 @@ namespace RobotPretend
         public float batteryMax = 100f;
         public float runDrainPerSecond = 14f;
         public float jumpCost = 18f;
+        public float dashCost = 22f;
+
+        [Header("대시 (음성 기록 #2로 해금)")]
+        public float dashSpeed = 15f;
+        public float dashSeconds = 0.22f;
+        public float dashCooldown = 1.0f;
         [Tooltip("충전소 근처에 서 있으면 초당 이만큼 찬다.")]
         public float chargePerSecond = 30f;
 
@@ -67,6 +73,7 @@ namespace RobotPretend
             Moving = 16,
             Charging = 32,
             InTutorial = 64, // 오프닝 튜토리얼 중 (의심 판정 제외)
+            Dashing = 128,   // 대시 중 (카메라 앞이면 의심 크게)
         }
 
         readonly NetworkVariable<float> m_Battery = new NetworkVariable<float>(100f,
@@ -80,6 +87,9 @@ namespace RobotPretend
         NetworkTransform m_NetTransform;
         SuspicionMeter m_Suspicion;
         float m_VerticalVelocity;
+        float m_DashUntil;
+        float m_DashReadyAt;
+        Vector3 m_DashDir;
 
         // 작업대 동작 (Q → E → Q 반복)
         static readonly char[] s_WorkPattern = { 'Q', 'E', 'Q' };
@@ -90,7 +100,10 @@ namespace RobotPretend
         public int WorkCyclesCompleted { get; private set; }
 
         public float Battery => m_Battery.Value;
-        public float Battery01 => batteryMax > 0f ? m_Battery.Value / batteryMax : 0f;
+        /// <summary>숨은 기록 업그레이드까지 더한 배터리 최대치.</summary>
+        public float BatteryMax => batteryMax * ClueDirector.BatteryMultiplier;
+        public float Battery01 => BatteryMax > 0f ? m_Battery.Value / BatteryMax : 0f;
+        public bool IsDashing => Time.time < m_DashUntil;
         public CarryKind Carry => (CarryKind)m_Carry.Value;
         public SuspicionMeter Suspicion => m_Suspicion;
         public bool Has(Flag f) => ((Flag)m_Flags.Value & f) != 0;
@@ -135,7 +148,7 @@ namespace RobotPretend
             if (IsOwner)
             {
                 Local = this;
-                m_Battery.Value = batteryMax;
+                m_Battery.Value = BatteryMax;
                 HideOwnBodyFromMyCamera();
                 if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetTarget(this);
 
@@ -196,7 +209,18 @@ namespace RobotPretend
             }
             m_VerticalVelocity += gravity * Time.deltaTime;
 
-            Vector3 velocity = wishDir * speed + Vector3.up * m_VerticalVelocity;
+            // ---- 대시 (로봇 능력, 배터리 소모): 짧게 확 튀어 나간다 ----
+            if (inputEnabled && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
+                && carry == CarryKind.None && m_Battery.Value >= dashCost)
+            {
+                m_DashDir = moving ? wishDir.normalized : yawRot * Vector3.forward;
+                m_DashUntil = Time.time + dashSeconds;
+                m_DashReadyAt = Time.time + dashCooldown;
+                m_Battery.Value = Mathf.Max(0f, m_Battery.Value - dashCost);
+            }
+            bool dashing = IsDashing;
+
+            Vector3 velocity = (dashing ? m_DashDir * dashSpeed : wishDir * speed) + Vector3.up * m_VerticalVelocity;
             m_Controller.Move(velocity * Time.deltaTime);
 
             // 1인칭: 몸은 항상 카메라가 보는 방향을 향한다
@@ -208,10 +232,10 @@ namespace RobotPretend
             if (running) battery -= runDrainPerSecond * Time.deltaTime;
             else if (ChargingStation.IsNear(transform.position))
             {
-                charging = battery < batteryMax;
+                charging = battery < BatteryMax;
                 battery += chargePerSecond * Time.deltaTime;
             }
-            battery = Mathf.Clamp(battery, 0f, batteryMax);
+            battery = Mathf.Clamp(battery, 0f, BatteryMax);
             if (!Mathf.Approximately(battery, m_Battery.Value)) m_Battery.Value = battery;
 
             // ---- 작업대 동작 / 상호작용 ----
@@ -224,6 +248,7 @@ namespace RobotPretend
             // ---- 호스트에게 보낼 행동 표시 ----
             Flag flags = Flag.None;
             if (running) flags |= Flag.Running;
+            if (dashing) flags |= Flag.Dashing;
             if (!m_Controller.isGrounded) flags |= Flag.Airborne;
             var voice = GetComponent<VoiceChat>();
             bool talking = voice != null ? voice.IsSpeaking : (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld);
@@ -298,7 +323,10 @@ namespace RobotPretend
                 return;
             }
 
-            // 4) 음성 기록 재생
+            // 4) 단서 조사 / 숨은 음성 기록 듣기
+            if (ClueDirector.Instance != null && ClueDirector.Instance.TryInteract(this)) return;
+
+            // 5) 음성 기록 재생
             var log = VoiceLog.FindNear(transform.position, interactRange);
             if (log != null && ChapterDirector.Instance != null)
             {
@@ -325,6 +353,12 @@ namespace RobotPretend
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";
+
+            if (ClueDirector.Instance != null)
+            {
+                string clueHint = ClueDirector.Instance.GetInteractHint(this);
+                if (clueHint != null) return clueHint;
+            }
             return null;
         }
 
@@ -348,7 +382,7 @@ namespace RobotPretend
         [Rpc(SendTo.Owner)]
         public void RefillBatteryRpc()
         {
-            m_Battery.Value = batteryMax;
+            m_Battery.Value = BatteryMax;
         }
 
         void TeleportLocal(Vector3 position, float yaw)
