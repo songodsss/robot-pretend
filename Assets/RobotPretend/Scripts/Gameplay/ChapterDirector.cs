@@ -397,7 +397,7 @@ namespace RobotPretend
             {
                 if (p.Suspicion != null) p.Suspicion.ServerResetAll();
                 var spawn = SpawnPoint.Get((int)p.OwnerClientId, toLobby);
-                if (spawn != null) p.TeleportRpc(spawn.position, spawn.eulerAngles.y);
+                if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
             }
             foreach (var g in GuardRobot.All) g.ServerReset();
