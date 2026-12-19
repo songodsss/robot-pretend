@@ -110,6 +110,9 @@ namespace RobotPretend
                 Color sc = Color.Lerp(new Color(1f, 0.85f, 0.2f), new Color(1f, 0.15f, 0.1f), sus.Value01);
                 Bar(new Rect(bx + 110, by + 78, 290, 16), sus.Value01, sc);
                 string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
+                float jam = local.JamSecondsHere;
+                if (local.IsDisguised) seen += $"  <color=#7fffd4>스캔 위장 {Mathf.CeilToInt(local.DisguiseSecondsLeft)}초</color>";
+                else if (jam > 0f) seen += $"  <color=#66e6ff>통신 방해 {Mathf.CeilToInt(jam)}초</color>";
                 Label(new Rect(bx, by + 106, 400, 30), seen, 20, TextAnchor.MiddleLeft);
             }
 
@@ -138,7 +141,7 @@ namespace RobotPretend
             {
                 var cellLine = HoldingCell.Instance;
                 if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 430, $"이상 개체로 판정돼 재포맷 라인에 올랐어요! 재포맷까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 비상 정지 버튼(F)을 눌러야 내려올 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
+                    Banner(w, 430, $"이상 개체로 판정돼 재세뇌실에 올랐어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 비상 정지 버튼(F)을 눌러야 내려올 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else
                     Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
             }
@@ -149,7 +152,7 @@ namespace RobotPretend
                 {
                     float worst = 0f;
                     foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 430, $"동료가 재포맷 라인에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 비상 정지 버튼(F)을 누르세요", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 430, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 비상 정지 버튼(F)을 누르세요", new Color(1f, 0.45f, 0.3f));
                 }
                 else
                     Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
@@ -226,7 +229,7 @@ namespace RobotPretend
                 "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
-                "Shift+Space  슈퍼점프 · G  통신 방해 (기록 #5, 10 m 카메라·녹음 끊기)\n" +
+                "Shift+Space  슈퍼점프 · G  통신 방해 (#5) · X  스캔 위장 (#6)\n" +
                 "J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)\n" +
                 "K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +

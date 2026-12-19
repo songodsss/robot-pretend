@@ -79,6 +79,7 @@ namespace RobotPretend
             float best = 0f;
             for (int i = 0; i < All.Count; i++)
                 if (All[i].suspicionMultiplier > best && All[i].CanSee(player)) best = All[i].suspicionMultiplier;
+            if (best > 0f && Ch6Control.Alarm) best *= Ch6Control.Instance.alarmSuspicionMultiplier; // 챕터 6 경보 중
             return best;
         }
     }
