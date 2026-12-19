@@ -39,6 +39,9 @@ namespace RobotPretend
         [Header("점프")]
         [Tooltip("로봇 능력: 높이 뛰기 (m)")]
         public float jumpHeight = 2.8f;
+        [Tooltip("로봇 능력: 슈퍼점프 (m). Shift를 누른 채 Space. 캣워크(2.5 m)에서 뛰면 천장 길(6 m)에 닿는다")]
+        public float superJumpHeight = 4.4f;
+        public float superJumpCost = 34f;
         public float gravity = -22f;
 
         [Header("배터리")]
@@ -208,10 +211,12 @@ namespace RobotPretend
             // ---- 점프 (로봇 능력, 배터리 소모) ----
             bool grounded = m_Controller.isGrounded;
             if (grounded && m_VerticalVelocity < 0f) m_VerticalVelocity = -2f;
-            if (inputEnabled && Can(Ability.Jump) && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= jumpCost)
+            bool super = GameInput.RunHeld && Can(Ability.SuperJump);
+            float cost = super ? superJumpCost : jumpCost;
+            if (inputEnabled && Can(Ability.Jump) && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= cost)
             {
-                m_VerticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
-                m_Battery.Value = Mathf.Max(0f, m_Battery.Value - jumpCost);
+                m_VerticalVelocity = Mathf.Sqrt(2f * (super ? superJumpHeight : jumpHeight) * -gravity);
+                m_Battery.Value = Mathf.Max(0f, m_Battery.Value - cost);
             }
             m_VerticalVelocity += gravity * Time.deltaTime;
 

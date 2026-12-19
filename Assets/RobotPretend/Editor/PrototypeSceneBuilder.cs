@@ -72,6 +72,7 @@ namespace RobotPretend.EditorTools
             BuildGameplay();
             BuildHideout();
             BuildChapter2();
+            BuildChapter3();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildNetworkAndUi(playerPrefab);
@@ -87,7 +88,7 @@ namespace RobotPretend.EditorTools
             AssetDatabase.SaveAssets();
 
             EditorUtility.DisplayDialog("완료!",
-                "챕터 1 + 챕터 2 프로토타입 씬을 만들었어요.\n\n" +
+                "챕터 1~3 프로토타입 씬을 만들었어요.\n\n" +
                 "위쪽 ▶ (Play) 버튼을 누르고 '방 만들기'를 눌러 보세요.\n" +
                 "둘이 테스트하려면 README의 '2인 테스트' 부분을 보세요.", "좋아요");
         }
@@ -929,6 +930,216 @@ namespace RobotPretend.EditorTools
                 C2(4, 0, -9.5f), C2(18, 0, -6f), C2(18, 0, 9.5f), C2(4, 0, 9.5f), C2(-2, 0, -1.75f),
             };
             BuildGuard("GuardRobot_Ch2", 2, C2(3f, 0, -10.5f), 0f, pts, C2(0, 1f, 0), new Vector3(48f, 8f, 28f));
+        }
+
+        // =====================================================================
+        // 챕터 3 · 감독관의 통로 (z = 130). 1막 마무리.
+        // 높이 3층: 바닥(감시받음) / 2.5 m 캣워크 / 6 m 천장 길(슈퍼점프로만, 카메라가 못 봄)
+        // 기록 #3-B = 슈퍼점프 (캣워크 서쪽 끝 사다리 위). 부품 3개 → 남동쪽 비상 승강기(숨은 기지행)
+        // =====================================================================
+
+        static readonly Vector3 Ch3 = new Vector3(0f, 0f, 130f);
+        static Vector3 C3(float x, float y, float z) => Ch3 + new Vector3(x, y, z);
+
+        static void BuildChapter3()
+        {
+            const int ch = 3;
+            var L = new GameObject("Chapter3").transform;
+            L.SetParent(s_Level, false);
+            const float hx = 20f, hz = 14f, H = 8f, walk = 2.5f, beamTop = 6.2f;
+
+            // ---- 바닥, 벽, 천장 ----
+            Box("C3_Floor", C3(0, -0.1f, 0), new Vector3(hx * 2, 0.2f, hz * 2), "Concrete", L);
+            Box("C3_Wall_N", C3(0, H / 2, hz), new Vector3(hx * 2 + WallT, H, WallT), "OffWhite", L);
+            Box("C3_Wall_S", C3(0, H / 2, -hz), new Vector3(hx * 2 + WallT, H, WallT), "OffWhite", L);
+            Box("C3_Wall_W", C3(-hx, H / 2, 0), new Vector3(WallT, H, hz * 2), "OffWhite", L);
+            Box("C3_Wall_E", C3(hx, H / 2, 0), new Vector3(WallT, H, hz * 2), "OffWhite", L);
+            Box("C3_Ceiling", C3(0, H + 0.1f, 0), new Vector3(hx * 2, 0.2f, hz * 2), "DarkSteel", L, false);
+            for (int i = 0; i < 4; i++)
+            {
+                CeilingLamp($"C3_Lamp_A{i}", C3(-15 + i * 10, 7.6f, -9), new Color(0.95f, 0.97f, 1f), 14f, 1.7f, L);
+                CeilingLamp($"C3_Lamp_B{i}", C3(-15 + i * 10, 7.6f, 9), new Color(0.95f, 0.97f, 1f), 14f, 1.5f, L);
+            }
+
+            // ---- 바닥: 조립 라인 두 줄, 시작 위치, NPC ----
+            float[] xs = { -10f, -6f, -2f, 2f, 6f };
+            foreach (float x in xs)
+            {
+                MakeWorkstation(C3(x, 0, -3.2f), 180f, L);
+                MakeWorkstation(C3(x, 0, 3.2f), 0f, L);
+            }
+            Conveyor(C3(-2, 0, -4.6f), 14f, L);
+            Conveyor(C3(-2, 0, 4.6f), 14f, L);
+            Spawn(0, C3(-6, 0, -2.2f), 180f, ch);
+            Spawn(1, C3(-6, 0, 2.2f), 0f, ch);
+            Spawn(2, C3(2, 0, -2.2f), 180f, ch);
+            Spawn(3, C3(2, 0, 2.2f), 0f, ch);
+            Npc("C3_NPC_1", C3(-10, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            Npc("C3_NPC_2", C3(6, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            Npc("C3_NPC_3", C3(-2, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            var carrier = Npc("C3_NPC_Carrier", C3(-14, 0, 0), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier, C3(-14, 0, 0), C3(12, 0, 0));
+            ChargingStation(C3(-19.4f, 0, -6f), 90f);
+
+            // 점호 대기선 + 스캔 빔 (가운데 통로)
+            var roll = new GameObject("C3_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = C3(-2, 0, 0);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(22f, 3f, 3f);
+            Box("C3_RollLine_N", C3(-2, 0.01f, 1.5f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C3_RollLine_S", C3(-2, 0.01f, -1.5f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C3_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = C3(-13, 0, 0);
+            Box("Beam", C3(-13, 1.5f, 0), new Vector3(0.08f, 3f, 3.2f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", C3(-13, 2f, 0), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = Ch3.x - 13f;
+            sb.toX = Ch3.x + 9f;
+
+            // ---- 캣워크 (2.5 m): 네 벽을 도는 길 + 가운데 다리 ----
+            Box("C3_Cat_N", C3(0, walk - 0.1f, hz - 1f), new Vector3(hx * 2, 0.2f, 2f), "DarkSteel", L);
+            Box("C3_Cat_S", C3(0, walk - 0.1f, -hz + 1f), new Vector3(hx * 2, 0.2f, 2f), "DarkSteel", L);
+            Box("C3_Cat_W", C3(-hx + 1f, walk - 0.1f, 0), new Vector3(2f, 0.2f, hz * 2), "DarkSteel", L);
+            Box("C3_Cat_E", C3(hx - 1f, walk - 0.1f, 0), new Vector3(2f, 0.2f, hz * 2), "DarkSteel", L);
+            Box("C3_Cat_Bridge", C3(12f, walk - 0.1f, 0), new Vector3(2f, 0.2f, hz * 2 - 4f), "DarkSteel", L);
+            // 난간 (보이기만, 막지 않음)
+            Box("C3_Rail_N", C3(0, walk + 1f, hz - 2f), new Vector3(hx * 2 - 4f, 0.06f, 0.06f), "Mustard", L, false);
+            Box("C3_Rail_S", C3(0, walk + 1f, -hz + 2f), new Vector3(hx * 2 - 4f, 0.06f, 0.06f), "Mustard", L, false);
+            Box("C3_Rail_W", C3(-hx + 2f, walk + 1f, 0), new Vector3(0.06f, 0.06f, hz * 2 - 4f), "Mustard", L, false);
+            Box("C3_Rail_E", C3(hx - 2f, walk + 1f, 0), new Vector3(0.06f, 0.06f, hz * 2 - 4f), "Mustard", L, false);
+            Sign("감독관 캣워크", C3(-hx + 0.2f, walk + 2.2f, -4f), 90f, new Color(1f, 0.85f, 0.35f), L);
+
+            // 계단: 바닥 → 서쪽 캣워크 (z -8 → 0)
+            for (int i = 0; i < 10; i++)
+            {
+                float h = (i + 1) * 0.25f;
+                Box($"C3_Stair{i}", C3(-17f, h / 2f, -8f + i * 0.8f), new Vector3(2f, h, 0.8f), "DarkSteel", L);
+            }
+
+            // 사다리(가파른 발판) → 정비 발판 (4.6 m): 기록 #3-B
+            for (int i = 0; i < 5; i++)
+            {
+                float h = walk + (i + 1) * 0.42f;
+                Box($"C3_Ladder{i}", C3(-17.8f + i * 0.4f, h - 0.05f, 9.2f), new Vector3(0.4f, 0.1f, 1.2f), "SafetyYellow", L);
+            }
+            Box("C3_Ladder_RailL", C3(-16.8f, walk + 1.2f, 8.55f), new Vector3(2.2f, 0.05f, 0.05f), "DarkSteel", L, false);
+            Box("C3_Ladder_RailR", C3(-16.8f, walk + 1.2f, 9.85f), new Vector3(2.2f, 0.05f, 0.05f), "DarkSteel", L, false);
+            Box("C3_MaintDeck", C3(-15f, 4.5f, 9.2f), new Vector3(2.4f, 0.2f, 2.4f), "DarkSteel", L);
+
+            var logGo = new GameObject("VoiceLog_03B");
+            logGo.transform.SetParent(L, false);
+            logGo.transform.position = C3(-14.6f, 4.6f + 0.95f, 9.6f);
+            var log = logGo.AddComponent<VoiceLog>();
+            log.chapter = ch;
+            log.title = "음성 기록 #3-B";
+            log.voiceFile = "ch3_log3b";
+            log.unlocks = Ability.SuperJump;
+            log.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "높은 데까지 잘 올라왔어. 감독관들은 위를 안 봐. 카메라도 아래만 보지.",
+                "다리 제한을 마지막으로 풀게. Shift를 누른 채 Space. 천장까지 닿을 거야.",
+                "천장 배관을 따라가면 감시가 없는 길이 있어. 내가... 예전에 쓰던 길이야.",
+                "여기까지 왔으면 이제 기지로 내려가. 다음은 더 어두운 곳이야.",
+            };
+            Box("Log3B_Stand", C3(-14.6f, 4.6f + 0.4f, 9.6f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", logGo.transform);
+            Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
+            Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
+            PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
+
+            // ---- 천장 길 (6.2 m): 배관 두 줄 + 동쪽으로 꺾이는 한 줄. 슈퍼점프로만 ----
+            Box("C3_Beam_A", C3(0, beamTop - 0.15f, -6f), new Vector3(36f, 0.3f, 0.8f), "Copper", L);
+            Box("C3_Beam_B", C3(0, beamTop - 0.15f, 0f), new Vector3(36f, 0.3f, 0.8f), "Copper", L);
+            Box("C3_Beam_C", C3(10f, beamTop - 0.15f, -6f), new Vector3(0.8f, 0.3f, 12f), "Copper", L);
+            Box("C3_PipeShelf", C3(17f, beamTop - 0.15f, 0f), new Vector3(2f, 0.3f, 2f), "DarkSteel", L);
+            for (int i = 0; i < 6; i++)
+                Box($"C3_BeamHanger{i}", C3(-15 + i * 6, beamTop + 0.9f, -3f), new Vector3(0.05f, 1.8f, 0.05f), "DarkSteel", L, false);
+
+            // ---- 감독관 부스 (북쪽 캣워크 가운데) ----
+            Box("C3_Booth_Back", C3(0, walk + 1.3f, hz - 0.25f), new Vector3(4f, 2.6f, 0.2f), "OffWhite", L, false);
+            Box("C3_Booth_Desk", C3(0, walk + 0.45f, hz - 0.9f), new Vector3(2.4f, 0.9f, 0.7f), "DarkSteel", L);
+            Box("C3_Booth_Screen", C3(0, walk + 1.3f, hz - 0.6f), new Vector3(1.6f, 0.6f, 0.05f), "CyanGlow", L, false);
+            Sign("감독관 부스", C3(0, walk + 2.4f, hz - 0.4f), 180f, new Color(1f, 0.85f, 0.35f), L);
+            Npc("C3_Supervisor", C3(1.6f, walk, hz - 1.2f), 180f, NpcWorker.Job.Work);
+
+            // 정비 로봇 U-01: 캣워크 남쪽을 오가며 콧노래를 흥얼거린다
+            var u01 = Npc("C3_U01_Maintenance", C3(-10, walk, -hz + 1f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, C3(-14, walk, -hz + 1f), C3(8, walk, -hz + 1f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+
+            // ---- 감시: 바닥을 내려다보는 카메라 4대 + 캣워크 1대 ----
+            SecurityCam("C3_Cam_Floor_SW", C3(-17.8f, 4.6f, -11.8f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C3_Cam_Floor_NE", C3(17.8f, 4.6f, 11.8f), -135f, 4f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C3_Cam_Floor_N", C3(-6f, 4.6f, 11.8f), 180f, 0f, sweeping: false);
+            SecurityCam("C3_Cam_Floor_S", C3(6f, 4.6f, -11.8f), 0f, 2f, sweeping: true, multiplier: 1f, sweep: 90f);
+            SecurityCam("C3_Cam_Catwalk", C3(-19.6f, 4.8f, 13.6f), 100f, 0f, sweeping: true, multiplier: 1f, sweep: 50f);
+
+            // 수용 케이지 (바닥 동쪽 벽)
+            BuildCage(L, new Vector3(C3(18.5f, 0, 0).x + 12.5f, 0f, C3(0, 0, 5f).z - 8.2f), ch);
+
+            // ---- 비상 승강기 (숨은 기지행): 남동쪽 구석 ----
+            var exitGo = new GameObject("C3_ExitZone_EmergencyLift");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = C3(16.5f, 0, -10.5f);
+            exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(4f, 3f, 4f);
+            Box("LiftPlate", C3(16.5f, 0.01f, -10.5f), new Vector3(4f, 0.02f, 4f), "GreenGlow", exitGo.transform, false);
+            Box("LiftFrame_Top", C3(16.5f, 2.3f, -10.5f), new Vector3(4.2f, 0.2f, 4.2f), "SafetyYellow", exitGo.transform, false);
+            Sign("비상 승강기 · B1", C3(19.75f, 2.0f, -10.5f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+
+            // ---- 단서 3개 ----
+            var book = Clue("ch3_a_logbook", "감독관 단말기의 정비 일지", true, ClueTrigger.Mode.Interact, C3(0, walk + 1.0f, hz - 1.3f), 1.8f);
+            book.chapter = ch;
+            book.speaker = "감독관 단말기";
+            book.place = "감독관 부스 · 북쪽 캣워크";
+            book.lines = new[]
+            {
+                "정비 로봇 U-01 · 이상 행동 기록",
+                "연구실 앞에서 이유 없이 정지: 23회. 벽 두드림(3회 반복): 41회.",
+                "판정: 무해한 잔여 습관. 조치 불필요. — 오르도",
+            };
+
+            var name = Clue("ch3_b_name", "천장 배관에 새긴 이름", false, ClueTrigger.Mode.Look, C3(-12f, beamTop + 0.01f, 0f), 1f);
+            name.chapter = ch;
+            name.place = "천장 길 · 가운데 배관 위";
+            name.lookDistance = 3f;
+            name.lookAngle = 15f;
+            name.lookSeconds = 2f;
+            name.lines = new[] { "(배관 위에 공구로 긁어 쓴 글자: \"서진, 여기 있었음\". 아주 오래전 자국이다.)" };
+            Box("Engraving", C3(-12f, beamTop + 0.005f, 0f), new Vector3(0.6f, 0.01f, 0.18f), "BlackRubber", name.transform, false);
+
+            var hum = Clue("ch3_c_hum", "U-01의 콧노래", true, ClueTrigger.Mode.Proximity, C3(-3f, walk + 1f, -hz + 1f), 3.5f);
+            hum.chapter = ch;
+            hum.place = "남쪽 캣워크";
+            hum.sound = ClueTrigger.Sound.Murmur;
+            hum.requireStill = true;
+            hum.stillSeconds = 1f;
+            hum.lines = new[]
+            {
+                "(U-01이 지나가며 낮게 흥얼거린다.)",
+                "(음성 기록이 끝날 때마다 뒤에서 들리던 멜로디와 똑같다.)",
+            };
+
+            // ---- 부품 3개 ----
+            MakePart("C3_Part_Relay", "오르도 중계 칩", false, C3(17f, beamTop, 0f), PartShape.Gear, ch);       // 천장 배관 선반 (슈퍼점프)
+            MakePart("C3_Part_Key", "감독관 열쇠 모듈", false, C3(-1.2f, walk + 0.9f, hz - 0.9f), PartShape.Coil, ch); // 감독관 책상 위
+            MakePart("C3_Part_Transformer", "변압기 코일", true, C3(-13f, 0, 10f), PartShape.Battery, ch);    // 북서쪽 바닥 (둘이 들기)
+
+            // ---- 경비 로봇 (바닥) ----
+            Vector3[] pts =
+            {
+                C3(-14, 0, -8), C3(10, 0, -8), C3(14, 0, 0), C3(10, 0, 8), C3(-14, 0, 8), C3(-15, 0, 0),
+            };
+            BuildGuard("GuardRobot_Ch3", ch, C3(14f, 0, -6f), -90f, pts, C3(0, 1f, 0), new Vector3(44f, 6f, 32f));
         }
 
         // =====================================================================
