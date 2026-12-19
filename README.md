@@ -170,6 +170,8 @@ IP나 방화벽 설정 없이 Steam 친구를 초대해서 같이 한다. Steam�
 - 무대는 씬 만들기 메뉴가 맵에서 멀리 떨어진 곳(x = 300)에 만든다. 이름은 `Cutscene_0` ~ `Cutscene_3`.
 - 카메라 샷, 자막, 소리 타이밍은 `Scripts/Cutscene/CutscenePlayer.cs` 맨 위 `Cuts` 목록에서 숫자로 바꾼다.
 - 오프닝은 한 번 본 뒤에는 자동으로 다시 나오지 않는다 (기록 영상에서 다시 보기).
+- 진행 속도는 `CutscenePlayer.Pace` (지금 1.35배). 컷마다 배경음악이 정해져 있다: 오프닝 calm, 숨은 기지 base, 챕터 7 tension, 엔딩 title.
+- **AI 영상으로 바꾸기:** `Assets/RobotPretend/Resources/Cutscenes/`에 `opening.mp4`, `hideout.mp4`, `ordo_memory.mp4`, `ending.mp4`를 넣으면 3D 무대 대신 그 영상을 튼다. 자막은 영상 길이에 맞춰 붙는다.
 
 ## 챕터 3 · 감독관의 통로 (1막 마무리)
 
