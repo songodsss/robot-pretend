@@ -276,6 +276,7 @@ namespace RobotPretend.EditorTools
                 case "lift": Lift(it, marks); break;
                 case "gate": Gate(it, marks); break;
                 case "npc": Npc(it, marks); break;
+                case "sign": Sign(it, geo); break;
             }
         }
 
@@ -571,6 +572,14 @@ namespace RobotPretend.EditorTools
                     g.hideWhenOpen = new[] { lasers };
                     break;
                 }
+                case "locked":
+                {
+                    g.need = TourGate.Need.Locked;
+                    var door = Child(PrimitiveType.Cube, "WhiteDoor", root.transform, Vector3.up * size.y / 2, panel, "LightPanel");
+                    g.moving = door.transform;
+                    Child(PrimitiveType.Cube, "LockStripe", door.transform, new Vector3(0, 0.1f, 0), alongZ ? new Vector3(1.4f, 0.03f, 0.9f) : new Vector3(0.9f, 0.03f, 1.4f), "RedGlow");
+                    break;
+                }
                 case "scan":
                 {
                     g.need = TourGate.Need.Scan;
@@ -650,6 +659,38 @@ namespace RobotPretend.EditorTools
             mr.sharedMaterial = Mat(mat);
             if (mat.EndsWith("Glow")) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
+        }
+
+        /// <summary>늘 보이는 글자판 (번호판, 이름표, 방송 문구). 앞뒤 양면, 방향 고정, H 키와 상관없이 보인다.</summary>
+        static void Sign(Item it, Transform parent)
+        {
+            if (string.IsNullOrEmpty(it.label)) return;
+            float yaw = it.r != null && it.r.Length == 3 ? it.r[1] : 0f;
+            float size = it.s != null && it.s.Length > 0 ? it.s[0] : 0.05f;
+            Color color = it.c != null && it.c.Length >= 3 ? new Color(it.c[0], it.c[1], it.c[2]) : new Color(0.1f, 0.1f, 0.12f);
+            var go = new GameObject("Sign_" + it.label);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = V(it.p);
+            go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            for (int side = 0; side < 2; side++)
+            {
+                var face = new GameObject(side == 0 ? "Front" : "Back");
+                face.transform.SetParent(go.transform, false);
+                face.transform.localPosition = new Vector3(0, 0, side == 0 ? -0.005f : 0.005f);
+                face.transform.localRotation = Quaternion.Euler(0, side * 180f, 0);
+                var tm = face.AddComponent<TextMesh>();
+                tm.text = it.label;
+                tm.anchor = TextAnchor.MiddleCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.characterSize = size;
+                tm.fontSize = 48;
+                tm.color = color;
+                if (s_Font != null)
+                {
+                    tm.font = s_Font;
+                    face.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
+                }
+            }
         }
 
         static void Label(string text, Vector3 localPos, Color color, Transform parent, float size)

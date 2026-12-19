@@ -24,13 +24,13 @@ namespace RobotPretend
         float m_Yaw, m_Pitch, m_VelY;
         bool m_Menu;
         bool m_SuperJump;
-        static bool s_Dash, s_Jam, s_Scan;
+        static bool s_Dash, s_Jam, s_Scan, s_Act3;
 
         /// <summary>방 안 글자 판(표시 이름, 설명)을 보일지. H 로 켜고 끈다. 처음엔 꺼짐.</summary>
         public static bool ShowLabels { get; private set; }
 
         /// <summary>둘러보기에서 켠 능력 (능력 문 TourGate 가 읽는다)</summary>
-        public static bool Has(TourGate.Need n) => n == TourGate.Need.Dash ? s_Dash : n == TourGate.Need.Jam ? s_Jam : s_Scan;
+        public static bool Has(TourGate.Need n) => n == TourGate.Need.Dash ? s_Dash : n == TourGate.Need.Jam ? s_Jam : n == TourGate.Need.Locked ? s_Act3 : s_Scan;
         Vector2 m_Scroll;
         Color m_DefaultAmbient;
         Color m_DefaultFog;
@@ -178,6 +178,7 @@ namespace RobotPretend
             m_SuperJump = GUILayout.Toggle(m_SuperJump, " 슈퍼점프 · 3장 (6.5 m)", tg);
             s_Jam = GUILayout.Toggle(s_Jam, " 통신 방해 · 5장 (레이저 보안 문)", tg);
             s_Scan = GUILayout.Toggle(s_Scan, " 스캔 위장 · 6장 (스캔 문)", tg);
+            s_Act3 = GUILayout.Toggle(s_Act3, " 3막 · 변환실 문 열기", tg);
             m_Scroll = GUILayout.BeginScrollView(m_Scroll);
             int lastAct = -1;
             foreach (var r in m_Rooms)
