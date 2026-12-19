@@ -246,8 +246,11 @@ F로 조사하거나, 가까이 가거나, 오래 바라보면 발견된다. 찾
 | `base` | 숨은 기지 (로비), 결과 화면 |
 | `calm` | 챕터 평소 |
 | `tension` | 카메라에 찍히는 중 (끝나고 4초 뒤 평소로) |
-| `chase` | 경비 로봇 추격 |
+| `chase` | 경비 로봇 추격 (시작할 때 `siren`을 2번 울린 뒤) |
+| `siren` | 추격 시작 사이렌 (없으면 코드로 만든 사이렌) |
 | `clear` / `fail` | 클리어 / 실패 때 한 번 |
+
+고른 곡 (2026-12-19): title = Deep Blue Ambient Piano, calm = Automation (Looping), tension = Glory to the Machine, chase = Assault, siren = 아직 고르는 중. 받은 파일을 위 이름으로 바꿔서 넣으면 된다.
 
 음성 기록이 나오는 동안과 펌웨어 정지 중에는 음악이 작아진다. M 키로 끄고 켠다. 상업 출시할 거라 **CC0** 또는 상업 사용 가능한 라이선스만 쓴다.
 

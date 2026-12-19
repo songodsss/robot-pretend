@@ -13,7 +13,8 @@ namespace RobotPretend
     ///   base     숨은 기지 (로비)              (없으면 calm)
     ///   calm     챕터 평소: 공장이 돌아가는 소리
     ///   tension  카메라에 찍히고 있을 때         (없으면 calm)
-    ///   chase    경비 로봇이 추격 중일 때        (없으면 tension)
+    ///   chase    경비 로봇이 추격 중일 때        (없으면 tension) · 시작 전에 siren을 2번
+    ///   siren    추격 시작 사이렌 (없으면 코드로 만든 사이렌)
     ///   clear    챕터 클리어 (한 번)
     ///   fail     전수 검사 실패 (한 번)
     ///
@@ -31,7 +32,15 @@ namespace RobotPretend
         [Tooltip("음성 기록, 펌웨어 정지 중 음악 크기 (배율)")]
         public float duckVolume = 0.25f;
 
-        static readonly string[] Names = { "title", "base", "calm", "tension", "chase", "clear", "fail" };
+        [Tooltip("추격이 시작될 때 사이렌을 몇 번 울린 뒤 chase 곡을 트는가")]
+        public int sirenRepeats = 2;
+        public float sirenVolume = 0.8f;
+
+        static readonly string[] Names = { "title", "base", "calm", "tension", "chase", "clear", "fail", "siren" };
+        AudioSource m_Siren;
+        bool m_WasChasing;
+        float m_ChaseStartsAt;
+        float m_SirenStopAt;
         readonly Dictionary<string, AudioClip> m_Clips = new Dictionary<string, AudioClip>();
         readonly Dictionary<AudioClip, AudioSource> m_Sources = new Dictionary<AudioClip, AudioSource>();
 
@@ -95,6 +104,7 @@ namespace RobotPretend
         void Update()
         {
             if (GameInput.MusicTogglePressed) m_Muted = !m_Muted;
+            if (m_Siren != null && m_Siren.isPlaying && (Time.time >= m_SirenStopAt || m_Muted)) m_Siren.Stop();
 
             AudioClip want = PickTrack();
             if (want != null && want != m_Current)
@@ -138,6 +148,32 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>추격 시작: 사이렌을 sirenRepeats번. Music/siren 파일이 없으면 코드로 만든 사이렌.</summary>
+        void StartSiren()
+        {
+            var clip = Get("siren");
+            if (clip == null)
+            {
+                if (s_FallbackSiren == null) s_FallbackSiren = ToneUtil.Sweep(520f, 1150f, 1.3f);
+                clip = s_FallbackSiren;
+            }
+            if (m_Siren == null)
+            {
+                m_Siren = gameObject.AddComponent<AudioSource>();
+                m_Siren.playOnAwake = false;
+                m_Siren.spatialBlend = 0f;
+                m_Siren.loop = true;
+            }
+            float length = clip.length * Mathf.Max(1, sirenRepeats);
+            m_Siren.clip = clip;
+            m_Siren.volume = m_Muted ? 0f : sirenVolume * volume;
+            m_Siren.Play();
+            m_SirenStopAt = Time.time + length;
+            m_ChaseStartsAt = Time.time + length;
+        }
+
+        static AudioClip s_FallbackSiren;
+
         AudioClip PickTrack()
         {
             if (TitleScreen.Showing) return Get("title", "base", "calm");
@@ -151,9 +187,14 @@ namespace RobotPretend
 
             var local = RobotPlayer.Local;
             var guard = GuardRobot.Instance;
-            if (guard != null && guard.IsSpawned && guard.IsChasing)
+            bool chasing = guard != null && guard.IsSpawned && guard.IsChasing;
+            if (chasing && !m_WasChasing) StartSiren();
+            m_WasChasing = chasing;
+            if (chasing)
             {
                 m_TensionUntil = Time.time + tensionHoldSeconds;
+                // 사이렌이 울리는 동안은 긴장 곡, 끝나면 추격 곡
+                if (Time.time < m_ChaseStartsAt) return Get("tension", "calm");
                 return Get("chase", "tension", "calm");
             }
             if (local != null && local.Suspicion != null && local.Suspicion.IsSeen)
