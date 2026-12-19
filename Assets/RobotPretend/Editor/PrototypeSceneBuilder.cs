@@ -1377,7 +1377,7 @@ namespace RobotPretend.EditorTools
             float cx = 24f, cz = -12.5f;
             BuildCage(L, new Vector3(Ch4.x + cx + 12.5f, 0f, Ch4.z + cz - 8.2f), ch);
             foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
-                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
             Box("C4_Reformatter", C4(cx + 3.6f, 1.4f, cz), new Vector3(2f, 2.8f, 2.4f), "DarkSteel", L);
             Box("C4_ReformatterMouth", C4(cx + 2.55f, 1.2f, cz), new Vector3(0.1f, 1.2f, 1.4f), "RedGlow", L, false);
             PointLight("C4_ReformatGlow", C4(cx + 2f, 1.6f, cz), new Color(1f, 0.2f, 0.1f), 6f, 2.2f, L);
@@ -2086,7 +2086,7 @@ namespace RobotPretend.EditorTools
             float cx = 24f, cz = -11f;
             BuildCage(L, new Vector3(Ch6.x + cx + 12.5f, 0f, Ch6.z + cz - 8.2f), ch);
             foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
-                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
             float x0 = cx - 1.35f, x1 = cx + 1.3f, z1 = cz + 1.65f, z0 = cz - 1.6f;
             Invisible("C6_Cage_BlockN", C6((x0 + x1) / 2, 1.5f, z1), new Vector3(x1 - x0, 3f, 0.2f), L);
             Invisible("C6_Cage_BlockW", C6(x0, 1.5f, (z0 + z1) / 2), new Vector3(0.2f, 3f, z1 - z0), L);
@@ -2308,7 +2308,7 @@ namespace RobotPretend.EditorTools
             float cx = 2f, cz = -9.5f;
             BuildCage(L, new Vector3(Ch7.x + cx + 12.5f, 0f, Ch7.z + cz - 8.2f), ch);
             foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
-                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
             float x0 = cx - 1.35f, x1 = cx + 1.3f, z1 = cz + 1.65f, z0 = cz - 1.6f;
             Invisible("C7_Cage_BlockN", C7((x0 + x1) / 2, 1.5f, z1), new Vector3(x1 - x0, 3f, 0.2f), L);
             Invisible("C7_Cage_BlockW", C7(x0, 1.5f, (z0 + z1) / 2), new Vector3(0.2f, 3f, z1 - z0), L);
@@ -2434,7 +2434,7 @@ namespace RobotPretend.EditorTools
             // 재세뇌실: 케이지 모양을 다시 쓰고, 옆에 재세뇌 장치와 컨베이어를 둔다
             BuildCage(L, new Vector3(T2(-11.2f, 0, 5.5f).x + 12.5f, 0f, T2(0, 0, 5.5f).z - 8.2f), ch);
             foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
-                if (cell.chapter == ch) cell.reformatSeconds = 40f;
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
             Conveyor(T2(-6.5f, 0, 7.8f), 7f, L);
             Box("TB_Reformatter", T2(-1.8f, 1.4f, 7.8f), new Vector3(2.2f, 2.8f, 2f), "DarkSteel", L);
             Box("TB_ReformatterMouth", T2(-2.95f, 1.2f, 7.8f), new Vector3(0.1f, 1.2f, 1.4f), "RedGlow", L, false);

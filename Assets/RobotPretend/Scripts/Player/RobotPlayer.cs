@@ -129,7 +129,8 @@ namespace RobotPretend
         public Vector3 HeadPoint => transform.position + Vector3.up * 1.65f;
 
         /// <summary>화면에 보일 유닛 번호. U-07, U-11, U-15 ...</summary>
-        public string UnitName => $"U-{7 + (int)OwnerClientId * 4:00}";
+        public string UnitName => m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + (int)OwnerClientId * 4:00}";
+        public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
         public char NextWorkKey => Can(Ability.Work) && Workstation.FindNear(transform.position) != null ? s_WorkPattern[m_WorkIndex] : '\0';
@@ -196,13 +197,41 @@ namespace RobotPretend
                 r.gameObject.layer = PlayerCamera.LocalBodyLayer;
         }
 
+        // 재세뇌된 몸의 습관: 세뇌된 지 얼마 안 돼서 아주 드물게 (약 3분에 한 번) 흥얼거린다
+        public float brainwashedHabitPeriod = 180f;
+        float m_HabitPlayedAt = -999f;
+
+        void UpdateBrainwashedHabit()
+        {
+            var visual = GetComponent<RobotVisual>();
+            if (visual == null) return;
+            if (!IsBrainwashed) { if (m_HabitPlayedAt > -999f) { visual.habitHeadTilt = 0f; m_HabitPlayedAt = -999f; } return; }
+            // 모든 컴퓨터에서 같은 때에 나오도록 게임 시계로 정한다
+            double phase = (GameClock.Now + OwnerClientId * 47.0) % brainwashedHabitPeriod;
+            const float dur = 3.2f;
+            if (phase < dur)
+            {
+                if (Time.time - m_HabitPlayedAt > dur + 1f)
+                {
+                    m_HabitPlayedAt = Time.time;
+                    AudioSource.PlayClipAtPoint(NpcHabit.HumClip, transform.position + Vector3.up * 1.5f, 0.45f);
+                }
+                float t = (float)phase, w = Mathf.Sin(Mathf.PI * t / dur);
+                visual.habitHeadTilt = Mathf.Sin(t * 2.4f) * 9f * w;
+            }
+            else visual.habitHeadTilt = 0f;
+        }
+
         void Update()
         {
-            if (!IsSpawned || !IsOwner) return;
+            if (!IsSpawned) return;
+            UpdateBrainwashedHabit();
+            if (!IsOwner) return;
 
             var tutorial = TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
-            bool inputEnabled = !autopilot && !ClueJournal.IsOpen && !CutscenePlayer.Playing && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            bool inputEnabled = !autopilot && !ClueJournal.IsOpen && !CutscenePlayer.Playing && !IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            UpdateMuffle();
             Vector2 move = inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
 
@@ -281,6 +310,12 @@ namespace RobotPretend
                     m_JamReadyAt = Time.time + jamCooldown;
                     m_Battery.Value -= jamCost;
                     JamRpc();
+                }
+                // ---- 열쇠 목소리 녹음기 (Y): 재세뇌된 동료의 몸에 틀면 깨어난다 ----
+                if (GameInput.KeyVoicePressed && m_Suspicion != null && m_Suspicion.KeyCharged && Time.time >= m_KeyReadyAt)
+                {
+                    m_KeyReadyAt = Time.time + 1.5f;
+                    KeyVoiceRpc();
                 }
                 // ---- 스캔 위장 (로봇 능력, 배터리 35): 8초 동안 스캔에 정상 유닛으로 찍힌다 ----
                 if (Can(Ability.Disguise) && GameInput.DisguisePressed && !IsDisguised && m_Battery.Value >= disguiseCost)
@@ -449,6 +484,86 @@ namespace RobotPretend
         }
 
         /// <summary>K: 톡, 톡, 톡. 카메라에 보이는 중이면 소음이라 불량 의심이 조금 오른다.</summary>
+        float m_KeyReadyAt;
+        static AudioClip s_KeyClip, s_WrongClip;
+        AudioLowPassFilter m_Muffle;
+
+        /// <summary>재세뇌된 내 귀: 소리가 물속처럼 먹먹하다.</summary>
+        void UpdateMuffle()
+        {
+            bool on = IsBrainwashed;
+            if (m_Muffle == null)
+            {
+                if (!on) return;
+                var listener = FindFirstObjectByType<AudioListener>();
+                if (listener == null) return;
+                m_Muffle = listener.GetComponent<AudioLowPassFilter>();
+                if (m_Muffle == null) m_Muffle = listener.gameObject.AddComponent<AudioLowPassFilter>();
+            }
+            m_Muffle.enabled = on;
+            m_Muffle.cutoffFrequency = 650f;
+        }
+
+        /// <summary>눈앞 3.5 m 안의 로봇 (재세뇌된 플레이어 먼저, 없으면 작업 로봇). 없으면 null.</summary>
+        Transform FindKeyTarget(out RobotPlayer brainwashed)
+        {
+            brainwashed = null;
+            Vector3 eye = transform.position + Vector3.up * 1.5f;
+            Vector3 fwd = transform.forward;
+            float best = 3.5f;
+            foreach (var p in All)
+            {
+                if (p == this || !p.IsBrainwashed) continue;
+                Vector3 to = p.transform.position + Vector3.up * 1.2f - eye;
+                if (to.magnitude < best && Vector3.Angle(fwd, to) < 45f) { best = to.magnitude; brainwashed = p; }
+            }
+            if (brainwashed != null) return brainwashed.transform;
+            Transform npcBest = null;
+            best = 3.5f;
+            foreach (var n in FindObjectsByType<NpcWorker>(FindObjectsSortMode.None))
+            {
+                Vector3 to = n.transform.position + Vector3.up * 1.2f - eye;
+                if (to.magnitude < best && Vector3.Angle(fwd, to) < 45f) { best = to.magnitude; npcBest = n.transform; }
+            }
+            return npcBest;
+        }
+
+        [Rpc(SendTo.Server)]
+        void KeyVoiceRpc()
+        {
+            if (m_Suspicion == null || !m_Suspicion.KeyCharged || m_Suspicion.IsDetained || IsBrainwashed) return;
+            var target = FindKeyTarget(out var brainwashed);
+            if (target == null) return; // 앞에 로봇이 없으면 틀지 않는다
+            m_Suspicion.ServerSetKeyCharged(false);
+            if (brainwashed != null)
+            {
+                brainwashed.Suspicion.ServerWake();
+                KeyVoiceHeardRpc(target.position, true);
+            }
+            else
+            {
+                m_Suspicion.Add(30f); // 엉뚱한 로봇: 큰 소리, 의심 급상승
+                KeyVoiceHeardRpc(target.position, false);
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void KeyVoiceHeardRpc(Vector3 pos, bool woke)
+        {
+            if (woke)
+            {
+                if (s_KeyClip == null) s_KeyClip = ToneUtil.Beeps(660f, 3, 0.22f, 0.1f);
+                AudioSource.PlayClipAtPoint(s_KeyClip, pos + Vector3.up * 1.4f, 0.8f);
+            }
+            else
+            {
+                if (s_WrongClip == null) s_WrongClip = ToneUtil.Static(1.4f, 77);
+                AudioSource.PlayClipAtPoint(s_WrongClip, pos + Vector3.up * 1.4f, 1f);
+            }
+            if (RobotTalk.Instance != null)
+                RobotTalk.Instance.ShowLine("열쇠 목소리", woke ? "(…들려? 너는 사람이야. 돌아와.) 동료가 깨어났다!" : "(지직— 엉뚱한 로봇이다. 큰 소리가 공장에 울렸다.)", 3.5f);
+        }
+
         [Rpc(SendTo.Server)]
         void DisguiseRpc()
         {

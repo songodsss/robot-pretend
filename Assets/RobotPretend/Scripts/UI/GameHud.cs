@@ -53,6 +53,17 @@ namespace RobotPretend
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale; // 화면 비율이 16:9가 아니어도 가로 전체를 쓴다
 
+            // 재세뇌됨: 화면이 까맣다. 소리만 먹먹하게 들린다 (말도, 두드리기도 못 한다)
+            if (local.IsBrainwashed)
+            {
+                GUI.color = Color.black;
+                GUI.DrawTexture(new Rect(0, 0, w, H), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                Label(new Rect(0, H / 2 - 60, w, 40), "…………", 30, TextAnchor.MiddleCenter, new Color(0.4f, 0.4f, 0.45f));
+                Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 앞이 보이지 않고, 먹먹한 소리만 들려요.\n동료가 열쇠 목소리로 깨워 줄 때까지 아무것도 할 수 없어요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
+                return;
+            }
+
             var director = ChapterDirector.Instance;
             var fw = FirmwareUpdate.Instance;
             var guard = GuardRobot.Instance;
@@ -135,16 +146,28 @@ namespace RobotPretend
             else if (fw != null && fw.IsFrozen)
                 Banner(w, 330, $"펌웨어 업데이트 중 - 움직이지 마세요! ({Mathf.CeilToInt(fw.SecondsLeftInPhase)})", new Color(1f, 0.35f, 0.25f));
 
+            float rescue = director != null ? director.RescueProgress : -1f;
+            bool someoneBrainwashed = false;
+            foreach (var p in RobotPlayer.All) if (p != local && p.IsBrainwashed) someoneBrainwashed = true;
+
             if (director != null && director.IsCheckpointPending)
-                Banner(w, 430, "전원 포획! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
+                Banner(w, 430, "움직일 수 있는 동료가 없어요! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
             {
                 var cellLine = HoldingCell.Instance;
-                if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 430, $"이상 개체로 판정돼 재세뇌실에 올랐어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 비상 정지 버튼(F)을 눌러야 내려올 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
+                if (rescue >= 0f)
+                    Banner(w, 430, $"동료가 제어판을 조작하고 있어요... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
+                else if (cellLine != null && cellLine.IsReformatLine)
+                    Banner(w, 430, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
                 else
-                    Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+                    Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
             }
+            else if (rescue >= 0f)
+                Banner(w, 430, $"제어판 조작 중... {Mathf.RoundToInt(rescue * 100f)}% (패널 앞에서 떠나면 끊겨요)", new Color(0.5f, 1f, 0.7f));
+            else if (someoneBrainwashed && !local.IsBrainwashed)
+                Banner(w, 430, sus != null && sus.KeyCharged
+                    ? "동료가 재세뇌됐어요! 습관이 하나도 없는 로봇을 찾아 Y (열쇠 목소리)\n엉뚱한 로봇에 틀면 큰 소리가 나요"
+                    : "동료가 재세뇌됐어요! 열쇠 목소리 녹음기가 비었어요. 숨은 기지에서 충전해야 해요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
             {
                 var cellLine = HoldingCell.Instance;
@@ -152,10 +175,10 @@ namespace RobotPretend
                 {
                     float worst = 0f;
                     foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 430, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 비상 정지 버튼(F)을 누르세요", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 430, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
                 }
                 else
-                    Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+                    Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)", new Color(1f, 0.6f, 0.3f));
             }
             else if (guard != null && guard.IsChasing)
                 Banner(w, 430, sus != null && sus.Value >= SuspicionMeter.Max
@@ -221,7 +244,7 @@ namespace RobotPretend
 
         void DrawHelp(float w)
         {
-            var r = new Rect(w - 470, H - 500, 450, 470);
+            var r = new Rect(w - 470, H - 530, 450, 500);
             ConnectionMenu.PanelBox(r);
             Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 34), "조작법 (H로 닫기)", 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
             Label(new Rect(r.x + 20, r.y + 52, r.width - 40, r.height - 60),
@@ -230,6 +253,7 @@ namespace RobotPretend
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
                 "Shift+Space  슈퍼점프 · G  통신 방해 (#5) · X  스캔 위장 (#6)\n" +
+                "Y  열쇠 목소리 녹음기 (재세뇌된 동료를 깨움, 한 번 쓰면 기지에서 충전)\n" +
                 "J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)\n" +
                 "K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +

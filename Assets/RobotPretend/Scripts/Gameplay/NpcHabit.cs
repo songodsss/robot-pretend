@@ -24,8 +24,9 @@ namespace RobotPretend
         public Kind kind = Kind.Hum;
         [Tooltip("3막 미끼: 기계가 습관을 흉내 낸다")]
         public bool fake;
-        public float minGap = 5f;
-        public float maxGap = 11f;
+        [Tooltip("습관이 나오는 간격 (초). 재세뇌된 지 얼마 안 된 동료의 몸은 약 3분에 한 번이라, 이보다 훨씬 드물다")]
+        public float minGap = 40f;
+        public float maxGap = 60f;
         public float duration = 3.2f;
         [Tooltip("가짜 습관의 간격 (매번 똑같다)")]
         public float fakeGap = 6f;
@@ -166,6 +167,9 @@ namespace RobotPretend
                 }
             }
         }
+
+        /// <summary>콧노래 소리 (재세뇌된 동료의 몸도 가끔 쓴다).</summary>
+        public static AudioClip HumClip { get { if (s_Hum == null) s_Hum = Hum(); return s_Hum; } }
 
         /// <summary>짧은 콧노래 (사인파 음 몇 개).</summary>
         static AudioClip Hum()
