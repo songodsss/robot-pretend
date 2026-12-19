@@ -125,7 +125,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || CutscenePlayer.Playing) return;
             GUI.depth = -10;
             float scale = Screen.height / 1080f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));

@@ -92,6 +92,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
+            if (CutscenePlayer.Playing) return;
             var me = RobotPlayer.Local;
             if (me == null || FindNear(me.transform.position) != this) return;
 

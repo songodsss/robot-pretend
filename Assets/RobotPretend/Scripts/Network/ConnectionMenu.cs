@@ -72,6 +72,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
+            if (CutscenePlayer.Playing) return;
             var nm = NetworkManager.Singleton;
             if (nm == null)
             {
@@ -101,7 +102,7 @@ namespace RobotPretend
             }
         }
 
-        enum Page { Main, NewGame, Join, Settings }
+        enum Page { Main, NewGame, Join, Settings, Videos }
         Page m_Page = Page.Main;
 
         const string PrefVolume = "rp_volume";
@@ -139,6 +140,7 @@ namespace RobotPretend
                 case Page.NewGame: DrawPageNewGame(nm, r); break;
                 case Page.Join: DrawPageJoin(nm, r); break;
                 case Page.Settings: DrawPageSettings(r); break;
+                case Page.Videos: DrawPageVideos(r); break;
             }
 
             string status = m_Status;
@@ -173,16 +175,18 @@ namespace RobotPretend
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 작업 명령을 선택하십시오" + cursor, 24, TerminalStyle.Green);
             float y = r.y + 110;
             // 저장 기능이 아직 없어서 비활성
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 재개", SaveGame.Exists, SaveGame.Summary()))
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "작업 재개", SaveGame.Exists, SaveGame.Summary()))
             { m_Status = ""; SaveGame.ResumeRequested = true; m_Page = Page.NewGame; }
-            y += 64;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; SaveGame.ResumeRequested = false; m_Page = Page.NewGame; }
-            y += 64;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
-            y += 64;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "설정", true)) m_Page = Page.Settings;
-            y += 64;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 종료", true, "게임 끄기"))
+            y += 60;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; SaveGame.ResumeRequested = false; m_Page = Page.NewGame; }
+            y += 60;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
+            y += 60;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "설정", true)) m_Page = Page.Settings;
+            y += 60;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "기록 영상", true, "본 컷신 다시 보기")) m_Page = Page.Videos;
+            y += 60;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "작업 종료", true, "게임 끄기"))
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -244,6 +248,22 @@ namespace RobotPretend
         }
 
         bool m_ConfirmDelete;
+
+        void DrawPageVideos(Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 기록 영상", 22, TerminalStyle.Green);
+            float y = r.y + 110;
+            for (int i = 0; i < CutscenePlayer.Cuts.Length; i++)
+            {
+                // Unity 에디터에서는 전부 열려 있다 (시험용)
+                bool open = Application.isEditor || SaveGame.IsCutsceneSeen(i);
+                string title = open ? CutscenePlayer.Cuts[i].title : "???";
+                if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), title, open, open ? "재생 · Enter로 건너뛰기" : "아직 못 본 영상"))
+                    CutscenePlayer.Play(i);
+                y += 64;
+            }
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) m_Page = Page.Main;
+        }
 
         void DrawPageSettings(Rect r)
         {

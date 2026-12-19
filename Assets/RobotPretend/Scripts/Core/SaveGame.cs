@@ -60,6 +60,18 @@ namespace RobotPretend
             ResumeRequested = false;
         }
 
+        // 본 컷신은 저장 지우기와 상관없이 따로 기억한다 (메뉴 "기록 영상"에서 다시 보기)
+        const string CutsceneKey = "RobotPretend.SeenCutscenes";
+
+        public static bool IsCutsceneSeen(int id) => (PlayerPrefs.GetInt(CutsceneKey, 0) & (1 << id)) != 0;
+
+        public static void MarkCutsceneSeen(int id)
+        {
+            int m = PlayerPrefs.GetInt(CutsceneKey, 0) | (1 << id);
+            PlayerPrefs.SetInt(CutsceneKey, m);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>메뉴에 보여 줄 한 줄 요약.</summary>
         public static string Summary()
         {

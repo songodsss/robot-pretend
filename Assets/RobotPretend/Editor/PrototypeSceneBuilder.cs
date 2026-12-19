@@ -75,6 +75,7 @@ namespace RobotPretend.EditorTools
             BuildChapter3();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
+            BuildCutsceneStages();
             BuildNetworkAndUi(playerPrefab);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -116,6 +117,12 @@ namespace RobotPretend.EditorTools
             SaveMat("MirrorGlass", CreateUnlit(new Color(0.85f, 0.9f, 0.95f)));
             SaveMat("MistYellow", MaterialUtil.CreateTransparent(new Color(0.95f, 0.85f, 0.45f), 0.38f));
             SaveMat("PaintBurnt", MaterialUtil.CreateLit(new Color(0.75f, 0.35f, 0.12f), 0.3f));
+            // 컷신용
+            SaveMat("Human", MaterialUtil.CreateLit(new Color(0.62f, 0.63f, 0.65f), 0.1f));
+            SaveMat("Corrugated", MaterialUtil.CreateLit(new Color(0.46f, 0.4f, 0.33f), 0.35f, 0.4f));
+            SaveMat("WarmGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.75f, 0.42f), 3f));
+            SaveMat("FaceGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.88f, 0.82f), 2.2f));
+            SaveMat("CyanRing", MaterialUtil.CreateTransparent(new Color(0.3f, 0.95f, 1f), 0.35f));
         }
 
         static void SaveMat(string name, Material m)
@@ -1691,6 +1698,494 @@ namespace RobotPretend.EditorTools
             ui.AddComponent<TutorialDirector>();
             ui.AddComponent<ClueJournal>(); // J: 단서 수첩
             ui.AddComponent<TitleScreen>(); // 접속 전: 1인칭으로 조립 라인을 둘러보는 타이틀 배경
+            ui.AddComponent<CutscenePlayer>(); // 스토리 컷신 (무대는 x=300 쪽)
+        }
+
+        // =====================================================================
+        // 스토리 컷신 무대 4개 (art/story-cuts 그림과 같은 구도). 게임 맵에서 멀리 떨어진 x=300에 둔다.
+        // 카메라 샷과 자막은 CutscenePlayer.Cuts에 있다. 여기 좌표는 그 샷과 맞춰져 있다.
+        // =====================================================================
+
+        static readonly Vector3[] CutStage =
+        {
+            new Vector3(300f, 0f, 0f),   // 0 오프닝
+            new Vector3(300f, 0f, 70f),  // 1 숨은 기지
+            new Vector3(300f, 0f, 140f), // 2 오르도 코어
+            new Vector3(300f, 0f, 220f), // 3 방송탑 (먼 도시가 +z로 120 m 넘게 펼쳐진다)
+        };
+
+        static Transform s_Stage;
+        static Vector3 s_StageOrigin;
+        static Vector3 S(float x, float y, float z) => s_StageOrigin + new Vector3(x, y, z);
+
+        static void BuildCutsceneStages()
+        {
+            var all = new GameObject("CutsceneStages").transform;
+            BuildCut0Opening(BeginStage(0, all));
+            BuildCut1Hideout(BeginStage(1, all));
+            BuildCut2Core(BeginStage(2, all));
+            BuildCut3Tower(BeginStage(3, all));
+        }
+
+        static Transform BeginStage(int id, Transform all)
+        {
+            var root = new GameObject("Cutscene_" + id).transform;
+            root.SetParent(all, false);
+            root.position = CutStage[id];
+            s_Stage = root;
+            s_StageOrigin = CutStage[id];
+            return root;
+        }
+
+        // ---- 도우미 ----
+
+        static GameObject CsBox(string name, Vector3 local, Vector3 size, string mat, Transform parent = null, float yaw = 0f)
+        {
+            var go = Box(name, S(local.x, local.y, local.z), size, mat, parent ?? s_Stage, false);
+            if (yaw != 0f) go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            return go;
+        }
+
+        /// <summary>원판 (원기둥을 납작하게). normal 방향을 바라본다.</summary>
+        static GameObject CsDisc(string name, Vector3 local, float diameter, float thickness, Vector3 normal, string mat, Transform parent = null)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent ?? s_Stage, false);
+            go.transform.position = S(local.x, local.y, local.z);
+            go.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal.normalized);
+            go.transform.localScale = new Vector3(diameter, thickness * 0.5f, diameter);
+            var m = Mat(mat);
+            if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
+        }
+
+        static GameObject CsActor(string name, Vector3 local, float yaw, bool u01 = false)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(s_Stage, false);
+            go.transform.SetPositionAndRotation(S(local.x, local.y, local.z), Quaternion.Euler(0, yaw, 0));
+            var model = CreateRobotModel(go.transform, 1f);
+            var vis = go.AddComponent<RobotVisual>();
+            vis.model = model;
+            vis.idleLookAround = false;
+            vis.footstepVolume = 0.12f;
+            if (u01)
+            {
+                vis.applyTint = true; // U-01: 진회색 + 탄 주황
+                vis.tintBody = new Color(0.25f, 0.25f, 0.28f);
+                vis.tintAccent = new Color(0.8f, 0.35f, 0.1f);
+            }
+            return go;
+        }
+
+        /// <summary>회색 사람 실루엣 (오프닝에서 문으로 걸어 들어가는 사람들).</summary>
+        static GameObject CsHuman(string name, Vector3 local, float yaw, float height)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(s_Stage, false);
+            go.transform.SetPositionAndRotation(S(local.x, local.y, local.z), Quaternion.Euler(0, yaw, 0));
+            float k = height / 1.75f;
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            body.transform.SetParent(go.transform, false);
+            body.transform.localPosition = new Vector3(0, 0.75f * k, 0);
+            body.transform.localScale = new Vector3(0.46f, 0.75f, 0.32f) * k;
+            body.GetComponent<MeshRenderer>().sharedMaterial = Mat("Human");
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head";
+            Object.DestroyImmediate(head.GetComponent<Collider>());
+            head.transform.SetParent(go.transform, false);
+            head.transform.localPosition = new Vector3(0, 1.6f * k, 0);
+            head.transform.localScale = Vector3.one * 0.26f * k;
+            head.GetComponent<MeshRenderer>().sharedMaterial = Mat("Human");
+            return go;
+        }
+
+        static CutsceneMover CsMove(GameObject go, int cut, float start, float speed, bool hideAtEnd, bool hiddenBefore, params Vector3[] localPath)
+        {
+            var m = go.AddComponent<CutsceneMover>();
+            m.cut = cut;
+            m.startTime = start;
+            m.speed = speed;
+            m.hideAtEnd = hideAtEnd;
+            m.hiddenBeforeStart = hiddenBefore;
+            m.path = new Vector3[localPath.Length];
+            for (int i = 0; i < localPath.Length; i++) m.path[i] = s_StageOrigin + localPath[i];
+            if (hiddenBefore) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            return m;
+        }
+
+        static CutscenePose CsPose(GameObject go, int cut, CutscenePose.Pose pose, float reachAt = 0f, float turnAt = -1f, float turnDeg = 0f)
+        {
+            var p = go.AddComponent<CutscenePose>();
+            p.cut = cut;
+            p.pose = pose;
+            p.reachAt = reachAt;
+            p.turnHeadAt = turnAt;
+            p.turnHeadDegrees = turnDeg;
+            return p;
+        }
+
+        static CutsceneFx CsFx(GameObject go, int cut, CutsceneFx.Kind kind, float start = 0f, float duration = 2f, float speed = 1f, float amount = 1f, Light light = null)
+        {
+            var f = go.AddComponent<CutsceneFx>();
+            f.cut = cut;
+            f.kind = kind;
+            f.start = start;
+            f.duration = duration;
+            f.speed = speed;
+            f.amount = amount;
+            f.targetLight = light;
+            return f;
+        }
+
+        static Light CsLight(string name, Vector3 local, Color color, float range, float intensity, Transform parent = null)
+            => PointLight(name, S(local.x, local.y, local.z), color, range, intensity, parent ?? s_Stage);
+
+        static GameObject CsKit(string kit, Vector3 local, float yaw, Vector3 fallback)
+        {
+            var go = KitProp(kit, S(local.x, local.y, local.z), yaw, fallback, s_Stage);
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            return go;
+        }
+
+        // ---- 0 · 오프닝: 왼쪽 빛나는 문으로 사람들이 줄지어 들어가고, 오른쪽 개조 포드에서 U-07들이 줄 맞춰 나온다 ----
+
+        static void BuildCut0Opening(Transform st)
+        {
+            const int cut = CutscenePlayer.Opening;
+            CsBox("Floor", new Vector3(0, -0.1f, 3f), new Vector3(46f, 0.2f, 36f), "FloorDark");
+            CsBox("BackWall", new Vector3(0, 6f, 18.2f), new Vector3(46f, 12f, 0.4f), "Concrete");
+            CsBox("LeftWall", new Vector3(-23f, 6f, 3f), new Vector3(0.4f, 12f, 36f), "Concrete");
+            CsBox("RightWall", new Vector3(23f, 6f, 3f), new Vector3(0.4f, 12f, 36f), "Concrete");
+            CsBox("Ceiling", new Vector3(0, 12.1f, 3f), new Vector3(46f, 0.2f, 36f), "DarkSteel");
+            // 노란 안전선: 사람 줄과 로봇 줄
+            CsBox("LineHuman", new Vector3(-13f, 0.01f, 0f), new Vector3(0.12f, 0.02f, 20f), "SafetyYellow");
+            CsBox("LineRobotL", new Vector3(4.6f, 0.01f, 2f), new Vector3(0.12f, 0.02f, 14f), "SafetyYellow");
+            CsBox("LineRobotR", new Vector3(13.4f, 0.01f, 2f), new Vector3(0.12f, 0.02f, 14f), "SafetyYellow");
+
+            // 뒷벽 캣워크
+            CsBox("Catwalk", new Vector3(0, 5f, 16.6f), new Vector3(44f, 0.15f, 2.6f), "DarkSteel");
+            CsBox("CatwalkRail", new Vector3(0, 6f, 15.35f), new Vector3(44f, 0.06f, 0.06f), "SafetyYellow");
+            for (float x = -20f; x <= 20f; x += 5f)
+                CsBox("CatwalkPost", new Vector3(x, 5.5f, 15.35f), new Vector3(0.06f, 1f, 0.06f), "SafetyYellow");
+
+            // 변환의 문 (왼쪽): 두꺼운 문틀 + 안쪽이 하얗게 빛난다
+            CsBox("GatePillarL", new Vector3(-16f, 3.2f, 9.6f), new Vector3(1.2f, 6.4f, 1.6f), "OffWhite");
+            CsBox("GatePillarR", new Vector3(-10f, 3.2f, 9.6f), new Vector3(1.2f, 6.4f, 1.6f), "OffWhite");
+            CsBox("GateTop", new Vector3(-13f, 7f, 9.6f), new Vector3(7.2f, 1.4f, 1.6f), "OffWhite");
+            CsBox("GateStripe", new Vector3(-13f, 7f, 8.78f), new Vector3(7.2f, 0.3f, 0.05f), "Mustard");
+            CsBox("GateLight", new Vector3(-13f, 3.2f, 10f), new Vector3(4.8f, 6.4f, 0.1f), "LampPanel");
+            CsLight("GateGlow", new Vector3(-13f, 3f, 7.5f), new Color(1f, 0.97f, 0.9f), 14f, 3.2f);
+            Sign("변환 게이트 · 1열 입장", S(-13f, 8.1f, 8.75f), 180f, new Color(0.15f, 0.15f, 0.15f), st);
+
+            // 사람들: 줄 서서 문으로 걸어 들어가 사라진다
+            for (int i = 0; i < 10; i++)
+            {
+                var start = new Vector3(-13f, 0f, -11f + i * 1.7f);
+                var h = CsHuman("Human_" + i, start, 0f, 1.62f + (i * 37 % 5) * 0.06f);
+                CsMove(h.gameObject, cut, 0f, 1.05f, true, false, start, new Vector3(-13f, 0f, 9.8f));
+            }
+
+            // 개조 포드 3개 (오른쪽)
+            float[] podX = { 6f, 9f, 12f };
+            foreach (float x in podX)
+            {
+                CsBox("PodBase", new Vector3(x, 0.15f, 10f), new Vector3(2.2f, 0.3f, 2.2f), "DarkSteel");
+                CsBox("PodBack", new Vector3(x, 1.8f, 11f), new Vector3(2.2f, 3.6f, 0.3f), "OffWhite");
+                CsBox("PodSideL", new Vector3(x - 1f, 1.8f, 10f), new Vector3(0.2f, 3.6f, 2.2f), "OffWhite");
+                CsBox("PodSideR", new Vector3(x + 1f, 1.8f, 10f), new Vector3(0.2f, 3.6f, 2.2f), "OffWhite");
+                CsBox("PodTop", new Vector3(x, 3.7f, 10f), new Vector3(2.4f, 0.3f, 2.4f), "Mustard");
+                CsBox("PodGlow", new Vector3(x, 3.5f, 8.85f), new Vector3(1.6f, 0.08f, 0.05f), "CyanGlow");
+                CsLight("PodLight", new Vector3(x, 2.6f, 9.4f), new Color(0.5f, 0.95f, 1f), 5f, 1.2f);
+            }
+
+            // 로봇들: 포드에서 한 줄씩 나와 앞으로 걸어와 선다 (먼저 나온 로봇이 더 앞에)
+            for (int c = 0; c < 3; c++)
+                for (int row = 0; row < 3; row++)
+                {
+                    float x = podX[c];
+                    var robot = CsActor($"Robot_{c}_{row}", new Vector3(x, 0f, 10f), 180f);
+                    float start = 4f + row * 3.2f + c * 0.35f;
+                    CsMove(robot, cut, start, 1.1f, false, true, new Vector3(x, 0f, 10f), new Vector3(x, 0f, 1f + row * 2.2f));
+                }
+
+            // 주인공 U-07: 맨 앞에 서 있다가 마지막에 시야가 지직거린다
+            var hero = CsActor("Hero_U07", new Vector3(7.8f, 0f, -1.5f), 180f);
+            CsPose(hero, cut, CutscenePose.Pose.None, 0f, 24.2f, 18f);
+            var flash = CsBox("HeroVisorFlash", new Vector3(7.8f, 1.62f, -1.73f), new Vector3(0.36f, 0.1f, 0.02f), "CyanGlow", hero.transform);
+            CsFx(flash, cut, CutsceneFx.Kind.Blink, 22.6f, 1.6f, 7f);
+
+            // 오르도의 빨간 눈 (뒷벽 오른쪽 위)
+            CsBox("EyeMount", new Vector3(15f, 9f, 17.9f), new Vector3(1.6f, 1.6f, 0.4f), "DarkSteel");
+            CsDisc("EyeRing", new Vector3(15f, 9f, 17.65f), 1.3f, 0.08f, Vector3.back, "RedGlow");
+            var eyeLight = CsLight("EyeGlow", new Vector3(15f, 9f, 16.8f), new Color(1f, 0.15f, 0.1f), 9f, 2.2f);
+            CsFx(eyeLight.gameObject, cut, CutsceneFx.Kind.Pulse, 0f, 0f, 0.4f, 0.35f, eyeLight);
+
+            // 천장 조명 + 소품
+            for (int i = 0; i < 4; i++)
+                for (int j = 0; j < 3; j++)
+                    CeilingLamp("CutLamp", S(-15f + i * 10f, 10.5f, -6f + j * 9f), new Color(0.95f, 0.97f, 1f), 16f, 1.3f, st);
+            CsKit("pillar", new Vector3(-4f, 0f, 14f), 0f, new Vector3(0.8f, 12f, 0.8f));
+            CsKit("pillar", new Vector3(18f, 0f, 14f), 0f, new Vector3(0.8f, 12f, 0.8f));
+            CsKit("crate_stack", new Vector3(19f, 0f, 4f), 20f, new Vector3(1.6f, 1.6f, 1.6f));
+            CsKit("crate_stack", new Vector3(-20f, 0f, 12f), -10f, new Vector3(1.6f, 1.6f, 1.6f));
+            CsKit("conveyor_straight", new Vector3(-4f, 0f, 4f), 0f, new Vector3(1.2f, 0.9f, 4f));
+            CsKit("conveyor_straight", new Vector3(-4f, 0f, 8f), 0f, new Vector3(1.2f, 0.9f, 4f));
+        }
+
+        // ---- 1 · 숨은 기지: 골함석 오두막, 매달린 백열등 아래 네 로봇이 상자에 앉아 녹음기를 둘러싼다 ----
+
+        static void BuildCut1Hideout(Transform st)
+        {
+            const int cut = CutscenePlayer.Midpoint;
+            CsBox("Floor", new Vector3(0, -0.1f, 0f), new Vector3(30f, 0.2f, 30f), "FloorDark");
+            // 오두막 (앞쪽이 열려 있다)
+            CsBox("HutBack", new Vector3(0, 1.6f, 3.2f), new Vector3(7.4f, 3.2f, 0.12f), "Corrugated");
+            CsBox("HutLeft", new Vector3(-3.6f, 1.6f, 0.6f), new Vector3(0.12f, 3.2f, 5.2f), "Corrugated");
+            CsBox("HutRight", new Vector3(3.6f, 1.6f, 0.6f), new Vector3(0.12f, 3.2f, 5.2f), "Corrugated");
+            var roof = CsBox("HutRoof", new Vector3(0, 3.35f, 0.6f), new Vector3(7.8f, 0.1f, 5.6f), "Corrugated");
+            roof.transform.rotation = Quaternion.Euler(-6f, 0, 0);
+            for (float x = -3.3f; x <= 3.4f; x += 0.55f)
+                CsBox("Rib", new Vector3(x, 1.6f, 3.13f), new Vector3(0.06f, 3.2f, 0.04f), "DarkSteel");
+            CsBox("Rug", new Vector3(0, 0.01f, 0.6f), new Vector3(4.2f, 0.02f, 3.2f), "PaintBurnt");
+            CsBox("Shelf", new Vector3(-2.9f, 1.1f, 2.7f), new Vector3(1.1f, 0.06f, 0.5f), "DarkSteel");
+            CsBox("ShelfJunk", new Vector3(-2.9f, 1.3f, 2.7f), new Vector3(0.6f, 0.35f, 0.4f), "Mustard");
+            CsBox("Sign", new Vector3(2.6f, 2.2f, 3.12f), new Vector3(1.1f, 0.5f, 0.02f), "OffWhite");
+
+            // 녹음기 수레 (가운데)
+            CsBox("CartTop", new Vector3(0, 0.7f, 0.2f), new Vector3(1.1f, 0.06f, 0.7f), "DarkSteel");
+            CsBox("CartLegs", new Vector3(0, 0.35f, 0.2f), new Vector3(0.9f, 0.7f, 0.5f), "BlackRubber");
+            CsBox("Recorder", new Vector3(0, 0.84f, 0.2f), new Vector3(0.72f, 0.22f, 0.44f), "OffWhite");
+            CsBox("RecorderFace", new Vector3(0, 0.84f, -0.03f), new Vector3(0.64f, 0.14f, 0.02f), "Mustard");
+            foreach (float x in new[] { -0.18f, 0.18f })
+            {
+                var reel = CsDisc("Reel", new Vector3(x, 1.06f, 0.2f), 0.3f, 0.03f, Vector3.back, "BlackRubber");
+                CsDisc("ReelHub", new Vector3(x, 1.06f, 0.18f), 0.08f, 0.04f, Vector3.back, "OffWhite", reel.transform);
+                CsBox("ReelSpoke", new Vector3(x, 1.06f, 0.175f), new Vector3(0.26f, 0.025f, 0.01f), "OffWhite", reel.transform);
+                CsFx(reel, cut, CutsceneFx.Kind.Spin, 0f, 0f, x < 0 ? 0.9f : 1.2f);
+            }
+            // 나팔 두 개
+            foreach (float x in new[] { -0.45f, 0.45f })
+            {
+                var horn = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                horn.name = "Horn";
+                Object.DestroyImmediate(horn.GetComponent<Collider>());
+                horn.transform.SetParent(st, false);
+                horn.transform.position = S(x, 1.12f, 0.35f);
+                horn.transform.rotation = Quaternion.Euler(35f, x < 0 ? -30f : 30f, 0f);
+                horn.transform.localScale = new Vector3(0.22f, 0.18f, 0.22f);
+                horn.GetComponent<MeshRenderer>().sharedMaterial = Mat("Copper");
+            }
+
+            // 네 로봇이 상자에 앉아 있다
+            var seats = new (Vector3 pos, float yaw)[]
+            {
+                (new Vector3(-1.35f, 0f, 0.0f), 80f),
+                (new Vector3(1.35f, 0f, 0.0f), -80f),
+                (new Vector3(-0.8f, 0f, 1.35f), 150f),
+                (new Vector3(0.8f, 0f, 1.35f), 210f),
+            };
+            for (int i = 0; i < seats.Length; i++)
+            {
+                var (pos, yaw) = seats[i];
+                Vector3 back = Quaternion.Euler(0, yaw, 0) * Vector3.back * 0.12f;
+                CsBox("Crate", pos + back + new Vector3(0, 0.25f, 0), new Vector3(0.6f, 0.5f, 0.55f), "Mustard", null, yaw);
+                var r = CsActor("Sitter_" + i, pos + new Vector3(0, -0.36f, 0), yaw);
+                // 녹음기가 "톡톡톡" 할 때 둘이 고개를 돌린다
+                CsPose(r, cut, CutscenePose.Pose.Sit, 0f, i < 2 ? 9.6f : -1f, i == 0 ? 12f : -12f);
+            }
+
+            // 매달린 백열등: 천천히 흔들리고 빛이 숨 쉬듯 바뀐다
+            var lampPivot = new GameObject("LampPivot").transform;
+            lampPivot.SetParent(st, false);
+            lampPivot.position = S(0, 3.25f, 0.4f);
+            CsBox("LampCable", new Vector3(0, 2.85f, 0.4f), new Vector3(0.02f, 0.8f, 0.02f), "BlackRubber", lampPivot);
+            CsBox("LampShade", new Vector3(0, 2.42f, 0.4f), new Vector3(0.36f, 0.12f, 0.36f), "DarkSteel", lampPivot);
+            var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bulb.name = "Bulb";
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            bulb.transform.SetParent(lampPivot, false);
+            bulb.transform.position = S(0, 2.32f, 0.4f);
+            bulb.transform.localScale = Vector3.one * 0.14f;
+            bulb.GetComponent<MeshRenderer>().sharedMaterial = Mat("WarmGlow");
+            var warm = CsLight("LampLight", new Vector3(0, 2.15f, 0.4f), new Color(1f, 0.72f, 0.4f), 7f, 2.4f, lampPivot);
+            warm.shadows = LightShadows.Soft;
+            CsFx(lampPivot.gameObject, cut, CutsceneFx.Kind.Swing, 0f, 0f, 0.9f, 4f);
+            CsFx(warm.gameObject, cut, CutsceneFx.Kind.Pulse, 0f, 0f, 0.35f, 0.08f, warm);
+
+            // 뒤쪽 어두운 창고 (오두막 옆으로 살짝 보인다)
+            for (int i = 0; i < 5; i++)
+            {
+                CsKit("shelf_full", new Vector3(-9f + i * 4.5f, 0f, 9f), 0f, new Vector3(2.4f, 3f, 0.8f));
+                CsKit("shelf_full", new Vector3(-9f + i * 4.5f, 0f, -9f), 180f, new Vector3(2.4f, 3f, 0.8f));
+            }
+            CsLight("FarCold", new Vector3(-7f, 5f, 6f), new Color(0.4f, 0.5f, 0.7f), 12f, 0.5f);
+        }
+
+        // ---- 2 · 반전: 어두운 서버실, 거대한 오르도 코어의 빨간 고리 눈 속에 사람 얼굴이 떠오른다 ----
+
+        static void BuildCut2Core(Transform st)
+        {
+            const int cut = CutscenePlayer.Twist;
+            CsBox("Floor", new Vector3(0, -0.1f, -4f), new Vector3(24f, 0.2f, 32f), "FloorDark");
+            CsBox("Ceiling", new Vector3(0, 13f, -4f), new Vector3(24f, 0.2f, 32f), "DarkSteel");
+            CsBox("BackWall", new Vector3(0, 6.5f, 6f), new Vector3(24f, 13f, 0.4f), "DarkSteel");
+            CsBox("WallL", new Vector3(-12f, 6.5f, -4f), new Vector3(0.4f, 13f, 32f), "DarkSteel");
+            CsBox("WallR", new Vector3(12f, 6.5f, -4f), new Vector3(0.4f, 13f, 32f), "DarkSteel");
+            // 바닥의 청록 줄 조명 (코어로 이어진다)
+            CsBox("FloorStripL", new Vector3(-1.6f, 0.01f, -9f), new Vector3(0.08f, 0.02f, 14f), "CyanGlow");
+            CsBox("FloorStripR", new Vector3(1.6f, 0.01f, -9f), new Vector3(0.08f, 0.02f, 14f), "CyanGlow");
+
+            // 오르도 코어: 큰 원기둥
+            var core = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            core.name = "OrdoCore";
+            Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.transform.SetParent(st, false);
+            core.transform.position = S(0, 6.5f, 0);
+            core.transform.localScale = new Vector3(4.4f, 6.5f, 4.4f);
+            core.GetComponent<MeshRenderer>().sharedMaterial = Mat("OffWhite");
+            for (int i = 0; i < 4; i++)
+                CsDisc("CoreBand", new Vector3(0, 1.5f + i * 3.2f, 0), 4.55f, 0.18f, Vector3.up, "DarkSteel");
+            // 빨간 고리 눈
+            CsDisc("EyeRing", new Vector3(0, 6.2f, -2.24f), 2.4f, 0.05f, Vector3.back, "RedGlow");
+            CsDisc("EyeHole", new Vector3(0, 6.2f, -2.28f), 1.8f, 0.05f, Vector3.back, "BlackRubber");
+            var eyeLight = CsLight("EyeLight", new Vector3(0, 6.2f, -4f), new Color(1f, 0.12f, 0.08f), 12f, 2.6f);
+            CsFx(eyeLight.gameObject, cut, CutsceneFx.Kind.Pulse, 0f, 0f, 0.5f, 0.3f, eyeLight);
+
+            // 눈 속의 사람 얼굴 (점점 떠오른다)
+            var face = new GameObject("Face").transform;
+            face.SetParent(st, false);
+            face.position = S(0, 6.2f, -2.32f);
+            CsBox("FaceEyeL", new Vector3(-0.26f, 6.36f, -2.32f), new Vector3(0.22f, 0.07f, 0.02f), "FaceGlow", face);
+            CsBox("FaceEyeR", new Vector3(0.26f, 6.36f, -2.32f), new Vector3(0.22f, 0.07f, 0.02f), "FaceGlow", face);
+            CsBox("FaceBrowL", new Vector3(-0.27f, 6.5f, -2.32f), new Vector3(0.24f, 0.03f, 0.02f), "FaceGlow", face);
+            CsBox("FaceBrowR", new Vector3(0.27f, 6.5f, -2.32f), new Vector3(0.24f, 0.03f, 0.02f), "FaceGlow", face);
+            CsBox("FaceNose", new Vector3(0f, 6.18f, -2.32f), new Vector3(0.04f, 0.22f, 0.02f), "FaceGlow", face);
+            CsBox("FaceMouth", new Vector3(0f, 5.94f, -2.32f), new Vector3(0.3f, 0.035f, 0.02f), "FaceGlow", face);
+            CsBox("FaceJawL", new Vector3(-0.5f, 6.1f, -2.32f), new Vector3(0.03f, 0.5f, 0.02f), "FaceGlow", face);
+            CsBox("FaceJawR", new Vector3(0.5f, 6.1f, -2.32f), new Vector3(0.03f, 0.5f, 0.02f), "FaceGlow", face);
+            var faceLight = CsLight("FaceLight", new Vector3(0, 6.2f, -3f), new Color(1f, 0.85f, 0.8f), 5f, 1.5f, face);
+            CsFx(face.gameObject, cut, CutsceneFx.Kind.GrowIn, 12.5f, 3f, 1f, 1f, faceLight);
+
+            // 양옆 서버 랙 줄
+            for (int i = 0; i < 7; i++)
+            {
+                float z = -16f + i * 2.4f;
+                foreach (float x in new[] { -5f, -8f, 5f, 8f })
+                    CsKit("server_rack_tall", new Vector3(x, 0f, z), x < 0 ? 90f : -90f, new Vector3(0.8f, 2.6f, 1.2f));
+                CsLight("RackGlow", new Vector3(-6.5f, 1.2f, z), new Color(0.3f, 0.9f, 1f), 3f, 0.5f);
+                CsLight("RackGlow", new Vector3(6.5f, 1.2f, z), new Color(0.3f, 0.9f, 1f), 3f, 0.5f);
+            }
+            CsKit("cable_bundle", new Vector3(-2.8f, 0f, -1f), 30f, new Vector3(1f, 0.4f, 2f));
+            CsKit("cable_bundle", new Vector3(2.8f, 0f, -1f), -30f, new Vector3(1f, 0.4f, 2f));
+
+            // 세 로봇이 뒤돌아 서서 올려다본다. 가운데 로봇이 손을 뻗는다.
+            var left = CsActor("Watcher_L", new Vector3(-1.2f, 0f, -3.4f), 8f);
+            CsPose(left, cut, CutscenePose.Pose.LookUp);
+            var mid = CsActor("Watcher_M", new Vector3(0f, 0f, -3.1f), 0f);
+            CsPose(mid, cut, CutscenePose.Pose.Reach, 9.5f);
+            var right = CsActor("Watcher_R", new Vector3(1.2f, 0f, -3.4f), -8f);
+            CsPose(right, cut, CutscenePose.Pose.LookUp);
+            // 세 로봇이 코어 쪽으로 몇 걸음 다가간다
+            CsMove(left, cut, 1f, 0.5f, false, false, new Vector3(-1.2f, 0f, -5.2f), new Vector3(-1.2f, 0f, -3.4f));
+            CsMove(mid, cut, 0.6f, 0.5f, false, false, new Vector3(0f, 0f, -5f), new Vector3(0f, 0f, -3.1f));
+            CsMove(right, cut, 1.3f, 0.5f, false, false, new Vector3(1.2f, 0f, -5.2f), new Vector3(1.2f, 0f, -3.4f));
+            foreach (var go in new[] { left, mid, right })
+                go.transform.position += go.transform.forward * -1.9f; // 시작은 뒤쪽에서
+        }
+
+        // ---- 3 · 엔딩: 방송탑 꼭대기, 녹음기 나팔에서 청록 음파가 퍼지고 멀리 오르도 탑의 눈이 꺼진다 ----
+
+        static void BuildCut3Tower(Transform st)
+        {
+            const int cut = CutscenePlayer.Ending;
+            // 탑 꼭대기 발판 + 난간
+            CsBox("Platform", new Vector3(0, -0.1f, 0.5f), new Vector3(7f, 0.2f, 6f), "DarkSteel");
+            CsBox("Grating", new Vector3(0, 0.005f, 0.5f), new Vector3(6.6f, 0.01f, 5.6f), "Concrete");
+            CsBox("RailN", new Vector3(0, 1.05f, 3.45f), new Vector3(7f, 0.06f, 0.06f), "SafetyYellow");
+            CsBox("RailE", new Vector3(3.45f, 1.05f, 0.5f), new Vector3(0.06f, 0.06f, 6f), "SafetyYellow");
+            CsBox("RailW", new Vector3(-3.45f, 1.05f, 0.5f), new Vector3(0.06f, 0.06f, 6f), "SafetyYellow");
+            for (float x = -3.4f; x <= 3.5f; x += 1.15f) CsBox("Post", new Vector3(x, 0.52f, 3.45f), new Vector3(0.05f, 1.05f, 0.05f), "SafetyYellow");
+            // 탑 몸통과 안테나
+            CsBox("TowerBody", new Vector3(0, -16f, 0.5f), new Vector3(3f, 32f, 3f), "DarkSteel");
+            CsBox("Antenna", new Vector3(-2.6f, 3f, -1.8f), new Vector3(0.15f, 6f, 0.15f), "DarkSteel");
+            var tip = CsBox("AntennaTip", new Vector3(-2.6f, 6.1f, -1.8f), new Vector3(0.22f, 0.22f, 0.22f), "RedGlow");
+            CsFx(tip, cut, CutsceneFx.Kind.Blink, 0f, 99f, 0.8f);
+            CsKit("broadcast_console", new Vector3(-2.2f, 0f, -0.6f), 90f, new Vector3(1f, 1.2f, 0.6f));
+
+            // 녹음기와 나팔 (도시 쪽을 본다)
+            Vector3 recPos = new Vector3(1.8f, 0f, 1.4f);
+            Vector3 toTower = (new Vector3(40f, 14f, 70f) - (recPos + Vector3.up)).normalized;
+            float faceYaw = Mathf.Atan2(toTower.x, toTower.z) * Mathf.Rad2Deg;
+            CsBox("RecStand", recPos + new Vector3(0, 0.4f, 0), new Vector3(0.6f, 0.8f, 0.5f), "DarkSteel", null, faceYaw);
+            CsBox("Recorder", recPos + new Vector3(0, 0.92f, 0), new Vector3(0.7f, 0.24f, 0.44f), "OffWhite", null, faceYaw);
+            var horn = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            horn.name = "Horn";
+            Object.DestroyImmediate(horn.GetComponent<Collider>());
+            horn.transform.SetParent(st, false);
+            horn.transform.position = S(recPos.x, 1.35f, recPos.z) + toTower * 0.3f;
+            horn.transform.rotation = Quaternion.FromToRotation(Vector3.up, toTower);
+            horn.transform.localScale = new Vector3(0.5f, 0.3f, 0.5f);
+            horn.GetComponent<MeshRenderer>().sharedMaterial = Mat("Copper");
+            // 청록 음파 고리 (나팔에서 퍼져 나간다)
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = recPos + new Vector3(0, 1.35f, 0) + toTower * (0.9f + i * 0.5f);
+                var ring = CsDisc("SoundRing_" + i, p, 1.2f, 0.02f, toTower, "CyanRing");
+                CsFx(ring, cut, CutsceneFx.Kind.Ripple, 10.3f + i * 0.35f, 0f, 0.7f, 3.5f);
+            }
+            var cyan = CsLight("RingLight", recPos + new Vector3(0, 1.6f, 0) + toTower, new Color(0.3f, 0.95f, 1f), 6f, 0f);
+            CsFx(cyan.gameObject, cut, CutsceneFx.Kind.GrowIn, 10.3f, 2f, 1f, 1f, cyan);
+            cyan.intensity = 1.6f; // GrowIn이 0에서 이 값까지 올린다
+
+            // U-01: 리모컨을 들고 있다가 마지막에 고개를 든다
+            var u01 = CsActor("U01", new Vector3(0.2f, 0f, 0.4f), 150f, true);
+            CsPose(u01, cut, CutscenePose.Pose.Hold, 0f, 23.6f, -15f);
+            CsBox("Remote", new Vector3(0.38f, 1.0f, 0.1f), new Vector3(0.12f, 0.05f, 0.2f), "BlackRubber", u01.transform, 150f);
+            CsBox("RemoteLed", new Vector3(0.4f, 1.03f, 0.05f), new Vector3(0.03f, 0.02f, 0.03f), "GreenGlow", u01.transform);
+
+            // 난간 앞 세 로봇 (도시를 바라본다)
+            CsActor("Watcher_0", new Vector3(-2f, 0f, 2.7f), 25f);
+            CsActor("Watcher_1", new Vector3(-0.8f, 0f, 2.85f), 30f);
+            CsActor("Watcher_2", new Vector3(0.5f, 0f, 2.75f), 35f);
+
+            // 해 질 녘 공장 도시 (발판보다 30 m 아래)
+            var rnd = new System.Random(42);
+            for (int i = 0; i < 70; i++)
+            {
+                float x = -60f + (float)rnd.NextDouble() * 150f;
+                float z = 18f + (float)rnd.NextDouble() * 130f;
+                if (Mathf.Abs(x - 40f) < 6f && Mathf.Abs(z - 70f) < 6f) continue;
+                float h = 6f + (float)rnd.NextDouble() * 22f;
+                float wdt = 4f + (float)rnd.NextDouble() * 8f;
+                CsBox("Building", new Vector3(x, -30f + h * 0.5f, z), new Vector3(wdt, h, 4f + (float)rnd.NextDouble() * 8f), rnd.NextDouble() < 0.5 ? "DarkSteel" : "Concrete");
+                if (rnd.NextDouble() < 0.35)
+                    CsBox("Chimney", new Vector3(x, -30f + h + 3f, z), new Vector3(0.9f, 6f, 0.9f), "DarkSteel");
+            }
+            CsBox("Ground", new Vector3(15f, -30.1f, 80f), new Vector3(300f, 0.2f, 260f), "FloorDark");
+
+            // 멀리 오르도 탑: 빨간 눈이 서서히 꺼진다
+            CsBox("OrdoTower", new Vector3(40f, -7f, 70f), new Vector3(4f, 46f, 4f), "OffWhite");
+            CsBox("OrdoTowerTop", new Vector3(40f, 16.6f, 70f), new Vector3(5f, 1.2f, 5f), "Mustard");
+            var towerEye = CsDisc("OrdoTowerEye", new Vector3(40f, 14f, 67.9f), 2.2f, 0.1f, Vector3.back, "RedGlow");
+            var towerLight = CsLight("OrdoTowerGlow", new Vector3(40f, 14f, 65.5f), new Color(1f, 0.12f, 0.08f), 18f, 3f, towerEye.transform);
+            CsFx(towerEye, cut, CutsceneFx.Kind.FadeOut, 17.8f, 2.6f, 1f, 1f, towerLight);
+
+            // 노을빛
+            var sunset = new GameObject("SunsetLight").AddComponent<Light>();
+            sunset.transform.SetParent(st, false);
+            sunset.type = LightType.Spot;
+            sunset.transform.position = S(-20f, 25f, -30f);
+            sunset.transform.LookAt(S(0, 0, 0.5f));
+            sunset.color = new Color(1f, 0.66f, 0.38f);
+            sunset.spotAngle = 40f;
+            sunset.range = 90f;
+            sunset.intensity = 2.2f;
+            sunset.shadows = LightShadows.Soft;
         }
 
         // =====================================================================
