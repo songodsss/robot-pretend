@@ -1916,7 +1916,7 @@ namespace RobotPretend.EditorTools
             // 주인공 U-07: 맨 앞에 서 있다가 마지막에 시야가 지직거린다
             var hero = CsActor("Hero_U07", new Vector3(7.8f, 0f, -1.5f), 180f);
             CsPose(hero, cut, CutscenePose.Pose.None, 0f, 24.2f, 18f);
-            var flash = CsBox("HeroVisorFlash", new Vector3(7.8f, 1.62f, -1.73f), new Vector3(0.36f, 0.1f, 0.02f), "CyanGlow", hero.transform);
+            var flash = CsBox("HeroVisorFlash", new Vector3(7.8f, 1.5f, -1.73f), new Vector3(0.36f, 0.1f, 0.02f), "CyanGlow", hero.transform);
             CsFx(flash, cut, CutsceneFx.Kind.Blink, 22.6f, 1.6f, 7f);
 
             // 오르도의 빨간 눈 (뒷벽 오른쪽 위)
@@ -2112,8 +2112,8 @@ namespace RobotPretend.EditorTools
             for (float x = -3.4f; x <= 3.5f; x += 1.15f) CsBox("Post", new Vector3(x, 0.52f, 3.45f), new Vector3(0.05f, 1.05f, 0.05f), "SafetyYellow");
             // 탑 몸통과 안테나
             CsBox("TowerBody", new Vector3(0, -16f, 0.5f), new Vector3(3f, 32f, 3f), "DarkSteel");
-            CsBox("Antenna", new Vector3(-2.6f, 3f, -1.8f), new Vector3(0.15f, 6f, 0.15f), "DarkSteel");
-            var tip = CsBox("AntennaTip", new Vector3(-2.6f, 6.1f, -1.8f), new Vector3(0.22f, 0.22f, 0.22f), "RedGlow");
+            CsBox("Antenna", new Vector3(2.8f, 3f, -1.8f), new Vector3(0.15f, 6f, 0.15f), "DarkSteel");
+            var tip = CsBox("AntennaTip", new Vector3(2.8f, 6.1f, -1.8f), new Vector3(0.22f, 0.22f, 0.22f), "RedGlow");
             CsFx(tip, cut, CutsceneFx.Kind.Blink, 0f, 99f, 0.8f);
             CsKit("broadcast_console", new Vector3(-2.2f, 0f, -0.6f), 90f, new Vector3(1f, 1.2f, 0.6f));
 

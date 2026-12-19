@@ -92,7 +92,7 @@ namespace RobotPretend
                 lines = new[]
                 {
                     new Line { t = 2f, dur = 4f, text = "공장 아래, 오르도의 눈이 닿지 않는 곳." },
-                    new Line { t = 9.5f, dur = 2.5f, speaker = "한서진", text = "(톡, 톡, 톡)" },
+                    new Line { t = 9.5f, dur = 2.3f, speaker = "한서진", text = "(톡, 톡, 톡)" },
                     new Line { t = 12f, dur = 4f, speaker = "한서진", text = "여기까지 와 줘서 고마워. 이제 너희는 혼자가 아니야." },
                     new Line { t = 16.5f, dur = 4.5f, speaker = "한서진", text = "목소리를 끝까지 모아 줘. 그게 모두를 깨울 열쇠야." },
                     new Line { t = 21.5f, dur = 4f, text = "1막 완료 · 오르도가 \"이상 개체\"를 찾기 시작했다." },
@@ -110,7 +110,7 @@ namespace RobotPretend
                 {
                     new Shot { t = 0f,  dur = 8f, fromPos = new Vector3(0f, 1.2f, -12f), toPos = new Vector3(0f, 1.0f, -9f), fromLook = new Vector3(0f, 2.5f, 0f), toLook = new Vector3(0f, 4f, 0f), fov = 55f },
                     new Shot { t = 8f,  dur = 7f, fromPos = new Vector3(0f, 0.9f, -5.2f), toPos = new Vector3(0f, 0.8f, -4.6f), fromLook = new Vector3(0f, 4f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 45f },
-                    new Shot { t = 15f, dur = 9f, fromPos = new Vector3(0f, 6.2f, -4.5f), toPos = new Vector3(0f, 6.2f, -3.2f), fromLook = new Vector3(0f, 6.2f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 40f },
+                    new Shot { t = 15f, dur = 9f, fromPos = new Vector3(0f, 6.2f, -4.5f), toPos = new Vector3(0f, 6.2f, -3.7f), fromLook = new Vector3(0f, 6.2f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 40f },
                 },
                 lines = new[]
                 {
@@ -132,7 +132,7 @@ namespace RobotPretend
                 {
                     new Shot { t = 0f,  dur = 9f, fromPos = new Vector3(-6f, 3.2f, -6f), toPos = new Vector3(-4.5f, 2.8f, -5f), fromLook = new Vector3(1f, 1.5f, 1f), toLook = new Vector3(1.5f, 1.4f, 1f), fov = 50f },
                     new Shot { t = 9f,  dur = 8f, fromPos = new Vector3(-1f, 2.2f, 3f), toPos = new Vector3(0f, 2.4f, 3.5f), fromLook = new Vector3(30f, 4f, 40f), toLook = new Vector3(40f, 6f, 60f), fov = 45f },
-                    new Shot { t = 17f, dur = 6f, fromPos = new Vector3(8f, 1.0f, 60f), toPos = new Vector3(10f, 1.5f, 58f), fromLook = new Vector3(40f, 14f, 70f), toLook = new Vector3(40f, 14f, 70f), fov = 40f },
+                    new Shot { t = 17f, dur = 6f, fromPos = new Vector3(4f, 2.2f, 6f), toPos = new Vector3(5f, 2.3f, 8f), fromLook = new Vector3(40f, 5.5f, 70f), toLook = new Vector3(40f, 6.5f, 70f), fov = 30f },
                     new Shot { t = 23f, dur = 7f, fromPos = new Vector3(1.2f, 1.7f, -1.4f), toPos = new Vector3(1.4f, 1.7f, -1.0f), fromLook = new Vector3(0.2f, 1.6f, 0.4f), toLook = new Vector3(0.2f, 1.65f, 0.4f), fov = 35f },
                 },
                 lines = new[]
