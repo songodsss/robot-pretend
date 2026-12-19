@@ -4,12 +4,12 @@ namespace RobotPretend
 {
     /// <summary>
     /// 방 디자인 씬의 능력 문. 둘러보기 메뉴(Esc)에서 그 능력을 켜면 지나갈 수 있다.
-    /// Dash: 빠르게 오르내리는 셔터 / Jam: 레이저 보안 격자 / Scan: 전신 스캔 문.
+    /// Dash: 빠르게 오르내리는 셔터 / Jam: 레이저 보안 격자 / Scan: 전신 스캔 문 / Locked: 평소 잠긴 문 (3막에서 열림).
     /// (실제 게임에서는 음성 기록으로 능력이 풀린다. 여기선 길 확인용.)
     /// </summary>
     public class TourGate : MonoBehaviour
     {
-        public enum Need { Dash, Jam, Scan }
+        public enum Need { Dash, Jam, Scan, Locked }
         public Need need = Need.Dash;
         public Collider blocker;
         public Transform moving;            // Dash 셔터 판
@@ -24,7 +24,14 @@ namespace RobotPretend
             bool open = RoomTour.Has(need);
             if (blocker != null) blocker.enabled = !open;
 
-            if (moving != null)
+            if (moving != null && need == Need.Locked)
+            {
+                // 잠긴 문: 열리면 위로 올라가 있고, 잠기면 내려와 막는다.
+                float target = open ? height * 1.5f : height * 0.5f;
+                var lp = moving.localPosition;
+                moving.localPosition = new Vector3(0, Mathf.MoveTowards(lp.y, target, Time.deltaTime * 2f), 0);
+            }
+            else if (moving != null)
             {
                 // 2초 주기로 닫혔다 열리는 셔터. 대시가 없으면 콜라이더가 늘 막는다.
                 float t = Mathf.PingPong(Time.time, 1f);
