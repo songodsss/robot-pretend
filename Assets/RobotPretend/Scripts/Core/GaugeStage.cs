@@ -19,6 +19,7 @@ namespace RobotPretend
 
         public static string Name(int chapter)
         {
+            if (chapter == Ch7Control.Chapter && !Ch7Control.TwistDone) return "이상 개체"; // 챕터 7은 반전 전까지 2막 이름
             switch (ActOf(chapter))
             {
                 case 2: return "이상 개체";

@@ -371,6 +371,7 @@ namespace RobotPretend
             // 3-1) 챕터 5 장치: 스캔 게이트 암호, 관제 콘솔, 비상 정지 레버
             if (Ch5Control.Instance != null && Ch5Control.Instance.TryInteract(this)) return;
             if (Ch6Control.Instance != null && Ch6Control.Instance.TryInteract(this)) return;
+            if (Ch7Control.Instance != null && Ch7Control.Instance.TryInteract(this)) return;
 
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
@@ -417,6 +418,11 @@ namespace RobotPretend
             {
                 string h6 = Ch6Control.Instance.GetHint(this);
                 if (h6 != null) return h6;
+            }
+            if (Ch7Control.Instance != null)
+            {
+                string h7 = Ch7Control.Instance.GetHint(this);
+                if (h7 != null) return h7;
             }
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
