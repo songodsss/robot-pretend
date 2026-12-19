@@ -16,6 +16,7 @@ namespace RobotPretend
         public Vector3 size = new Vector3(10, 5, 10);   // x 폭, y 높이, z 깊이 (로컬 0..size)
         public Vector3 spawnLocal = new Vector3(1, 0.1f, 1);
         public bool outdoor;
+        public bool showInList = true;   // 복도·계단실은 목록에 안 보인다
         public bool hasFog;
         public Color fogColor = Color.gray;
         public bool hasAmbient;

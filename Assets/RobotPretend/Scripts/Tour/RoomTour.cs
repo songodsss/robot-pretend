@@ -75,6 +75,17 @@ namespace RobotPretend
             m_VelY -= 9.81f * Time.deltaTime;
             m_Cc.Move((move + Vector3.up * m_VelY) * Time.deltaTime);
 
+            // 승강기 같은 움직이는 발판 위에 서 있으면 같이 움직인다
+            if (Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 0.6f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var plat = hit.collider.GetComponentInParent<TourPlatform>();
+                if (plat != null && plat.Delta != Vector3.zero)
+                {
+                    m_Cc.Move(plat.Delta);
+                    if (plat.Delta.y > 0f) m_VelY = Mathf.Max(m_VelY, -1f);
+                }
+            }
+
             if (transform.position.y < -40f && m_Current != null) Teleport(m_Current); // 떨어지면 되돌리기
 
             UpdateRoom();
@@ -84,7 +95,10 @@ namespace RobotPretend
         {
             RoomInfo found = null;
             foreach (var r in m_Rooms)
-                if (r != null && r.Contains(transform.position)) { found = r; break; }
+                if (r != null && r.showInList && r.Contains(transform.position)) { found = r; break; }
+            if (found == null)
+                foreach (var r in m_Rooms)
+                    if (r != null && !r.showInList && r.Contains(transform.position)) { found = r; break; }
             if (found == null || found == m_Current) return;
             m_Current = found;
             RenderSettings.ambientLight = found.hasAmbient ? found.ambient : m_DefaultAmbient;
@@ -152,7 +166,7 @@ namespace RobotPretend
             int lastAct = -1;
             foreach (var r in m_Rooms)
             {
-                if (r == null) continue;
+                if (r == null || !r.showInList) continue;
                 if (r.act != lastAct) { GUILayout.Label($"— {r.act}막 —", m_Small); lastAct = r.act; }
                 if (GUILayout.Button($"{r.displayName}   ({r.floorLabel})", m_Btn, GUILayout.Height(32)))
                 {

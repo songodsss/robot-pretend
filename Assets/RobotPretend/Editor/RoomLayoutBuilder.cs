@@ -39,7 +39,7 @@ namespace RobotPretend.EditorTools
             public string id, name, floor, note;
             public int act;
             public float[] origin, size, fog, ambient, spawn;
-            public bool outdoor;
+            public bool outdoor, hidden;
             public Item[] items;
         }
 
@@ -47,8 +47,8 @@ namespace RobotPretend.EditorTools
         class Item
         {
             public string t, m, mat, axis, kind, label, name;
-            public float[] p, s, r, c;
-            public float range, i;
+            public float[] p, s, r, c, stops;
+            public float range, i, speed, dwell;
             public bool nocol;
         }
 
@@ -237,6 +237,7 @@ namespace RobotPretend.EditorTools
             info.size = new Vector3(rd.size[0], rd.size[2], rd.size[1]);
             info.spawnLocal = rd.spawn != null && rd.spawn.Length == 3 ? V(rd.spawn) : new Vector3(1, 0.1f, 1);
             info.outdoor = rd.outdoor;
+            info.showInList = !rd.hidden;
             if (rd.fog != null && rd.fog.Length >= 3) { info.hasFog = true; info.fogColor = new Color(rd.fog[0], rd.fog[1], rd.fog[2]); }
             if (rd.ambient != null && rd.ambient.Length >= 3) { info.hasAmbient = true; info.ambient = new Color(rd.ambient[0], rd.ambient[1], rd.ambient[2]); }
 
@@ -252,7 +253,7 @@ namespace RobotPretend.EditorTools
                 }
 
             // 방 이름 판 (입구 쪽 바닥 위)
-            Label(rd.name, info.spawnLocal + new Vector3(0, 2.6f, 1.2f), new Color(1f, 0.85f, 0.35f), root.transform, 0.22f);
+            if (!rd.hidden) Label(rd.name, info.spawnLocal + new Vector3(0, 2.6f, 1.2f), new Color(1f, 0.85f, 0.35f), root.transform, 0.22f);
             return info;
         }
 
@@ -269,6 +270,7 @@ namespace RobotPretend.EditorTools
                 case "light": MakeLight(it, lights); break;
                 case "marker": Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
+                case "lift": Lift(it, marks); break;
             }
         }
 
@@ -496,6 +498,33 @@ namespace RobotPretend.EditorTools
                 float y = it.kind == "elevator" ? -4f : 1.15f;
                 Label(it.label, root.transform.localPosition + new Vector3(0, y, 0), c, parent, 0.09f);
             }
+        }
+
+        /// <summary>타고 다니는 승강기 케이지 (TourPlatform). p = 맨 아래 바닥 가운데, s = 케이지 크기.</summary>
+        static void Lift(Item it, Transform parent)
+        {
+            Vector3 size = it.s != null && it.s.Length == 3 ? V(it.s) : new Vector3(3, 3, 3);
+            var cage = new GameObject("LiftCage").transform;
+            cage.SetParent(parent, false);
+            cage.localPosition = V(it.p);
+            float hx = size.x / 2, hz = size.z / 2;
+            Child(PrimitiveType.Cube, "Floor", cage, new Vector3(0, -0.06f, 0), new Vector3(size.x, 0.12f, size.z), "Grate", null, true);
+            Child(PrimitiveType.Cube, "Roof", cage, new Vector3(0, size.y, 0), new Vector3(size.x, 0.12f, size.z), "Mustard", null, true);
+            foreach (var o in new[] { new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
+                Child(PrimitiveType.Cube, "Post", cage, o + Vector3.up * size.y / 2, new Vector3(0.12f, size.y, 0.12f), "Mustard");
+            Child(PrimitiveType.Cube, "Back", cage, new Vector3(0, size.y / 2, hz), new Vector3(size.x, size.y, 0.05f), "Cage", null, true);
+            Child(PrimitiveType.Cube, "SideL", cage, new Vector3(-hx, size.y / 2, 0), new Vector3(0.05f, size.y, size.z), "Cage", null, true);
+            Child(PrimitiveType.Cube, "SideR", cage, new Vector3(hx, size.y / 2, 0), new Vector3(0.05f, size.y, size.z), "Cage", null, true);
+            Child(PrimitiveType.Cube, "Rail", cage, new Vector3(0, 1.0f, -hz), new Vector3(size.x, 0.06f, 0.06f), "SafetyYellow");
+            var lamp = new GameObject("CageLamp").AddComponent<Light>();
+            lamp.transform.SetParent(cage, false);
+            lamp.transform.localPosition = new Vector3(0, size.y - 0.4f, 0);
+            lamp.range = 5f; lamp.intensity = 1f; lamp.color = new Color(1f, 0.85f, 0.6f);
+            var plat = cage.gameObject.AddComponent<TourPlatform>();
+            if (it.stops != null && it.stops.Length >= 2) plat.stops = it.stops;
+            plat.speed = it.speed > 0 ? it.speed : 2f;
+            plat.dwell = it.dwell > 0 ? it.dwell : 4f;
+            if (!string.IsNullOrEmpty(it.label)) Label(it.label, V(it.p) + new Vector3(0, 2.4f, -hz - 0.3f), new Color(1f, 0.8f, 0.3f), parent, 0.07f);
         }
 
         static void Fx(Item it, Transform parent)
