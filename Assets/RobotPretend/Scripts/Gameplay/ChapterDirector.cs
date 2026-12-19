@@ -151,6 +151,8 @@ namespace RobotPretend
                 m_Toast = ChapterTitle + " · 출발";
                 m_ToastUntil = Time.time + 3f;
             }
+            // 챕터 3 (1막 마지막)을 깨면 숨은 기지 컷신
+            if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint);
         }
 
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
@@ -167,6 +169,7 @@ namespace RobotPretend
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
+            if (m_PendingStart > 0 && Time.time >= m_PendingStartAt) ServerFinishPendingStart(); // 컷신이 안 끝나도 시간이 되면 출발
             if (!IsPlaying) return;
 
             // 12:00 전수 검사: 작업대에 있고 의심이 절반 아래면 통과 (체크포인트)
@@ -371,6 +374,41 @@ namespace RobotPretend
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
             bool test = chapter == TestChapter && Application.isEditor;
             if (!test && (chapter < 1 || chapter > UnlockedChapters) || CurrentState != State.Lobby) return; // 열린 챕터만
+            if (m_PendingStart > 0) return; // 오프닝 컷신 재생 중
+
+            // 새 게임으로 챕터 1에 처음 들어갈 때: 오프닝 컷신을 모두 같이 보고 출발한다
+            if (chapter == 1 && !SaveGame.ResumeRequested && !SaveGame.IsCutsceneSeen(CutscenePlayer.Opening))
+            {
+                m_PendingStart = chapter;
+                m_PendingStartAt = Time.time + CutscenePlayer.Cuts[CutscenePlayer.Opening].length + 0.5f;
+                PlayCutsceneRpc(CutscenePlayer.Opening);
+                return;
+            }
+            ServerStartChapter(chapter);
+        }
+
+        int m_PendingStart;
+        float m_PendingStartAt;
+
+        /// <summary>모두의 화면에서 컷신 재생. 호스트가 건너뛰거나 끝나면 바로 출발한다.</summary>
+        [Rpc(SendTo.Everyone)]
+        void PlayCutsceneRpc(int id)
+        {
+            CutscenePlayer.Play(id, () => { if (IsServer) ServerFinishPendingStart(); });
+        }
+
+        [Rpc(SendTo.NotServer)]
+        void StopCutsceneRpc()
+        {
+            CutscenePlayer.Stop();
+        }
+
+        void ServerFinishPendingStart()
+        {
+            if (m_PendingStart <= 0) return;
+            int chapter = m_PendingStart;
+            m_PendingStart = 0;
+            StopCutsceneRpc();
             ServerStartChapter(chapter);
         }
 

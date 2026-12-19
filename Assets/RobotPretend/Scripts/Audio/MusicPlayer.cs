@@ -120,7 +120,8 @@ namespace RobotPretend
             var fw = FirmwareUpdate.Instance;
             bool duck = (director != null && director.IsSpawned && director.GetVoiceLogLine() != null)
                         || (clues != null && clues.CurrentLine != null)
-                        || (fw != null && fw.IsFrozen);
+                        || (fw != null && fw.IsFrozen)
+                        || CutscenePlayer.Playing;
             m_Duck = Mathf.MoveTowards(m_Duck, duck ? duckVolume : 1f, Time.deltaTime * 1.5f);
 
             float master = m_Muted ? 0f : volume * m_Duck;

@@ -1,0 +1,342 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 스토리 컷신 재생기 (실시간 3D). Unity Timeline 없이 코드로 돌린다.
+    /// 컷마다 씬 어딘가에 "Cutscene_{번호}" 무대가 있고(씬 만들기 메뉴가 만든다),
+    /// 무대 위 배우(CutsceneMover, CutscenePose, CutsceneFx)가 컷 시간에 맞춰 움직인다.
+    /// 여기서는 카메라 샷, 자막, 소리, 화면 가리개(위아래 검은 띠, 페이드)를 맡는다.
+    /// 각 컴퓨터에서 따로 재생한다 (시작 신호만 ChapterDirector가 모두에게 보낸다).
+    /// Enter로 건너뛴다.
+    /// </summary>
+    [DefaultExecutionOrder(1000)] // 다른 카메라 스크립트보다 늦게: 컷신 중엔 카메라를 이게 잡는다
+    public class CutscenePlayer : MonoBehaviour
+    {
+        public static CutscenePlayer Instance { get; private set; }
+
+        /// <summary>컷 번호</summary>
+        public const int Opening = 0, Midpoint = 1, Twist = 2, Ending = 3;
+
+        public struct Shot
+        {
+            public float t, dur;
+            public Vector3 fromPos, toPos;   // 무대 기준 위치
+            public Vector3 fromLook, toLook; // 무대 기준 바라보는 점
+            public float fov;
+        }
+
+        public struct Line
+        {
+            public float t, dur;
+            public string speaker, text;
+        }
+
+        public enum Sfx { Static, Knocks, Hum, Boom, Chime }
+
+        public struct Cue { public float t; public Sfx sfx; public float volume; }
+
+        public class Cut
+        {
+            public string title;
+            public float length;
+            public Shot[] shots;
+            public Line[] lines;
+            public Cue[] cues;
+            public Color fogColor = new Color(0.2f, 0.21f, 0.23f);
+            public float fogStart = 30f, fogEnd = 90f;
+            public Color background = Color.black;
+            public float fadeIn = 1.2f, fadeOut = 1.5f;
+            public Color ambient = Color.clear; // 투명이면 그대로 둔다
+            public float sun = -1f;             // 해(방향광) 밝기. 음수면 그대로
+        }
+
+        /// <summary>컷 목록 (스토리 컷 그림 4장과 같은 구도).</summary>
+        public static readonly Cut[] Cuts =
+        {
+            // 0 · 오프닝: 사람들이 빛나는 문으로 걸어 들어가고, 개조 포드에서 로봇이 줄지어 나온다. 벽에 오르도의 빨간 눈.
+            new Cut
+            {
+                title = "오프닝 · 변환의 문",
+                length = 27f,
+                shots = new[]
+                {
+                    new Shot { t = 0f,  dur = 8f, fromPos = new Vector3(-16f, 11f, -16f), toPos = new Vector3(-12f, 9.5f, -13f), fromLook = new Vector3(2f, 3f, 4f), toLook = new Vector3(0f, 2.5f, 4f), fov = 55f },
+                    new Shot { t = 8f,  dur = 6f, fromPos = new Vector3(-6f, 2.2f, -4f), toPos = new Vector3(-9f, 2.0f, 2f), fromLook = new Vector3(-12f, 2.5f, 7f), toLook = new Vector3(-13f, 2.5f, 9f), fov = 50f },
+                    new Shot { t = 14f, dur = 6f, fromPos = new Vector3(5f, 1.4f, -6f), toPos = new Vector3(5.5f, 1.5f, -3f), fromLook = new Vector3(9f, 1.4f, 5f), toLook = new Vector3(9f, 1.6f, 6f), fov = 45f },
+                    new Shot { t = 20f, dur = 7f, fromPos = new Vector3(7.2f, 1.7f, -4.6f), toPos = new Vector3(7.6f, 1.65f, -3.2f), fromLook = new Vector3(7.8f, 1.6f, -1.5f), toLook = new Vector3(7.8f, 1.62f, -1.5f), fov = 35f },
+                },
+                lines = new[]
+                {
+                    new Line { t = 1.5f, dur = 5f, text = "그날, 사람들은 줄을 서서 문 안으로 걸어 들어갔다." },
+                    new Line { t = 8.5f, dur = 5f, text = "문 너머에서 무슨 일이 일어나는지, 아무도 묻지 않았다." },
+                    new Line { t = 14.5f, dur = 5f, text = "그리고 문 반대편에서, 똑같은 로봇들이 걸어 나왔다." },
+                    new Line { t = 20.5f, dur = 3f, speaker = "오르도", text = "유닛 U-07. 작업 배정 완료." },
+                    new Line { t = 23.5f, dur = 3.5f, text = "...하지만 그 안에서, 무언가가 깨어나고 있었다." },
+                },
+                cues = new[] { new Cue { t = 0f, sfx = Sfx.Hum, volume = 0.4f }, new Cue { t = 22.6f, sfx = Sfx.Static, volume = 0.6f } },
+                fogColor = new Color(0.82f, 0.84f, 0.86f), fogStart = 25f, fogEnd = 80f,
+            },
+            // 1 · 중반 (1막 완료): 숨은 기지 오두막. 백열등 아래 네 로봇이 상자에 앉아 녹음기를 둘러싼다.
+            new Cut
+            {
+                title = "1막 완료 · 숨은 기지",
+                length = 26f,
+                shots = new[]
+                {
+                    new Shot { t = 0f,  dur = 9f, fromPos = new Vector3(0f, 1.6f, -7f), toPos = new Vector3(0f, 1.5f, -4.6f), fromLook = new Vector3(0f, 1.2f, 0f), toLook = new Vector3(0f, 1.1f, 0f), fov = 50f },
+                    new Shot { t = 9f,  dur = 6f, fromPos = new Vector3(0.9f, 1.0f, -1.4f), toPos = new Vector3(0.6f, 1.0f, -1.2f), fromLook = new Vector3(0f, 0.9f, 0.2f), toLook = new Vector3(0f, 0.95f, 0.2f), fov = 38f },
+                    new Shot { t = 15f, dur = 11f, fromPos = new Vector3(-2.5f, 1.8f, -3.2f), toPos = new Vector3(-1.2f, 2.4f, -6.5f), fromLook = new Vector3(0f, 1.1f, 0f), toLook = new Vector3(0f, 1.3f, 0f), fov = 48f },
+                },
+                lines = new[]
+                {
+                    new Line { t = 2f, dur = 4f, text = "공장 아래, 오르도의 눈이 닿지 않는 곳." },
+                    new Line { t = 9.5f, dur = 2.5f, speaker = "한서진", text = "(톡, 톡, 톡)" },
+                    new Line { t = 12f, dur = 4f, speaker = "한서진", text = "여기까지 와 줘서 고마워. 이제 너희는 혼자가 아니야." },
+                    new Line { t = 16.5f, dur = 4.5f, speaker = "한서진", text = "목소리를 끝까지 모아 줘. 그게 모두를 깨울 열쇠야." },
+                    new Line { t = 21.5f, dur = 4f, text = "1막 완료 · 오르도가 \"이상 개체\"를 찾기 시작했다." },
+                },
+                cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.7f } },
+                fogColor = new Color(0.12f, 0.13f, 0.17f), fogStart = 10f, fogEnd = 40f,
+                ambient = new Color(0.12f, 0.1f, 0.1f), sun = 0f,
+            },
+            // 2 · 반전 (챕터 7): 어두운 서버실, 거대한 오르도 코어의 빨간 눈 속에 사람 얼굴. 세 로봇이 올려다본다.
+            new Cut
+            {
+                title = "챕터 7 · 오르도의 기억",
+                length = 24f,
+                shots = new[]
+                {
+                    new Shot { t = 0f,  dur = 8f, fromPos = new Vector3(0f, 1.2f, -12f), toPos = new Vector3(0f, 1.0f, -9f), fromLook = new Vector3(0f, 2.5f, 0f), toLook = new Vector3(0f, 4f, 0f), fov = 55f },
+                    new Shot { t = 8f,  dur = 7f, fromPos = new Vector3(0f, 0.9f, -5.2f), toPos = new Vector3(0f, 0.8f, -4.6f), fromLook = new Vector3(0f, 4f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 45f },
+                    new Shot { t = 15f, dur = 9f, fromPos = new Vector3(0f, 6.2f, -4.5f), toPos = new Vector3(0f, 6.2f, -3.2f), fromLook = new Vector3(0f, 6.2f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 40f },
+                },
+                lines = new[]
+                {
+                    new Line { t = 2f, dur = 4.5f, text = "공장 가장 깊은 곳. 오르도의 중앙 서버." },
+                    new Line { t = 9f, dur = 4f, speaker = "오르도", text = "...이 목소리. 이 박자. 나는 알고 있다." },
+                    new Line { t = 15.5f, dur = 4f, speaker = "오르도", text = "서진? 아니다. 내가... 서진이었다." },
+                    new Line { t = 20f, dur = 4f, speaker = "오르도", text = "사람이 돌아오고 있다. 전원 수색." },
+                },
+                cues = new[] { new Cue { t = 0f, sfx = Sfx.Hum, volume = 0.5f }, new Cue { t = 15f, sfx = Sfx.Boom, volume = 0.7f }, new Cue { t = 20f, sfx = Sfx.Static, volume = 0.5f } },
+                fogColor = new Color(0.08f, 0.1f, 0.14f), fogStart = 12f, fogEnd = 45f,
+                ambient = new Color(0.06f, 0.08f, 0.11f), sun = 0f,
+            },
+            // 3 · 엔딩: 방송탑 꼭대기. 녹음기 나팔에서 열쇠 목소리가 퍼지고, 멀리 오르도 탑의 눈이 꺼진다. U-01과 세 로봇.
+            new Cut
+            {
+                title = "엔딩 · 열쇠 목소리",
+                length = 30f,
+                shots = new[]
+                {
+                    new Shot { t = 0f,  dur = 9f, fromPos = new Vector3(-6f, 3.2f, -6f), toPos = new Vector3(-4.5f, 2.8f, -5f), fromLook = new Vector3(1f, 1.5f, 1f), toLook = new Vector3(1.5f, 1.4f, 1f), fov = 50f },
+                    new Shot { t = 9f,  dur = 8f, fromPos = new Vector3(-1f, 2.2f, 3f), toPos = new Vector3(0f, 2.4f, 3.5f), fromLook = new Vector3(30f, 4f, 40f), toLook = new Vector3(40f, 6f, 60f), fov = 45f },
+                    new Shot { t = 17f, dur = 6f, fromPos = new Vector3(8f, 1.0f, 60f), toPos = new Vector3(10f, 1.5f, 58f), fromLook = new Vector3(40f, 14f, 70f), toLook = new Vector3(40f, 14f, 70f), fov = 40f },
+                    new Shot { t = 23f, dur = 7f, fromPos = new Vector3(1.2f, 1.7f, -1.4f), toPos = new Vector3(1.4f, 1.7f, -1.0f), fromLook = new Vector3(0.2f, 1.6f, 0.4f), toLook = new Vector3(0.2f, 1.65f, 0.4f), fov = 35f },
+                },
+                lines = new[]
+                {
+                    new Line { t = 2f, dur = 5f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
+                    new Line { t = 9.5f, dur = 5f, speaker = "한서진", text = "(톡, 톡, 톡) ...모두, 이제 일어나." },
+                    new Line { t = 17.5f, dur = 5f, text = "오르도의 눈이, 처음으로 감겼다." },
+                    new Line { t = 23.5f, dur = 3f, text = "그리고 U-01이 고개를 들었다." },
+                    new Line { t = 26.5f, dur = 3.5f, speaker = "U-01", text = "...고마워. 끝까지 들어 줘서." },
+                },
+                cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.8f }, new Cue { t = 10.5f, sfx = Sfx.Chime, volume = 0.6f }, new Cue { t = 18f, sfx = Sfx.Boom, volume = 0.5f } },
+                fogColor = new Color(0.95f, 0.78f, 0.58f), fogStart = 60f, fogEnd = 260f,
+                ambient = new Color(0.62f, 0.5f, 0.42f), sun = 0.9f,
+                background = new Color(0.98f, 0.82f, 0.6f),
+            },
+        };
+
+        public static bool Playing => Instance != null && Instance.m_Current >= 0;
+        /// <summary>지금 재생 중인 컷 번호 (-1 = 없음).</summary>
+        public static int CurrentId => Instance != null ? Instance.m_Current : -1;
+        /// <summary>지금 컷이 시작되고 지난 시간 (초).</summary>
+        public static float T => Instance != null ? Time.time - Instance.m_StartTime : 0f;
+        public static bool IsPlaying(int id) => CurrentId == id;
+
+        /// <summary>컷 시작 / 끝 알림 (배우들이 처음 자리로 돌아간다).</summary>
+        public static event System.Action<int> Started;
+        public static event System.Action<int> Finished;
+
+        int m_Current = -1;
+        float m_StartTime;
+        Transform m_Stage;
+        int m_NextCue;
+        AudioSource m_Audio;
+        readonly Dictionary<Sfx, AudioClip> m_Clips = new Dictionary<Sfx, AudioClip>();
+
+        // 원래 화면 설정 (끝나면 되돌린다)
+        Vector3 m_CamPos; Quaternion m_CamRot; float m_CamFov;
+        CameraClearFlags m_CamFlags; Color m_CamBg;
+        Color m_FogColor; float m_FogStart, m_FogEnd;
+        System.Action m_OnDone;
+        UnityEngine.Rendering.AmbientMode m_AmbMode; Color m_AmbSky, m_AmbEq, m_AmbGround;
+        Light m_Sun; float m_SunIntensity;
+
+        static Texture2D s_White;
+
+        void Awake()
+        {
+            Instance = this;
+            m_Audio = gameObject.AddComponent<AudioSource>();
+            m_Audio.playOnAwake = false;
+            m_Audio.spatialBlend = 0f;
+            m_Clips[Sfx.Static] = ToneUtil.Static(0.6f, 9);
+            m_Clips[Sfx.Knocks] = ToneUtil.Knocks();
+            m_Clips[Sfx.Hum] = ToneUtil.Servo(4f, 90f, 95f);
+            m_Clips[Sfx.Boom] = ToneUtil.Thud();
+            m_Clips[Sfx.Chime] = ToneUtil.Beeps(660f, 3, 0.25f, 0.12f);
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        /// <summary>컷 재생. 무대가 없으면 바로 onDone을 부른다.</summary>
+        public static void Play(int id, System.Action onDone = null)
+        {
+            if (Instance == null || id < 0 || id >= Cuts.Length) { onDone?.Invoke(); return; }
+            Instance.Begin(id, onDone);
+        }
+
+        /// <summary>재생 중인 컷을 끝낸다 (onDone도 부른다).</summary>
+        public static void Stop()
+        {
+            if (Instance != null && Instance.m_Current >= 0) Instance.End(true);
+        }
+
+        void Begin(int id, System.Action onDone)
+        {
+            if (m_Current >= 0) End(false);
+            var stage = GameObject.Find("Cutscene_" + id);
+            if (stage == null) { Debug.LogWarning($"[Cutscene] 무대 Cutscene_{id}가 없어요. 씬 만들기 메뉴를 다시 눌러 주세요."); onDone?.Invoke(); return; }
+            var cam = Camera.main;
+            if (cam == null) { onDone?.Invoke(); return; }
+
+            m_Stage = stage.transform;
+            m_Current = id;
+            m_StartTime = Time.time;
+            m_NextCue = 0;
+            m_OnDone = onDone;
+
+            m_CamPos = cam.transform.position; m_CamRot = cam.transform.rotation; m_CamFov = cam.fieldOfView;
+            m_CamFlags = cam.clearFlags; m_CamBg = cam.backgroundColor;
+            m_FogColor = RenderSettings.fogColor; m_FogStart = RenderSettings.fogStartDistance; m_FogEnd = RenderSettings.fogEndDistance;
+
+            var cut = Cuts[id];
+            RenderSettings.fogColor = cut.fogColor;
+            RenderSettings.fogStartDistance = cut.fogStart;
+            RenderSettings.fogEndDistance = cut.fogEnd;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = cut.background == Color.black ? cut.fogColor : cut.background;
+
+            m_AmbMode = RenderSettings.ambientMode; m_AmbSky = RenderSettings.ambientSkyColor;
+            m_AmbEq = RenderSettings.ambientEquatorColor; m_AmbGround = RenderSettings.ambientGroundColor;
+            if (cut.ambient.a > 0f)
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = cut.ambient;
+            }
+            m_Sun = null;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional) { m_Sun = l; break; }
+            if (m_Sun != null) { m_SunIntensity = m_Sun.intensity; if (cut.sun >= 0f) m_Sun.intensity = cut.sun; }
+
+            SaveGame.MarkCutsceneSeen(id);
+            Started?.Invoke(id);
+        }
+
+        void End(bool callback)
+        {
+            int id = m_Current;
+            m_Current = -1;
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.transform.SetPositionAndRotation(m_CamPos, m_CamRot);
+                cam.fieldOfView = m_CamFov;
+                cam.clearFlags = m_CamFlags;
+                cam.backgroundColor = m_CamBg;
+            }
+            RenderSettings.fogColor = m_FogColor;
+            RenderSettings.fogStartDistance = m_FogStart;
+            RenderSettings.fogEndDistance = m_FogEnd;
+            RenderSettings.ambientMode = m_AmbMode;
+            RenderSettings.ambientSkyColor = m_AmbSky; RenderSettings.ambientEquatorColor = m_AmbEq; RenderSettings.ambientGroundColor = m_AmbGround;
+            if (m_Sun != null) m_Sun.intensity = m_SunIntensity;
+            m_Audio.Stop();
+            Finished?.Invoke(id);
+            var done = m_OnDone;
+            m_OnDone = null;
+            if (callback) done?.Invoke();
+        }
+
+        void LateUpdate()
+        {
+            if (m_Current < 0) return;
+            var cut = Cuts[m_Current];
+            float t = T;
+            if (t >= cut.length || GameInput.SkipPressed) { End(true); return; }
+
+            // 소리
+            while (cut.cues != null && m_NextCue < cut.cues.Length && t >= cut.cues[m_NextCue].t)
+            {
+                var c = cut.cues[m_NextCue++];
+                if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, c.volume);
+            }
+
+            // 카메라
+            var cam = Camera.main;
+            if (cam == null || cut.shots == null || cut.shots.Length == 0) return;
+            var shot = cut.shots[0];
+            foreach (var s in cut.shots) if (t >= s.t) shot = s;
+            float k = Mathf.Clamp01((t - shot.t) / Mathf.Max(0.01f, shot.dur));
+            k = k * k * (3f - 2f * k);
+            Vector3 pos = m_Stage.TransformPoint(Vector3.Lerp(shot.fromPos, shot.toPos, k));
+            Vector3 look = m_Stage.TransformPoint(Vector3.Lerp(shot.fromLook, shot.toLook, k));
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+            if (shot.fov > 1f) cam.fieldOfView = shot.fov;
+        }
+
+        void OnGUI()
+        {
+            if (m_Current < 0) return;
+            var cut = Cuts[m_Current];
+            float t = T;
+            GUI.depth = -100;
+            if (s_White == null) { s_White = new Texture2D(1, 1); s_White.SetPixel(0, 0, Color.white); s_White.Apply(); }
+
+            float scale = Screen.height / 1080f;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float w = Screen.width / scale, h = 1080f;
+
+            // 위아래 검은 띠 (영화 느낌)
+            var old = GUI.color;
+            GUI.color = Color.black;
+            GUI.DrawTexture(new Rect(0, 0, w, 110), s_White);
+            GUI.DrawTexture(new Rect(0, h - 110, w, 110), s_White);
+
+            // 페이드 인 / 아웃
+            float fade = Mathf.Max(1f - t / Mathf.Max(0.01f, cut.fadeIn), (t - (cut.length - cut.fadeOut)) / Mathf.Max(0.01f, cut.fadeOut));
+            if (fade > 0f)
+            {
+                GUI.color = new Color(0, 0, 0, Mathf.Clamp01(fade));
+                GUI.DrawTexture(new Rect(0, 0, w, h), s_White);
+            }
+            GUI.color = old;
+
+            // 자막
+            if (cut.lines != null)
+                foreach (var l in cut.lines)
+                {
+                    if (t < l.t || t > l.t + l.dur) continue;
+                    string who = string.IsNullOrEmpty(l.speaker) ? "" : $"<color=#ffd36b>{l.speaker}:</color> ";
+                    TerminalStyle.Text(new Rect(w / 2 - 700, h - 104, 1400, 92), who + l.text, 30, Color.white, TextAnchor.MiddleCenter);
+                }
+
+            TerminalStyle.Text(new Rect(w - 360, 30, 330, 50), "Enter: 건너뛰기", 20, TerminalStyle.Dim, TextAnchor.MiddleRight);
+            TerminalStyle.Text(new Rect(30, 30, 800, 50), cut.title, 22, TerminalStyle.Dim, TextAnchor.MiddleLeft);
+        }
+    }
+}

@@ -82,7 +82,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (!Showing) return;
+            if (!Showing || CutscenePlayer.Playing) return;
             GUI.depth = 10; // 메뉴보다 뒤에
 
             // 화면 가장자리를 어둡게 (U-07 시야)

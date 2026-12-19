@@ -45,6 +45,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
+            if (CutscenePlayer.Playing) return;
             var local = RobotPlayer.Local;
             if (local == null || !local.IsSpawned) return;
 
