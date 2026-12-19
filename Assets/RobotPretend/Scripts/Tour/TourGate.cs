@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 방 디자인 씬의 능력 문. 둘러보기 메뉴(Esc)에서 그 능력을 켜면 지나갈 수 있다.
+    /// Dash: 빠르게 오르내리는 셔터 / Jam: 레이저 보안 격자 / Scan: 전신 스캔 문.
+    /// (실제 게임에서는 음성 기록으로 능력이 풀린다. 여기선 길 확인용.)
+    /// </summary>
+    public class TourGate : MonoBehaviour
+    {
+        public enum Need { Dash, Jam, Scan }
+        public Need need = Need.Dash;
+        public Collider blocker;
+        public Transform moving;            // Dash 셔터 판
+        public GameObject[] hideWhenOpen;   // Jam 레이저
+        public Renderer[] tintRenderers;    // Scan 테두리
+        public float height = 2.2f;
+
+        MaterialPropertyBlock m_Block;
+
+        void Update()
+        {
+            bool open = RoomTour.Has(need);
+            if (blocker != null) blocker.enabled = !open;
+
+            if (moving != null)
+            {
+                // 2초 주기로 닫혔다 열리는 셔터. 대시가 없으면 콜라이더가 늘 막는다.
+                float t = Mathf.PingPong(Time.time, 1f);
+                moving.localPosition = new Vector3(0, Mathf.Lerp(height * 0.5f, height * 1.3f, t), 0);
+            }
+            if (hideWhenOpen != null)
+                foreach (var g in hideWhenOpen) if (g != null && g.activeSelf == open) g.SetActive(!open);
+            if (tintRenderers != null)
+            {
+                if (m_Block == null) m_Block = new MaterialPropertyBlock();
+                Color c = open ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.15f, 0.1f);
+                foreach (var r in tintRenderers)
+                {
+                    if (r == null) continue;
+                    r.GetPropertyBlock(m_Block);
+                    m_Block.SetColor("_EmissionColor", c * 2f);
+                    m_Block.SetColor("_BaseColor", c);
+                    m_Block.SetColor("_Color", c);
+                    r.SetPropertyBlock(m_Block);
+                }
+            }
+        }
+    }
+}

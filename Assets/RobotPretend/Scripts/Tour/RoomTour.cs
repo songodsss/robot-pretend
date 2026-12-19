@@ -24,6 +24,10 @@ namespace RobotPretend
         float m_Yaw, m_Pitch, m_VelY;
         bool m_Menu;
         bool m_SuperJump;
+        static bool s_Dash, s_Jam, s_Scan;
+
+        /// <summary>둘러보기에서 켠 능력 (능력 문 TourGate 가 읽는다)</summary>
+        public static bool Has(TourGate.Need n) => n == TourGate.Need.Dash ? s_Dash : n == TourGate.Need.Jam ? s_Jam : s_Scan;
         Vector2 m_Scroll;
         Color m_DefaultAmbient;
         Color m_DefaultFog;
@@ -161,7 +165,12 @@ namespace RobotPretend
             GUI.Box(area, GUIContent.none);
             GUILayout.BeginArea(new Rect(area.x + 10, area.y + 10, w - 20, h - 20));
             GUILayout.Label("방 목록 (누르면 순간이동)", m_Big);
-            m_SuperJump = GUILayout.Toggle(m_SuperJump, m_SuperJump ? " 슈퍼점프 켜짐 (6.5 m)" : " 슈퍼점프 꺼짐 (보통 점프)", new GUIStyle(GUI.skin.toggle) { fontSize = 16 });
+            var tg = new GUIStyle(GUI.skin.toggle) { fontSize = 16 };
+            GUILayout.Label("능력 (실제 게임에선 음성 기록으로 풀림)", m_Small);
+            s_Dash = GUILayout.Toggle(s_Dash, " 대시 · 2장 (닫히는 셔터 통과)", tg);
+            m_SuperJump = GUILayout.Toggle(m_SuperJump, " 슈퍼점프 · 3장 (6.5 m)", tg);
+            s_Jam = GUILayout.Toggle(s_Jam, " 통신 방해 · 5장 (레이저 보안 문)", tg);
+            s_Scan = GUILayout.Toggle(s_Scan, " 스캔 위장 · 6장 (스캔 문)", tg);
             m_Scroll = GUILayout.BeginScrollView(m_Scroll);
             int lastAct = -1;
             foreach (var r in m_Rooms)

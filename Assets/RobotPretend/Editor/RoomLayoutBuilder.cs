@@ -271,6 +271,7 @@ namespace RobotPretend.EditorTools
                 case "marker": Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
                 case "lift": Lift(it, marks); break;
+                case "gate": Gate(it, marks); break;
             }
         }
 
@@ -480,7 +481,7 @@ namespace RobotPretend.EditorTools
                 default:
                 {
                     // 단서/음성 기록/연결 등: 바닥 원 + 빛나는 점
-                    string mat = it.kind == "voicelog" ? "CyanGlow" : it.kind == "link" ? "Mustard" : it.kind == "ordo" ? "RedGlow" : "GreenGlow";
+                    string mat = it.kind == "voicelog" ? "CyanGlow" : it.kind == "link" ? "Mustard" : it.kind == "ordo" ? "RedGlow" : it.kind == "secret" ? "Molten" : "GreenGlow";
                     if (it.kind != "ordo" && it.kind != "spawn")
                     {
                         if (p.y < 0.5f) Child(PrimitiveType.Cylinder, "Ring", root.transform, new Vector3(0, 0.02f - p.y, 0), new Vector3(0.7f, 0.01f, 0.7f), mat);
@@ -494,7 +495,7 @@ namespace RobotPretend.EditorTools
             if (!string.IsNullOrEmpty(it.label) && it.kind != "camera")
             {
                 Color c = it.kind == "voicelog" ? new Color(0.4f, 0.95f, 1f) : it.kind == "link" ? new Color(1f, 0.8f, 0.3f)
-                    : it.kind == "clue" ? new Color(0.5f, 1f, 0.55f) : new Color(0.92f, 0.92f, 0.9f);
+                    : it.kind == "clue" ? new Color(0.5f, 1f, 0.55f) : it.kind == "secret" ? new Color(1f, 0.55f, 0.25f) : new Color(0.92f, 0.92f, 0.9f);
                 float y = it.kind == "elevator" ? -4f : 1.15f;
                 Label(it.label, root.transform.localPosition + new Vector3(0, y, 0), c, parent, 0.09f);
             }
@@ -525,6 +526,61 @@ namespace RobotPretend.EditorTools
             plat.speed = it.speed > 0 ? it.speed : 2f;
             plat.dwell = it.dwell > 0 ? it.dwell : 4f;
             if (!string.IsNullOrEmpty(it.label)) Label(it.label, V(it.p) + new Vector3(0, 2.4f, -hz - 0.3f), new Color(1f, 0.8f, 0.3f), parent, 0.07f);
+        }
+
+        /// <summary>능력 문 (TourGate). p = 가운데, s = 막는 크기.</summary>
+        static void Gate(Item it, Transform parent)
+        {
+            Vector3 size = it.s != null && it.s.Length == 3 ? V(it.s) : new Vector3(0.3f, 2.4f, 1.4f);
+            var root = new GameObject("Gate_" + it.kind);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = V(it.p) - Vector3.up * size.y / 2; // 바닥 기준
+            var col = root.AddComponent<BoxCollider>();
+            col.center = Vector3.up * size.y / 2;
+            col.size = size;
+            var g = root.AddComponent<TourGate>();
+            g.blocker = col;
+            g.height = size.y;
+            bool alongZ = size.z >= size.x;
+            Vector3 panel = alongZ ? new Vector3(0.08f, size.y, size.z) : new Vector3(size.x, size.y, 0.08f);
+            switch (it.kind)
+            {
+                case "dash":
+                    g.need = TourGate.Need.Dash;
+                    var sh = Child(PrimitiveType.Cube, "Shutter", root.transform, Vector3.up * size.y / 2, panel, "Mustard");
+                    g.moving = sh.transform;
+                    Child(PrimitiveType.Cube, "Stripe", sh.transform, new Vector3(0, -0.45f, 0), new Vector3(1.05f, 0.08f, 1.05f), "Hazard");
+                    break;
+                case "jam":
+                {
+                    g.need = TourGate.Need.Jam;
+                    var lasers = new GameObject("Lasers");
+                    lasers.transform.SetParent(root.transform, false);
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float y = 0.25f + k * (size.y - 0.4f) / 5f;
+                        Child(PrimitiveType.Cube, "Laser", lasers.transform, new Vector3(0, y, 0), alongZ ? new Vector3(0.03f, 0.03f, size.z) : new Vector3(size.x, 0.03f, 0.03f), "RedGlow");
+                    }
+                    var l = new GameObject("Glow").AddComponent<Light>();
+                    l.transform.SetParent(lasers.transform, false);
+                    l.transform.localPosition = Vector3.up * size.y / 2; l.color = new Color(1f, 0.15f, 0.1f); l.range = 4f; l.intensity = 1.2f;
+                    g.hideWhenOpen = new[] { lasers };
+                    break;
+                }
+                case "scan":
+                {
+                    g.need = TourGate.Need.Scan;
+                    float half = alongZ ? size.z / 2 : size.x / 2;
+                    var a = Child(PrimitiveType.Cube, "FrameL", root.transform, alongZ ? new Vector3(0, size.y / 2, -half) : new Vector3(-half, size.y / 2, 0), new Vector3(0.25f, size.y, 0.25f), "Screen");
+                    var b = Child(PrimitiveType.Cube, "FrameR", root.transform, alongZ ? new Vector3(0, size.y / 2, half) : new Vector3(half, size.y / 2, 0), new Vector3(0.25f, size.y, 0.25f), "Screen");
+                    var c = Child(PrimitiveType.Cube, "FrameTop", root.transform, new Vector3(0, size.y, 0), alongZ ? new Vector3(0.25f, 0.25f, size.z) : new Vector3(size.x, 0.25f, 0.25f), "Screen");
+                    var curtain = Child(PrimitiveType.Cube, "ScanCurtain", root.transform, Vector3.up * size.y / 2, alongZ ? new Vector3(0.02f, size.y, size.z) : new Vector3(size.x, size.y, 0.02f), "Glass");
+                    g.tintRenderers = new Renderer[] { a.GetComponent<Renderer>(), b.GetComponent<Renderer>(), c.GetComponent<Renderer>() };
+                    g.hideWhenOpen = new[] { curtain };
+                    break;
+                }
+            }
+            if (!string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
         }
 
         static void Fx(Item it, Transform parent)
