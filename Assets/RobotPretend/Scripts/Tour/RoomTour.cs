@@ -26,6 +26,9 @@ namespace RobotPretend
         bool m_SuperJump;
         static bool s_Dash, s_Jam, s_Scan;
 
+        /// <summary>방 안 글자 판(표시 이름, 설명)을 보일지. H 로 켜고 끈다. 처음엔 꺼짐.</summary>
+        public static bool ShowLabels { get; private set; }
+
         /// <summary>둘러보기에서 켠 능력 (능력 문 TourGate 가 읽는다)</summary>
         public static bool Has(TourGate.Need n) => n == TourGate.Need.Dash ? s_Dash : n == TourGate.Need.Jam ? s_Jam : s_Scan;
         Vector2 m_Scroll;
@@ -46,12 +49,14 @@ namespace RobotPretend
             m_DefaultBg = viewCamera != null ? viewCamera.backgroundColor : Color.black;
             m_Yaw = transform.eulerAngles.y;
             SetCursor(true);
-            Toast("Esc: 방 목록 · WASD 이동 · Space 점프");
+            ShowLabels = false;
+            Toast("Esc 방 목록 · H 표시 켜기");
         }
 
         void Update()
         {
             if (GameInput.EscapePressed) { m_Menu = !m_Menu; SetCursor(!m_Menu); }
+            if (GameInput.HelpPressed) { ShowLabels = !ShowLabels; Toast(ShowLabels ? "표시 켜짐 (H)" : "표시 꺼짐 (H)"); }
 
             if (!m_Menu)
             {
@@ -111,7 +116,7 @@ namespace RobotPretend
             RenderSettings.fogEndDistance = found.hasFog ? 28f : 80f;
             if (viewCamera != null)
                 viewCamera.backgroundColor = found.outdoor ? new Color(0.04f, 0.06f, 0.14f) : m_DefaultBg;
-            Toast(found.displayName);
+
         }
 
         void Teleport(RoomInfo r)
@@ -148,15 +153,16 @@ namespace RobotPretend
 
             if (m_Current != null)
             {
-                GUI.Box(new Rect(12, 12, 460, 92), GUIContent.none);
-                GUI.Label(new Rect(24, 16, 440, 36), $"{m_Current.displayName}  <size=15>{m_Current.floorLabel} · {m_Current.act}막</size>", WithRich(m_Big));
-                GUI.Label(new Rect(24, 54, 440, 48), m_Current.note, m_Small);
+                // 평소엔 방 이름만 작게. H 를 누르면 설명도 보인다.
+                GUI.Label(new Rect(16, 12, 600, 30), $"{m_Current.displayName}  <size=13>{m_Current.floorLabel}</size>", WithRich(new GUIStyle(m_Small) { fontSize = 18, fontStyle = FontStyle.Bold }));
+                if (ShowLabels && !string.IsNullOrEmpty(m_Current.note))
+                    GUI.Label(new Rect(16, 40, 460, 48), m_Current.note, m_Small);
             }
             if (Time.time < m_ToastUntil && !string.IsNullOrEmpty(m_Toast))
-                GUI.Label(new Rect(Screen.width / 2 - 250, Screen.height - 70, 500, 40), m_Toast, new GUIStyle(m_Big) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+                GUI.Label(new Rect(Screen.width / 2 - 250, Screen.height - 60, 500, 30), m_Toast, new GUIStyle(m_Small) { alignment = TextAnchor.MiddleCenter, fontSize = 15 });
             if (!m_Menu)
             {
-                GUI.Label(new Rect(Screen.width / 2 - 4, Screen.height / 2 - 12, 20, 20), "+", m_Big);
+                GUI.Label(new Rect(Screen.width / 2 - 4, Screen.height / 2 - 10, 20, 20), "·", m_Big);
                 return;
             }
 
@@ -185,7 +191,7 @@ namespace RobotPretend
                 }
             }
             GUILayout.EndScrollView();
-            GUILayout.Label("Esc로 닫기", m_Small);
+            GUILayout.Label("WASD 이동 · Shift 달리기 · Space 점프 · H 표시 켜기/끄기 · Esc 닫기", m_Small);
             GUILayout.EndArea();
         }
 
