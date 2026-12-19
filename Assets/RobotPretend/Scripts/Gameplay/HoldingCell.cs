@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// 수용 케이지 (재포맷 대기). 경비 로봇에게 잡히면 여기 갇힌다.
+    /// 수용 케이지 (재세뇌 대기). 경비 로봇에게 잡히면 여기 갇힌다.
     /// 시간이 지나도 저절로 풀리지 않고, 동료가 케이지 옆 패널에서 F를 눌러야 풀려난다.
     /// 모두 잡히면 체크포인트에서 다시 시작한다 (ChapterDirector).
     /// </summary>
@@ -30,7 +30,7 @@ namespace RobotPretend
         [Tooltip("풀려난 플레이어가 나오는 곳")]
         public Transform releasePoint;
         public float panelRange = 1.8f;
-        [Tooltip("0보다 크면 재포맷 라인 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
+        [Tooltip("0보다 크면 재세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
         public float reformatSeconds = 0f;
         public bool IsReformatLine => reformatSeconds > 0f;
 

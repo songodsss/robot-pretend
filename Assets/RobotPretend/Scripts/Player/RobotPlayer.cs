@@ -51,6 +51,8 @@ namespace RobotPretend
         public float dashCost = 22f;
         public float jamCost = 25f;
         public float jamCooldown = 14f;
+        public float disguiseCost = 35f;
+        public float disguiseSeconds = 8f;
 
         [Header("대시 (음성 기록 #2로 해금)")]
         public float dashSpeed = 15f;
@@ -87,6 +89,12 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<byte> m_Carry = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<double> m_DisguiseUntil = new NetworkVariable<double>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        /// <summary>스캔 위장 중 (검문소와 전수 검사를 정상 유닛처럼 통과).</summary>
+        public bool IsDisguised => GameClock.Now < m_DisguiseUntil.Value;
+        public float DisguiseSecondsLeft => Mathf.Max(0f, (float)(m_DisguiseUntil.Value - GameClock.Now));
 
         CharacterController m_Controller;
         NetworkTransform m_NetTransform;
@@ -274,6 +282,12 @@ namespace RobotPretend
                     m_Battery.Value -= jamCost;
                     JamRpc();
                 }
+                // ---- 스캔 위장 (로봇 능력, 배터리 35): 8초 동안 스캔에 정상 유닛으로 찍힌다 ----
+                if (Can(Ability.Disguise) && GameInput.DisguisePressed && !IsDisguised && m_Battery.Value >= disguiseCost)
+                {
+                    m_Battery.Value -= disguiseCost;
+                    DisguiseRpc();
+                }
             }
 
             // ---- 호스트에게 보낼 행동 표시 ----
@@ -356,6 +370,7 @@ namespace RobotPretend
 
             // 3-1) 챕터 5 장치: 스캔 게이트 암호, 관제 콘솔, 비상 정지 레버
             if (Ch5Control.Instance != null && Ch5Control.Instance.TryInteract(this)) return;
+            if (Ch6Control.Instance != null && Ch6Control.Instance.TryInteract(this)) return;
 
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
@@ -391,12 +406,17 @@ namespace RobotPretend
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return cage.IsReformatLine ? "[F] 재포맷 라인 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
+                return cage.IsReformatLine ? "[F] 재세뇌실 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
 
             if (Ch5Control.Instance != null)
             {
                 string h5 = Ch5Control.Instance.GetHint(this);
                 if (h5 != null) return h5;
+            }
+            if (Ch6Control.Instance != null)
+            {
+                string h6 = Ch6Control.Instance.GetHint(this);
+                if (h6 != null) return h6;
             }
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
@@ -423,6 +443,22 @@ namespace RobotPretend
         }
 
         /// <summary>K: 톡, 톡, 톡. 카메라에 보이는 중이면 소음이라 불량 의심이 조금 오른다.</summary>
+        [Rpc(SendTo.Server)]
+        void DisguiseRpc()
+        {
+            if (!Can(Ability.Disguise)) return;
+            m_DisguiseUntil.Value = GameClock.Now + disguiseSeconds;
+            DisguiseOnRpc(transform.position);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void DisguiseOnRpc(Vector3 pos)
+        {
+            if (s_DisguiseClip == null) s_DisguiseClip = ToneUtil.Sweep(900f, 1400f, 0.35f);
+            AudioSource.PlayClipAtPoint(s_DisguiseClip, pos + Vector3.up * 1.2f, 0.5f);
+        }
+        static AudioClip s_DisguiseClip;
+
         [Rpc(SendTo.Server)]
         void JamRpc()
         {

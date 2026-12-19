@@ -5,10 +5,10 @@ namespace RobotPretend
 {
     /// <summary>
     /// 챕터 5 · 관제실 전용 장치들.
-    /// - 출발하고 잠시 뒤 오르도가 무작위 동료 하나를 재포맷 라인으로 끌고 간다 (2명 이상일 때).
-    /// - 재포맷 라인 앞 스캔 게이트는 4자리 암호(1~4)로 열린다. 암호는 끌려간 사람 화면의 스캔 기록에만 보인다.
+    /// - 출발하고 잠시 뒤 오르도가 무작위 동료 하나를 재세뇌실로 끌고 간다 (2명 이상일 때).
+    /// - 재세뇌실 앞 스캔 게이트는 4자리 암호(1~4)로 열린다. 암호는 끌려간 사람 화면의 스캔 기록에만 보인다.
     ///   말로 알려 줘야 하는데, 오르도가 그 목소리를 녹음할 수 있다. (3층 관제실 콘솔에서도 볼 수 있다)
-    /// - 재포맷 처리 시간(조립 블록 3)에는 게이트가 잠깐 꺼진다.
+    /// - 재세뇌 처리 시간(조립 블록 3)에는 게이트가 잠깐 꺼진다.
     /// - 비상 정지 레버 두 개를 2초 안에 같이 당겨야 구출된다 (남은 사람이 한 명이면 하나로 충분).
     /// - 3층 콘솔: 카메라 10초 정지 (30초에 한 번). 관제실 안 카메라는 안 멈춘다.
     /// ChapterDirector와 같은 네트워크 오브젝트에 붙는다.
@@ -61,7 +61,7 @@ namespace RobotPretend
         /// <summary>끌려간 동료를 아직 못 구했다 (이때는 출발 못 한다).</summary>
         public bool RescuePending => m_Phase.Value != 2 && RobotPlayer.All.Count >= 2;
 
-        /// <summary>게이트가 열려 있는가 (암호를 맞혔거나, 재포맷 처리 시간).</summary>
+        /// <summary>게이트가 열려 있는가 (암호를 맞혔거나, 재세뇌 처리 시간).</summary>
         public bool GateOpen
         {
             get
@@ -135,7 +135,7 @@ namespace RobotPretend
                     victim.Suspicion.ServerDetain();
                     m_Phase.Value = 1;
                     if (RobotTalk.Instance != null)
-                        RobotTalk.Instance.ServerBroadcastLine("오르도", "개체 하나 재포맷 대상으로 지정. 스캔 게이트 통제를 시작합니다.", 4.5f);
+                        RobotTalk.Instance.ServerBroadcastLine("오르도", "개체 하나 재세뇌 대상으로 지정. 스캔 게이트 통제를 시작합니다.", 4.5f);
                 }
             }
         }
@@ -293,7 +293,7 @@ namespace RobotPretend
             m_LeverATime.Value = -100;
             m_LeverBTime.Value = -100;
             if (RobotTalk.Instance != null)
-                RobotTalk.Instance.ServerBroadcastLine("오르도", "재포맷 라인 비상 정지. 원인을 조사합니다.", 3.5f);
+                RobotTalk.Instance.ServerBroadcastLine("오르도", "재세뇌실 비상 정지. 원인을 조사합니다.", 3.5f);
         }
 
         [Rpc(SendTo.Everyone)]
@@ -354,7 +354,7 @@ namespace RobotPretend
             if (detained && m_Phase.Value == 1)
             {
                 GUI.color = new Color(1f, 0.55f, 0.45f);
-                GUI.Label(new Rect(x, 150 * ui, w, 40 * ui), "재포맷 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
+                GUI.Label(new Rect(x, 150 * ui, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
                 GUI.Label(new Rect(x, 190 * ui, w, 60 * ui), CodeText, m_Big);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(x, 252 * ui, w, 60 * ui), "동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요", m_Style);
