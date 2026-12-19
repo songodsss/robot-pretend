@@ -30,6 +30,10 @@ namespace RobotPretend
         [HideInInspector] public bool workingOverride;
         /// <summary>펌웨어 업데이트 같은 이유로 완전히 멈출 때.</summary>
         [HideInInspector] public bool frozen;
+        // 습관 동작 (NpcHabit이 매 프레임 넣는다, 도)
+        [HideInInspector] public float habitHeadNod;   // + 숙이기 / - 올려다보기
+        [HideInInspector] public float habitHeadTilt;  // 갸웃
+        [HideInInspector] public float habitArmRight;  // 오른팔 들기
 
         [Header("움직임 다듬기")]
         [Tooltip("걸을 때 몸이 위아래로 흔들리는 정도 (m)")]
@@ -157,7 +161,7 @@ namespace RobotPretend
 
             float armWork = (workArmRaise * m_Work + workBob) * s;
             if (m_LArm) { m_LArm.localRotation = m_LArmBase; m_LArm.rotation = Quaternion.AngleAxis(-swing * s + armWork, right) * m_LArm.rotation; }
-            if (m_RArm) { m_RArm.localRotation = m_RArmBase; m_RArm.rotation = Quaternion.AngleAxis(swing * s + armWork - workBob * 2f * s, right) * m_RArm.rotation; }
+            if (m_RArm) { m_RArm.localRotation = m_RArmBase; m_RArm.rotation = Quaternion.AngleAxis(swing * s + armWork - workBob * 2f * s + habitArmRight * s, right) * m_RArm.rotation; }
 
             // NPC: 가끔 고개를 돌려 둘러본다 (일하거나 멈춘 동안은 안 함)
             if (idleLookAround && m_Player == null && !frozen)
@@ -177,6 +181,8 @@ namespace RobotPretend
                 m_Head.localRotation = m_HeadBase;
                 if (working) m_Head.rotation = Quaternion.AngleAxis(18f * s * m_Work, right) * m_Head.rotation; // 작업대를 내려다본다
                 if (Mathf.Abs(m_LookYaw) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(m_LookYaw, Vector3.up) * m_Head.rotation;
+                if (Mathf.Abs(habitHeadNod) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(habitHeadNod * s, right) * m_Head.rotation;
+                if (Mathf.Abs(habitHeadTilt) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(habitHeadTilt, transform.forward) * m_Head.rotation;
             }
 
             // 몸 전체: 걸음마다 위아래, 달리면 앞으로 기울기, 착지하면 살짝 주저앉기

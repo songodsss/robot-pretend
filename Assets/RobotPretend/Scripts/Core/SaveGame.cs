@@ -4,13 +4,14 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// 저장과 이어하기. 방장(호스트) 컴퓨터에 저장한다 (PlayerPrefs, JSON 한 줄).
+    /// 저장과 이어하기. 방장(호스트) 쪽에 저장한다 (save/progress.txt, JSON 한 줄. Steam 클라우드로 계정에 올릴 수 있다).
     /// 저장되는 때: 단서/음성 기록을 찾을 때, 전수 검사를 통과할 때(체크포인트), 챕터를 깰 때.
     /// 참가한 친구도 자기 컴퓨터에 "깬 챕터와 찾은 단서"를 따로 남긴다 (수첩 보기용).
     /// </summary>
     public static class SaveGame
     {
-        const string Key = "rp_save_v1";
+        const string Key = "rp_save_v1";   // 예전 PlayerPrefs 이름 (옮겨 오기용)
+        const string FileName = "progress";
 
         [Serializable]
         public class Data
@@ -30,7 +31,7 @@ namespace RobotPretend
         /// <summary>메뉴에서 "작업 재개"를 골랐다: 다음에 여는 방은 저장된 진행을 이어받는다.</summary>
         public static bool ResumeRequested;
 
-        public static bool Exists => PlayerPrefs.HasKey(Key);
+        public static bool Exists => SaveFiles.Has(FileName, Key);
 
         public static Data Load()
         {
@@ -38,7 +39,7 @@ namespace RobotPretend
             s_Cache = new Data();
             if (Exists)
             {
-                try { JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key), s_Cache); }
+                try { JsonUtility.FromJsonOverwrite(SaveFiles.Read(FileName, Key), s_Cache); }
                 catch (Exception e) { Debug.LogWarning("[SaveGame] 저장 파일을 읽지 못했어요: " + e.Message); s_Cache = new Data(); }
             }
             return s_Cache;
@@ -48,14 +49,13 @@ namespace RobotPretend
         {
             d.savedAt = DateTime.Now.ToString("M월 d일 HH:mm");
             s_Cache = d;
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(d));
-            PlayerPrefs.Save();
+            SaveFiles.Write(FileName, JsonUtility.ToJson(d));
         }
 
         public static void Delete()
         {
-            PlayerPrefs.DeleteKey(Key);
-            PlayerPrefs.Save();
+            SaveFiles.Delete(FileName, Key);
+            VisionMemo.ClearAll();
             s_Cache = null;
             ResumeRequested = false;
         }
@@ -63,13 +63,17 @@ namespace RobotPretend
         // 본 컷신은 저장 지우기와 상관없이 따로 기억한다 (메뉴 "기록 영상"에서 다시 보기)
         const string CutsceneKey = "RobotPretend.SeenCutscenes";
 
-        public static bool IsCutsceneSeen(int id) => (PlayerPrefs.GetInt(CutsceneKey, 0) & (1 << id)) != 0;
+        static int SeenMask()
+        {
+            if (int.TryParse(SaveFiles.Read("cutscenes"), out int m)) return m;
+            return PlayerPrefs.GetInt(CutsceneKey, 0);
+        }
+
+        public static bool IsCutsceneSeen(int id) => (SeenMask() & (1 << id)) != 0;
 
         public static void MarkCutsceneSeen(int id)
         {
-            int m = PlayerPrefs.GetInt(CutsceneKey, 0) | (1 << id);
-            PlayerPrefs.SetInt(CutsceneKey, m);
-            PlayerPrefs.Save();
+            SaveFiles.Write("cutscenes", (SeenMask() | (1 << id)).ToString());
         }
 
         /// <summary>메뉴에 보여 줄 한 줄 요약.</summary>
