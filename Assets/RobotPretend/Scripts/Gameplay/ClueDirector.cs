@@ -42,6 +42,9 @@ namespace RobotPretend
         public static float BatteryMultiplier =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 1.2f : 1f;
 
+        public static bool SuperJumpQuiet =>
+            Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
+
         public ClueUpgrade Upgrades => (ClueUpgrade)m_Upgrades.Value;
         /// <summary>지금 챕터의 단서 수.</summary>
         public int Total => Count(ChapterMask(ChapterDirector.Current));
