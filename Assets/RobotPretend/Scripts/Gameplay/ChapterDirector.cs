@@ -380,7 +380,7 @@ namespace RobotPretend
             if (chapter == 1 && !SaveGame.ResumeRequested && !SaveGame.IsCutsceneSeen(CutscenePlayer.Opening))
             {
                 m_PendingStart = chapter;
-                m_PendingStartAt = Time.time + CutscenePlayer.Cuts[CutscenePlayer.Opening].length + 0.5f;
+                m_PendingStartAt = Time.time + CutscenePlayer.RealLength(CutscenePlayer.Opening) + 0.5f;
                 PlayCutsceneRpc(CutscenePlayer.Opening);
                 return;
             }

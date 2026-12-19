@@ -151,7 +151,7 @@ namespace RobotPretend
     /// </summary>
     public class CutsceneFx : MonoBehaviour
     {
-        public enum Kind { Spin, Blink, Pulse, Swing, GrowIn, Ripple, FadeOut }
+        public enum Kind { Spin, Blink, Pulse, Swing, GrowIn, Ripple, FadeOut, Glitch }
 
         public int cut;
         public Kind kind;
@@ -162,6 +162,7 @@ namespace RobotPretend
         public Light targetLight;
 
         Vector3 m_Scale;
+        Vector3 m_Pos;
         Quaternion m_Rot;
         float m_Intensity;
         Renderer[] m_Renderers;
@@ -169,6 +170,7 @@ namespace RobotPretend
         void Awake()
         {
             m_Scale = transform.localScale;
+            m_Pos = transform.localPosition;
             m_Rot = transform.localRotation;
             if (targetLight == null) targetLight = GetComponent<Light>();
             if (targetLight != null) m_Intensity = targetLight.intensity;
@@ -220,6 +222,17 @@ namespace RobotPretend
                     SetVisible(k < 0.85f);
                     break;
                 }
+                case Kind.Glitch:
+                {
+                    // 지직거림: start부터 duration 동안 옆으로 튀고 잠깐씩 사라진다 (amount = 튀는 거리)
+                    bool on = playing && local >= 0f && local <= duration;
+                    if (!on) { transform.localPosition = m_Pos; break; }
+                    float n = Mathf.PerlinNoise(t * speed * 7f, 0.37f);
+                    float jump = n > 0.72f ? (n - 0.72f) * 3.5f * amount : 0f;
+                    transform.localPosition = m_Pos + new Vector3(Mathf.Sin(t * 91f) * jump, 0f, 0f);
+                    SetVisible(Mathf.PerlinNoise(t * speed * 5f, 2.1f) > 0.18f);
+                    break;
+                }
                 case Kind.FadeOut:
                 {
                     float k = playing ? 1f - Mathf.Clamp01(local / Mathf.Max(0.01f, duration)) : 1f;
@@ -228,6 +241,37 @@ namespace RobotPretend
                     break;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// 컷신의 사람: 움직이면 팔다리를 흔들며 걷는다. 고개는 살짝 숙이고 있다 (체념한 느낌).
+    /// </summary>
+    public class CutsceneHuman : MonoBehaviour
+    {
+        public Transform legL, legR, armL, armR, head;
+        public float headDown = 12f;
+
+        Vector3 m_Last;
+        float m_Phase, m_Speed;
+
+        void Start() { m_Last = transform.position; }
+
+        void LateUpdate()
+        {
+            float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+            Vector3 d = transform.position - m_Last; d.y = 0f;
+            m_Last = transform.position;
+            float inst = d.magnitude / dt;
+            if (inst > 20f) inst = 0f;
+            m_Speed = Mathf.Lerp(m_Speed, inst, 1f - Mathf.Exp(-10f * dt));
+            m_Phase += m_Speed * 1.7f * Mathf.PI * dt;
+            float sw = Mathf.Sin(m_Phase) * 26f * Mathf.Clamp01(m_Speed / 0.9f);
+            if (legL) legL.localRotation = Quaternion.Euler(sw, 0, 0);
+            if (legR) legR.localRotation = Quaternion.Euler(-sw, 0, 0);
+            if (armL) armL.localRotation = Quaternion.Euler(-sw * 0.7f, 0, 4f);
+            if (armR) armR.localRotation = Quaternion.Euler(sw * 0.7f, 0, -4f);
+            if (head) head.localRotation = Quaternion.Euler(headDown, 0, 0);
         }
     }
 }

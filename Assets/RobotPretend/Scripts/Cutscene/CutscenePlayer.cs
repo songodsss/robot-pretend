@@ -48,6 +48,7 @@ namespace RobotPretend
             public float fogStart = 30f, fogEnd = 90f;
             public Color background = Color.black;
             public float fadeIn = 1.2f, fadeOut = 1.5f;
+            public string music;                // Resources/Music 곡 이름
             public Color ambient = Color.clear; // 투명이면 그대로 둔다
             public float sun = -1f;             // 해(방향광) 밝기. 음수면 그대로
         }
@@ -59,6 +60,7 @@ namespace RobotPretend
             new Cut
             {
                 title = "오프닝 · 변환의 문",
+                music = "calm",
                 length = 27f,
                 shots = new[]
                 {
@@ -82,6 +84,7 @@ namespace RobotPretend
             new Cut
             {
                 title = "1막 완료 · 숨은 기지",
+                music = "base",
                 length = 26f,
                 shots = new[]
                 {
@@ -105,11 +108,12 @@ namespace RobotPretend
             new Cut
             {
                 title = "챕터 7 · 오르도의 기억",
+                music = "tension",
                 length = 24f,
                 shots = new[]
                 {
                     new Shot { t = 0f,  dur = 8f, fromPos = new Vector3(0f, 1.2f, -12f), toPos = new Vector3(0f, 1.0f, -9f), fromLook = new Vector3(0f, 2.5f, 0f), toLook = new Vector3(0f, 4f, 0f), fov = 55f },
-                    new Shot { t = 8f,  dur = 7f, fromPos = new Vector3(0f, 0.9f, -5.2f), toPos = new Vector3(0f, 0.8f, -4.6f), fromLook = new Vector3(0f, 4f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 45f },
+                    new Shot { t = 8f,  dur = 7f, fromPos = new Vector3(0.9f, 0.9f, -5.6f), toPos = new Vector3(0.8f, 0.8f, -5.0f), fromLook = new Vector3(0f, 4f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 45f },
                     new Shot { t = 15f, dur = 9f, fromPos = new Vector3(0f, 6.2f, -4.5f), toPos = new Vector3(0f, 6.2f, -3.7f), fromLook = new Vector3(0f, 6.2f, 0f), toLook = new Vector3(0f, 6.2f, 0f), fov = 40f },
                 },
                 lines = new[]
@@ -127,6 +131,7 @@ namespace RobotPretend
             new Cut
             {
                 title = "엔딩 · 열쇠 목소리",
+                music = "title",
                 length = 30f,
                 shots = new[]
                 {
@@ -150,11 +155,35 @@ namespace RobotPretend
             },
         };
 
+        public static bool PlayingVideo => Instance != null && Instance.m_Current >= 0 && Instance.m_Video != null;
         public static bool Playing => Instance != null && Instance.m_Current >= 0;
         /// <summary>지금 재생 중인 컷 번호 (-1 = 없음).</summary>
         public static int CurrentId => Instance != null ? Instance.m_Current : -1;
         /// <summary>지금 컷이 시작되고 지난 시간 (초).</summary>
-        public static float T => Instance != null ? Time.time - Instance.m_StartTime : 0f;
+        /// <summary>진행 속도. 1보다 크면 컷 안의 모든 시간(샷, 자막, 배우)이 그만큼 빨리 흐른다.</summary>
+        public const float Pace = 1.35f;
+
+        public static float T => Instance == null ? 0f
+            : Instance.m_Video != null ? (Time.time - Instance.m_StartTime) / Mathf.Max(0.1f, Instance.m_VideoLength) * Cuts[Mathf.Max(0, Instance.m_Current)].length
+            : (Time.time - Instance.m_StartTime) * Pace;
+
+        /// <summary>
+        /// AI로 만든 영상 파일이 있으면 3D 무대 대신 그 영상을 튼다.
+        /// Resources/Cutscenes/ 에 아래 이름으로 mp4를 넣으면 된다. 자막은 영상 길이에 맞춰 늘이거나 줄인다.
+        /// </summary>
+        public static readonly string[] VideoNames = { "opening", "hideout", "ordo_memory", "ending" };
+        UnityEngine.Video.VideoPlayer m_Video;
+        float m_VideoLength;
+
+        /// <summary>실제로 걸리는 초</summary>
+        public static float RealLength(int id)
+        {
+            var clip = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
+            return clip != null ? (float)clip.length : Cuts[id].length / Pace;
+        }
+
+        /// <summary>지금 컷의 배경음악 이름 (Resources/Music)</summary>
+        public static string CurrentMusic => Instance != null && Instance.m_Current >= 0 ? Cuts[Instance.m_Current].music : null;
         public static bool IsPlaying(int id) => CurrentId == id;
 
         /// <summary>컷 시작 / 끝 알림 (배우들이 처음 자리로 돌아간다).</summary>
@@ -209,6 +238,8 @@ namespace RobotPretend
         void Begin(int id, System.Action onDone)
         {
             if (m_Current >= 0) End(false);
+            var video = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
+            if (video != null && Camera.main != null) { BeginVideo(id, video, onDone); return; }
             var stage = GameObject.Find("Cutscene_" + id);
             if (stage == null) { Debug.LogWarning($"[Cutscene] 무대 Cutscene_{id}가 없어요. 씬 만들기 메뉴를 다시 눌러 주세요."); onDone?.Invoke(); return; }
             var cam = Camera.main;
@@ -247,10 +278,37 @@ namespace RobotPretend
             Started?.Invoke(id);
         }
 
+        void BeginVideo(int id, UnityEngine.Video.VideoClip clip, System.Action onDone)
+        {
+            m_Current = id;
+            m_StartTime = Time.time;
+            m_NextCue = int.MaxValue; // 영상에 소리가 들어 있으니 효과음은 안 튼다
+            m_OnDone = onDone;
+            m_Stage = null;
+            m_VideoLength = (float)clip.length;
+            m_Video = Camera.main.gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
+            m_Video.clip = clip;
+            m_Video.renderMode = UnityEngine.Video.VideoRenderMode.CameraNearPlane;
+            m_Video.targetCamera = Camera.main;
+            m_Video.aspectRatio = UnityEngine.Video.VideoAspectRatio.FitInside;
+            m_Video.isLooping = false;
+            m_Video.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.Direct;
+            m_Video.Play();
+            m_Sun = null; m_AmbMode = RenderSettings.ambientMode; m_AmbSky = RenderSettings.ambientSkyColor;
+            m_AmbEq = RenderSettings.ambientEquatorColor; m_AmbGround = RenderSettings.ambientGroundColor;
+            m_FogColor = RenderSettings.fogColor; m_FogStart = RenderSettings.fogStartDistance; m_FogEnd = RenderSettings.fogEndDistance;
+            var cam = Camera.main;
+            m_CamPos = cam.transform.position; m_CamRot = cam.transform.rotation; m_CamFov = cam.fieldOfView;
+            m_CamFlags = cam.clearFlags; m_CamBg = cam.backgroundColor;
+            SaveGame.MarkCutsceneSeen(id);
+            Started?.Invoke(id);
+        }
+
         void End(bool callback)
         {
             int id = m_Current;
             m_Current = -1;
+            if (m_Video != null) { Destroy(m_Video); m_Video = null; }
             var cam = Camera.main;
             if (cam != null)
             {
@@ -286,8 +344,9 @@ namespace RobotPretend
                 if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, c.volume);
             }
 
-            // 카메라
+            // 카메라 (영상을 틀 때는 안 움직인다)
             var cam = Camera.main;
+            if (m_Video != null) return;
             if (cam == null || cut.shots == null || cut.shots.Length == 0) return;
             var shot = cut.shots[0];
             foreach (var s in cut.shots) if (t >= s.t) shot = s;

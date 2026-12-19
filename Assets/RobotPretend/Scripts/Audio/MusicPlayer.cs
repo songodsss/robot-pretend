@@ -107,6 +107,7 @@ namespace RobotPretend
             if (m_Siren != null && m_Siren.isPlaying && (Time.time >= m_SirenStopAt || m_Muted)) m_Siren.Stop();
 
             AudioClip want = PickTrack();
+            if (CutscenePlayer.PlayingVideo) m_Current = null; // 영상이 나오는 동안 음악은 서서히 꺼진다
             if (want != null && want != m_Current)
             {
                 m_Current = want;
@@ -120,8 +121,7 @@ namespace RobotPretend
             var fw = FirmwareUpdate.Instance;
             bool duck = (director != null && director.IsSpawned && director.GetVoiceLogLine() != null)
                         || (clues != null && clues.CurrentLine != null)
-                        || (fw != null && fw.IsFrozen)
-                        || CutscenePlayer.Playing;
+                        || (fw != null && fw.IsFrozen);
             m_Duck = Mathf.MoveTowards(m_Duck, duck ? duckVolume : 1f, Time.deltaTime * 1.5f);
 
             float master = m_Muted ? 0f : volume * m_Duck;
@@ -177,6 +177,13 @@ namespace RobotPretend
 
         AudioClip PickTrack()
         {
+            // 컷신 중에는 컷마다 정한 곡 (없으면 비슷한 곡)
+            if (CutscenePlayer.PlayingVideo) return null; // 영상 소리를 쓴다
+            if (CutscenePlayer.Playing && !string.IsNullOrEmpty(CutscenePlayer.CurrentMusic))
+            {
+                var c = Get(CutscenePlayer.CurrentMusic, "title", "calm");
+                if (c != null) return c;
+            }
             if (TitleScreen.Showing) return Get("title", "base", "calm");
 
             var director = ChapterDirector.Instance;
