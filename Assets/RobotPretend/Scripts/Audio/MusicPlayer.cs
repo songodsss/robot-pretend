@@ -181,8 +181,8 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             if (director != null && director.IsSpawned)
             {
-                if (director.IsInLobby) return Get("base", "calm");
-                if (!director.IsPlaying) return Get("base", "calm"); // 결과 화면
+                if (director.IsInLobby) return Get("base", "title", "calm");
+                if (!director.IsPlaying) return Get("base", "title", "calm"); // 결과 화면
             }
 
             var local = RobotPlayer.Local;
