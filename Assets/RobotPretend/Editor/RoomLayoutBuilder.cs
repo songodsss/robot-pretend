@@ -208,12 +208,12 @@ namespace RobotPretend.EditorTools
             var l = moon.AddComponent<Light>();
             l.type = LightType.Directional;
             l.color = new Color(0.62f, 0.7f, 0.95f);
-            l.intensity = 0.35f;
+            l.intensity = 0.55f;
             l.shadows = LightShadows.Soft;
             moon.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.36f, 0.37f, 0.41f);
+            RenderSettings.ambientLight = new Color(0.50f, 0.51f, 0.55f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.10f, 0.11f, 0.13f);
@@ -239,7 +239,7 @@ namespace RobotPretend.EditorTools
             info.outdoor = rd.outdoor;
             info.showInList = !rd.hidden;
             if (rd.fog != null && rd.fog.Length >= 3) { info.hasFog = true; info.fogColor = new Color(rd.fog[0], rd.fog[1], rd.fog[2]); }
-            if (rd.ambient != null && rd.ambient.Length >= 3) { info.hasAmbient = true; info.ambient = new Color(rd.ambient[0], rd.ambient[1], rd.ambient[2]); }
+            if (rd.ambient != null && rd.ambient.Length >= 3) { info.hasAmbient = true; info.ambient = Color.Lerp(new Color(rd.ambient[0], rd.ambient[1], rd.ambient[2]), new Color(0.5f, 0.5f, 0.54f), 0.45f); }
 
             var geo = new GameObject("Geometry").transform; geo.SetParent(root.transform, false);
             var lights = new GameObject("Lights").transform; lights.SetParent(root.transform, false);
@@ -380,7 +380,7 @@ namespace RobotPretend.EditorTools
             if (it.kind == "spot" && it.r != null && it.r.Length == 3) go.transform.localRotation = Quaternion.Euler(it.r[0], it.r[1], it.r[2]);
             l.color = it.c != null && it.c.Length >= 3 ? new Color(it.c[0], it.c[1], it.c[2]) : Color.white;
             l.range = it.range > 0 ? it.range : 10f;
-            l.intensity = it.i > 0 ? it.i : 1f;
+            l.intensity = (it.i > 0 ? it.i : 1f) * 1.5f; // 물건 모양이 잘 보이게 조금 밝게
             l.shadows = LightShadows.None;
             return l;
         }
@@ -622,20 +622,27 @@ namespace RobotPretend.EditorTools
 
         static void Label(string text, Vector3 localPos, Color color, Transform parent, float size)
         {
+            // 앞뒤 두 장: 어느 쪽에서 봐도 글자가 뒤집혀 보이지 않는다 (Play 전 Scene 창에서도)
             var go = new GameObject("Label_" + text);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
-            var tm = go.AddComponent<TextMesh>();
-            tm.text = Wrap(text, 18);
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.alignment = TextAlignment.Center;
-            tm.characterSize = size;
-            tm.fontSize = 48;
-            tm.color = color;
-            if (s_Font != null)
+            for (int side = 0; side < 2; side++)
             {
-                tm.font = s_Font;
-                go.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
+                var face = new GameObject(side == 0 ? "Front" : "Back");
+                face.transform.SetParent(go.transform, false);
+                face.transform.localRotation = Quaternion.Euler(0, side * 180f, 0);
+                var tm = face.AddComponent<TextMesh>();
+                tm.text = Wrap(text, 18);
+                tm.anchor = TextAnchor.MiddleCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.characterSize = size;
+                tm.fontSize = 48;
+                tm.color = color;
+                if (s_Font != null)
+                {
+                    tm.font = s_Font;
+                    face.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
+                }
             }
             var bb = go.AddComponent<TourSpin>();
             bb.mode = TourSpin.Mode.Billboard;

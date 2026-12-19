@@ -112,8 +112,8 @@ namespace RobotPretend
             m_Current = found;
             RenderSettings.ambientLight = found.hasAmbient ? found.ambient : m_DefaultAmbient;
             RenderSettings.fogColor = found.hasFog ? found.fogColor : m_DefaultFog;
-            RenderSettings.fogStartDistance = found.hasFog ? 2f : 25f;
-            RenderSettings.fogEndDistance = found.hasFog ? 28f : 80f;
+            RenderSettings.fogStartDistance = found.hasFog ? 8f : 30f;
+            RenderSettings.fogEndDistance = found.hasFog ? 45f : 120f;
             if (viewCamera != null)
                 viewCamera.backgroundColor = found.outdoor ? new Color(0.04f, 0.06f, 0.14f) : m_DefaultBg;
 
@@ -160,6 +160,7 @@ namespace RobotPretend
             }
             if (Time.time < m_ToastUntil && !string.IsNullOrEmpty(m_Toast))
                 GUI.Label(new Rect(Screen.width / 2 - 250, Screen.height - 60, 500, 30), m_Toast, new GUIStyle(m_Small) { alignment = TextAnchor.MiddleCenter, fontSize = 15 });
+            DrawMinimap();
             if (!m_Menu)
             {
                 GUI.Label(new Rect(Screen.width / 2 - 4, Screen.height / 2 - 10, 20, 20), "·", m_Big);
@@ -193,6 +194,59 @@ namespace RobotPretend
             GUILayout.EndScrollView();
             GUILayout.Label("WASD 이동 · Shift 달리기 · Space 점프 · H 표시 켜기/끄기 · Esc 닫기", m_Small);
             GUILayout.EndArea();
+        }
+
+        /// <summary>오른쪽 아래 작은 지도: 지금 층의 방들(이름)과 내 위치·바라보는 방향.</summary>
+        void DrawMinimap()
+        {
+            if (m_Rooms == null || m_Rooms.Length == 0) return;
+            float py = transform.position.y + 1f;
+            float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            var onFloor = new System.Collections.Generic.List<RoomInfo>();
+            foreach (var r in m_Rooms)
+            {
+                if (r == null) continue;
+                float y0 = r.transform.position.y - 0.5f, y1 = r.transform.position.y + Mathf.Min(r.size.y, 7f);
+                if (py < y0 || py > y1) continue;
+                onFloor.Add(r);
+                Vector3 o = r.transform.position;
+                minX = Mathf.Min(minX, o.x); maxX = Mathf.Max(maxX, o.x + r.size.x);
+                minZ = Mathf.Min(minZ, o.z); maxZ = Mathf.Max(maxZ, o.z + r.size.z);
+            }
+            if (onFloor.Count == 0) return;
+            float W = 320f, H = 150f, pad = 8f;
+            var panel = new Rect(Screen.width - W - 12, Screen.height - H - 12, W, H);
+            Color old = GUI.color;
+            GUI.color = new Color(0, 0, 0, 0.55f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            float sx = (W - pad * 2) / Mathf.Max(1f, maxX - minX), sz = (H - pad * 2) / Mathf.Max(1f, maxZ - minZ);
+            float k = Mathf.Min(sx, sz);
+            float ox = panel.x + pad + ((W - pad * 2) - (maxX - minX) * k) / 2, oz = panel.y + pad + ((H - pad * 2) - (maxZ - minZ) * k) / 2;
+            Rect ToGui(float x0, float z0, float x1, float z1) => new Rect(ox + (x0 - minX) * k, oz + (maxZ - z1) * k, (x1 - x0) * k, (z1 - z0) * k);
+            var tiny = new GUIStyle(m_Small) { fontSize = 10, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip };
+            foreach (var r in onFloor)
+            {
+                Vector3 o = r.transform.position;
+                var rr = ToGui(o.x, o.z, o.x + r.size.x, o.z + r.size.z);
+                bool cur = r == m_Current;
+                GUI.color = cur ? new Color(1f, 0.8f, 0.3f, 0.9f) : r.showInList ? new Color(0.75f, 0.78f, 0.85f, 0.55f) : new Color(0.5f, 0.52f, 0.58f, 0.45f);
+                GUI.DrawTexture(rr, Texture2D.whiteTexture);
+                if (r.showInList)
+                {
+                    GUI.color = Color.white;
+                    GUI.Label(rr, r.displayName, tiny);
+                }
+            }
+            // 나
+            Vector3 p = transform.position;
+            var me = ToGui(p.x - 1.2f, p.z - 1.2f, p.x + 1.2f, p.z + 1.2f);
+            GUI.color = new Color(0.2f, 1f, 0.9f);
+            GUI.DrawTexture(new Rect(me.center.x - 3, me.center.y - 3, 6, 6), Texture2D.whiteTexture);
+            Vector3 f = transform.forward;
+            GUI.DrawTexture(new Rect(me.center.x + f.x * 7 - 2, me.center.y - f.z * 7 - 2, 4, 4), Texture2D.whiteTexture);
+            GUI.color = old;
+            string fl = m_Current != null ? m_Current.floorLabel : "";
+            GUI.Label(new Rect(panel.x + 6, panel.y - 20, 200, 20), $"지도 · {fl}", new GUIStyle(m_Small) { fontSize = 12 });
         }
 
         static GUIStyle WithRich(GUIStyle s) { s.richText = true; return s; }
