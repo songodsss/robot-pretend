@@ -123,7 +123,7 @@ namespace RobotPretend
             if (pool.Count == 0) return;
             var pick = pool[Random.Range(0, pool.Count)];
             int q = Random.Range(0, Questions.Length);
-            int npcNumber = 20 + Mathf.Abs(pick.npc.GetInstanceID() % 70);
+            int npcNumber = 20 + Mathf.Abs(pick.npc.name.GetHashCode() % 70);
             m_Waiting[pick.p.OwnerClientId] = GameClock.Now + answerSeconds + 1.5f; // 지연 여유
             AskRpc(pick.p.OwnerClientId, q, npcNumber, Random.Range(0, 6));
         }
