@@ -177,7 +177,7 @@ namespace RobotPretend
                 var director = ChapterDirector.Instance;
                 bool lobby = director != null && director.IsInLobby;
                 var spawn = SpawnPoint.Get((int)OwnerClientId, lobby);
-                if (spawn != null) TeleportLocal(spawn.position, spawn.eulerAngles.y);
+                if (spawn != null) TeleportLocal(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
             }
         }
 
@@ -227,6 +227,7 @@ namespace RobotPretend
             if (!IsSpawned) return;
             UpdateBrainwashedHabit();
             if (!IsOwner) return;
+            CheckFellOutOfWorld();
 
             var tutorial = TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
@@ -624,6 +625,18 @@ namespace RobotPretend
         public void RefillBatteryRpc()
         {
             m_Battery.Value = BatteryMax;
+        }
+
+        /// <summary>바닥 아래로 빠지면 내 시작 자리로 되돌린다 (안전망). 어디서 빠졌는지 Console에 남긴다.</summary>
+        void CheckFellOutOfWorld()
+        {
+            if (transform.position.y > -60f) return;
+            var director = ChapterDirector.Instance;
+            bool lobby = director != null && director.IsInLobby;
+            var spawn = SpawnPoint.Get((int)OwnerClientId, lobby);
+            Debug.LogWarning($"[RobotPretend] 바닥 아래로 떨어짐: 위치 {transform.position}, 기지={lobby}, 시작 자리={(spawn != null ? spawn.name + " " + spawn.position : "없음")}");
+            if (spawn != null) TeleportLocal(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
+            else TeleportLocal(new Vector3(0f, 2f, 0f), 0f);
         }
 
         void TeleportLocal(Vector3 position, float yaw)
