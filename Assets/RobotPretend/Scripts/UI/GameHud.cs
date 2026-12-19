@@ -228,6 +228,7 @@ namespace RobotPretend
             string text = host
                 ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
                 : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
+            if (host && SaveGame.ResumeRequested) text += "\n<color=#7FE8FF>작업 재개: " + SaveGame.Summary() + "</color>";
             Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
         }
 

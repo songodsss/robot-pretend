@@ -102,12 +102,17 @@ namespace RobotPretend
                 m_CurrentUntil = 0f;
                 return;
             }
+            // 저장에서 여러 개가 한꺼번에 돌아왔다: 자막 없이 조용히 기록만 (수첩에는 보인다)
+            bool restored = m_Restoring || (added & (added - 1)) != 0;
+            m_Restoring = false;
             var all = ClueTrigger.All;
             for (int i = 0; i < all.Count && i < 32; i++)
             {
                 if ((added & (1u << i)) == 0) continue;
+                if (restored) { m_Reported.Add(i); continue; }
                 PlayLocally(all[i]);
             }
+            if (!restored) SaveLocalProgress();
         }
 
         void PlayLocally(ClueTrigger clue)
@@ -281,6 +286,34 @@ namespace RobotPretend
                 foreach (var l in lines)
                     m_Lines.Enqueue(new Line { speaker = speaker, text = l, seconds = secondsPerLine });
             if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, 0.6f);
+        }
+
+        bool m_Restoring;
+
+        /// <summary>저장된 단서와 업그레이드를 되살린다 (서버 전용, 이어하기).</summary>
+        public void ServerRestore(uint found, ushort upgrades)
+        {
+            if (!IsServer) return;
+            m_Restoring = true; // 호스트 자신의 화면에서도 자막을 다시 띄우지 않는다
+            m_Found.Value = found;
+            m_Upgrades.Value = upgrades;
+        }
+
+        public uint FoundMask => m_Found.Value;
+
+        /// <summary>새 단서를 찾았다: 이 컴퓨터의 저장에도 남긴다 (방장은 진행 전체, 친구는 수첩용).</summary>
+        void SaveLocalProgress()
+        {
+            var d = SaveGame.Load();
+            d.foundClues |= m_Found.Value;
+            d.upgrades |= m_Upgrades.Value;
+            var director = ChapterDirector.Instance;
+            if (director != null)
+            {
+                d.abilities |= (int)director.TeamAbilities;
+                d.voiceLogHeard |= director.VoiceLogHeard;
+            }
+            SaveGame.Write(d);
         }
 
         /// <summary>처음부터 다시 (서버 전용).</summary>

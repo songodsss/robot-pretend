@@ -76,6 +76,11 @@ namespace RobotPretend
         public float SecondsToNextBlock => Mathf.Max(0f, CurrentSlot.end * 60f - CycleElapsed);
         public float SecondsToScan => Mathf.Max(0f, 12f * 60f - CycleElapsed);
         public bool VoiceLogHeard => m_VoiceLogHeard.Value;
+
+        readonly NetworkVariable<bool> m_SkipTutorial = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>이어하기로 시작했다: 오프닝 튜토리얼을 건너뛴다.</summary>
+        public bool SkipTutorialThisRun => m_SkipTutorial.Value;
         public Ability TeamAbilities => (Ability)m_TeamAbilities.Value;
         /// <summary>전원이 잡혀서 곧 체크포인트에서 다시 시작하는 중인가.</summary>
         public bool IsCheckpointPending => m_CheckpointAt.Value >= 0;
@@ -181,7 +186,7 @@ namespace RobotPretend
                 if (someoneInside)
                 {
                     m_Assembly.Value = Mathf.Min(1f, m_Assembly.Value + Time.deltaTime / Mathf.Max(1f, assemblySeconds));
-                    if (m_Assembly.Value >= 1f) m_State.Value = (byte)State.Escaped;
+                    if (m_Assembly.Value >= 1f) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); }
                 }
             }
         }
@@ -246,6 +251,7 @@ namespace RobotPretend
             if (passed > 0)
             {
                 m_CheckpointCycle.Value = Mathf.Min(m_CycleIndex.Value + 1, cycles - 1);
+                ServerSave(cleared: false);
                 AnnounceRpc(1, passed);
             }
             else AnnounceRpc(2, 0);
@@ -341,7 +347,43 @@ namespace RobotPretend
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
             m_ScanDone = false;
+            m_SkipTutorial.Value = false;
+            if (SaveGame.ResumeRequested) ServerApplySave();
             m_State.Value = (byte)State.Playing;
+        }
+
+        /// <summary>저장된 진행(단서, 능력, 업그레이드, 체크포인트 사이클)을 이어받는다. 부품은 처음 자리부터.</summary>
+        void ServerApplySave()
+        {
+            SaveGame.ResumeRequested = false;
+            if (!SaveGame.Exists) return;
+            var d = SaveGame.Load();
+            m_TeamAbilities.Value = (ushort)d.abilities;
+            m_VoiceLogHeard.Value = d.voiceLogHeard;
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades);
+            int cycle = Mathf.Clamp(d.checkpointCycle, 0, cycles - 1);
+            m_CycleIndex.Value = cycle;
+            m_CheckpointCycle.Value = cycle;
+            m_SkipTutorial.Value = true;
+            m_Toast = cycle > 0 ? $"작업 재개 · 사이클 {cycle + 1}부터" : "작업 재개";
+            m_ToastUntil = Time.time + 4f;
+        }
+
+        /// <summary>방장 컴퓨터에 진행을 저장한다.</summary>
+        void ServerSave(bool cleared)
+        {
+            var d = SaveGame.Load();
+            d.chapter = 1;
+            if (cleared) { d.clearedMask |= 1 << 1; d.checkpointCycle = -1; }
+            else d.checkpointCycle = m_CheckpointCycle.Value;
+            d.abilities |= m_TeamAbilities.Value;
+            d.voiceLogHeard |= m_VoiceLogHeard.Value;
+            if (ClueDirector.Instance != null)
+            {
+                d.foundClues |= ClueDirector.Instance.FoundMask;
+                d.upgrades |= (int)ClueDirector.Instance.Upgrades;
+            }
+            SaveGame.Write(d);
         }
 
         void ServerResetChapterState()
