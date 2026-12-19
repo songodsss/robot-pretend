@@ -69,6 +69,7 @@ namespace RobotPretend.EditorTools
 
             BuildEnvironment();
             BuildLevel();
+            BuildMainFloor();
             BuildGameplay();
             BuildHideout();
             BuildChapter2();
@@ -122,6 +123,7 @@ namespace RobotPretend.EditorTools
             SaveMat("Corrugated", MaterialUtil.CreateLit(new Color(0.46f, 0.4f, 0.33f), 0.35f, 0.4f));
             SaveMat("WarmGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.75f, 0.42f), 3f));
             SaveMat("FaceGlow", MaterialUtil.CreateEmissive(new Color(1f, 0.88f, 0.82f), 2.2f));
+            SaveMat("GlassPane", MaterialUtil.CreateTransparent(new Color(0.75f, 0.88f, 0.95f), 0.14f));
             SaveMat("CyanRing", MaterialUtil.CreateTransparent(new Color(0.3f, 0.95f, 1f), 0.35f));
             SaveMat("FaceHolo", MaterialUtil.CreateTransparent(new Color(1f, 0.45f, 0.4f), 0.45f));
             SaveMat("Skin", MaterialUtil.CreateLit(new Color(0.86f, 0.68f, 0.55f), 0.3f));
@@ -360,7 +362,8 @@ namespace RobotPretend.EditorTools
 
             // 홀 벽 (동쪽 벽 가운데에 창고 문)
             Box("Wall_N", new Vector3(0, WallH / 2, 10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
-            Box("Wall_S", new Vector3(0, WallH / 2, -10), new Vector3(28 + WallT, WallH, WallT), "OffWhite", L);
+            // 남쪽 벽은 관측창: 아래층 메인 조립 플로어의 로봇 무리가 내려다보인다 (BuildMainFloor)
+            BuildSouthWindow(L);
             Box("Wall_W", new Vector3(-14, WallH / 2, 0), new Vector3(WallT, WallH, 20), "OffWhite", L);
             Box("Wall_E_N", new Vector3(14, WallH / 2, 5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
             Box("Wall_E_S", new Vector3(14, WallH / 2, -5.7f), new Vector3(WallT, WallH, 8.6f), "OffWhite", L);
@@ -368,7 +371,6 @@ namespace RobotPretend.EditorTools
             if (kit)
             {
                 KitWallRun("Kit_Hall_N", new Vector3(-14, 0, 10), new Vector3(14, 0, 10), Vector3.back, L);
-                KitWallRun("Kit_Hall_S", new Vector3(-14, 0, -10), new Vector3(14, 0, -10), Vector3.forward, L);
                 KitWallRun("Kit_Hall_W", new Vector3(-14, 0, -10), new Vector3(-14, 0, 10), Vector3.right, L);
                 KitWallWithDoor("Kit_Hall_E", new Vector3(14, 0, -10), new Vector3(14, 0, 10), Vector3.left, L);
                 HideBoxWalls(L, "Wall_");
@@ -612,11 +614,21 @@ namespace RobotPretend.EditorTools
             Spawn(3, new Vector3(-1, 0, 2.2f), 0f);
 
             // ---- NPC 작업 로봇 (플레이어와 똑같이 생겼다) ----
-            Npc("NPC_Worker_1", new Vector3(-9, 0, -2.2f), 180f, NpcWorker.Job.Work);
+            var photoNpc = Npc("NPC_Worker_1", new Vector3(-9, 0, -2.2f), 180f, NpcWorker.Job.Work);
             Npc("NPC_Worker_2", new Vector3(3, 0, -2.2f), 180f, NpcWorker.Job.Work);
             Npc("NPC_Worker_3", new Vector3(7, 0, -2.2f), 180f, NpcWorker.Job.Work);
             Npc("NPC_Worker_4", new Vector3(-9, 0, 2.2f), 0f, NpcWorker.Job.Work);
-            Npc("NPC_Worker_5", new Vector3(3, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            var murmurNpc = Npc("NPC_Worker_5", new Vector3(3, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            // 습관이 있는 로봇 = 원래 사람이었던 로봇. 습관이 없는 로봇은 처음부터 기계 (말투 시험이 깐깐)
+            Habit(murmurNpc, NpcHabit.Kind.NameMurmur); // "...민지야" (단서 ch1_b_murmur와 같은 로봇)
+            var photo = Habit(photoNpc, NpcHabit.Kind.Photo, "ch1_h_photo", "사진을 보는 로봇");
+            photo.place = "조립 라인 A · 남쪽 작업대";
+            photo.lines = new[]
+            {
+                "(이 로봇은 가끔 손바닥을 들여다본다. 손바닥 안쪽에 작은 사진 한 장이 끼워져 있다.)",
+                "(바닷가에서 웃는 가족 사진. 뒷면에 '박정호, 우리 아빠 최고'라고 적혀 있다.)",
+                "(로봇은 사진을 다시 감추고 작업으로 돌아간다. 작업 효율 98%.)",
+            };
             var carrier1 = Npc("NPC_Carrier_1", new Vector3(-11, 0, 1.05f), 90f, NpcWorker.Job.Carry);
             SetCarryPath(carrier1, new Vector3(-11, 0, 1.05f), new Vector3(11, 0, 1.05f));
             var carrier2 = Npc("NPC_Carrier_2", new Vector3(11, 0, -1.05f), -90f, NpcWorker.Job.Carry);
@@ -796,7 +808,16 @@ namespace RobotPretend.EditorTools
             Sign("고층 보관 · 지게차 전용", C2(-18, 3.3f, 7.95f), 180f, new Color(1f, 0.85f, 0.35f), L);
 
             Npc("C2_NPC_Sorter_1", C2(-17, 0, -9.6f), 180f, NpcWorker.Job.Work);
-            Npc("C2_NPC_Sorter_2", C2(-11, 0, -9.6f), 180f, NpcWorker.Job.Work);
+            var tapNpc = Npc("C2_NPC_Sorter_2", C2(-11, 0, -9.6f), 180f, NpcWorker.Job.Work);
+            var tap = Habit(tapNpc, NpcHabit.Kind.Tap, "ch2_d_tap", "손가락으로 박자를 치는 로봇");
+            tap.chapter = 2;
+            tap.place = "부품 보관실 · 분류대";
+            tap.lines = new[]
+            {
+                "(분류대 위를 손가락으로 톡톡 친다. 피아노 치듯이.)",
+                "(분류대에 긁힌 글자: '목요일 7시 학원. 지각하면 혼남.')",
+                "(K를 눌러 톡톡톡 두드리면, 사람이었던 로봇은 똑같이 대답한다.)",
+            };
             var carrier = Npc("C2_NPC_Carrier", C2(-20, 0, -7.5f), 90f, NpcWorker.Job.Carry);
             SetCarryPath(carrier, C2(-20, 0, -7.5f), C2(-2, 0, -7.5f));
             ChargingStation(C2(-21.4f, 0, 3.5f), 90f);
@@ -992,7 +1013,16 @@ namespace RobotPretend.EditorTools
             Spawn(3, C3(2, 0, 2.2f), 0f, ch);
             Npc("C3_NPC_1", C3(-10, 0, -2.2f), 180f, NpcWorker.Job.Work);
             Npc("C3_NPC_2", C3(6, 0, -2.2f), 180f, NpcWorker.Job.Work);
-            Npc("C3_NPC_3", C3(-2, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            var skyNpc = Npc("C3_NPC_3", C3(-2, 0, 2.2f), 0f, NpcWorker.Job.Work);
+            var sky = Habit(skyNpc, NpcHabit.Kind.SkyLook, "ch3_d_sky", "천장을 올려다보는 로봇");
+            sky.chapter = 3;
+            sky.place = "감독관의 통로 · 바닥 작업대";
+            sky.lines = new[]
+            {
+                "(작업하다 말고 천장을 한참 올려다본다. 천장 너머 하늘을 보는 것 같다.)",
+                "(어깨 장갑에 지워지지 않은 공군 부대 마크가 남아 있다.)",
+                "(…천장 길 위에 무언가 있다는 걸, 이 로봇은 알고 있었던 걸까.)",
+            };
             var carrier = Npc("C3_NPC_Carrier", C3(-14, 0, 0), 90f, NpcWorker.Job.Carry);
             SetCarryPath(carrier, C3(-14, 0, 0), C3(12, 0, 0));
             ChargingStation(C3(-19.4f, 0, -6f), 90f);
@@ -1187,7 +1217,15 @@ namespace RobotPretend.EditorTools
             float[] xs = { -9f, -5f, -1f, 3f };
             foreach (float x in xs) MakeWorkstation(T2(x, 0, -7.6f), 180f, L);
             for (int i = 0; i < 4; i++) Spawn(i, T2(xs[i], 0, -6.6f), 180f, ch);
-            Npc("TB_NPC_1", T2(7, 0, -6.6f), 180f, NpcWorker.Job.Work);
+            var tbReal = Npc("TB_NPC_1", T2(7, 0, -6.6f), 180f, NpcWorker.Job.Work);
+            Habit(tbReal, NpcHabit.Kind.Hum); // 진짜 습관: 간격이 들쭉날쭉, K에 대답
+            // 3막 미끼: 기계가 콧노래를 흉내 낸다. 박자가 매번 똑같고, K에 대답하지 않는다
+            var bait = Npc("TB_NPC_Bait", T2(-11f, 0, -2f), 90f, NpcWorker.Job.Work);
+            var baitHabit = bait.AddComponent<NpcHabit>();
+            baitHabit.kind = NpcHabit.Kind.Hum;
+            baitHabit.fake = true;
+            Sign("미끼 로봇 (가짜 습관)", T2(-11f, 2.6f, -2f), 90f, new Color(1f, 0.35f, 0.3f), L);
+            BuildDormTest(L, ch);
 
             // 드론 2대
             Drone("TB_Drone_A", ch, new[] { T2(-11, 0, -3), T2(11, 0, -3), T2(11, 0, 5), T2(-11, 0, 5) }, 0f);
@@ -1429,6 +1467,156 @@ namespace RobotPretend.EditorTools
                 col.radius = 0.3f;
             }
             return go;
+        }
+
+        /// <summary>NPC에 사람 시절 습관을 붙인다. clueId를 주면 습관을 3초 지켜볼 때 열리는 단서도 만든다.</summary>
+        static ClueTrigger Habit(GameObject npc, NpcHabit.Kind kind, string clueId = null, string title = null)
+        {
+            var h = npc.AddComponent<NpcHabit>();
+            h.kind = kind;
+            if (clueId == null) return null;
+            var c = Clue(clueId, title, false, ClueTrigger.Mode.Look, npc.transform.position + Vector3.up * 1.5f, 1f);
+            c.transform.SetParent(npc.transform, true);
+            c.lookDistance = 5f;
+            c.lookAngle = 14f;
+            c.lookSeconds = 3f;
+            return c;
+        }
+
+        /// <summary>구역 A 남쪽 벽: 허리 높이 벽 + 유리창 + 윗벽. 유리는 막혀 있다.</summary>
+        static void BuildSouthWindow(Transform L)
+        {
+            const float z = -10f, low = 1.1f, top = 2.8f;
+            Box("WindowS_Low", new Vector3(0, low / 2, z), new Vector3(28 + WallT, low, WallT), "OffWhite", L);
+            Box("WindowS_Top", new Vector3(0, (top + WallH) / 2, z), new Vector3(28 + WallT, WallH - top, WallT), "OffWhite", L);
+            Invisible("WindowS_GlassBlock", new Vector3(0, (low + top) / 2, z), new Vector3(28, top - low, WallT), L);
+            var glass = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            glass.name = "WindowS_Glass";
+            Object.DestroyImmediate(glass.GetComponent<Collider>());
+            glass.transform.SetParent(L, false);
+            glass.transform.position = new Vector3(0, (low + top) / 2, z);
+            glass.transform.localScale = new Vector3(28f, top - low, 1f);
+            glass.GetComponent<MeshRenderer>().sharedMaterial = Mat("GlassPane");
+            var back = Object.Instantiate(glass, L);
+            back.name = "WindowS_GlassBack";
+            back.transform.rotation = Quaternion.Euler(0, 180f, 0);
+            for (float x = -14f; x <= 14.01f; x += 3.5f)
+                Box("WindowS_Mullion", new Vector3(x, (low + top) / 2, z), new Vector3(0.12f, top - low, 0.36f), "Mustard", L, false);
+            Box("WindowS_Sill", new Vector3(0, low + 0.03f, z + 0.25f), new Vector3(28f, 0.06f, 0.3f), "DarkSteel", L, false);
+        }
+
+        /// <summary>
+        /// 아래층 메인 조립 플로어 (구역 A 남쪽, 3 m 아래). 관측창으로만 보인다.
+        /// 컨베이어 4줄 양옆에 일하는 로봇, 통로를 걷는 로봇 → 로봇 무리 120여 대 (CrowdRobots, 가볍게 한꺼번에 그림).
+        /// </summary>
+        static void BuildMainFloor()
+        {
+            var M = new GameObject("MainFloor").transform;
+            M.SetParent(s_Level, false);
+            const float y = -3f, zFar = -41f;
+            Box("MF_Floor", new Vector3(0, y - 0.1f, -25.5f), new Vector3(56f, 0.2f, 31f), "Concrete", M, false);
+            Box("MF_Ledge", new Vector3(0, (y - 0.0f) / 2f - 0.05f, -10.5f), new Vector3(28.3f, -y, 0.7f), "DarkSteel", M, false);
+            Box("MF_WallFar", new Vector3(0, y + 5f, zFar), new Vector3(56f, 10f, 0.4f), "OffWhite", M, false);
+            Box("MF_WallW", new Vector3(-28f, y + 5f, -25.5f), new Vector3(0.4f, 10f, 31f), "OffWhite", M, false);
+            Box("MF_WallE", new Vector3(28f, y + 5f, -25.5f), new Vector3(0.4f, 10f, 31f), "OffWhite", M, false);
+            Box("MF_UnderHallW", new Vector3(-21f, y / 2f, -10.2f), new Vector3(14f, -y, 0.4f), "DarkSteel", M, false);
+            Box("MF_UnderHallE", new Vector3(21f, y / 2f, -10.2f), new Vector3(14f, -y, 0.4f), "DarkSteel", M, false);
+            Box("MF_FarStripe", new Vector3(0, y + 0.3f, zFar + 0.25f), new Vector3(56f, 0.6f, 0.1f), "Mustard", M, false);
+
+            // 오르도의 눈 + 구호
+            Box("MF_OrdoEyeRing", new Vector3(0, y + 7f, zFar + 0.3f), new Vector3(2.6f, 2.6f, 0.2f), "DarkSteel", M, false);
+            Box("MF_OrdoEye", new Vector3(0, y + 7f, zFar + 0.45f), new Vector3(1.4f, 1.4f, 0.1f), "RedGlow", M, false);
+            PointLight("MF_OrdoGlow", new Vector3(0, y + 7f, zFar + 2f), new Color(1f, 0.15f, 0.1f), 10f, 1.5f, M);
+            Sign("효율 = 행복", new Vector3(-12f, y + 6.5f, zFar + 0.35f), 0f, new Color(1f, 0.74f, 0.28f), M);
+            Sign("오르도께 감사를", new Vector3(12f, y + 6.5f, zFar + 0.35f), 0f, new Color(1f, 0.74f, 0.28f), M);
+
+            // 컨베이어 4줄과 조명
+            float[] rows = { -16f, -22f, -28f, -34f };
+            foreach (float rz in rows)
+            {
+                Conveyor(new Vector3(0, y, rz), 46f, M);
+                for (float lx = -18f; lx <= 18.1f; lx += 12f)
+                    PointLight("MF_Lamp", new Vector3(lx, y + 4.5f, rz), new Color(0.95f, 0.97f, 1f), 11f, 0.9f, M);
+            }
+
+            // 로봇 무리: 컨베이어 양옆 (1.3 m 떨어져 마주 봄) + 통로를 걷는 로봇
+            var spots = new List<Vector3>();
+            var yaws = new List<float>();
+            var walks = new List<float>();
+            foreach (float rz in rows)
+            {
+                for (float x = -21f; x <= 21.1f; x += 3f)
+                {
+                    spots.Add(new Vector3(x + Random.Range(-0.2f, 0.2f), y, rz - 1.3f)); yaws.Add(0f); walks.Add(0f);
+                    spots.Add(new Vector3(x + 1.5f + Random.Range(-0.2f, 0.2f), y, rz + 1.3f)); yaws.Add(180f); walks.Add(0f);
+                }
+            }
+            float[] aisles = { -12.5f, -19f, -25f, -31f, -37.5f };
+            for (int i = 0; i < aisles.Length; i++)
+                for (int k = 0; k < 4; k++)
+                {
+                    bool east = (i + k) % 2 == 0;
+                    spots.Add(new Vector3(east ? -24f + k * 2.5f : 24f - k * 2.5f, y, aisles[i] + Random.Range(-0.3f, 0.3f)));
+                    yaws.Add(east ? 90f : -90f);
+                    walks.Add(Random.Range(18f, 40f));
+                }
+
+            var crowdGo = new GameObject("MF_CrowdRobots");
+            crowdGo.transform.SetParent(M, false);
+            var tpl = new GameObject("Template").transform;
+            tpl.SetParent(crowdGo.transform, false);
+            CreateRobotModel(tpl, 1f);
+            var crowd = crowdGo.AddComponent<CrowdRobots>();
+            crowd.template = tpl;
+            crowd.spots = spots.ToArray();
+            crowd.yaws = yaws.ToArray();
+            crowd.walkLengths = walks.ToArray();
+            crowd.castShadows = false;
+        }
+
+        /// <summary>시험장: 충전 숙소 칸 4개 + 순찰 빛 (밤 숙소 탈출 미션 뼈대).</summary>
+        static void BuildDormTest(Transform L, int ch)
+        {
+            var booths = new List<DormBooth>();
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = T2(2.5f + i * 1.6f, 0, 7.6f);
+                var go = new GameObject($"TB_DormBooth_{i + 1}");
+                go.transform.SetParent(L, false);
+                go.transform.position = p;
+                Box("Back", p + new Vector3(0, 1.15f, 0.6f), new Vector3(1.4f, 2.3f, 0.12f), "DarkSteel", go.transform);
+                Box("SideL", p + new Vector3(-0.72f, 1.15f, 0.1f), new Vector3(0.08f, 2.3f, 1.1f), "OffWhite", go.transform);
+                Box("Plug", p + new Vector3(0, 1.3f, 0.52f), new Vector3(0.2f, 0.2f, 0.06f), "CyanGlow", go.transform, false);
+                Sign($"{i + 1}", p + new Vector3(0, 2.5f, 0.5f), 180f, new Color(0.3f, 0.95f, 1f), go.transform);
+                var b = go.AddComponent<DormBooth>();
+                b.chapter = ch;
+                b.playerIndex = i;
+                var cs = go.AddComponent<ChargingStation>();
+                cs.radius = 0.9f;
+                booths.Add(b);
+            }
+            Sign("충전 숙소 (순찰 시험)", T2(4.9f, 3.1f, 8.2f), 180f, new Color(0.3f, 0.95f, 1f), L);
+
+            var lightRoot = new GameObject("TB_PatrolLight").transform;
+            lightRoot.SetParent(L, false);
+            lightRoot.position = T2(2.5f, 3.4f, 6.8f);
+            Box("Lamp", lightRoot.position, new Vector3(0.4f, 0.15f, 0.4f), "RedGlow", lightRoot, false);
+            var spotGo = new GameObject("Spot");
+            spotGo.transform.SetParent(lightRoot, false);
+            spotGo.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+            var spot = spotGo.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.range = 6f;
+            spot.spotAngle = 50f;
+            spot.intensity = 6f;
+            spot.color = new Color(1f, 0.9f, 0.8f);
+
+            var patrolGo = new GameObject("TB_DormPatrol");
+            patrolGo.transform.SetParent(L, false);
+            var patrol = patrolGo.AddComponent<DormPatrol>();
+            patrol.chapter = ch;
+            patrol.booths = booths.ToArray();
+            patrol.lightRoot = lightRoot;
         }
 
         static void SetCarryPath(GameObject npcGo, Vector3 a, Vector3 b)
@@ -1706,6 +1894,7 @@ namespace RobotPretend.EditorTools
             ui.AddComponent<GameHud>();
             ui.AddComponent<TutorialDirector>();
             ui.AddComponent<ClueJournal>(); // J: 단서 수첩
+            ui.AddComponent<VisionMemo>();  // T: 시야 메모 (나만 보임)
             ui.AddComponent<TitleScreen>(); // 접속 전: 1인칭으로 조립 라인을 둘러보는 타이틀 배경
             ui.AddComponent<CutscenePlayer>(); // 스토리 컷신 (무대는 x=300 쪽)
         }

@@ -59,6 +59,11 @@ namespace RobotPretend
         public static bool Answer1Pressed => Pressed(Key2.D1);
         public static bool Answer2Pressed => Pressed(Key2.D2);
         public static bool Answer3Pressed => Pressed(Key2.D3);
+        public static bool Answer4Pressed => Pressed(Key2.D4);
+        /// <summary>K: 톡, 톡, 톡 세 번 두드리기 (사람이었던 로봇만 대답한다)</summary>
+        public static bool KnockPressed => Pressed(Key2.K);
+        /// <summary>T: 시야 메모 붙이기 / 지우기 (나만 보임)</summary>
+        public static bool MemoPressed => Pressed(Key2.T);
 
         /// <summary>이번 프레임 마우스 이동량.</summary>
         public static Vector2 LookDelta
@@ -92,7 +97,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3 }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3, D4, K, T }
 
         static bool Held(Key2 k)
         {
@@ -145,6 +150,9 @@ namespace RobotPretend
                 case Key2.D1: return Key.Digit1;
                 case Key2.D2: return Key.Digit2;
                 case Key2.D3: return Key.Digit3;
+                case Key2.D4: return Key.Digit4;
+                case Key2.K: return Key.K;
+                case Key2.T: return Key.T;
                 case Key2.I: return Key.I;
                 default: return Key.R;
             }
@@ -178,6 +186,9 @@ namespace RobotPretend
                 case Key2.D1: return KeyCode.Alpha1;
                 case Key2.D2: return KeyCode.Alpha2;
                 case Key2.D3: return KeyCode.Alpha3;
+                case Key2.D4: return KeyCode.Alpha4;
+                case Key2.K: return KeyCode.K;
+                case Key2.T: return KeyCode.T;
                 case Key2.I: return KeyCode.I;
                 default: return KeyCode.R;
             }

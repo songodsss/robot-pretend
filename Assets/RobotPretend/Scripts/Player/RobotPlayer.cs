@@ -92,6 +92,8 @@ namespace RobotPretend
         float m_VerticalVelocity;
         float m_DashUntil;
         float m_DashReadyAt;
+        float m_KnockReadyAt;
+        static AudioClip s_KnockClip;
         Vector3 m_DashDir;
 
         // 작업대 동작 (Q → E → Q 반복)
@@ -244,7 +246,10 @@ namespace RobotPretend
             else if (ChargingStation.IsNear(transform.position))
             {
                 charging = battery < BatteryMax;
-                battery += chargePerSecond * Time.deltaTime;
+                // 충전 시간에는 충전이 두 배 빠르다 (필요한 만큼만 충전하고 다시 움직이게)
+                var director = ChapterDirector.Instance;
+                bool chargeTime = director != null && director.IsPlaying && director.CurrentBlock == WorkSchedule.Block.Charging;
+                battery += chargePerSecond * (chargeTime ? 2f : 1f) * Time.deltaTime;
             }
             battery = Mathf.Clamp(battery, 0f, BatteryMax);
             if (!Mathf.Approximately(battery, m_Battery.Value)) m_Battery.Value = battery;
@@ -254,6 +259,11 @@ namespace RobotPretend
             {
                 if (Can(Ability.Work)) HandleWork();
                 if (Can(Ability.Interact) && GameInput.InteractPressed) HandleInteract();
+                if (Can(Ability.Interact) && GameInput.KnockPressed && Time.time >= m_KnockReadyAt)
+                {
+                    m_KnockReadyAt = Time.time + 3f;
+                    KnockRpc();
+                }
             }
 
             // ---- 호스트에게 보낼 행동 표시 ----
@@ -391,6 +401,22 @@ namespace RobotPretend
         {
             if (!IsServer) return;
             m_Carry.Value = (byte)kind;
+        }
+
+        /// <summary>K: 톡, 톡, 톡. 카메라에 보이는 중이면 소음이라 불량 의심이 조금 오른다.</summary>
+        [Rpc(SendTo.Server)]
+        void KnockRpc()
+        {
+            if (m_Suspicion != null && m_Suspicion.IsSeen) m_Suspicion.Add(8f);
+            KnockHeardRpc(transform.position);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void KnockHeardRpc(Vector3 pos)
+        {
+            if (s_KnockClip == null) s_KnockClip = ToneUtil.Knocks();
+            AudioSource.PlayClipAtPoint(s_KnockClip, pos + Vector3.up * 1.2f, 0.8f);
+            NpcHabit.HeardKnock(pos); // 원래 사람이었던 로봇만 똑같이 두드려 대답한다
         }
 
         /// <summary>서버가 이 플레이어를 순간이동시킨다 (잡혔을 때, 재시작할 때).</summary>

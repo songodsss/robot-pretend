@@ -32,7 +32,7 @@ namespace RobotPretend
             S(Block.Delivery, Kind.Move, 3f, 4f, "운반 교대", "걸어 다녀도 되는 시간", "부품을 옮기기 좋은 때. 달리면 안 돼요"),
             S(Block.Firmware1, Kind.Stop, 4f, 4.3f, "펌웨어 업데이트", "모두 정지", "오르도도 잠깐 눈을 감아요"),
             S(Block.Assembly2, Kind.Work, 4.3f, 7f, "조립 블록 2", "작업대에서 Q→E→Q", "부품 찾기, 정비실 쪽 탐색"),
-            S(Block.Charging, Kind.Rest, 7f, 8f, "충전 시간", "충전소에서 충전", "충전 소음 덕분에 말해도 덜 수상해요. 작전 회의!"),
+            S(Block.Charging, Kind.Rest, 7f, 8f, "충전 시간", "필요한 만큼 충전 (다 차면 움직여도 돼요)", "모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK"),
             S(Block.RollCall, Kind.Call, 8f, 8.5f, "점호", "조립 라인 가운데 통로에 한 줄로 서세요", "자리에 없으면 의심이 크게 올라요"),
             S(Block.Assembly3, Kind.Work, 8.5f, 10.5f, "조립 블록 3", "작업대에서 Q→E→Q", "부품이 모였다면 조립을 시작할 때"),
             S(Block.Firmware2, Kind.Stop, 10.5f, 10.8f, "펌웨어 업데이트", "모두 정지", "조립 중이어도 멈춰야 해요"),

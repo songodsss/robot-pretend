@@ -28,6 +28,9 @@ namespace RobotPretend
         public float humanPenalty = 30f;
         public float wrongPenalty = 14f;
         public float timeoutPenalty = 12f;
+        [Tooltip("처음부터 기계로 만든 로봇(습관 없음)은 더 깐깐하다: 대답 시간 줄고 벌점 배율")]
+        public float machineAnswerSeconds = 5f;
+        public float machinePenaltyMultiplier = 1.5f;
 
         public struct Question
         {
@@ -52,6 +55,7 @@ namespace RobotPretend
         // ---- 서버 ----
         double m_NextAt = double.MaxValue;
         readonly Dictionary<ulong, double> m_Waiting = new Dictionary<ulong, double>();
+        readonly HashSet<ulong> m_Strict = new HashSet<ulong>();
         bool m_WasPlaying;
 
         // ---- 질문 받은 사람 화면 ----
@@ -124,12 +128,17 @@ namespace RobotPretend
             var pick = pool[Random.Range(0, pool.Count)];
             int q = Random.Range(0, Questions.Length);
             int npcNumber = 20 + Mathf.Abs(pick.npc.name.GetHashCode() % 70);
-            m_Waiting[pick.p.OwnerClientId] = GameClock.Now + answerSeconds + 1.5f; // 지연 여유
-            AskRpc(pick.p.OwnerClientId, q, npcNumber, Random.Range(0, 6));
+            // 습관이 없는 로봇 (또는 습관을 흉내 내는 미끼) = 처음부터 기계: 더 깐깐하다
+            var habit = pick.npc.GetComponent<NpcHabit>();
+            bool strict = habit == null || !habit.WasHuman;
+            if (strict) m_Strict.Add(pick.p.OwnerClientId); else m_Strict.Remove(pick.p.OwnerClientId);
+            float seconds = strict ? machineAnswerSeconds : answerSeconds;
+            m_Waiting[pick.p.OwnerClientId] = GameClock.Now + seconds + 1.5f; // 지연 여유
+            AskRpc(pick.p.OwnerClientId, q, npcNumber, Random.Range(0, 6), seconds);
         }
 
         [Rpc(SendTo.Everyone)]
-        void AskRpc(ulong target, int question, int npcNumber, int order)
+        void AskRpc(ulong target, int question, int npcNumber, int order, float seconds)
         {
             var me = RobotPlayer.Local;
             if (me == null || me.OwnerClientId != target) return;
@@ -140,7 +149,7 @@ namespace RobotPretend
             for (int i = 0; i < 3; i++) { m_OptionKind[i] = o[i]; m_Options[i] = texts[o[i]]; }
             m_AskSpeaker = $"작업 로봇 W-{npcNumber:00}";
             m_AskText = string.Format(q.ask, me.UnitName);
-            m_AskUntil = Time.time + answerSeconds;
+            m_AskUntil = Time.time + seconds;
             m_AskActive = true;
             m_Audio.PlayOneShot(m_Beep, 0.6f);
         }
@@ -171,6 +180,7 @@ namespace RobotPretend
             {
                 if (p.OwnerClientId != id || p.Suspicion == null) continue;
                 float amount = kind == 0 ? rightBonus : kind == 1 ? humanPenalty : kind == 2 ? wrongPenalty : timeoutPenalty;
+                if (amount > 0f && m_Strict.Contains(id)) amount *= machinePenaltyMultiplier;
                 p.Suspicion.Add(amount);
             }
             ResultRpc(id, kind);
@@ -192,6 +202,16 @@ namespace RobotPretend
             m_ResultUntil = Time.time + 3f;
             m_Audio.PlayOneShot(kind == 0 ? m_Beep : m_Buzz, 0.6f);
         }
+
+        /// <summary>서버: 모든 사람 화면에 한 줄을 띄운다 (오르도 방송).</summary>
+        public void ServerBroadcastLine(string speaker, string text, float seconds)
+        {
+            if (!IsServer) return;
+            LineRpc(speaker, text, seconds);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void LineRpc(string speaker, string text, float seconds) => ShowLine(speaker, text, seconds);
 
         /// <summary>화면 아래에 한 줄을 띄운다 (이 컴퓨터만). 오르도 방송 등에 쓴다.</summary>
         public void ShowLine(string speaker, string text, float seconds)

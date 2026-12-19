@@ -193,6 +193,10 @@ namespace RobotPretend
                 m_ScanDone = false;
             }
 
+            // 충전 시간: 모두 충전소에서 배터리가 다 찼으면 절전 모드로 남은 시간을 건너뛴다
+            // (속은 사람이라 필요한 만큼만 충전하고 움직인다. 기다리기 지루하지 않게)
+            if (CurrentBlock == WorkSchedule.Block.Charging && !DormPatrol.ActiveFor(Chapter)) ServerChargingFastForward();
+
             // 전원 포획 → 잠시 뒤 체크포인트에서 다시
             if (m_CheckpointAt.Value >= 0)
             {
@@ -310,7 +314,24 @@ namespace RobotPretend
             if (code == 1) m_Toast = $"전수 검사 통과 ({value}명) · 체크포인트 저장\n걸린 동료는 수용 케이지에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
             else if (code == 3) m_Toast = "재포맷 완료... 체크포인트로 돌아갑니다";
+            else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             m_ToastUntil = Time.time + 5f;
+        }
+
+        void ServerChargingFastForward()
+        {
+            int n = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || !p.IsSpawned || (p.Suspicion != null && p.Suspicion.IsDetained)) continue;
+                if (!ChargingStation.IsNear(p.transform.position) || p.Battery01 < 0.98f) return;
+                n++;
+            }
+            if (n == 0) return;
+            float skip = SecondsToNextBlock - 1.5f;
+            if (skip < 3f) return;
+            m_CycleEnd.Value -= skip;
+            AnnounceRpc(4, 0);
         }
 
         void ServerCheckpointRestart()
