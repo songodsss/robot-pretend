@@ -16,7 +16,7 @@ namespace RobotPretend
     {
         public static ClueDirector Instance { get; private set; }
 
-        readonly NetworkVariable<uint> m_Found = new NetworkVariable<uint>(0,
+        readonly NetworkVariable<ulong> m_Found = new NetworkVariable<ulong>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<ushort> m_Upgrades = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -45,24 +45,37 @@ namespace RobotPretend
         public static bool SuperJumpQuiet =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
 
+        public static bool JamLonger =>
+            Instance != null && (Instance.Upgrades & ClueUpgrade.JamLonger) != 0;
+
+        /// <summary>이 id의 단서를 찾았는가 (문 열기 등).</summary>
+        public static bool IsFoundId(string id)
+        {
+            if (Instance == null) return false;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].id == id) return Instance.IsFound(i);
+            return false;
+        }
+
         public ClueUpgrade Upgrades => (ClueUpgrade)m_Upgrades.Value;
         /// <summary>지금 챕터의 단서 수.</summary>
         public int Total => Count(ChapterMask(ChapterDirector.Current));
         /// <summary>지금 챕터에서 찾은 단서 수.</summary>
         public int FoundCount => Count(m_Found.Value & ChapterMask(ChapterDirector.Current));
 
-        static int Count(uint v) { int n = 0; while (v != 0) { n += (int)(v & 1u); v >>= 1; } return n; }
+        static int Count(ulong v) { int n = 0; while (v != 0) { n += (int)(v & 1UL); v >>= 1; } return n; }
 
         /// <summary>그 챕터 단서들의 비트 묶음.</summary>
-        public static uint ChapterMask(int chapter)
+        public static ulong ChapterMask(int chapter)
         {
-            uint m = 0;
+            ulong m = 0;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++) if (all[i].chapter == chapter) m |= 1u << i;
+            for (int i = 0; i < all.Count && i < 64; i++) if (all[i].chapter == chapter) m |= 1UL << i;
             return m;
         }
 
-        public bool IsFound(int index) => index >= 0 && index < 32 && (m_Found.Value & (1u << index)) != 0;
+        public bool IsFound(int index) => index >= 0 && index < 64 && (m_Found.Value & (1UL << index)) != 0;
 
         /// <summary>HUD 자막: (이름, 내용). 없으면 null.</summary>
         public string CurrentSpeaker => Time.time < m_CurrentUntil ? m_Current.speaker : null;
@@ -98,12 +111,12 @@ namespace RobotPretend
             if (Instance == this) Instance = null;
         }
 
-        void OnFoundChanged(uint previous, uint current)
+        void OnFoundChanged(ulong previous, ulong current)
         {
-            uint added = current & ~previous;
-            uint removed = previous & ~current;
-            for (int i = 0; i < 32; i++)
-                if ((removed & (1u << i)) != 0) { m_Reported.Remove(i); m_LookTime.Remove(i); }
+            ulong added = current & ~previous;
+            ulong removed = previous & ~current;
+            for (int i = 0; i < 64; i++)
+                if ((removed & (1UL << i)) != 0) { m_Reported.Remove(i); m_LookTime.Remove(i); }
             if (current == 0)
             {
                 // 처음부터 다시: 이 컴퓨터의 기록도 지운다
@@ -117,9 +130,9 @@ namespace RobotPretend
             bool restored = m_Restoring || (added & (added - 1)) != 0;
             m_Restoring = false;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++)
+            for (int i = 0; i < all.Count && i < 64; i++)
             {
-                if ((added & (1u << i)) == 0) continue;
+                if ((added & (1UL << i)) == 0) continue;
                 if (restored) { m_Reported.Add(i); continue; }
                 PlayLocally(all[i]);
             }
@@ -173,7 +186,7 @@ namespace RobotPretend
 
             var cam = Camera.main;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++)
+            for (int i = 0; i < all.Count && i < 64; i++)
             {
                 var clue = all[i];
                 if (clue.mode == ClueTrigger.Mode.Interact || IsFound(i) || m_Reported.Contains(i)) continue;
@@ -222,7 +235,7 @@ namespace RobotPretend
             ClueTrigger best = null;
             float bestDist = float.MaxValue;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++)
+            for (int i = 0; i < all.Count && i < 64; i++)
             {
                 var c = all[i];
                 if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
@@ -269,7 +282,7 @@ namespace RobotPretend
         void ReportRpc(int index, RpcParams rpcParams = default)
         {
             var all = ClueTrigger.All;
-            if (index < 0 || index >= all.Count || index >= 32 || IsFound(index)) return;
+            if (index < 0 || index >= all.Count || index >= 64 || IsFound(index)) return;
             var clue = all[index];
 
             RobotPlayer player = null;
@@ -283,7 +296,7 @@ namespace RobotPretend
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
-            m_Found.Value |= 1u << index;
+            m_Found.Value |= 1UL << index;
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
         }
@@ -303,7 +316,7 @@ namespace RobotPretend
         bool m_Restoring;
 
         /// <summary>저장된 단서와 업그레이드를 되살린다 (서버 전용, 이어하기).</summary>
-        public void ServerRestore(uint found, ushort upgrades)
+        public void ServerRestore(ulong found, ushort upgrades)
         {
             if (!IsServer) return;
             m_Restoring = true; // 호스트 자신의 화면에서도 자막을 다시 띄우지 않는다
@@ -311,7 +324,7 @@ namespace RobotPretend
             m_Upgrades.Value = upgrades;
         }
 
-        public uint FoundMask => m_Found.Value;
+        public ulong FoundMask => m_Found.Value;
 
         /// <summary>새 단서를 찾았다: 이 컴퓨터의 저장에도 남긴다 (방장은 진행 전체, 친구는 수첩용).</summary>
         void SaveLocalProgress()
@@ -332,12 +345,12 @@ namespace RobotPretend
         public void ServerResetChapter(int chapter)
         {
             if (!IsServer) return;
-            uint keep = m_Found.Value & ~ChapterMask(chapter);
+            ulong keep = m_Found.Value & ~ChapterMask(chapter);
             m_Found.Value = keep;
             ushort up = 0;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++)
-                if ((keep & (1u << i)) != 0) up |= (ushort)all[i].upgrade;
+            for (int i = 0; i < all.Count && i < 64; i++)
+                if ((keep & (1UL << i)) != 0) up |= (ushort)all[i].upgrade;
             m_Upgrades.Value = up;
         }
 

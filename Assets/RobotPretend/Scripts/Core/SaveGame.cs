@@ -19,7 +19,7 @@ namespace RobotPretend
             public int clearedMask;          // 깬 챕터 (1번 비트 = 챕터 1)
             public int chapter = 1;          // 진행 중인 챕터
             public int checkpointCycle = -1; // 진행 중인 챕터의 체크포인트 사이클 (-1 = 처음부터)
-            public uint foundClues;
+            public ulong foundClues;
             public int upgrades;
             public int abilities;
             public bool voiceLogHeard;
@@ -85,7 +85,7 @@ namespace RobotPretend
                 ? $"챕터 {d.chapter} 완료"
                 : d.checkpointCycle > 0 ? $"챕터 {d.chapter} · 사이클 {d.checkpointCycle + 1}부터" : $"챕터 {d.chapter}";
             int clues = 0;
-            for (uint m = d.foundClues; m != 0; m &= m - 1) clues++;
+            for (ulong m = d.foundClues; m != 0; m &= m - 1) clues++;
             return $"{where} · 단서 {clues}개 · {d.savedAt}";
         }
     }

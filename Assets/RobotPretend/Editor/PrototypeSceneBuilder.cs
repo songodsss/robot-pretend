@@ -75,6 +75,7 @@ namespace RobotPretend.EditorTools
             BuildChapter2();
             BuildChapter3();
             BuildChapter4();
+            BuildChapter5();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildCutsceneStages();
@@ -1497,6 +1498,363 @@ namespace RobotPretend.EditorTools
             railU01.lines = new[] { "(정비 로봇 U-01이 드론 레일을 고치고 있다.)", "(지나가는 우리를 보고... 잠깐 멈췄다가, 다시 일한다.)" };
         }
 
+        // =====================================================================
+        // 챕터 5 · 관제실 (물류동 3층 관제실 + 재포맷 라인). z = 290
+        // 서쪽 입구 홀 (작업대, 2층 유리 관제실, 3층 오르도 관제실) | 스캔 게이트 | 동쪽 재포맷 홀 (케이지, 레버 두 개)
+        // 입구 홀 남서쪽 뒷문 (출입 카드) → 기록 보관소 통로 → 뒷문 승강기 (탈출)
+        // =====================================================================
+
+        static readonly Vector3 Ch5 = new Vector3(0f, 0f, 290f);
+        static Vector3 C5(float x, float y, float z) => Ch5 + new Vector3(x, y, z);
+        static Transform s_C5Keypad, s_C5Console, s_C5LeverA, s_C5LeverB, s_C5HandleA, s_C5HandleB, s_C5GateDoor;
+        static Collider s_C5GateBlocker;
+        static Light s_C5GateLight;
+
+        /// <summary>계단: from(바닥)에서 dir 방향으로 steps칸 (한 칸 0.25 m 오르고 0.5 m 나아감).</summary>
+        static void Stairs(string name, Vector3 from, Vector3 dir, int steps, float width, Transform parent)
+        {
+            bool alongX = Mathf.Abs(dir.x) > 0.5f;
+            for (int i = 0; i < steps; i++)
+            {
+                float h = (i + 1) * 0.25f;
+                Vector3 c = from + dir * (0.25f + i * 0.5f) + Vector3.up * (h / 2f);
+                Box($"{name}{i}", c, alongX ? new Vector3(0.5f, h, width) : new Vector3(width, h, 0.5f), "DarkSteel", parent);
+            }
+        }
+
+        /// <summary>비상 정지 레버 (받침 + 돌아가는 손잡이).</summary>
+        static Transform Lever(string name, Vector3 floorPos, float yaw, Transform parent, out Transform handle)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.SetPositionAndRotation(floorPos, Quaternion.Euler(0, yaw, 0));
+            var bas = Box("Base", floorPos + Vector3.up * 0.55f, new Vector3(0.7f, 1.1f, 0.5f), "SafetyYellow", root);
+            bas.transform.rotation = root.rotation;
+            handle = new GameObject("Handle").transform;
+            handle.SetParent(root, false);
+            handle.localPosition = new Vector3(0, 1.1f, 0);
+            handle.localRotation = Quaternion.Euler(-35f, 0, 0);
+            var stick = Box("Stick", handle.position + handle.up * 0.4f, new Vector3(0.08f, 0.8f, 0.08f), "DarkSteel", handle, false);
+            stick.transform.localPosition = new Vector3(0, 0.4f, 0);
+            stick.transform.localRotation = Quaternion.identity;
+            var knob = Box("Knob", handle.position, new Vector3(0.22f, 0.22f, 0.22f), "RedGlow", handle, false);
+            knob.transform.localPosition = new Vector3(0, 0.85f, 0);
+            knob.transform.localRotation = Quaternion.identity;
+            PointLight("LeverGlow", floorPos + Vector3.up * 2f, new Color(1f, 0.3f, 0.15f), 4f, 1.4f, root);
+            return root;
+        }
+
+        static void BuildChapter5()
+        {
+            const int ch = 5;
+            var L = new GameObject("Chapter5").transform;
+            L.SetParent(s_Level, false);
+            var sodium = new Color(1f, 0.62f, 0.3f);
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            const float H = 14f, f2 = 4f, f3 = 8f, rail = 11.4f;
+
+            // ================= 건물 외곽 (x -32 ~ 32, z -14 ~ 14) =================
+            Box("C5_Floor", C5(0, -0.1f, 0), new Vector3(64, 0.2f, 28), "Concrete", L);
+            Box("C5_Ceiling", C5(0, H + 0.1f, 0), new Vector3(64, 0.2f, 28), "DarkSteel", L);
+            Box("C5_WallN", C5(0, H / 2, 14), new Vector3(64 + WallT, H, WallT), "OffWhite", L);
+            Box("C5_WallE", C5(32, H / 2, 0), new Vector3(WallT, H, 28), "OffWhite", L);
+            Box("C5_WallW", C5(-32, H / 2, 0), new Vector3(WallT, H, 28), "OffWhite", L);
+            // 남쪽 벽: 서쪽 끝에 뒷문 (x -30 ~ -26)
+            Box("C5_WallS_W", C5(-31f, H / 2, -14), new Vector3(2f, H, WallT), "OffWhite", L);
+            Box("C5_WallS_E", C5(3f, H / 2, -14), new Vector3(58f, H, WallT), "OffWhite", L);
+            Box("C5_WallS_Lintel", C5(-28f, (3.2f + H) / 2f, -14), new Vector3(4f, H - 3.2f, WallT), "OffWhite", L);
+            Box("C5_Stripe", C5(0, 0.3f, 13.8f), new Vector3(64, 0.6f, 0.1f), "Mustard", L, false);
+
+            // ================= 서쪽 입구 홀 (x -32 ~ -4) =================
+            float[] wz = { -6f, -2f, 2f, 6f, 10f };
+            foreach (float z in wz) MakeWorkstation(C5(-29.5f, 0, z), -90f, L);
+            for (int i = 0; i < 4; i++) Spawn(i, C5(-28.5f, 0, wz[i]), -90f, ch);
+            var murmur = Npc("C5_NPC_Operator", C5(-28.5f, 0, 10f), -90f, NpcWorker.Job.Work);
+            var murmurClue = Habit(murmur, NpcHabit.Kind.NameMurmur, "ch5_g_murmur", "이름을 부르는 로봇");
+            murmurClue.chapter = ch;
+            murmurClue.place = "입구 홀 · 서쪽 작업대";
+            murmurClue.sound = ClueTrigger.Sound.Murmur;
+            murmurClue.lines = new[] { "(옆 로봇이 작게 중얼거린다. \"…지우야, 지우야.\")", "(같은 이름을 몇 번이고. 재포맷 라인 쪽을 볼 때마다.)" };
+            var walker = Npc("C5_NPC_Clerk", C5(-20f, 0, 2f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(walker, C5(-20f, 0, 2f), C5(-8f, 0, 2f));
+            ChargingStation(C5(-31.4f, 0, -10f), 90f);
+            for (int i = 0; i < 3; i++) CeilingLamp($"C5_HallLamp{i}", C5(-26 + i * 9, H - 0.4f, 0), sodium, 16f, 1.5f, L);
+
+            // 점호 대기선 + 스캔 빔 (홀 가운데)
+            var roll = new GameObject("C5_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = C5(-16f, 0, -2f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(14f, 3f, 3f);
+            Box("C5_RollLine_N", C5(-16f, 0.01f, -0.5f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C5_RollLine_S", C5(-16f, 0.01f, -3.5f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C5_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = C5(-23f, 0, -2f);
+            Box("Beam", C5(-23f, 1.5f, -2f), new Vector3(0.08f, 3f, 3.2f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", C5(-23f, 2f, -2f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = Ch5.x - 23f;
+            sb.toX = Ch5.x - 9f;
+
+            // 근무 시간표 (재포맷 처리 시간에 게이트가 꺼진다)
+            var board = Clue("ch5_b_schedule", "관제동 근무표", false, ClueTrigger.Mode.Look, C5(-16f, 2f, 13.8f), 1f);
+            board.chapter = ch;
+            board.place = "입구 홀 · 북쪽 벽";
+            board.lookDistance = 7f;
+            board.lookAngle = 12f;
+            board.lookSeconds = 2f;
+            board.lines = new[]
+            {
+                "(근무표: \"조립 블록 3 = 재포맷 처리 시간\")",
+                "(아래 작은 글씨: \"처리 중 스캔 게이트 전원 차단. 과부하 방지.\")",
+                "(암호를 몰라도, 그 시간까지 버티면 게이트가 열린다.)",
+            };
+            Box("Board", C5(-16f, 2f, 13.85f), new Vector3(2.4f, 1.4f, 0.03f), "OffWhite", board.transform, false);
+
+            // ---- 2층 유리 관제실 (남쪽, x -22 ~ -12, z -14 ~ -7, y 4). 남쪽 벽을 따라 계단 ----
+            Stairs("C5_Stair2F_", C5(-4.5f, 0, -13.2f), Vector3.left, 16, 1.6f, L);
+            Box("C5_2F_Floor", C5(-17f, f2 - 0.1f, -10.5f), new Vector3(10f, 0.2f, 7f), "DarkSteel", L);
+            foreach (var (pos, size) in new[] {
+                (C5(-17f, f2 + 1.25f, -7f), new Vector3(10f, 2.5f, 0.06f)),
+                (C5(-22f, f2 + 1.25f, -10.5f), new Vector3(0.06f, 2.5f, 7f)),
+                (C5(-12f, f2 + 1.25f, -9.2f), new Vector3(0.06f, 2.5f, 4.4f)) })
+            {
+                Box("C5_2F_Glass", pos, size, "GlassPane", L, false);
+                Invisible("C5_2F_GlassBlock", pos, size + new Vector3(0.1f, 0f, 0.1f), L);
+            }
+            Box("C5_2F_Roof", C5(-17f, f2 + 2.6f, -10.5f), new Vector3(10f, 0.1f, 7f), "DarkSteel", L);
+            Sign("2층 관제실 · 출입 통제", C5(-11.9f, f2 + 2.2f, -9f), -90f, sodium, L);
+            CeilingLamp("C5_2F_Lamp", C5(-17f, f2 + 2.4f, -10.5f), new Color(0.8f, 0.9f, 1f), 8f, 1.2f, L);
+            var cam2f = SecurityCam("C5_Cam_2F", C5(-21.6f, f2 + 2.3f, -7.4f), 135f, 0f, sweeping: true, multiplier: 1.2f, sweep: 70f);
+            cam2f.ignoreFreeze = true;
+            cam2f.range = 10f;
+
+            var card = Clue("ch5_d_card", "관제실 출입 카드", true, ClueTrigger.Mode.Interact, C5(-20f, f2 + 1f, -13f), 1.8f);
+            card.chapter = ch;
+            card.place = "2층 유리 관제실 · 책상 서랍";
+            card.requireUnseen = true;
+            card.interactVerb = "서랍 뒤지기";
+            card.lines = new[]
+            {
+                "(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다.)",
+                "(카드 등급: 관제 · 기록 보관소. 남서쪽 뒷문이 이걸로 열린다.)",
+                "(이 방 카메라는 콘솔로도 안 멈춘다. 돌아보는 틈에.)",
+            };
+            Box("Desk", C5(-20f, f2 + 0.45f, -13.2f), new Vector3(2.4f, 0.9f, 1f), "DarkSteel", card.transform);
+            Box("CardSlot", C5(-20f, f2 + 0.92f, -12.9f), new Vector3(0.3f, 0.03f, 0.2f), "CyanGlow", card.transform, false);
+
+            // ---- 3층 오르도 관제실 (북서쪽, x -32 ~ -22, z 6 ~ 14, y 8). 북쪽 벽을 따라 계단 ----
+            Stairs("C5_Stair3F_", C5(-6f, 0, 13.2f), Vector3.left, 32, 1.6f, L);
+            Box("C5_3F_Floor", C5(-27f, f3 - 0.1f, 10f), new Vector3(10f, 0.2f, 8f), "DarkSteel", L);
+            Box("C5_3F_WallS", C5(-27f, f3 + 1.5f, 6f), new Vector3(10f, 3f, 0.15f), "GlassPane", L, false);
+            Invisible("C5_3F_WallS_Block", C5(-27f, f3 + 1.5f, 6f), new Vector3(10f, 3f, 0.2f), L);
+            Box("C5_3F_WallE", C5(-22f, f3 + 1.5f, 8.8f), new Vector3(0.15f, 3f, 5.6f), "OffWhite", L); // 문은 북쪽 끝 (z 11.6 ~ 14)
+            Box("C5_3F_RailS", C5(-27f, f3 + 0.05f, 6f), new Vector3(10f, 0.1f, 0.2f), "SafetyYellow", L, false);
+            PointLight("C5_3F_Red", C5(-27f, f3 + 2.6f, 10f), ordoRed, 10f, 1.6f, L);
+            Sign("오르도 관제실", C5(-22.1f, f3 + 2.4f, 12.8f), -90f, ordoRed, L);
+            // 오르도의 눈 화면 (북쪽 벽)
+            Box("C5_OrdoScreen", C5(-27f, f3 + 1.8f, 13.85f), new Vector3(6f, 2.6f, 0.05f), "BlackRubber", L, false);
+            Box("C5_OrdoEye", C5(-27f, f3 + 1.8f, 13.8f), new Vector3(1.1f, 1.1f, 0.03f), "RedGlow", L, false);
+            var cam3f = SecurityCam("C5_Cam_3F", C5(-31.5f, f3 + 2.6f, 13.5f), 135f, 2f, sweeping: true, multiplier: 1.3f, sweep: 60f);
+            cam3f.ignoreFreeze = true;
+            cam3f.range = 11f;
+
+            var consoleGo = new GameObject("C5_Console");
+            consoleGo.transform.SetParent(L, false);
+            consoleGo.transform.position = C5(-29f, f3, 11.5f);
+            Box("ConsoleDesk", C5(-29f, f3 + 0.5f, 12.2f), new Vector3(3f, 1f, 1f), "DarkSteel", consoleGo.transform);
+            Box("ConsoleScreen", C5(-29f, f3 + 1.2f, 12.6f), new Vector3(2.6f, 0.6f, 0.05f), "RedGlow", consoleGo.transform, false);
+            s_C5Console = consoleGo.transform;
+
+            var logGo = new GameObject("VoiceLog_05");
+            logGo.transform.SetParent(L, false);
+            logGo.transform.position = C5(-24.2f, f3 + 0.35f, 7f);
+            var log = logGo.AddComponent<VoiceLog>();
+            log.chapter = ch;
+            log.title = "음성 기록 #5";
+            log.voiceFile = "ch5_log5";
+            log.unlocks = Ability.Jam;
+            log.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "여기까지 왔으면 오르도의 방이야. 이 책상 밑에 숨겨 두면 아무도 안 볼 줄 알았어.",
+                "오르도는 듣는 걸로 판단해. 그러니까 듣지 못하게 하면 돼.",
+                "G를 눌러. 주변 10미터의 카메라와 녹음 회선을 잠깐 끊을 거야. 경비 로봇의 눈은 못 막아.",
+                "그리고... 오르도가 자꾸 나를 찾는 기록이 있을 거야. 신경 쓰지 마. 아직은.",
+            };
+            Box("Log5_Under", C5(-24.2f, f3 + 0.15f, 7f), new Vector3(0.6f, 0.3f, 0.5f), "Mustard", logGo.transform);
+            Box("Recorder", logGo.transform.position + new Vector3(0, 0.08f, 0), new Vector3(0.3f, 0.16f, 0.2f), "DarkSteel", logGo.transform, false);
+            Box("RecorderLight", logGo.transform.position + new Vector3(0.08f, 0.17f, 0.05f), new Vector3(0.06f, 0.03f, 0.06f), "CyanGlow", logGo.transform, false);
+            PointLight("RecorderGlow", logGo.transform.position + Vector3.up * 0.4f, new Color(0.3f, 0.9f, 1f), 3f, 1.5f, logGo.transform);
+            Box("Log5_Desk", C5(-24.2f, f3 + 0.85f, 7.2f), new Vector3(1.8f, 0.1f, 1f), "DarkSteel", L);
+
+            var ordoLog = Clue("ch5_c_ordolog", "오르도 관제 기록", true, ClueTrigger.Mode.Look, C5(-27f, f3 + 1.8f, 13.7f), 1f);
+            ordoLog.chapter = ch;
+            ordoLog.place = "3층 오르도 관제실 · 큰 화면";
+            ordoLog.lookDistance = 7f;
+            ordoLog.lookAngle = 14f;
+            ordoLog.lookSeconds = 3f;
+            ordoLog.lines = new[]
+            {
+                "(화면에 같은 줄이 끝없이 쌓여 있다.)",
+                "\"U-01 정비 요청. U-01 정비 요청. U-01 정비 요청.\"",
+                "(오르도는 왜 정비 로봇 하나를 이렇게 자주 부를까.)",
+            };
+
+            MakePart("C5_Part_Board", "관제 회로 기판", false, C5(-31f, f3, 7.2f), PartShape.Gear, ch); // 관제실 남서쪽 구석
+
+            // ---- 천장 레일 (3층에서 슈퍼점프로만): 게이트 벽 위로 재포맷 홀까지 ----
+            Box("C5_Rail_Walk", C5(-9f, rail - 0.1f, 9f), new Vector3(26f, 0.2f, 1.2f), "DarkSteel", L);
+            Box("C5_Rail_Edge", C5(-9f, rail + 0.5f, 9.65f), new Vector3(26f, 0.06f, 0.06f), "SafetyYellow", L, false);
+            Box("C5_Rail_Drop", C5(4.5f, 7.9f, 9f), new Vector3(1.6f, 0.2f, 1.6f), "DarkSteel", L); // 중간 발판 (뛰어내리기)
+
+            // ================= 스캔 게이트 벽 (x -4). 레일이 지나가는 구멍: y 11.2 위, z 8 ~ 10 =================
+            Box("C5_GateWall_S", C5(-4f, H / 2, -8f), new Vector3(WallT, H, 12f), "OffWhite", L);
+            Box("C5_GateWall_N", C5(-4f, 5.6f, 8f), new Vector3(WallT, 11.2f, 12f), "OffWhite", L);
+            Box("C5_GateWall_TopA", C5(-4f, (11.2f + H) / 2f, 5f), new Vector3(WallT, H - 11.2f, 6f), "OffWhite", L);
+            Box("C5_GateWall_TopB", C5(-4f, (11.2f + H) / 2f, 12f), new Vector3(WallT, H - 11.2f, 4f), "OffWhite", L);
+            Box("C5_GateLintel", C5(-4f, (3.4f + H) / 2f, 0f), new Vector3(WallT, H - 3.4f, 4f), "OffWhite", L);
+            var gateRoot = new GameObject("C5_ScanGate");
+            gateRoot.transform.SetParent(L, false);
+            gateRoot.transform.position = C5(-4f, 0, 0);
+            var gateDoor = Box("GateDoor", C5(-4f, 1.7f, 0), new Vector3(0.3f, 3.4f, 4f), "DarkSteel", gateRoot.transform, true);
+            Box("GateStripe", C5(-4.17f, 1.7f, 0), new Vector3(0.02f, 0.25f, 4f), "SafetyYellow", gateDoor.transform, false);
+            s_C5GateDoor = gateDoor.transform;
+            s_C5GateBlocker = gateDoor.GetComponent<Collider>();
+            s_C5GateLight = PointLight("GateLight", C5(-4.8f, 3.2f, 0), ordoRed, 6f, 2.4f, gateRoot.transform);
+            Box("GateFrameN", C5(-4f, 1.7f, 2.1f), new Vector3(0.5f, 3.4f, 0.2f), "SafetyYellow", gateRoot.transform, false);
+            Box("GateFrameS", C5(-4f, 1.7f, -2.1f), new Vector3(0.5f, 3.4f, 0.2f), "SafetyYellow", gateRoot.transform, false);
+            Sign("스캔 게이트 · 재포맷 라인", C5(-4.3f, 4f, 0f), -90f, ordoRed, gateRoot.transform);
+            var keypad = Box("C5_Keypad", C5(-4.35f, 1.3f, 3f), new Vector3(0.2f, 0.5f, 0.4f), "Mustard", L);
+            Box("C5_KeypadScreen", C5(-4.46f, 1.4f, 3f), new Vector3(0.02f, 0.14f, 0.3f), "CyanGlow", keypad.transform, false);
+            s_C5Keypad = keypad.transform;
+            var gateCam = SecurityCam("C5_Cam_Gate", C5(-4.6f, 6f, -6f), -60f, 0f, sweeping: true, multiplier: 1f, sweep: 50f);
+            gateCam.range = 15f;
+
+            var gateClue = Clue("ch5_a_gate", "스캔 게이트", true, ClueTrigger.Mode.Proximity, C5(-6f, 1f, 0f), 2.5f);
+            gateClue.chapter = ch;
+            gateClue.place = "입구 홀 · 동쪽 스캔 게이트";
+            gateClue.lines = new[]
+            {
+                "(게이트 화면: \"재포맷 대상 이송 중. 4자리 통제 암호 필요.\")",
+                "(암호는 끌려간 유닛의 스캔 기록에 찍힌다고 적혀 있다. 혼자라면 3층 관제 콘솔에서.)",
+            };
+
+            // ================= 동쪽 재포맷 홀 (x -4 ~ 32) =================
+            Conveyor(C5(12f, 0, 0f), 24f, L);
+            Box("C5_Reformatter", C5(27.6f, 1.6f, 0f), new Vector3(3f, 3.2f, 3f), "DarkSteel", L);
+            Box("C5_ReformatterMouth", C5(26.05f, 1.2f, 0f), new Vector3(0.1f, 1.4f, 1.6f), "RedGlow", L, false);
+            PointLight("C5_ReformatGlow", C5(25.5f, 1.6f, 0f), ordoRed, 7f, 2.4f, L);
+            Sign("재포맷 라인", C5(31.8f, 5f, 0f), -90f, ordoRed, L);
+            for (int i = 0; i < 4; i++) CeilingLamp($"C5_RefLamp{i}", C5(2 + i * 8, H - 0.4f, (i % 2 == 0) ? -6 : 6), sodium, 15f, 1.3f, L);
+            for (int i = 0; i < 5; i++)
+                Box($"C5_Pillar{i}", C5(2f + i * 6f, H / 2, -5f), new Vector3(0.8f, H, 0.8f), "Concrete", L); // 엄폐용 기둥
+
+            // 재포맷 대기 케이지 (남동쪽). 패널은 없다: 레버 두 개로만 연다
+            float cx = 24f, cz = -10f;
+            BuildCage(L, new Vector3(Ch5.x + cx + 12.5f, 0f, Ch5.z + cz - 8.2f), ch);
+            foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
+            {
+                if (cell.chapter != ch) continue;
+                cell.reformatSeconds = 240f;
+                if (cell.panel != null)
+                {
+                    var cageRoot = cell.transform.parent;
+                    foreach (Transform t in cageRoot.GetComponentsInChildren<Transform>())
+                        if (t.name == "Cage_PanelButton") Object.DestroyImmediate(t.gameObject);
+                    Object.DestroyImmediate(cell.panel.gameObject);
+                    cell.panel = null;
+                }
+            }
+            // 케이지 북쪽·서쪽 면 (원래 모양은 방 구석에 놓이는 것이라 두 면만 있다)
+            float x0 = cx - 1.35f, x1 = cx + 1.3f, z0 = cz - 1.6f, z1 = cz + 1.65f;
+            Invisible("C5_Cage_BlockN", C5((x0 + x1) / 2, 1.5f, z1), new Vector3(x1 - x0, 3f, 0.2f), L);
+            Invisible("C5_Cage_BlockW", C5(x0, 1.5f, (z0 + z1) / 2), new Vector3(0.2f, 3f, z1 - z0), L);
+            for (float x = x0 + 0.15f; x < x1; x += 0.32f) Box("C5_CageBarN", C5(x, 1.5f, z1), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+            for (float z = z0; z < z1; z += 0.32f) Box("C5_CageBarW", C5(x0, 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+
+            // 비상 정지 레버 두 개 (멀리 떨어져 있다: 동시에 당겨야 한다)
+            s_C5LeverA = Lever("C5_LeverA", C5(1f, 0, -13.2f), 180f, L, out s_C5HandleA);
+            s_C5LeverB = Lever("C5_LeverB", C5(29f, 0, 13.2f), 0f, L, out s_C5HandleB);
+            Sign("비상 정지 A", C5(1f, 3f, -13.85f), 0f, ordoRed, L);
+            Sign("비상 정지 B", C5(29f, 3f, 13.85f), 180f, ordoRed, L);
+
+            // ---- 감시 ----
+            SecurityCam("C5_Cam_RefN", C5(10f, 6f, 13.6f), 180f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C5_Cam_RefSE", C5(31.6f, 6f, -13.6f), -45f, 4f, sweeping: true, multiplier: 1f, sweep: 60f);
+            SecurityCam("C5_Cam_Hall", C5(-31.6f, 6f, -13.6f), 45f, 2f, sweeping: true, multiplier: 1f, sweep: 70f);
+            Drone("C5_Drone", ch, new[] { C5(-2f, 0, 5f), C5(30f, 0, 5f), C5(30f, 0, -4f), C5(-2f, 0, -4f) }, 0f);
+            Vector3[] pts = { C5(0, 0, 3f), C5(22f, 0, 3f), C5(22f, 0, -7f), C5(4f, 0, -7f), C5(4f, 0, 3f) };
+            BuildGuard("GuardRobot_Ch5", ch, C5(14f, 0, 6f), -90f, pts, C5(14f, 1f, 0), new Vector3(36f, 6f, 28f));
+
+            // ---- U-01 (재포맷 기계를 고친다) ----
+            var u01 = Npc("C5_U01_Maintenance", C5(24f, 0, 4f), -90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, C5(24f, 0, 4f), C5(24f, 0, 11f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            var u01Clue = Clue("ch5_f_u01", "재포맷 기계 앞의 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
+            u01Clue.transform.SetParent(u01.transform, true);
+            u01Clue.chapter = ch;
+            u01Clue.place = "재포맷 홀 · 기계 옆";
+            u01Clue.lines = new[]
+            {
+                "(U-01이 재포맷 기계의 덮개를 열고 무언가를 만지작거린다.)",
+                "(기계가 한 번 덜컥 멈췄다가 다시 돈다. …조금 느려진 것 같다.)",
+            };
+
+            MakePart("C5_Part_Core", "재포맷 코어", true, C5(29.5f, 0, -6f), PartShape.Battery, ch);
+
+            var log5b = Clue("ch5_e_log5b", "숨은 기록 5-B", false, ClueTrigger.Mode.Interact, C5(30.8f, 1f, -12.8f), 1.8f);
+            log5b.chapter = ch;
+            log5b.place = "재포맷 홀 · 케이지 뒤 가장 깊은 구석";
+            log5b.speaker = "한서진";
+            log5b.sound = ClueTrigger.Sound.Recorder;
+            log5b.upgrade = ClueUpgrade.JamLonger;
+            log5b.interactVerb = "음성 기록 듣기";
+            log5b.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "여기까지 들어왔으면 누군가 끌려갔던 거겠지. 미안해. 이 라인은 내가 설계했어.",
+                "방해 회선을 조금 더 길게 열어 둘게. 5초 더. 그 사이에 데리고 나가.",
+            };
+            Recorder(log5b.transform, L);
+
+            // ================= 기록 보관소 통로 (뒷문 → 탈출 승강기, x -30 ~ -26, z -14 ~ -26) =================
+            Box("C5_Arch_Floor", C5(-28f, -0.1f, -20f), new Vector3(4f, 0.2f, 12f), "Concrete", L);
+            Box("C5_Arch_Ceil", C5(-28f, 3.3f, -20f), new Vector3(4f, 0.2f, 12f), "DarkSteel", L);
+            Box("C5_Arch_WallW", C5(-30f, 1.6f, -20f), new Vector3(WallT, 3.2f, 12f), "OffWhite", L);
+            Box("C5_Arch_WallE", C5(-26f, 1.6f, -20f), new Vector3(WallT, 3.2f, 12f), "OffWhite", L);
+            Box("C5_Arch_WallS", C5(-28f, 1.6f, -26f), new Vector3(4f, 3.2f, WallT), "OffWhite", L);
+            for (int i = 0; i < 3; i++)
+                Box($"C5_Arch_Shelf{i}", C5(-29.5f, 1.2f, -16.5f - i * 2.5f), new Vector3(0.6f, 2.4f, 2f), "DarkSteel", L);
+            CeilingLamp("C5_Arch_Lamp", C5(-28f, 3.1f, -19f), new Color(0.6f, 0.8f, 1f), 8f, 1f, L);
+            var backDoor = new GameObject("C5_BackDoor");
+            backDoor.transform.SetParent(L, false);
+            backDoor.transform.position = C5(-28f, 0, -14f);
+            var bd = Box("Door", C5(-28f, 1.6f, -14f), new Vector3(4f, 3.2f, 0.25f), "DarkSteel", backDoor.transform, true);
+            var cd = backDoor.AddComponent<ClueDoor>();
+            cd.clueId = "ch5_d_card";
+            cd.door = bd.transform;
+            cd.blocker = bd.GetComponent<Collider>();
+            cd.openHeight = 3.1f;
+            cd.statusLight = PointLight("DoorLight", C5(-28f, 3.6f, -13.4f), new Color(1f, 0.6f, 0.1f), 5f, 2f, backDoor.transform);
+            Sign("기록 보관소 · 출입 카드 필요", C5(-28f, 4.2f, -13.85f), 180f, sodium, backDoor.transform);
+
+            var exitGo = new GameObject("C5_ExitZone_BackLift");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = C5(-28f, 0, -23.8f);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(3.6f, 3f, 3.6f);
+            Box("LiftPlate", C5(-28f, 0.01f, -23.8f), new Vector3(3.6f, 0.02f, 3.6f), "GreenGlow", exitGo.transform, false);
+            Sign("뒷문 승강기", C5(-28f, 2.6f, -25.8f), 0f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+        }
+
         /// <summary>기둥 위 탐조등. 아래쪽을 크게 훑는다.</summary>
         static void SearchLightPole(string name, Vector3 floorPos, float yaw, float phase, int chapter, Transform parent)
         {
@@ -2056,6 +2414,16 @@ namespace RobotPretend.EditorTools
             director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
             director.AddComponent<RobotTalk>(); // 로봇 말투 시험 (NPC가 말을 건다)
+            var c5 = director.AddComponent<Ch5Control>(); // 챕터 5: 납치, 스캔 게이트 암호, 레버, 관제 콘솔
+            c5.keypad = s_C5Keypad;
+            c5.console = s_C5Console;
+            c5.leverA = s_C5LeverA;
+            c5.leverB = s_C5LeverB;
+            c5.leverHandleA = s_C5HandleA;
+            c5.leverHandleB = s_C5HandleB;
+            c5.gateDoor = s_C5GateDoor;
+            c5.gateBlocker = s_C5GateBlocker;
+            c5.gateLight = s_C5GateLight;
 
             // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
             var roll = new GameObject("RollCallZone");

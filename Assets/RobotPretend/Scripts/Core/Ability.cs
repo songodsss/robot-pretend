@@ -18,11 +18,12 @@ namespace RobotPretend
         Jump = 1 << 6,      // 로봇 능력: 높이 뛰기
         Dash = 1 << 7,      // 로봇 능력: 대시 (짧게 빠르게 이동)
         SuperJump = 1 << 8, // 로봇 능력: 슈퍼점프 (Shift + Space, 천장 길까지)
+        Jam = 1 << 9,       // 로봇 능력: 통신 방해 (G, 주변 카메라와 녹음을 잠깐 끊음)
 
         /// <summary>튜토리얼이 끝나면 생기는 기본 조작</summary>
         Basic = Look | Move | Work | Interact | Talk,
         /// <summary>음성 기록으로 해금되는 로봇 능력</summary>
-        RobotPowers = Run | Jump | Dash | SuperJump,
+        RobotPowers = Run | Jump | Dash | SuperJump | Jam,
         All = 0xFFFF,
     }
 
@@ -41,6 +42,7 @@ namespace RobotPretend
                 case Ability.Jump: return "높이 뛰기 (Space)";
                 case Ability.Dash: return "대시 (Ctrl)";
                 case Ability.SuperJump: return "슈퍼점프 (Shift + Space)";
+                case Ability.Jam: return "통신 방해 (G)";
                 default: return a.ToString();
             }
         }

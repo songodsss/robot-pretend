@@ -12,5 +12,7 @@ namespace RobotPretend
         protected override Transform OwnBody => guard != null ? guard.transform : transform;
 
         public override bool IsActive => base.IsActive && guard != null && guard.IsSpawned;
+
+        public override bool Jammable => false; // 경비 로봇은 맨눈으로 본다
     }
 }

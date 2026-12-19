@@ -108,5 +108,6 @@ namespace RobotPretend
         DashQuiet = 1 << 1,       // 대시 소리 줄이기 (2-B, 나중 챕터)
         DashFar = 1 << 2,         // 대시 거리 +30% (2-C, 나중 챕터)
         SuperJumpQuiet = 1 << 3,  // 슈퍼점프 착지 소음 줄이기 + 배터리 25% 덜 씀 (숨은 기록 4-C)
+        JamLonger = 1 << 4,       // 통신 방해 시간 +5초 (숨은 기록 5-B)
     }
 }

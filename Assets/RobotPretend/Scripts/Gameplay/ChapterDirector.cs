@@ -20,8 +20,9 @@ namespace RobotPretend
         public string chapter2Title = "챕터 2 · 부품 보관실";
         public string chapter3Title = "챕터 3 · 감독관의 통로";
         public string chapter4Title = "챕터 4 · 물류동";
+        public string chapter5Title = "챕터 5 · 관제실";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
-        public const int ChapterCount = 4;
+        public const int ChapterCount = 5;
         /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재포맷 라인 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
@@ -74,7 +75,7 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
-        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
+        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
@@ -151,6 +152,11 @@ namespace RobotPretend
             {
                 m_Toast = ChapterTitle + " · 출발";
                 m_ToastUntil = Time.time + 3f;
+                if (Chapter == 5)
+                {
+                    m_Toast += "\n오르도가 유닛 하나를 재포맷 대상으로 골랐어요...";
+                    m_ToastUntil = Time.time + 6f;
+                }
                 if (Chapter == 4)
                 {
                     m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 재포맷 라인으로 끌려가요";
@@ -165,7 +171,7 @@ namespace RobotPretend
         {
             var added = (Ability)(current & ~previous);
             var names = new System.Collections.Generic.List<string>();
-            foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash, Ability.SuperJump })
+            foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash, Ability.SuperJump, Ability.Jam })
                 if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
             if (names.Count == 0) return;
             m_Toast = "로봇 능력 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
@@ -227,7 +233,9 @@ namespace RobotPretend
                 return;
             }
 
-            if (CurrentState == State.Playing && m_Delivered.Value >= RequiredParts)
+            // 챕터 5: 납치된 동료를 구하기 전에는 출발 못 한다
+            bool rescuePending = Chapter == 5 && Ch5Control.Instance != null && Ch5Control.Instance.RescuePending;
+            if (CurrentState == State.Playing && m_Delivered.Value >= RequiredParts && !rescuePending)
                 m_State.Value = (byte)State.Assembling;
 
             if (CurrentState == State.Assembling)
@@ -457,6 +465,7 @@ namespace RobotPretend
             if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)(Ability.Run | Ability.Dash);
             if (m_Chapter.Value >= 3) m_TeamAbilities.Value |= (ushort)Ability.Jump; // 챕터 2: 높이 뛰기
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
+            if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             ResetPlayersAndGuards();
             m_CycleEnd.Value = GameClock.Now + cycleSeconds;
             m_CycleIndex.Value = 0;
@@ -518,6 +527,8 @@ namespace RobotPretend
             m_CheckpointAt.Value = -1;
             m_TeamAbilities.Value = 0;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerResetChapter(Chapter);
+            if (Ch5Control.Instance != null) Ch5Control.Instance.ServerReset();
+            JamField.Clear();
 
             m_Delivered.Value = 0;
             m_Assembly.Value = 0f;
@@ -531,11 +542,13 @@ namespace RobotPretend
             switch (CurrentState)
             {
                 case State.Assembling:
+                    if (Chapter == 5) return $"부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 4) return $"부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3) return $"부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
+                    if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재포맷 라인을 거쳐 갔다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     return Chapter == 2 ? "화물 승강기 출발! 챕터 2 클리어" : "탈출 장치 조립 완료! 챕터 1 클리어";
@@ -543,7 +556,17 @@ namespace RobotPretend
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
                     string s;
-                    if (Chapter == 4)
+                    if (Chapter == 5)
+                    {
+                        var c5 = Ch5Control.Instance;
+                        s = $"부품을 훔쳐 뒷문 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        if (c5 != null && c5.RescuePending)
+                            s += "\n<color=#ff8a6b>동료가 재포맷 라인으로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
+                        if (!m_VoiceLogHeard.Value) s += "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
+                        else s += "\nG: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)";
+                        s += "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";
+                    }
+                    else if (Chapter == 4)
                     {
                         s = $"부품을 훔쳐 창고 동쪽 화물 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         s += "\n마당은 탐조등이 엇갈리는 틈에 (펌웨어 업데이트 땐 탐조등도 멈춰요)";
