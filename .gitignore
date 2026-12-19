@@ -20,3 +20,9 @@
 *.apk
 *.aab
 crashlytics-build.properties
+
+# 씬 만들기 메뉴가 매번 새로 만드는 것 (올리지 않아도 된다)
+/Assets/RobotPretend/Generated/
+/Assets/RobotPretend/Generated.meta
+/Assets/RobotPretend/Scenes/
+/Assets/RobotPretend/Scenes.meta
