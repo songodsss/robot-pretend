@@ -21,7 +21,7 @@ namespace RobotPretend
             "1 · 깨어남", "2 · 부품 보관실", "3 · 감독관의 통로", "4 · 물류동", "5 · 관제실",
             "6 · 검문소", "7 · 오르도의 기억", "8 · 슈트 아래", "9 · 방송탑", "10 · 열쇠 목소리",
         };
-        public int unlockedChapters = 1;
+        int m_Selected = -1;
 
         float m_MessageUntil;
         string m_Message;
@@ -40,7 +40,30 @@ namespace RobotPretend
 
         static bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
 
-        public string GetHint() => IsHost ? "[F] 챕터 1 · 깨어남 출발" : "[F] 단말기 보기 (출발은 방장만)";
+        int Selected
+        {
+            get
+            {
+                int unlocked = ChapterDirector.UnlockedChapters;
+                if (m_Selected < 0)
+                {
+                    // 처음 볼 때: 이어하기면 저장된 챕터, 아니면 가장 최근에 열린 챕터
+                    m_Selected = SaveGame.ResumeRequested && SaveGame.Exists ? SaveGame.Load().chapter - 1 : unlocked - 1;
+                }
+                return Mathf.Clamp(m_Selected, 0, unlocked - 1);
+            }
+        }
+
+        void Update()
+        {
+            var me = RobotPlayer.Local;
+            if (me == null || FindNear(me.transform.position) != this || !IsHost) return;
+            int unlocked = ChapterDirector.UnlockedChapters;
+            if (GameInput.MenuUpPressed) m_Selected = Mathf.Max(0, Selected - 1);
+            if (GameInput.MenuDownPressed) m_Selected = Mathf.Min(unlocked - 1, Selected + 1);
+        }
+
+        public string GetHint() => IsHost ? $"[F] 챕터 {Chapters[Selected]} 출발" : "[F] 단말기 보기 (출발은 방장만)";
 
         public void Use(RobotPlayer player)
         {
@@ -50,7 +73,7 @@ namespace RobotPretend
                 m_MessageUntil = Time.time + 2.5f;
                 return;
             }
-            if (ChapterDirector.Instance != null) ChapterDirector.Instance.StartChapterRpc(1);
+            if (ChapterDirector.Instance != null) ChapterDirector.Instance.StartChapterRpc(Selected + 1);
         }
 
         void OnGUI()
@@ -65,14 +88,16 @@ namespace RobotPretend
             TerminalStyle.Panel(r);
             TerminalStyle.Text(new Rect(r.x + 20, r.y + 14, r.width - 40, 30), "기지 단말기 :: 챕터 선택", 22, TerminalStyle.Amber);
             float y = r.y + 56;
+            int unlocked = ChapterDirector.UnlockedChapters;
             for (int i = 0; i < Chapters.Length; i++)
             {
-                bool open = i < unlockedChapters;
-                string line = open ? $"▶ 챕터 {Chapters[i]}" : $"■ 챕터 {i + 1} · 잠김";
-                TerminalStyle.Text(new Rect(r.x + 28, y, r.width - 56, 34), line, 20, open ? TerminalStyle.Green : TerminalStyle.Dim);
+                bool open = i < unlocked;
+                bool sel = open && i == Selected;
+                string line = open ? $"{(sel ? "▶" : "  ")} 챕터 {Chapters[i]}" : $"■ 챕터 {i + 1} · 잠김";
+                TerminalStyle.Text(new Rect(r.x + 28, y, r.width - 56, 34), line, 20, sel ? TerminalStyle.Amber : open ? TerminalStyle.Green : TerminalStyle.Dim);
                 y += 40;
             }
-            string foot = IsHost ? "[F] 출발" : "방장이 출발하길 기다리는 중";
+            string foot = IsHost ? (unlocked > 1 ? "W/S 고르기 · [F] 출발" : "[F] 출발") : "방장이 출발하길 기다리는 중";
             if (Time.time < m_MessageUntil) foot = m_Message;
             TerminalStyle.Text(new Rect(r.x + 20, r.yMax - 46, r.width - 40, 34), foot, 20, TerminalStyle.Amber);
         }

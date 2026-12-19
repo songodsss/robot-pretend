@@ -49,6 +49,8 @@ namespace RobotPretend
             float dist = to.magnitude;
             if (dist > range || dist < 0.01f) return false;
             if (Vector3.Angle(eye.forward, to) > fieldOfView * 0.5f) return false;
+            // 도장 안개 속은 카메라가 못 본다 (경비 로봇 눈은 아주 가까우면 본다)
+            if (PaintMist.Hides(point) && !(this is GuardEye && dist < 3f)) return false;
 
             // 사이에 벽이 있는지 확인. 부품과 내 몸, 다른 눈(카메라 몸체)은 무시한다.
             int count = Physics.RaycastNonAlloc(origin, to / dist, s_Hits, dist, ~0, QueryTriggerInteraction.Ignore);

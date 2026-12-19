@@ -8,6 +8,7 @@ namespace RobotPretend
         public float fromX = -12f;
         public float toX = 12f;
         public float period = 4f;
+        public int chapter = 1;
         Renderer[] m_Renderers;
         Light m_Light;
 
@@ -20,7 +21,7 @@ namespace RobotPretend
         void Update()
         {
             var d = ChapterDirector.Instance;
-            bool on = d != null && d.IsPlaying && (d.CurrentBlock == WorkSchedule.Block.RollCall || d.CurrentBlock == WorkSchedule.Block.FullScan);
+            bool on = d != null && d.IsPlaying && d.Chapter == chapter && (d.CurrentBlock == WorkSchedule.Block.RollCall || d.CurrentBlock == WorkSchedule.Block.FullScan);
             foreach (var r in m_Renderers) r.enabled = on;
             if (m_Light != null) m_Light.enabled = on;
             if (!on) return;

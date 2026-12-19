@@ -8,13 +8,26 @@ namespace RobotPretend
     /// </summary>
     public class ExitZone : MonoBehaviour
     {
-        public static ExitZone Instance { get; private set; }
+        static readonly System.Collections.Generic.List<ExitZone> s_List = new System.Collections.Generic.List<ExitZone>();
+        [Tooltip("어느 챕터의 것인가 (1부터)")]
+        public int chapter = 1;
+        /// <summary>지금 챕터의 것 (없으면 아무거나 첫 번째).</summary>
+        public static ExitZone Instance
+        {
+            get
+            {
+                int ch = ChapterDirector.Current;
+                foreach (var x in s_List) if (x.chapter == ch) return x;
+                return s_List.Count > 0 ? s_List[0] : null;
+            }
+        }
 
         public Vector3 size = new Vector3(4f, 3f, 4f);
         [Tooltip("납품된 부품이 놓일 자리 (비우면 자동 배치)")]
         public Transform[] slots;
 
-        void Awake() { Instance = this; }
+        void OnEnable() { s_List.Add(this); }
+        void OnDisable() { s_List.Remove(this); }
 
         public bool Contains(Vector3 worldPos)
         {

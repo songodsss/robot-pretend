@@ -29,6 +29,8 @@ namespace RobotPretend
 
         [Tooltip("저장과 동기화에 쓰는 이름. 챕터 안에서 겹치면 안 된다. 예: ch1_memo")]
         public string id = "ch1_clue";
+        [Tooltip("어느 챕터의 단서인가 (1부터). id도 ch2_... 처럼 챕터 번호로 시작하게")]
+        public int chapter = 1;
         public string title = "단서";
         [Tooltip("단서 수첩에 보이는 발견 장소")]
         public string place = "";

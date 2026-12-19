@@ -17,6 +17,9 @@ namespace RobotPretend
 
         [Header("챕터 1 설정")]
         public string chapterTitle = "챕터 1 · 깨어남";
+        public string chapter2Title = "챕터 2 · 부품 보관실";
+        /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
+        public const int ChapterCount = 2;
         [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
         public float cycleSeconds = WorkSchedule.CycleSeconds;
         [Tooltip("이 챕터의 사이클 수. 마지막 사이클의 전수 검사 전에 탈출해야 한다.")]
@@ -30,6 +33,9 @@ namespace RobotPretend
         [Tooltip("전원이 잡힌 뒤 체크포인트에서 다시 시작하기까지 (초)")]
         public float allCaughtDelay = 3f;
 
+        /// <summary>지금 하고 있는 챕터 번호 (1부터).</summary>
+        readonly NetworkVariable<byte> m_Chapter = new NetworkVariable<byte>(1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<byte> m_State = new NetworkVariable<byte>((byte)State.Lobby,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<double> m_CycleEnd = new NetworkVariable<double>(0,
@@ -60,6 +66,27 @@ namespace RobotPretend
         string m_Toast;
 
         public State CurrentState => (State)m_State.Value;
+        public int Chapter => m_Chapter.Value;
+        /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
+        public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
+        public string ChapterTitle => Chapter == 2 ? chapter2Title : chapterTitle;
+        /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
+        public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
+        /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
+        public static int UnlockedChapters
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return ChapterCount; // Unity 에디터에서 시험할 때는 모든 챕터를 바로 고를 수 있다
+#else
+                int mask = SaveGame.Exists ? SaveGame.Load().clearedMask : 0;
+                int n = 1;
+                while (n < ChapterCount && (mask & (1 << n)) != 0) n++;
+                return n;
+#endif
+            }
+        }
         public bool IsPlaying => IsSpawned && (CurrentState == State.Playing || CurrentState == State.Assembling);
         /// <summary>숨은 기지(로비)에 있는가. 접속 전에도 기본값으로 true.</summary>
         public bool IsInLobby => CurrentState == State.Lobby;
@@ -117,7 +144,7 @@ namespace RobotPretend
         {
             if ((State)previous == State.Lobby && (State)current == State.Playing)
             {
-                m_Toast = chapterTitle + " · 출발";
+                m_Toast = ChapterTitle + " · 출발";
                 m_ToastUntil = Time.time + 3f;
             }
         }
@@ -171,7 +198,7 @@ namespace RobotPretend
                 return;
             }
 
-            if (CurrentState == State.Playing && m_Delivered.Value >= requiredParts)
+            if (CurrentState == State.Playing && m_Delivered.Value >= RequiredParts)
                 m_State.Value = (byte)State.Assembling;
 
             if (CurrentState == State.Assembling)
@@ -194,7 +221,7 @@ namespace RobotPretend
         public void ServerOnPartDelivered(Part part)
         {
             if (!IsServer) return;
-            m_Delivered.Value = Part.CountDelivered();
+            m_Delivered.Value = Part.CountDelivered(Chapter);
         }
 
         // ---------------- 음성 기록 ----------------
@@ -287,7 +314,7 @@ namespace RobotPretend
                 if (spawn != null) p.TeleportRpc(spawn.position, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
             }
-            if (GuardRobot.Instance != null) GuardRobot.Instance.ServerReset();
+            foreach (var g in GuardRobot.All) g.ServerReset();
             if (FirmwareUpdate.Instance != null) FirmwareUpdate.Instance.ServerReset();
         }
 
@@ -317,7 +344,7 @@ namespace RobotPretend
         public void RestartRpc(RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
-            ServerStartChapter();
+            ServerStartChapter(Chapter);
         }
 
         /// <summary>숨은 기지 단말기에서 출발 (호스트만).</summary>
@@ -325,8 +352,8 @@ namespace RobotPretend
         public void StartChapterRpc(int chapter, RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
-            if (chapter != 1 || CurrentState != State.Lobby) return; // 프로토타입은 챕터 1만
-            ServerStartChapter();
+            if (chapter < 1 || chapter > UnlockedChapters || CurrentState != State.Lobby) return; // 열린 챕터만
+            ServerStartChapter(chapter);
         }
 
         /// <summary>결과 화면에서 숨은 기지로 돌아가기 (호스트만).</summary>
@@ -339,15 +366,18 @@ namespace RobotPretend
             m_State.Value = (byte)State.Lobby;
         }
 
-        void ServerStartChapter()
+        void ServerStartChapter(int chapter)
         {
+            m_Chapter.Value = (byte)Mathf.Clamp(chapter, 1, ChapterCount);
             ServerResetChapterState();
+            // 앞 챕터에서 얻은 능력은 그대로 (챕터 1: 질주 + 대시)
+            if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)(Ability.Run | Ability.Dash);
             ResetPlayersAndGuards();
             m_CycleEnd.Value = GameClock.Now + cycleSeconds;
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
             m_ScanDone = false;
-            m_SkipTutorial.Value = false;
+            m_SkipTutorial.Value = m_Chapter.Value > 1; // 튜토리얼은 챕터 1에만
             if (SaveGame.ResumeRequested) ServerApplySave();
             m_State.Value = (byte)State.Playing;
         }
@@ -358,7 +388,8 @@ namespace RobotPretend
             SaveGame.ResumeRequested = false;
             if (!SaveGame.Exists) return;
             var d = SaveGame.Load();
-            m_TeamAbilities.Value = (ushort)d.abilities;
+            if (d.chapter != Chapter) { m_TeamAbilities.Value |= (ushort)d.abilities; return; } // 다른 챕터를 골랐다: 능력만
+            m_TeamAbilities.Value |= (ushort)d.abilities;
             m_VoiceLogHeard.Value = d.voiceLogHeard;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades);
             int cycle = Mathf.Clamp(d.checkpointCycle, 0, cycles - 1);
@@ -373,11 +404,20 @@ namespace RobotPretend
         void ServerSave(bool cleared)
         {
             var d = SaveGame.Load();
-            d.chapter = 1;
-            if (cleared) { d.clearedMask |= 1 << 1; d.checkpointCycle = -1; }
-            else d.checkpointCycle = m_CheckpointCycle.Value;
             d.abilities |= m_TeamAbilities.Value;
-            d.voiceLogHeard |= m_VoiceLogHeard.Value;
+            if (cleared)
+            {
+                d.clearedMask |= 1 << Chapter;
+                d.chapter = Mathf.Min(Chapter + 1, ChapterCount); // 다음 챕터부터 이어하기
+                d.checkpointCycle = -1;
+                d.voiceLogHeard = false;
+            }
+            else
+            {
+                d.chapter = Chapter;
+                d.checkpointCycle = m_CheckpointCycle.Value;
+                d.voiceLogHeard |= m_VoiceLogHeard.Value;
+            }
             if (ClueDirector.Instance != null)
             {
                 d.foundClues |= ClueDirector.Instance.FoundMask;
@@ -391,7 +431,7 @@ namespace RobotPretend
             foreach (var part in Part.All) part.ServerResetToStart();
             m_CheckpointAt.Value = -1;
             m_TeamAbilities.Value = 0;
-            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerReset();
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerResetChapter(Chapter);
 
             m_Delivered.Value = 0;
             m_Assembly.Value = 0f;
@@ -405,14 +445,25 @@ namespace RobotPretend
             switch (CurrentState)
             {
                 case State.Assembling:
+                    if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
-                    return "탈출 장치 조립 완료! 챕터 1 클리어";
+                    return Chapter == 2 ? "화물 승강기 출발! 챕터 2 클리어" : "탈출 장치 조립 완료! 챕터 1 클리어";
                 case State.Failed:
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
-                    string s = $"부품을 훔쳐 정비실 조립대로 옮기세요 ({m_Delivered.Value}/{requiredParts})";
-                    if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
+                    string s;
+                    if (Chapter == 2)
+                    {
+                        s = $"부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({m_Delivered.Value}/{RequiredParts})";
+                        if (!m_VoiceLogHeard.Value) s += "\n보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)";
+                        else s += "\n도장 안개가 뿜어질 때는 카메라가 앞을 못 봐요";
+                    }
+                    else
+                    {
+                        s = $"부품을 훔쳐 정비실 조립대로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
+                    }
                     var clues = ClueDirector.Instance;
                     if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";
                     return s;

@@ -77,17 +77,20 @@ namespace RobotPretend
             m_Entries.Clear();
 
             // 음성 기록 #1 (정비실) — 단서 시스템보다 먼저 만들어진 기록이라 따로 넣는다
+            // 챕터마다 메인 음성 기록 하나. 지난 챕터 것은 들은 것으로 친다 (그 챕터를 깨야 다음이 열리니까)
             var director = ChapterDirector.Instance;
-            var log1 = VoiceLog.First;
-            if (log1 != null)
+            int current = ChapterDirector.Current;
+            for (int ch = 1; ch <= current; ch++)
             {
+                var log = VoiceLog.ForChapter(ch);
+                if (log == null) continue;
                 m_Entries.Add(new Entry
                 {
-                    title = log1.title, speaker = "한서진", place = "정비실 책상",
-                    lines = log1.lines, seconds = log1.secondsPerLine,
-                    found = director != null && director.VoiceLogHeard, main = true, isLog = true,
-                    reward = log1.unlocks != Ability.None ? "능력: " + AbilityNames.Korean(log1.unlocks) : null,
-                    voiceId = log1.voiceFile,
+                    title = log.title, speaker = "한서진", place = ch == 1 ? "정비실 책상" : ch == 2 ? "보관실 안쪽 선반" : "",
+                    lines = log.lines, seconds = log.secondsPerLine,
+                    found = ch < current || (director != null && director.VoiceLogHeard), main = true, isLog = true,
+                    reward = log.unlocks != Ability.None ? "능력: " + AbilityNames.Korean(log.unlocks) : null,
+                    voiceId = log.voiceFile,
                 });
             }
 
@@ -96,6 +99,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < 32; i++)
             {
                 var c = all[i];
+                if (c.chapter > current) continue; // 아직 안 간 챕터의 단서는 숨긴다
                 string reward = null;
                 if (c.unlocks != Ability.None) reward = "능력: " + AbilityNames.Korean(c.unlocks);
                 else if ((c.upgrade & ClueUpgrade.BatteryPlus20) != 0) reward = "업그레이드: 배터리 용량 +20%";

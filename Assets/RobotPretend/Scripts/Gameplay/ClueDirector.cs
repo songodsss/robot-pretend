@@ -43,15 +43,20 @@ namespace RobotPretend
             Instance != null && (Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 1.2f : 1f;
 
         public ClueUpgrade Upgrades => (ClueUpgrade)m_Upgrades.Value;
-        public int Total => Mathf.Min(32, ClueTrigger.All.Count);
-        public int FoundCount
+        /// <summary>지금 챕터의 단서 수.</summary>
+        public int Total => Count(ChapterMask(ChapterDirector.Current));
+        /// <summary>지금 챕터에서 찾은 단서 수.</summary>
+        public int FoundCount => Count(m_Found.Value & ChapterMask(ChapterDirector.Current));
+
+        static int Count(uint v) { int n = 0; while (v != 0) { n += (int)(v & 1u); v >>= 1; } return n; }
+
+        /// <summary>그 챕터 단서들의 비트 묶음.</summary>
+        public static uint ChapterMask(int chapter)
         {
-            get
-            {
-                uint v = m_Found.Value; int n = 0;
-                while (v != 0) { n += (int)(v & 1u); v >>= 1; }
-                return n;
-            }
+            uint m = 0;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < 32; i++) if (all[i].chapter == chapter) m |= 1u << i;
+            return m;
         }
 
         public bool IsFound(int index) => index >= 0 && index < 32 && (m_Found.Value & (1u << index)) != 0;
@@ -93,6 +98,9 @@ namespace RobotPretend
         void OnFoundChanged(uint previous, uint current)
         {
             uint added = current & ~previous;
+            uint removed = previous & ~current;
+            for (int i = 0; i < 32; i++)
+                if ((removed & (1u << i)) != 0) { m_Reported.Remove(i); m_LookTime.Remove(i); }
             if (current == 0)
             {
                 // 처음부터 다시: 이 컴퓨터의 기록도 지운다
@@ -194,6 +202,7 @@ namespace RobotPretend
 
         bool LocalConditionsMet(ClueTrigger clue, RobotPlayer me)
         {
+            if (clue.chapter != ChapterDirector.Current) return false;
             if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return false;
@@ -213,7 +222,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < 32; i++)
             {
                 var c = all[i];
-                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i)) continue;
+                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
                 if (d <= c.radius && d < bestDist) { bestDist = d; best = c; index = i; }
             }
@@ -314,6 +323,19 @@ namespace RobotPretend
                 d.voiceLogHeard |= director.VoiceLogHeard;
             }
             SaveGame.Write(d);
+        }
+
+        /// <summary>그 챕터를 처음부터: 그 챕터 단서만 지우고, 업그레이드는 남은 단서로 다시 계산한다 (서버 전용).</summary>
+        public void ServerResetChapter(int chapter)
+        {
+            if (!IsServer) return;
+            uint keep = m_Found.Value & ~ChapterMask(chapter);
+            m_Found.Value = keep;
+            ushort up = 0;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < 32; i++)
+                if ((keep & (1u << i)) != 0) up |= (ushort)all[i].upgrade;
+            m_Upgrades.Value = up;
         }
 
         /// <summary>처음부터 다시 (서버 전용).</summary>
