@@ -186,7 +186,7 @@ namespace RobotPretend
 
             var tutorial = TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
-            bool inputEnabled = !autopilot && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            bool inputEnabled = !autopilot && !ClueJournal.IsOpen && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
             Vector2 move = inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
 
@@ -363,7 +363,7 @@ namespace RobotPretend
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return "[F] 수용 케이지 열기 (동료 구출)";
+                return cage.IsReformatLine ? "[F] 재포맷 라인 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";

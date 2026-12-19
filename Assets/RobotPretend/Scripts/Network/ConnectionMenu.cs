@@ -173,8 +173,10 @@ namespace RobotPretend
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 작업 명령을 선택하십시오" + cursor, 24, TerminalStyle.Green);
             float y = r.y + 110;
             // 저장 기능이 아직 없어서 비활성
-            TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 재개", false, "저장된 작업 없음"); y += 64;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; m_Page = Page.NewGame; }
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "작업 재개", SaveGame.Exists, SaveGame.Summary()))
+            { m_Status = ""; SaveGame.ResumeRequested = true; m_Page = Page.NewGame; }
+            y += 64;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; SaveGame.ResumeRequested = false; m_Page = Page.NewGame; }
             y += 64;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
             y += 64;
@@ -192,7 +194,8 @@ namespace RobotPretend
 
         void DrawPageNewGame(NetworkManager nm, Rect r)
         {
-            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 신규 배정 :: 숨은 기지에서 동료를 모읍니다", 22, TerminalStyle.Green);
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34),
+                SaveGame.ResumeRequested ? "> 작업 재개 :: " + SaveGame.Summary() : "> 신규 배정 :: 숨은 기지에서 동료를 모읍니다", 22, TerminalStyle.Green);
             float y = r.y + 110;
             var steam = SteamLobby.Instance;
             bool steamReady = steam != null && steam.IsReady;
@@ -240,6 +243,8 @@ namespace RobotPretend
             if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { m_Status = ""; m_Page = Page.Main; }
         }
 
+        bool m_ConfirmDelete;
+
         void DrawPageSettings(Rect r)
         {
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 설정", 22, TerminalStyle.Green);
@@ -258,7 +263,17 @@ namespace RobotPretend
             y += 64;
 
             TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "배경음악은 게임 중 M 키로 끄고 켜요. 조작법은 게임 중 H 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
-            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { PlayerPrefs.Save(); m_Page = Page.Main; }
+            y += 60;
+            if (SaveGame.Exists)
+            {
+                string label = m_ConfirmDelete ? "정말 지울까요? 한 번 더 누르면 지워져요" : "저장 지우기";
+                if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), label, true, SaveGame.Summary()))
+                {
+                    if (m_ConfirmDelete) { SaveGame.Delete(); m_ConfirmDelete = false; }
+                    else m_ConfirmDelete = true;
+                }
+            }
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { PlayerPrefs.Save(); m_ConfirmDelete = false; m_Page = Page.Main; }
         }
 
         void SetConnection(NetworkManager nm, bool listenAll)

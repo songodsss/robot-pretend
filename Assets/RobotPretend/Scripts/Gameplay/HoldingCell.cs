@@ -9,7 +9,19 @@ namespace RobotPretend
     /// </summary>
     public class HoldingCell : MonoBehaviour
     {
-        public static HoldingCell Instance { get; private set; }
+        static readonly System.Collections.Generic.List<HoldingCell> s_List = new System.Collections.Generic.List<HoldingCell>();
+        [Tooltip("어느 챕터의 것인가 (1부터)")]
+        public int chapter = 1;
+        /// <summary>지금 챕터의 것 (없으면 null).</summary>
+        public static HoldingCell Instance
+        {
+            get
+            {
+                int ch = ChapterDirector.Current;
+                foreach (var x in s_List) if (x.chapter == ch) return x;
+                return null; // 이 챕터에 없으면 없음
+            }
+        }
 
         [Tooltip("갇힌 플레이어가 놓이는 곳 (비우면 자기 위치)")]
         public Transform inside;
@@ -18,11 +30,15 @@ namespace RobotPretend
         [Tooltip("풀려난 플레이어가 나오는 곳")]
         public Transform releasePoint;
         public float panelRange = 1.8f;
+        [Tooltip("0보다 크면 재포맷 라인 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
+        public float reformatSeconds = 0f;
+        public bool IsReformatLine => reformatSeconds > 0f;
 
         public Vector3 InsidePosition => inside != null ? inside.position : transform.position;
         public Vector3 ReleasePosition => releasePoint != null ? releasePoint.position : transform.position + transform.forward * 3f;
 
-        void Awake() { Instance = this; }
+        void OnEnable() { s_List.Add(this); }
+        void OnDisable() { s_List.Remove(this); }
 
         public bool IsNearPanel(Vector3 pos)
         {

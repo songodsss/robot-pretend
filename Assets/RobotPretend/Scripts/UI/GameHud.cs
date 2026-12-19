@@ -75,11 +75,15 @@ namespace RobotPretend
             else if (director != null && director.IsSpawned && !inTutorial)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
-                int secs = Mathf.CeilToInt(director.SecondsLeft);
-                Label(new Rect(w / 2 - 500, 18, 600, 32), director.chapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
-                Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {secs / 60:0}:{secs % 60:00}", 24, TextAnchor.MiddleRight,
-                    secs < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
-                Label(new Rect(w / 2 - 500, 50, 1000, 64), director.GetObjectiveText(), 20, TextAnchor.UpperLeft);
+                Label(new Rect(w / 2 - 500, 18, 600, 32), director.ChapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
+                int scan = Mathf.CeilToInt(director.SecondsToScan);
+                Label(new Rect(w / 2 + 100, 18, 400, 32), $"사이클 {director.CycleIndex + 1}/{director.cycles} · 전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
+                    scan < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
+                var slot = director.CurrentSlot;
+                int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
+                Label(new Rect(w / 2 - 500, 48, 1000, 28),
+                    $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 19, TextAnchor.MiddleLeft);
+                Label(new Rect(w / 2 - 500, 76, 1000, 40), director.GetObjectiveText(), 18, TextAnchor.UpperLeft);
 
                 if (director.IsAssembling)
                     Bar(new Rect(w / 2 - 300, 124, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
@@ -101,7 +105,7 @@ namespace RobotPretend
             Bar(new Rect(bx + 110, by + 42, 290, 16), local.Battery01, new Color(0.2f, 0.9f, 1f));
             if (sus != null)
             {
-                Label(new Rect(bx, by + 72, 120, 26), "불량 의심", 20, TextAnchor.MiddleLeft);
+                Label(new Rect(bx, by + 72, 120, 26), GaugeStage.Current, 20, TextAnchor.MiddleLeft);
                 Color sc = Color.Lerp(new Color(1f, 0.85f, 0.2f), new Color(1f, 0.15f, 0.1f), sus.Value01);
                 Bar(new Rect(bx + 110, by + 78, 290, 16), sus.Value01, sc);
                 string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
@@ -130,9 +134,25 @@ namespace RobotPretend
             if (director != null && director.IsCheckpointPending)
                 Banner(w, 430, "전원 포획! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
-                Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+            {
+                var cellLine = HoldingCell.Instance;
+                if (cellLine != null && cellLine.IsReformatLine)
+                    Banner(w, 430, $"이상 개체로 판정돼 재포맷 라인에 올랐어요! 재포맷까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 비상 정지 버튼(F)을 눌러야 내려올 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
+                else
+                    Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널에서 F를 누르면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+            }
             else if (HoldingCell.AnyoneDetained())
-                Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+            {
+                var cellLine = HoldingCell.Instance;
+                if (cellLine != null && cellLine.IsReformatLine)
+                {
+                    float worst = 0f;
+                    foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
+                    Banner(w, 430, $"동료가 재포맷 라인에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 비상 정지 버튼(F)을 누르세요", new Color(1f, 0.45f, 0.3f));
+                }
+                else
+                    Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F로 구출하세요", new Color(1f, 0.6f, 0.3f));
+            }
             else if (guard != null && guard.IsChasing)
                 Banner(w, 430, sus != null && sus.Value >= SuspicionMeter.Max
                     ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
@@ -171,6 +191,9 @@ namespace RobotPretend
                 Label(new Rect(w / 2 - 540, H - 116, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
             }
 
+            // ---- 로봇 말투 시험 / 오르도 방송 ----
+            if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
+
             // ---- 결과 ----
             if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
             {
@@ -202,6 +225,7 @@ namespace RobotPretend
                 "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Space  높이 뛰기 - 음성 기록으로 해제, 배터리 소모\n" +
                 "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
+                "J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)\n" +
                 "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
                 "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
                 "V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)\n" +
@@ -223,6 +247,7 @@ namespace RobotPretend
             string text = host
                 ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
                 : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
+            if (host && SaveGame.ResumeRequested) text += "\n<color=#7FE8FF>작업 재개: " + SaveGame.Summary() + "</color>";
             Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
         }
 
