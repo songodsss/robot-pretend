@@ -71,6 +71,13 @@ namespace RobotPretend
             float yaw = sweeping ? m_BaseYaw + Mathf.Sin((float)(t % 1.0) * Mathf.PI * 2f) * sweepAngle * 0.5f : m_BaseYaw;
             head.rotation = Quaternion.Euler(pitch, yaw, 0f);
 
+            // 최적화: 멀리 있는 카메라(다른 챕터 등)는 바닥 표시와 색 계산을 건너뛴다
+            var view = Camera.main;
+            bool near = view == null || (view.transform.position - transform.position).sqrMagnitude < 60f * 60f;
+            if (m_FloorRenderer != null && m_FloorRenderer.enabled != near) m_FloorRenderer.enabled = near;
+            if (spotLight != null && spotLight.enabled != near) spotLight.enabled = near;
+            if (!near) return;
+
             Color c = CurrentColor();
             if (spotLight != null) spotLight.color = c;
             UpdateFloorMarker(c);
@@ -88,11 +95,14 @@ namespace RobotPretend
         // ---------------- 바닥 시야 표시 ----------------
 
         /// <summary>바닥에 깔리는 부채꼴 메쉬 (세계 좌표 그대로, 매 프레임 갱신).</summary>
+        MeshRenderer m_FloorRenderer;
+
         void BuildFloorMarker()
         {
             var go = new GameObject($"{name}_FloorView");
             var mf = go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
+            m_FloorRenderer = mr;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
