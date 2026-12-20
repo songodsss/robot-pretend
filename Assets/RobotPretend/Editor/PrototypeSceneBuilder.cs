@@ -768,6 +768,7 @@ namespace RobotPretend.EditorTools
         static void BuildChapter2()
         {
             var L = new GameObject("Chapter2").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 2; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             const float hx = 22f, hz = 12f;
 
@@ -990,6 +991,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 3;
             var L = new GameObject("Chapter3").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 3; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             const float hx = 20f, hz = 14f, H = 8f, walk = 2.5f, beamTop = 6.2f;
 
@@ -1210,6 +1212,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 4;
             var L = new GameObject("Chapter4").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 4; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             var sodium = new Color(1f, 0.62f, 0.3f);
             const float H = 10f, ledge = 4f, crane = 7.2f;
@@ -1553,6 +1556,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 5;
             var L = new GameObject("Chapter5").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 5; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             var sodium = new Color(1f, 0.62f, 0.3f);
             var ordoRed = new Color(1f, 0.2f, 0.15f);
@@ -1877,6 +1881,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 6;
             var L = new GameObject("Chapter6").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 6; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             var sodium = new Color(1f, 0.62f, 0.3f);
             var cold = new Color(0.75f, 0.85f, 1f);
@@ -2150,6 +2155,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 7;
             var L = new GameObject("Chapter7").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 7; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             var cold = new Color(0.7f, 0.85f, 1f);
             var teal = new Color(0.3f, 0.9f, 0.85f);
@@ -2355,6 +2361,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 8;
             var L = new GameObject("Chapter8").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 8; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             s_C8RackLights.Clear(); s_C8RackLeds.Clear();
             var dim = new Color(0.55f, 0.65f, 0.8f);
@@ -2659,6 +2666,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 9;
             var L = new GameObject("Chapter9").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 9; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             s_C9Consoles.Clear(); s_C9ConsoleLamps.Clear();
             var night = new Color(0.45f, 0.6f, 0.85f);
@@ -2846,6 +2854,7 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 10;
             var L = new GameObject("Chapter10").transform;
+            L.gameObject.AddComponent<ChapterVisibility>().chapter = 10; // 최적화: 다른 챕터일 땐 안 그린다
             L.SetParent(s_Level, false);
             s_C10Relays.Clear(); s_C10RelayLights.Clear();
             var ordoRed = new Color(1f, 0.2f, 0.15f);
@@ -3753,7 +3762,7 @@ namespace RobotPretend.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = FogColor;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 200f;
+            cam.farClipPlane = 120f; // 안개가 90 m에서 끝나서 그 너머는 안 그린다
             cam.fieldOfView = 65f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<PlayerCamera>();
