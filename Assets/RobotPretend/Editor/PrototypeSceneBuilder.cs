@@ -80,6 +80,7 @@ namespace RobotPretend.EditorTools
             BuildChapter7();
             BuildChapter8();
             BuildChapter9();
+            BuildChapter10();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildCutsceneStages();
@@ -2828,6 +2829,128 @@ namespace RobotPretend.EditorTools
             for (float z = z0; z < z1; z += 0.32f) Box("C9_CageBarW", C9(x0, 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
         }
 
+        // =====================================================================
+        // 챕터 10 · 열쇠 목소리 (엔딩). z = 690
+        // 방송탑 꼭대기 제어실(깨움 장치 꽂힘) + 둘레 지붕 데크의 중계기 3개. 방송을 지켜 낸 뒤 U-01을 톡톡톡으로 깨운다.
+        // =====================================================================
+
+        static readonly Vector3 Ch10 = new Vector3(0f, 0f, 690f);
+        static Vector3 C10(float x, float y, float z) => Ch10 + new Vector3(x, y, z);
+        static Vector3 s_C10RoomCenter, s_C10RoomSize;
+        static Light s_C10DeviceLight;
+        static readonly List<Transform> s_C10Relays = new List<Transform>();
+        static readonly List<Light> s_C10RelayLights = new List<Light>();
+        static GameObject s_C10U01;
+
+        static void BuildChapter10()
+        {
+            const int ch = 10;
+            var L = new GameObject("Chapter10").transform;
+            L.SetParent(s_Level, false);
+            s_C10Relays.Clear(); s_C10RelayLights.Clear();
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            var gold = new Color(1f, 0.83f, 0.42f);
+            var night = new Color(0.4f, 0.5f, 0.8f);
+
+            // 지붕 데크 (x -16 ~ 28, z -16 ~ 16)
+            Box("C10_Deck", C10(6f, -0.1f, 0f), new Vector3(44f, 0.2f, 32f), "DarkSteel", L);
+            Invisible("C10_EdgeN", C10(6f, 1.5f, 16f), new Vector3(44f, 3f, 0.3f), L);
+            Invisible("C10_EdgeS", C10(6f, 1.5f, -16f), new Vector3(44f, 3f, 0.3f), L);
+            Invisible("C10_EdgeW", C10(-16f, 1.5f, 0f), new Vector3(0.3f, 3f, 32f), L);
+            Invisible("C10_EdgeE", C10(28f, 1.5f, 0f), new Vector3(0.3f, 3f, 32f), L);
+            Box("C10_RailN", C10(6f, 0.55f, 15.9f), new Vector3(44f, 1.1f, 0.1f), "SafetyYellow", L);
+            Box("C10_RailS", C10(6f, 0.55f, -15.9f), new Vector3(44f, 1.1f, 0.1f), "SafetyYellow", L);
+            Box("C10_RailW", C10(-15.9f, 0.55f, 0f), new Vector3(0.1f, 1.1f, 32f), "SafetyYellow", L);
+            Box("C10_RailE", C10(27.9f, 0.55f, 0f), new Vector3(0.1f, 1.1f, 32f), "SafetyYellow", L);
+            for (int i = 0; i < 4; i++) PointLight($"C10_DeckLamp{i}", C10(-12f + i * 12f, 4f, (i % 2 == 0) ? -13f : 13f), night, 14f, 0.8f, L);
+
+            // 제어실 (x 0 ~ 12, z -6 ~ 6, 높이 4): 서쪽 문
+            const float H = 4f;
+            Box("C10_Ctrl_Floor", C10(6f, 0.0f, 0f), new Vector3(12f, 0.05f, 12f), "Concrete", L, false);
+            Box("C10_Ctrl_Roof", C10(6f, H + 0.1f, 0f), new Vector3(12f, 0.2f, 12f), "DarkSteel", L);
+            Box("C10_Ctrl_WallN", C10(6f, H / 2, 6f), new Vector3(12f, H, WallT), "OffWhite", L);
+            Box("C10_Ctrl_WallS", C10(6f, H / 2, -6f), new Vector3(12f, H, WallT), "OffWhite", L);
+            Box("C10_Ctrl_WallE", C10(12f, H / 2, 0f), new Vector3(WallT, H, 12f), "OffWhite", L);
+            Box("C10_Ctrl_WallW_N", C10(0f, H / 2, 3.75f), new Vector3(WallT, H, 4.5f), "OffWhite", L);
+            Box("C10_Ctrl_WallW_S", C10(0f, H / 2, -3.75f), new Vector3(WallT, H, 4.5f), "OffWhite", L);
+            Box("C10_Ctrl_WallW_Top", C10(0f, (3.2f + H) / 2f, 0f), new Vector3(WallT, H - 3.2f, 3f), "OffWhite", L);
+            Box("C10_Ctrl_Desk", C10(6f, 0.5f, 5f), new Vector3(9f, 1f, 1.2f), "DarkSteel", L);
+            Box("C10_Device", C10(6f, 0.6f, 0f), new Vector3(1.4f, 1.2f, 1.4f), "Mustard", L);
+            Box("C10_DeviceCore", C10(6f, 1.4f, 0f), new Vector3(0.8f, 0.4f, 0.8f), "WarmGlow", L, false);
+            s_C10DeviceLight = PointLight("C10_DeviceLight", C10(6f, 2.4f, 0f), gold, 12f, 1f, L);
+            s_C10RoomCenter = C10(6f, 1.5f, 0f);
+            s_C10RoomSize = new Vector3(12f, 4f, 12f);
+            Sign("방송 장치 · 깨움 장치 연결됨", C10(6f, 3.2f, 5.6f), 180f, gold, L);
+            float[] wz = { -4.5f, -3f, 3f, 4.5f };
+            for (int i = 0; i < 4; i++) Spawn(i, C10(3f, 0, wz[i]), 90f, ch);
+            ChargingStation(C10(10.8f, 0, -4.6f), -90f);
+            var roll = new GameObject("C10_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = C10(9f, 0, 0f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(3f, 3f, 6f);
+
+            var start = Clue("ch10_a_broadcast", "방송 시작", true, ClueTrigger.Mode.Proximity, C10(6f, 1f, 0f), 4f);
+            start.chapter = ch;
+            start.place = "방송탑 · 제어실";
+            start.lines = new[]
+            {
+                "(깨움 장치가 소켓에 맞물리자 낮은 허밍이 탑 전체로 퍼진다. 열쇠 목소리다.)",
+                "(제어실 안에 누군가 지키고 있어야 방송이 이어진다.)",
+            };
+            start.secondsPerLine = 4f;
+
+            // 중계기 3개 (데크 위)
+            Vector3[] relays = { C10(-12f, 0f, -12f), C10(-12f, 0f, 12f), C10(24f, 0f, 0f) };
+            for (int i = 0; i < relays.Length; i++)
+            {
+                var r = Box($"C10_Relay{i}", relays[i] + new Vector3(0, 1.6f, 0), new Vector3(0.8f, 3.2f, 0.8f), "DarkSteel", L);
+                Box($"C10_RelayDish{i}", relays[i] + new Vector3(0, 3.4f, 0), new Vector3(1.6f, 0.2f, 1.6f), "OffWhite", L, false);
+                s_C10Relays.Add(r.transform);
+                s_C10RelayLights.Add(PointLight($"C10_RelayLight{i}", relays[i] + new Vector3(0, 3.8f, 0), new Color(0.3f, 1f, 0.5f), 7f, 1.5f, L));
+                Sign($"중계기 {i + 1}", relays[i] + new Vector3(0, 2.4f, 0.5f), 180f, gold, L);
+            }
+
+            // U-01: 방송이 끝나면 서쪽 문 앞에 나타난다
+            var u01 = Npc("C10_U01_Maintenance", C10(-3f, 0, 0f), 90f, NpcWorker.Job.Work);
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Habit(u01, NpcHabit.Kind.Hum);
+            s_C10U01 = u01;
+            var exitGo = new GameObject("C10_ExitZone_U01");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = C10(-3f, 0, 0f);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(5f, 3f, 5f);
+
+            // 오르도의 총공격: 드론 2대 + 카메라 2대 + 경비 로봇
+            Drone("C10_Drone_W", ch, new[] { C10(-13f, 0, -13f), C10(-13f, 0, 13f), C10(-4f, 0, 13f), C10(-4f, 0, -13f) }, 0f);
+            Drone("C10_Drone_E", ch, new[] { C10(16f, 0, 12f), C10(25f, 0, 12f), C10(25f, 0, -12f), C10(16f, 0, -12f) }, 0.5f);
+            var cam1 = SecurityCam("C10_Cam_NW", C10(-0.4f, 3.6f, 6.4f), 135f, 0f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            cam1.range = 20f;
+            var cam2 = SecurityCam("C10_Cam_SE", C10(12.4f, 3.6f, -6.4f), -45f, 3f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            cam2.range = 20f;
+            Box("C10_OrdoEye", C10(27.7f, 6f, 0f), new Vector3(0.1f, 2f, 2f), "RedGlow", L, false);
+            PointLight("C10_OrdoGlow", C10(26f, 6f, 0f), ordoRed, 18f, 1.5f, L);
+            Vector3[] pts = { C10(16f, 0, -10f), C10(16f, 0, 10f), C10(-8f, 0, 10f), C10(-8f, 0, -10f) };
+            BuildGuard("GuardRobot_Ch10", ch, C10(16f, 0, 0f), 180f, pts, C10(6f, 1f, 0f), new Vector3(44f, 4f, 32f));
+
+            // 재세뇌실 (데크 남동쪽 구석)
+            float cx = 24f, cz = -12f;
+            BuildCage(L, new Vector3(Ch10.x + cx + 12.5f, 0f, Ch10.z + cz - 8.2f), ch);
+            foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
+            float x0 = cx - 1.35f, z1 = cz + 1.65f, x1 = cx + 1.3f, z0 = cz - 1.6f;
+            Invisible("C10_Cage_BlockN", C10((x0 + x1) / 2, 1.5f, z1), new Vector3(x1 - x0, 3f, 0.2f), L);
+            Invisible("C10_Cage_BlockW", C10(x0, 1.5f, (z0 + z1) / 2), new Vector3(0.2f, 3f, z1 - z0), L);
+            for (float x = x0 + 0.15f; x < x1; x += 0.32f) Box("C10_CageBarN", C10(x, 1.5f, z1), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+            for (float z = z0; z < z1; z += 0.32f) Box("C10_CageBarW", C10(x0, 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+        }
+
         /// <summary>기둥 위 탐조등. 아래쪽을 크게 훑는다.</summary>
         static void SearchLightPole(string name, Vector3 floorPos, float yaw, float phase, int chapter, Transform parent)
         {
@@ -3432,6 +3555,13 @@ namespace RobotPretend.EditorTools
             c9.liftTop = s_C9LiftTop;
             c9.liftDoor = s_C9LiftDoor;
             c9.liftBlocker = s_C9LiftBlocker;
+            var c10 = director.AddComponent<Ch10Control>(); // 챕터 10: 방송, 중계기 3개, U-01 깨우기
+            c10.roomCenter = s_C10RoomCenter;
+            c10.roomSize = s_C10RoomSize;
+            c10.deviceLight = s_C10DeviceLight;
+            c10.relays = s_C10Relays.ToArray();
+            c10.relayLights = s_C10RelayLights.ToArray();
+            c10.u01 = s_C10U01;
 
             // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
             var roll = new GameObject("RollCallZone");

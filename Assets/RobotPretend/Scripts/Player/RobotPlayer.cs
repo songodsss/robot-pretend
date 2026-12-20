@@ -411,6 +411,7 @@ namespace RobotPretend
             if (Ch7Control.Instance != null && Ch7Control.Instance.TryInteract(this)) return;
             if (Ch8Control.Instance != null && Ch8Control.Instance.TryInteract(this)) return;
             if (Ch9Control.Instance != null && Ch9Control.Instance.TryInteract(this)) return;
+            if (Ch10Control.Instance != null && Ch10Control.Instance.TryInteract(this)) return;
 
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
@@ -472,6 +473,11 @@ namespace RobotPretend
             {
                 string h9 = Ch9Control.Instance.GetHint(this);
                 if (h9 != null) return h9;
+            }
+            if (Ch10Control.Instance != null)
+            {
+                string h10 = Ch10Control.Instance.GetHint(this);
+                if (h10 != null) return h10;
             }
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
@@ -616,6 +622,7 @@ namespace RobotPretend
         {
             if (m_Suspicion != null && m_Suspicion.IsSeen) m_Suspicion.Add(8f);
             KnockHeardRpc(transform.position);
+            if (Ch10Control.Instance != null) Ch10Control.Instance.ServerHeardKnock(transform.position); // 엔딩: U-01에게 톡톡톡
         }
 
         [Rpc(SendTo.Everyone)]
