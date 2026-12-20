@@ -215,7 +215,7 @@ namespace RobotPretend
             if (m_AuthStart.Value >= 0 && !m_SealOpen.Value)
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_AuthStart.Value) / authSeconds);
-                GUI.Label(new Rect(x, 330 * ui, w, 36 * ui), $"음성 원본 릴 재생 · 인증 중 {Mathf.RoundToInt(t * 100f)}%", m_Style);
+                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"음성 원본 릴 재생 · 인증 중 {Mathf.RoundToInt(t * 100f)}%", m_Style);
             }
             if (m_Twist.Value)
             {

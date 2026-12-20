@@ -200,7 +200,7 @@ namespace RobotPretend
             if (m_RideStart.Value >= 0 && InLift(RobotPlayer.Local.transform.position))
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_RideStart.Value) / rideSeconds);
-                GUI.Label(new Rect(x, 330 * ui, w, 36 * ui), $"화물 승강기 출발 준비 {Mathf.RoundToInt(t * 100f)}%", m_Style);
+                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"화물 승강기 출발 준비 {Mathf.RoundToInt(t * 100f)}%", m_Style);
             }
         }
     }
