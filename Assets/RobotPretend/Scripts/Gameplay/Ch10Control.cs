@@ -1,0 +1,214 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 챕터 10 · 열쇠 목소리 (엔딩).
+    /// - 방송: 깨움 장치가 꽂힌 제어실 안에 누군가 있고, 지붕 중계기 3개가 모두 켜져 있을 때만 차오른다 (broadcastSeconds초).
+    /// - 오르도의 총공격: 몇 초마다 중계기 하나를 끈다. 지붕으로 나가 F로 다시 켜야 한다.
+    /// - 방송이 끝나면 U-01이 제어실 서쪽 문 앞에 온다. 곁에서 톡톡톡(K)하면 한서진으로 깨어난다 → 곁에 서 있으면 클리어 → 엔딩 컷신.
+    /// ChapterDirector와 같은 네트워크 오브젝트에 붙는다.
+    /// </summary>
+    public class Ch10Control : NetworkBehaviour
+    {
+        public const int Chapter = 10;
+        public static Ch10Control Instance { get; private set; }
+
+        [Header("방송 (씬 만들기 메뉴가 채운다)")]
+        public float broadcastSeconds = 120f;
+        public Vector3 roomCenter;
+        public Vector3 roomSize = new Vector3(12f, 4f, 12f);
+        public Light deviceLight;
+
+        [Header("중계기 3개")]
+        public Transform[] relays;
+        public Light[] relayLights;
+        public float useRange = 2f;
+        public Vector2 knockoutEvery = new Vector2(16f, 24f);
+
+        [Header("U-01")]
+        public GameObject u01;
+        public float knockRange = 4f;
+
+        readonly NetworkVariable<float> m_Progress = new NetworkVariable<float>(0f);
+        readonly NetworkVariable<byte> m_Down = new NetworkVariable<byte>(0);
+        readonly NetworkVariable<bool> m_Awake = new NetworkVariable<bool>(false);
+
+        bool m_WasPlaying;
+        bool m_U01Shown = true;
+        double m_NextKnockout;
+        GUIStyle m_Style;
+        static AudioClip s_Down, s_Up, s_Done;
+
+        public static bool Active => Instance != null && Instance.IsSpawned && ChapterDirector.Current == Chapter
+            && ChapterDirector.Instance != null && ChapterDirector.Instance.IsPlaying;
+
+        public static bool U01Awake => Instance != null && Instance.IsSpawned && ChapterDirector.Current == Chapter && Instance.m_Awake.Value;
+
+        public float Progress => m_Progress.Value;
+        public bool BroadcastDone => m_Progress.Value >= 1f;
+        public int RelaysDown { get { int n = 0, v = m_Down.Value; while (v != 0) { n += v & 1; v >>= 1; } return n; } }
+
+        void Awake() { Instance = this; }
+        public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
+
+        public void ServerReset()
+        {
+            if (!IsServer) return;
+            m_Progress.Value = 0f;
+            m_Down.Value = 0;
+            m_Awake.Value = false;
+            m_NextKnockout = GameClock.Now + 12f;
+        }
+
+        bool InRoom(Vector3 p)
+        {
+            Vector3 d = p - roomCenter;
+            return Mathf.Abs(d.x) <= roomSize.x / 2f && Mathf.Abs(d.y) <= roomSize.y / 2f && Mathf.Abs(d.z) <= roomSize.z / 2f;
+        }
+
+        int RelayNear(Vector3 pos)
+        {
+            if (relays == null) return -1;
+            for (int i = 0; i < relays.Length; i++)
+            {
+                if (relays[i] == null) continue;
+                Vector3 d = relays[i].position - pos; d.y = 0f;
+                if (d.magnitude <= useRange) return i;
+            }
+            return -1;
+        }
+
+        public string GetHint(RobotPlayer me)
+        {
+            if (!Active || me == null) return null;
+            int i = RelayNear(me.transform.position);
+            if (i < 0) return null;
+            return (m_Down.Value & (1 << i)) != 0 ? "[F] 중계기 다시 켜기" : "중계기 정상";
+        }
+
+        public bool TryInteract(RobotPlayer me)
+        {
+            if (!Active || me == null) return false;
+            int i = RelayNear(me.transform.position);
+            if (i < 0 || (m_Down.Value & (1 << i)) == 0) return false;
+            RestoreRpc(i);
+            return true;
+        }
+
+        [Rpc(SendTo.Server)]
+        void RestoreRpc(int index, RpcParams rpcParams = default)
+        {
+            RobotPlayer who = null;
+            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rpcParams.Receive.SenderClientId) who = p;
+            if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
+            if (index < 0 || relays == null || index >= relays.Length || RelayNear(who.transform.position) != index) return;
+            m_Down.Value &= (byte)~(1 << index);
+            RelayRpc(index, true);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void RelayRpc(int index, bool up)
+        {
+            if (s_Down == null) s_Down = ToneUtil.Sweep(500f, 120f, 0.8f);
+            if (s_Up == null) s_Up = ToneUtil.Sweep(200f, 700f, 0.5f);
+            if (relays != null && index < relays.Length && relays[index] != null)
+                AudioSource.PlayClipAtPoint(up ? s_Up : s_Down, relays[index].position + Vector3.up * 2f, 0.9f);
+            if (!up && RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", "그 목소리, 끄겠습니다. 하나씩.", 3f);
+        }
+
+        /// <summary>서버: 누군가 톡톡톡 두드렸다. 방송이 끝났고 U-01 곁이면 깨어난다.</summary>
+        public void ServerHeardKnock(Vector3 pos)
+        {
+            if (!IsServer || !Active || !BroadcastDone || m_Awake.Value || u01 == null) return;
+            Vector3 d = u01.transform.position - pos; d.y = 0f;
+            if (d.magnitude > knockRange) return;
+            m_Awake.Value = true;
+            AwakeRpc();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void AwakeRpc()
+        {
+            if (RobotTalk.Instance != null)
+                RobotTalk.Instance.ShowLine("U-01 · 한서진", "(톡, 톡, 톡) ...그 소리. 내가 녹음 전에 늘 하던 거야. ...고마워. 이제 기억나.", 7f);
+        }
+
+        void Update()
+        {
+            UpdateVisuals();
+            if (!IsSpawned || !IsServer) return;
+            bool playing = Active;
+            if (playing && !m_WasPlaying) ServerReset();
+            m_WasPlaying = playing;
+            if (!playing || BroadcastDone) return;
+
+            // 오르도가 중계기를 하나씩 끈다
+            if (GameClock.Now >= m_NextKnockout && relays != null && relays.Length > 0)
+            {
+                int i = Random.Range(0, relays.Length);
+                if ((m_Down.Value & (1 << i)) == 0) { m_Down.Value |= (byte)(1 << i); RelayRpc(i, false); }
+                m_NextKnockout = GameClock.Now + Random.Range(knockoutEvery.x, knockoutEvery.y);
+            }
+
+            if (m_Down.Value != 0) return;
+            bool guarded = false;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && InRoom(p.transform.position)) { guarded = true; break; }
+            if (!guarded) return;
+            m_Progress.Value = Mathf.Min(1f, m_Progress.Value + Time.deltaTime / Mathf.Max(10f, broadcastSeconds));
+            if (BroadcastDone) { m_Down.Value = 0; DoneRpc(); }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void DoneRpc()
+        {
+            if (s_Done == null) s_Done = ToneUtil.Sweep(300f, 900f, 1.5f);
+            AudioSource.PlayClipAtPoint(s_Done, roomCenter, 1f);
+            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("방송탑", "열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.", 5f);
+        }
+
+        void UpdateVisuals()
+        {
+            bool on = Active;
+            if (relayLights != null)
+                for (int i = 0; i < relayLights.Length; i++)
+                    if (relayLights[i] != null)
+                    {
+                        bool down = (m_Down.Value & (1 << i)) != 0;
+                        relayLights[i].color = down ? new Color(1f, 0.2f, 0.15f) : new Color(0.3f, 1f, 0.5f);
+                        relayLights[i].intensity = down ? (Mathf.Repeat(Time.time * 2f, 1f) > 0.5f ? 3f : 0.3f) : 1.5f;
+                    }
+            if (deviceLight != null) deviceLight.intensity = on ? 1f + m_Progress.Value * 3f + Mathf.Sin(Time.time * 3f) * 0.3f : 0.5f;
+            if (u01 != null)
+            {
+                bool show = !on || BroadcastDone; // 방송이 끝나야 나타난다 (렌더러만 끈다: 네트워크 오브젝트일 수 있어서)
+                if (show != m_U01Shown)
+                {
+                    m_U01Shown = show;
+                    foreach (var r in u01.GetComponentsInChildren<Renderer>()) r.enabled = show;
+                }
+            }
+        }
+
+        void OnGUI()
+        {
+            if (!Active || CutscenePlayer.Playing) return;
+            if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };
+            float ui = Screen.height / 1080f;
+            m_Style.fontSize = Mathf.RoundToInt(24 * ui);
+            float w = 760 * ui, x = (Screen.width - w) / 2f;
+            if (!BroadcastDone)
+            {
+                float bw = 520 * ui, bx = (Screen.width - bw) / 2f, by = 150 * ui;
+                GUI.color = new Color(0f, 0f, 0f, 0.6f);
+                GUI.DrawTexture(new Rect(bx, by, bw, 14 * ui), Texture2D.whiteTexture);
+                GUI.color = m_Down.Value != 0 ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.83f, 0.42f);
+                GUI.DrawTexture(new Rect(bx, by, bw * m_Progress.Value, 14 * ui), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(x, by + 16 * ui, w, 32 * ui), m_Down.Value != 0 ? "방송 멈춤 · 중계기를 다시 켜세요" : "열쇠 목소리 방송 중", m_Style);
+            }
+        }
+    }
+}

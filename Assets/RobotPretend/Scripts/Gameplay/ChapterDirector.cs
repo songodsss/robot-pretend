@@ -25,8 +25,9 @@ namespace RobotPretend
         public string chapter7Title = "챕터 7 · 오르도의 기억";
         public string chapter8Title = "챕터 8 · 슈트 아래";
         public string chapter9Title = "챕터 9 · 방송탑";
+        public string chapter10Title = "챕터 10 · 열쇠 목소리";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
-        public const int ChapterCount = 9;
+        public const int ChapterCount = 10;
         /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재세뇌실 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
@@ -86,9 +87,9 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
-        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
+        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 10 ? chapter10Title : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
-        public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
+        public int RequiredParts { get { if (Chapter == Ch10Control.Chapter) return 0; int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
         public static int UnlockedChapters
         {
@@ -176,6 +177,7 @@ namespace RobotPretend
             }
             // 챕터 3 (1막 마지막)을 깨면 숨은 기지 컷신
             if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint);
+            if ((State)current == State.Escaped && Chapter == Ch10Control.Chapter) CutscenePlayer.Play(CutscenePlayer.Ending);
         }
 
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
@@ -249,7 +251,8 @@ namespace RobotPretend
             }
 
             // 챕터 5: 납치된 동료를 구하기 전에는 출발 못 한다
-            bool rescuePending = Chapter == 5 && Ch5Control.Instance != null && Ch5Control.Instance.RescuePending;
+            bool rescuePending = (Chapter == 5 && Ch5Control.Instance != null && Ch5Control.Instance.RescuePending)
+                || (Chapter == Ch10Control.Chapter && !Ch10Control.U01Awake); // 챕터 10: 방송을 끝내고 U-01을 깨워야 끝난다
             if (CurrentState == State.Playing && m_Delivered.Value >= RequiredParts && !rescuePending)
                 m_State.Value = (byte)State.Assembling;
 
@@ -566,6 +569,7 @@ namespace RobotPretend
             if (Ch7Control.Instance != null) Ch7Control.Instance.ServerReset();
             if (Ch8Control.Instance != null) Ch8Control.Instance.ServerReset();
             if (Ch9Control.Instance != null) Ch9Control.Instance.ServerReset();
+            if (Ch10Control.Instance != null) Ch10Control.Instance.ServerReset();
             JamField.Clear();
 
             m_Delivered.Value = 0;
@@ -580,6 +584,7 @@ namespace RobotPretend
             switch (CurrentState)
             {
                 case State.Assembling:
+                    if (Chapter == 10) return $"U-01이 깨어났어요. 곁에 서서 마지막 방송을 지켜 주세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
@@ -590,6 +595,7 @@ namespace RobotPretend
                     if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
+                    if (Chapter == 10) return "열쇠 목소리가 공장을 덮었다. 챕터 10 클리어\n<color=#ffd36b>엔딩</color> · 사람들이 하나둘 고개를 든다...";
                     if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";
                     if (Chapter == 8) return "케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
@@ -602,7 +608,20 @@ namespace RobotPretend
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
                     string s;
-                    if (Chapter == 9)
+                    if (Chapter == 10)
+                    {
+                        var c10 = Ch10Control.Instance;
+                        if (c10 != null && c10.BroadcastDone)
+                            s = "방송 완료! 제어실 서쪽 문 앞의 U-01에게 다가가 톡톡톡(K)으로 두드리세요";
+                        else
+                        {
+                            s = $"열쇠 목소리 방송 {Mathf.RoundToInt((c10 != null ? c10.Progress : 0f) * 100f)}% · 제어실을 지키세요";
+                            if (c10 != null && c10.RelaysDown > 0) s += $"\n<color=#ff7766>중계기 {c10.RelaysDown}개가 꺼졌어요!</color> 지붕 중계기로 가서 F로 다시 켜세요 (꺼져 있으면 방송이 멈춰요)";
+                            else s += "\n오르도가 지붕 중계기 3개를 하나씩 끌 거예요. 꺼지면 바로 다시 켜세요";
+                        }
+                        s += "\n<color=#ff7766>오르도의 총공격</color> · 동료 목소리도 흉내 내요. 톡톡톡(K)으로 확인";
+                    }
+                    else if (Chapter == 9)
                     {
                         var c9 = Ch9Control.Instance;
                         s = $"깨움 장치를 방송탑 꼭대기 제어실 소켓으로 ({m_Delivered.Value}/{RequiredParts})";
