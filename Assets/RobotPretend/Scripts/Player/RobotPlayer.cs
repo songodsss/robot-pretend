@@ -29,7 +29,7 @@ namespace RobotPretend
 
         [Header("속도 (m/s)")]
         [Tooltip("평범한 작업 로봇의 걸음. 카메라 앞에서는 이 속도로 걸어야 안전하다.")]
-        public float walkSpeed = 2.2f;
+        public float walkSpeed = 3.2f;
         [Tooltip("로봇 능력: 질주. 감시 구역에서 쓰면 의심이 크게 오른다.")]
         public float runSpeed = 8f;
         public float smallCarrySpeedMultiplier = 0.8f;
