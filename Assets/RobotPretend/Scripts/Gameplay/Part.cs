@@ -178,6 +178,13 @@ namespace RobotPretend
             {
                 // 혼자 잡고 있음: 부품은 그대로, 너무 멀어지면 손을 놓는다
                 var holder = a != null ? a : b;
+                if (holder != null && SoloMode)
+                {
+                    // 혼자 하는 중(접속 1명): 무거운 부품도 혼자 앞에 들고 간다
+                    Transform t = holder.transform;
+                    transform.SetPositionAndRotation(t.position + t.forward * 0.9f + Vector3.up * 0.85f, Quaternion.Euler(0f, t.eulerAngles.y + 90f, 0f));
+                    return;
+                }
                 if (holder != null && Vector3.Distance(holder.transform.position, transform.position) > aloneReleaseDistance)
                     ServerRelease(holder.OwnerClientId);
             }
@@ -242,6 +249,9 @@ namespace RobotPretend
         }
 
         /// <summary>모든 플레이어의 "들고 있는 상태"를 다시 계산해 알려준다.</summary>
+        /// <summary>접속한 사람이 1명뿐이면 무거운 부품도 혼자 들 수 있다 (혼자 테스트, 혼자 플레이).</summary>
+        public static bool SoloMode => RobotPlayer.All.Count <= 1;
+
         public static void ServerRefreshCarryStates()
         {
             foreach (var player in RobotPlayer.All)
@@ -251,7 +261,7 @@ namespace RobotPretend
                 {
                     if (!part.IsHeldBy(player.OwnerClientId)) continue;
                     kind = !part.heavy ? CarryKind.Small
-                        : part.HolderCount == 2 ? CarryKind.HeavyPair : CarryKind.HeavyAlone;
+                        : part.HolderCount == 2 || SoloMode ? CarryKind.HeavyPair : CarryKind.HeavyAlone;
                     break;
                 }
                 player.ServerSetCarry(kind);
