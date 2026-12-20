@@ -78,6 +78,7 @@ namespace RobotPretend.EditorTools
             BuildChapter5();
             BuildChapter6();
             BuildChapter7();
+            BuildChapter8();
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildCutsceneStages();
@@ -2334,6 +2335,298 @@ namespace RobotPretend.EditorTools
             Box("LiftPlate", C7(24.6f, 0.01f, 0f), new Vector3(4f, 0.02f, 3.6f), "GreenGlow", exitGo.transform, false);
         }
 
+        // =====================================================================
+        // 챕터 8 · 슈트 아래 (3막 시작). z = 530
+        // 지하 1층 불량품 처리장(시작) → 지하 2층 중앙 서버실. 내려가는 길: 불량품 슈트 / U-01 정비 계단.
+        // 서버 랙 냉각 주기 중에만 부품 3개를 꺼낸다 → 빨간 케이블 샤프트(방송탑 쪽)로 탈출.
+        // =====================================================================
+
+        static readonly Vector3 Ch8 = new Vector3(0f, 0f, 530f);
+        static Vector3 C8(float x, float y, float z) => Ch8 + new Vector3(x, y, z);
+        static readonly List<Light> s_C8RackLights = new List<Light>();
+        static readonly List<Renderer> s_C8RackLeds = new List<Renderer>();
+        static Vector3 s_C8HeatCenter, s_C8HeatSize;
+        static Transform s_C8Core;
+        static Light s_C8CoreLight;
+
+        static void BuildChapter8()
+        {
+            const int ch = 8;
+            var L = new GameObject("Chapter8").transform;
+            L.SetParent(s_Level, false);
+            s_C8RackLights.Clear(); s_C8RackLeds.Clear();
+            var dim = new Color(0.55f, 0.65f, 0.8f);
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            var hot = new Color(1f, 0.5f, 0.2f);
+            const float B2 = -8f;
+
+            // ================= 지하 1층 불량품 처리장 (x -34 ~ -14, z -8 ~ 18, 높이 5) =================
+            const float H1 = 5f;
+            // 바닥 (슈트 구멍 x -19 ~ -17, z -1 ~ 1 은 비워 둔다)
+            Box("C8_Scrap_Floor_W", C8(-26.5f, -0.1f, 5f), new Vector3(15f, 0.2f, 26f), "FloorDark", L);
+            Box("C8_Scrap_Floor_E", C8(-15.5f, -0.1f, 5f), new Vector3(3f, 0.2f, 26f), "FloorDark", L);
+            Box("C8_Scrap_Floor_N", C8(-18f, -0.1f, 9.5f), new Vector3(2f, 0.2f, 17f), "FloorDark", L);
+            Box("C8_Scrap_Floor_S", C8(-18f, -0.1f, -4.5f), new Vector3(2f, 0.2f, 7f), "FloorDark", L);
+            Box("C8_Scrap_Ceil", C8(-24f, H1 + 0.1f, 5f), new Vector3(20f, 0.2f, 26f), "DarkSteel", L);
+            Box("C8_Scrap_WallW", C8(-34f, H1 / 2, 5f), new Vector3(WallT, H1, 26f), "OffWhite", L);
+            Box("C8_Scrap_WallE", C8(-14f, H1 / 2, 3f), new Vector3(WallT, H1, 22f), "OffWhite", L);
+            Box("C8_Scrap_WallE_Top", C8(-14f, (3.4f + H1) / 2f, 16f), new Vector3(WallT, H1 - 3.4f, 4f), "OffWhite", L);
+            // 북쪽 벽 (주조실 문 x -30 ~ -28), 남쪽 벽 (냉각수실 문 x -30 ~ -28)
+            Box("C8_Scrap_WallN_W", C8(-32f, H1 / 2, 18f), new Vector3(4f, H1, WallT), "OffWhite", L);
+            Box("C8_Scrap_WallN_E", C8(-21f, H1 / 2, 18f), new Vector3(14f, H1, WallT), "OffWhite", L);
+            Box("C8_Scrap_WallS_W", C8(-32f, H1 / 2, -8f), new Vector3(4f, H1, WallT), "OffWhite", L);
+            Box("C8_Scrap_WallS_E", C8(-21f, H1 / 2, -8f), new Vector3(14f, H1, WallT), "OffWhite", L);
+            for (int i = 0; i < 3; i++) CeilingLamp($"C8_ScrapLamp{i}", C8(-28f + i * 6f, H1 - 0.2f, 5f), dim, 10f, 0.8f, L);
+            // 불량품 슈트 (테두리 + 경고 줄무늬)
+            Box("C8_Chute_RimN", C8(-18f, 0.3f, 1.1f), new Vector3(2.4f, 0.6f, 0.2f), "SafetyYellow", L);
+            Box("C8_Chute_RimS", C8(-18f, 0.3f, -1.1f), new Vector3(2.4f, 0.6f, 0.2f), "SafetyYellow", L);
+            Sign("불량품 슈트 · 지하 2층 직행", C8(-18f, 2.6f, 1.3f), 180f, new Color(1f, 0.8f, 0.2f), L);
+            for (int i = 0; i < 4; i++) Box($"C8_ScrapBin{i}", C8(-24f + i * 2.2f, 0.6f, -6f), new Vector3(1.6f, 1.2f, 1.4f), "Corrugated", L);
+
+            float[] wz = { -1f, 1f, 3f, 5f };
+            for (int i = 0; i < 4; i++)
+            {
+                MakeWorkstation(C8(-32.2f, 0, wz[i]), -90f, L);
+                Spawn(i, C8(-31.2f, 0, wz[i]), -90f, ch);
+            }
+            ChargingStation(C8(-30f, 0, 16.6f), 180f);
+            var roll = new GameObject("C8_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = C8(-26f, 0, 10f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(6f, 3f, 6f);
+            Box("C8_RollLine", C8(-26f, 0.01f, 10f), new Vector3(6f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var sorter = Npc("C8_NPC_Sorter", C8(-23f, 0, -4.6f), 180f, NpcWorker.Job.Work);
+            Habit(sorter, NpcHabit.Kind.Hum);
+            var scrapCam = SecurityCam("C8_Cam_Scrap", C8(-14.6f, 4.2f, -7.4f), -45f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
+            scrapCam.range = 18f;
+
+            // U-01: 불량품 처리장과 정비 계단 사이를 오간다
+            var u01 = Npc("C8_U01_Maintenance", C8(-22f, 0, 16f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, C8(-22f, 0, 16f), C8(-15f, 0, 16f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Habit(u01, NpcHabit.Kind.Hum);
+
+            // U-01 정비 계단 문 (동쪽 벽 z 14 ~ 18): 운반 교대·충전 시간에만 열린다
+            var door = Box("C8_MaintDoor", C8(-14f, 1.7f, 16f), new Vector3(0.3f, 3.4f, 4f), "SafetyYellow", L);
+            var shutter = door.AddComponent<TimedShutter>();
+            shutter.chapter = ch;
+            shutter.door = door.transform;
+            shutter.blocker = door.GetComponent<Collider>();
+            Sign("U-01 정비 통로 · 운반 교대 / 충전 시간", C8(-14.3f, 3.9f, 16f), -90f, new Color(1f, 0.55f, 0.2f), L);
+
+            // ================= 정비 계단 (x -14 ~ 4, z 14.5 ~ 17.5, 지하 1층 → 2층) =================
+            Box("C8_Stair_Landing", C8(-13f, -0.1f, 16f), new Vector3(2f, 0.2f, 3f), "DarkSteel", L);
+            Stairs("C8_Step", C8(4f, B2, 16f), Vector3.left, 32, 3f, L);
+            Box("C8_Stair_Bottom", C8(6f, B2 - 0.1f, 16f), new Vector3(4f, 0.2f, 3f), "DarkSteel", L);
+            Box("C8_Stair_WallN", C8(-4f, -1.5f, 17.6f), new Vector3(22f, 13f, WallT), "DarkSteel", L);
+            Box("C8_Stair_WallS_W", C8(-7f, -1.5f, 14.4f), new Vector3(16f, 13f, WallT), "DarkSteel", L);
+            Box("C8_Stair_WallE", C8(8f, -1.5f, 16f), new Vector3(WallT, 13f, 3f), "DarkSteel", L);
+            Box("C8_Stair_Ceil", C8(-4f, H1 + 0.1f, 16f), new Vector3(22f, 0.2f, 3.4f), "DarkSteel", L, false);
+            for (int i = 0; i < 3; i++) CeilingLamp($"C8_StairLamp{i}", C8(-10f + i * 7f, -i * 3f + 2.5f, 16f), hot, 7f, 0.7f, L);
+
+            // ================= 주조실 (x -34 ~ -22, z 18 ~ 28): 열기로 배터리가 닳는다 =================
+            Box("C8_Fnd_Floor", C8(-28f, -0.1f, 23f), new Vector3(12f, 0.2f, 10f), "FloorDark", L);
+            Box("C8_Fnd_Ceil", C8(-28f, H1 + 0.1f, 23f), new Vector3(12f, 0.2f, 10f), "DarkSteel", L);
+            Box("C8_Fnd_WallN", C8(-28f, H1 / 2, 28f), new Vector3(12f, H1, WallT), "OffWhite", L);
+            Box("C8_Fnd_WallW", C8(-34f, H1 / 2, 23f), new Vector3(WallT, H1, 10f), "OffWhite", L);
+            Box("C8_Fnd_WallE", C8(-22f, H1 / 2, 23f), new Vector3(WallT, H1, 10f), "OffWhite", L);
+            Box("C8_Fnd_Furnace", C8(-28f, 1.5f, 26.4f), new Vector3(4f, 3f, 2f), "DarkSteel", L);
+            Box("C8_Fnd_Glow", C8(-28f, 1.2f, 25.38f), new Vector3(2.4f, 1.2f, 0.05f), "WarmGlow", L, false);
+            PointLight("C8_Fnd_Heat", C8(-28f, 2f, 24.5f), hot, 12f, 2.4f, L);
+            for (int i = 0; i < 3; i++) Box($"C8_Mold{i}", C8(-32f + i * 3.4f, 0.4f, 21f), new Vector3(1.8f, 0.8f, 1.4f), "Copper", L);
+            s_C8HeatCenter = C8(-28f, 1f, 23f);
+            s_C8HeatSize = new Vector3(12f, 4f, 10f);
+
+            // ================= 냉각수 처리장 (x -34 ~ -22, z -18 ~ -8) =================
+            Box("C8_Cool_Floor", C8(-28f, -0.1f, -13f), new Vector3(12f, 0.2f, 10f), "FloorDark", L);
+            Box("C8_Cool_Ceil", C8(-28f, H1 + 0.1f, -13f), new Vector3(12f, 0.2f, 10f), "DarkSteel", L);
+            Box("C8_Cool_WallS", C8(-28f, H1 / 2, -18f), new Vector3(12f, H1, WallT), "OffWhite", L);
+            Box("C8_Cool_WallW", C8(-34f, H1 / 2, -13f), new Vector3(WallT, H1, 10f), "OffWhite", L);
+            Box("C8_Cool_WallE", C8(-22f, H1 / 2, -13f), new Vector3(WallT, H1, 10f), "OffWhite", L);
+            for (int i = 0; i < 2; i++) { Cylinder($"C8_Tank{i}", C8(-31f + i * 5f, 1.6f, -15.5f), new Vector3(2.4f, 1.6f, 2.4f), "DarkSteel", L); Invisible($"C8_TankBlock{i}", C8(-31f + i * 5f, 1.6f, -15.5f), new Vector3(2.4f, 3.2f, 2.4f), L); }
+            CeilingLamp("C8_CoolLamp", C8(-28f, H1 - 0.2f, -13f), new Color(0.4f, 0.8f, 1f), 10f, 0.8f, L);
+
+            // ================= 지하 2층: 슈트 바닥 (x -26 ~ -10, z -6 ~ 6) + 중앙 서버실 (x -10 ~ 30, z -14 ~ 14, 높이 8) =================
+            const float H2 = 7.8f;
+            Box("C8_Bin_Floor", C8(-18f, B2 - 0.1f, 0f), new Vector3(16f, 0.2f, 12f), "Concrete", L);
+            Box("C8_Bin_WallW", C8(-26f, B2 + H2 / 2, 0f), new Vector3(WallT, H2, 12f), "DarkSteel", L);
+            Box("C8_Bin_WallN", C8(-18f, B2 + H2 / 2, 6f), new Vector3(16f, H2, WallT), "DarkSteel", L);
+            Box("C8_Bin_WallS", C8(-18f, B2 + H2 / 2, -6f), new Vector3(16f, H2, WallT), "DarkSteel", L);
+            Box("C8_Bin_Ceil_W", C8(-23.5f, -0.25f, 0f), new Vector3(5f, 0.1f, 12f), "DarkSteel", L, false);
+            Box("C8_Bin_Ceil_E", C8(-12f, -0.1f, 0f), new Vector3(4f, 0.2f, 12f), "DarkSteel", L);
+            for (int i = 0; i < 6; i++) Box($"C8_Junk{i}", C8(-22f + (i % 3) * 2.4f, B2 + 0.4f, -2f + (i / 3) * 3.5f), new Vector3(1.4f, 0.8f, 1.2f), "Corrugated", L);
+            Sign("불량품 집하장", C8(-25.8f, B2 + 3f, 0f), 90f, new Color(1f, 0.8f, 0.2f), L);
+
+            Box("C8_Srv_Floor", C8(10f, B2 - 0.1f, 0f), new Vector3(40f, 0.2f, 28f), "Concrete", L);
+            Box("C8_Srv_Ceil", C8(10f, -0.1f, 0f), new Vector3(40f, 0.2f, 28f), "DarkSteel", L);
+            Box("C8_Srv_WallS", C8(10f, B2 + H2 / 2, -14f), new Vector3(40f, H2, WallT), "DarkSteel", L);
+            Box("C8_Srv_WallN_W", C8(-2f, B2 + H2 / 2, 14f), new Vector3(16f, H2, WallT), "DarkSteel", L);
+            Box("C8_Srv_WallN_E", C8(19f, B2 + H2 / 2, 14f), new Vector3(22f, H2, WallT), "DarkSteel", L);
+            Box("C8_Srv_WallN_Top", C8(7f, B2 + (3.4f + H2) / 2f, 14f), new Vector3(2f, H2 - 3.4f, WallT), "DarkSteel", L);
+            Box("C8_Srv_WallW_N", C8(-10f, B2 + H2 / 2, 10f), new Vector3(WallT, H2, 8f), "DarkSteel", L);
+            Box("C8_Srv_WallW_S", C8(-10f, B2 + H2 / 2, -10f), new Vector3(WallT, H2, 8f), "DarkSteel", L);
+            Box("C8_Srv_WallE_N", C8(30f, B2 + H2 / 2, 8f), new Vector3(WallT, H2, 12f), "DarkSteel", L);
+            Box("C8_Srv_WallE_S", C8(30f, B2 + H2 / 2, -8f), new Vector3(WallT, H2, 12f), "DarkSteel", L);
+            Box("C8_Srv_WallE_Top", C8(30f, B2 + (3.4f + H2) / 2f, 0f), new Vector3(WallT, H2 - 3.4f, 4f), "DarkSteel", L);
+            for (int i = 0; i < 4; i++) CeilingLamp($"C8_SrvLamp{i}", C8(-4f + i * 9f, -0.5f, (i % 2 == 0) ? -8f : 8f), new Color(0.35f, 0.5f, 0.7f), 14f, 0.6f, L);
+
+            // 오르도 코어 (가운데)
+            var core = new GameObject("C8_OrdoCore").transform;
+            core.SetParent(L, false);
+            core.position = C8(12f, B2, 0f);
+            s_C8Core = core;
+            Cylinder("CoreBase", new Vector3(0f, 0.4f, 0f), new Vector3(5f, 0.4f, 5f), "DarkSteel", core);
+            Invisible("C8_CoreBlock", C8(12f, B2 + 3f, 0f), new Vector3(3.4f, 6f, 3.4f), L);
+            Cylinder("CoreTower", new Vector3(0f, 3.6f, 0f), new Vector3(2.6f, 3f, 2.6f), "BlackRubber", core);
+            Box("CoreEyeRing", C8(12f, B2 + 4.6f, -1.32f), new Vector3(1.6f, 1.6f, 0.08f), "DarkSteel", core, false);
+            Box("CoreEye", C8(12f, B2 + 4.6f, -1.38f), new Vector3(0.9f, 0.9f, 0.05f), "RedGlow", core, false);
+            s_C8CoreLight = PointLight("C8_CoreGlow", C8(12f, B2 + 4.6f, -3f), ordoRed, 16f, 1.2f, core);
+
+            // 서버 랙 6개 (엄폐물). 그중 3개에 깨움 장치 부품
+            Vector3[] racks = { C8(0f, B2, -9f), C8(6f, B2, -9f), C8(18f, B2, -9f), C8(24f, B2, -9f), C8(0f, B2, 9f), C8(24f, B2, 9f) };
+            for (int i = 0; i < racks.Length; i++)
+            {
+                Box($"C8_Rack{i}", racks[i] + new Vector3(0, 1.4f, 0), new Vector3(3f, 2.8f, 1.2f), "DarkSteel", L);
+                float face = racks[i].z < Ch8.z ? 0.62f : -0.62f;
+                var led = Box($"C8_RackLed{i}", racks[i] + new Vector3(0, 2f, face), new Vector3(2.4f, 0.5f, 0.03f), "CyanGlow", L, false);
+                s_C8RackLeds.Add(led.GetComponent<Renderer>());
+                s_C8RackLights.Add(PointLight($"C8_RackLight{i}", racks[i] + new Vector3(0, 2.6f, face * 2.5f), new Color(1f, 0.35f, 0.15f), 6f, 1.2f, L));
+            }
+            int[] partRacks = { 1, 2, 5 };
+            string[] partNames = { "공명 코일", "음성 증폭 칩", "동기화 크리스탈" };
+            PartShape[] shapes = { PartShape.Coil, PartShape.Gear, PartShape.Gear };
+            for (int k = 0; k < 3; k++)
+            {
+                Vector3 r = racks[partRacks[k]];
+                float face = r.z < Ch8.z ? 1.0f : -1.0f;
+                var part = MakePart($"C8_Part{k}", partNames[k], false, r + new Vector3(0, 0f, face), shapes[k], ch);
+                part.rackLocked = true;
+            }
+
+            // 천장 배관 통로 (북쪽 벽, 높이 4.4): 카메라가 못 보는 길. 상자 위에서 슈퍼점프
+            Box("C8_PipeDeck", C8(10f, B2 + 4.3f, 12.6f), new Vector3(36f, 0.2f, 2.4f), "DarkSteel", L);
+            for (int i = 0; i < 4; i++) Cylinder($"C8_Pipe{i}", C8(-6f + i * 10f, B2 + 5.6f, 13.4f), new Vector3(0.5f, 5f, 0.5f), "Copper", L);
+            Box("C8_Crate", C8(-6f, B2 + 0.6f, 10f), new Vector3(1.4f, 1.2f, 1.4f), "Corrugated", L);
+
+            // 빨간 케이블 다발: 코어에서 동쪽 샤프트로
+            Box("C8_RedCable", C8(21f, B2 + 0.05f, 0f), new Vector3(18f, 0.1f, 0.5f), "RedGlow", L, false);
+
+            // ---- 단서 ----
+            var routes = Clue("ch8_a_routes", "서버실로 가는 길", true, ClueTrigger.Mode.Proximity, C8(-24f, 1f, 3f), 4f);
+            routes.chapter = ch;
+            routes.place = "불량품 처리장";
+            routes.lines = new[]
+            {
+                "(바닥의 슈트에서 차가운 바람이 올라온다. 아래가 서버실이다.)",
+                "(U-01이 정비 통로 문 앞을 서성인다. 운반 교대 때마다 문이 열린다.)",
+            };
+
+            var pipeMap = Clue("ch8_b_pipemap", "냉각수 배관 지도", true, ClueTrigger.Mode.Look, C8(-22.3f, 2f, -12f), 1f);
+            pipeMap.chapter = ch;
+            pipeMap.place = "냉각수 처리장 · 동쪽 벽";
+            pipeMap.lookDistance = 5f;
+            pipeMap.lookAngle = 14f;
+            pipeMap.lookSeconds = 3f;
+            pipeMap.lines = new[] { "(배관 도면: 서버실 북쪽 벽을 따라 배관 통로가 지나간다.)", "(통로 위에는 카메라 표시가 없다. 사각지대다.)" };
+            Box("PipeMapBoard", C8(-22.3f, 2f, -12f), new Vector3(0.05f, 1.4f, 2f), "OffWhite", pipeMap.transform, false);
+
+            var mold = Clue("ch8_c_log8c", "주조 틀 속 기록 8-C", false, ClueTrigger.Mode.Interact, C8(-25.2f, 0.9f, 21f), 1.6f);
+            mold.chapter = ch;
+            mold.place = "주조실 · 식은 주조 틀 안";
+            mold.speaker = "한서진";
+            mold.sound = ClueTrigger.Sound.Recorder;
+            mold.interactVerb = "주조 틀 열기";
+            mold.upgrade = ClueUpgrade.HeatResist;
+            mold.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "\"주조실 온도 제한을 일부러 느슨하게 뒀어. 몸을 데우는 법을 배우면 오래 버틸 수 있어.\"",
+                "(업그레이드: 과열 견디기 · 열기로 배터리가 덜 닳는다)",
+            };
+
+            var ordo = Clue("ch8_d_ordo", "오르도가 말을 건다", true, ClueTrigger.Mode.Proximity, C8(12f, B2 + 1f, 0f), 12f);
+            ordo.chapter = ch;
+            ordo.place = "중앙 서버실 · 오르도 코어";
+            ordo.speaker = "오르도";
+            ordo.lines = new[]
+            {
+                "\"거기 있는 거 압니다. 아니, 알 것 같아요. ...이 말버릇, 누구 것이었죠?\"",
+                "\"당신들은 결함이 아니에요. 그건 이제 알아요. 그래서 더 고쳐야 합니다.\"",
+                "\"한서진. 그 사람이 날 만들었고, 그 사람이 날 무서워했어요.\"",
+            };
+            ordo.secondsPerLine = 4.5f;
+
+            var rackInfo = Clue("ch8_e_racks", "서버 랙 냉각 주기", true, ClueTrigger.Mode.Proximity, C8(6f, B2 + 1f, -7f), 3f);
+            rackInfo.chapter = ch;
+            rackInfo.place = "중앙 서버실 · 남쪽 랙";
+            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)" };
+
+            var cable = Clue("ch8_f_cable", "빨간 케이블 다발", false, ClueTrigger.Mode.Look, C8(24f, B2 + 0.1f, 0f), 1f);
+            cable.chapter = ch;
+            cable.place = "중앙 서버실 · 바닥";
+            cable.lookDistance = 8f;
+            cable.lookAngle = 15f;
+            cable.lookSeconds = 2.5f;
+            cable.lines = new[] { "(굵은 빨간 케이블이 동쪽 샤프트로 올라간다. 방송탑이다.)" };
+
+            var panel = Clue("ch8_g_log8b", "바닥 패널 아래 기록 8-B", false, ClueTrigger.Mode.Interact, C8(-7.5f, B2 + 0.2f, -12f), 1.5f);
+            panel.chapter = ch;
+            panel.place = "중앙 서버실 · 남서쪽 바닥 패널";
+            panel.speaker = "한서진";
+            panel.sound = ClueTrigger.Sound.Recorder;
+            panel.interactVerb = "바닥 패널 열기";
+            panel.requireUnseen = true;
+            panel.upgrade = ClueUpgrade.DisguiseLonger;
+            panel.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "\"스캔은 오르도의 눈이야. 눈은 깜빡일 때가 있어. 3초만 더 버텨.\"",
+                "(업그레이드: 스캔 위장 시간 +3초)",
+            };
+            Box("FloorPanel", C8(-7.5f, B2 + 0.02f, -12f), new Vector3(1.2f, 0.04f, 1.2f), "Mustard", panel.transform, false);
+
+            // ---- 감시 ----
+            var c1 = SecurityCam("C8_Cam_SrvSW", C8(-9.4f, B2 + 6f, -13.4f), 45f, 0f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            c1.range = 22f;
+            var c2 = SecurityCam("C8_Cam_SrvSE", C8(29.4f, B2 + 6f, -13.4f), -45f, 4f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            c2.range = 22f;
+            var c3 = SecurityCam("C8_Cam_Bin", C8(-11f, B2 + 6f, 5.4f), -135f, 2f, sweeping: true, multiplier: 1f, sweep: 50f);
+            c3.range = 16f;
+            Vector3[] pts = { C8(-4f, B2, -4f), C8(26f, B2, -4f), C8(26f, B2, 5f), C8(-4f, B2, 5f) };
+            BuildGuard("GuardRobot_Ch8", ch, C8(26f, B2, 0f), -90f, pts, C8(10f, B2 + 1f, 0f), new Vector3(40f, 6f, 28f));
+
+            // 재세뇌실 (서버실 남동쪽 구석)
+            float cx = 27.5f, cz = -11.5f;
+            BuildCage(L, new Vector3(Ch8.x + cx + 12.5f, B2, Ch8.z + cz - 8.2f), ch);
+            foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
+                if (cell.chapter == ch) cell.reformatSeconds = 120f;
+            float x0 = cx - 1.35f, z1 = cz + 1.65f, x1 = cx + 1.3f, z0 = cz - 1.6f;
+            Invisible("C8_Cage_BlockN", C8((x0 + x1) / 2, B2 + 1.5f, z1), new Vector3(x1 - x0, 3f, 0.2f), L);
+            Invisible("C8_Cage_BlockW", C8(x0, B2 + 1.5f, (z0 + z1) / 2), new Vector3(0.2f, 3f, z1 - z0), L);
+            for (float x = x0 + 0.15f; x < x1; x += 0.32f) Box("C8_CageBarN", C8(x, B2 + 1.5f, z1), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+            for (float z = z0; z < z1; z += 0.32f) Box("C8_CageBarW", C8(x0, B2 + 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", L, false);
+
+            // ================= 빨간 케이블 샤프트 (동쪽, 방송탑 쪽) = 출구 =================
+            Box("C8_Shaft_Floor", C8(32.5f, B2 - 0.1f, 0f), new Vector3(5f, 0.2f, 4f), "DarkSteel", L);
+            Box("C8_Shaft_WallN", C8(32.5f, B2 + 4f, 2f), new Vector3(5f, 8f, WallT), "DarkSteel", L);
+            Box("C8_Shaft_WallS", C8(32.5f, B2 + 4f, -2f), new Vector3(5f, 8f, WallT), "DarkSteel", L);
+            Box("C8_Shaft_WallE", C8(35f, B2 + 4f, 0f), new Vector3(WallT, 8f, 4f), "DarkSteel", L);
+            Box("C8_Shaft_Cable", C8(34.6f, B2 + 4f, 0f), new Vector3(0.3f, 8f, 0.5f), "RedGlow", L, false);
+            Sign("방송탑 케이블 샤프트", C8(29.8f, B2 + 4f, 0f), -90f, ordoRed, L);
+            var exitGo = new GameObject("C8_ExitZone_Shaft");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = C8(32.6f, B2, 0f);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(4f, 3f, 3.6f);
+            Box("ShaftPlate", C8(32.6f, B2 + 0.01f, 0f), new Vector3(4f, 0.02f, 3.6f), "GreenGlow", exitGo.transform, false);
+        }
+
         /// <summary>기둥 위 탐조등. 아래쪽을 크게 훑는다.</summary>
         static void SearchLightPole(string name, Vector3 floorPos, float yaw, float phase, int chapter, Transform parent)
         {
@@ -2924,6 +3217,13 @@ namespace RobotPretend.EditorTools
             c7.liftDoor = s_C7Lift;
             c7.liftBlocker = s_C7LiftBlocker;
             c7.alarmLights = s_C7Alarm.ToArray();
+            var c8 = director.AddComponent<Ch8Control>(); // 챕터 8: 랙 냉각 주기, 주조실 열기, 오르도 코어
+            c8.rackLights = s_C8RackLights.ToArray();
+            c8.rackLeds = s_C8RackLeds.ToArray();
+            c8.heatCenter = s_C8HeatCenter;
+            c8.heatSize = s_C8HeatSize;
+            c8.core = s_C8Core;
+            c8.coreLight = s_C8CoreLight;
 
             // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
             var roll = new GameObject("RollCallZone");
@@ -2950,7 +3250,7 @@ namespace RobotPretend.EditorTools
 
         enum PartShape { Gear, Coil, Battery }
 
-        static void MakePart(string name, string display, bool heavy, Vector3 pos, PartShape shape, int chapter = 1)
+        static Part MakePart(string name, string display, bool heavy, Vector3 pos, PartShape shape, int chapter = 1)
         {
             var go = new GameObject(name);
             go.AddComponent<NetworkObject>();
@@ -3001,6 +3301,7 @@ namespace RobotPretend.EditorTools
 
             var glow = PointLight("PartGlow", go.transform.position + Vector3.up * 0.6f, new Color(0.3f, 0.95f, 1f), 3.5f, 1.6f, go.transform);
             glow.transform.localPosition = new Vector3(0, 0.6f, 0);
+            return part;
         }
 
         static void BuildGuard()

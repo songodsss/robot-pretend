@@ -48,6 +48,12 @@ namespace RobotPretend
         public static bool JamLonger =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.JamLonger) != 0;
 
+        public static bool DisguiseLonger =>
+            Instance != null && (Instance.Upgrades & ClueUpgrade.DisguiseLonger) != 0;
+
+        public static bool HeatResist =>
+            Instance != null && (Instance.Upgrades & ClueUpgrade.HeatResist) != 0;
+
         /// <summary>이 id의 단서를 찾았는가 (문 열기 등).</summary>
         public static bool IsFoundId(string id)
         {

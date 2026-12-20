@@ -292,6 +292,7 @@ namespace RobotPretend
                 bool chargeTime = director != null && director.IsPlaying && director.CurrentBlock == WorkSchedule.Block.Charging;
                 battery += chargePerSecond * (chargeTime ? 2f : 1f) * Time.deltaTime;
             }
+            battery -= Ch8Control.HeatDrainAt(transform.position) * Time.deltaTime; // 챕터 8 주조실 열기
             battery = Mathf.Clamp(battery, 0f, BatteryMax);
             if (!Mathf.Approximately(battery, m_Battery.Value)) m_Battery.Value = battery;
 
@@ -408,6 +409,7 @@ namespace RobotPretend
             if (Ch5Control.Instance != null && Ch5Control.Instance.TryInteract(this)) return;
             if (Ch6Control.Instance != null && Ch6Control.Instance.TryInteract(this)) return;
             if (Ch7Control.Instance != null && Ch7Control.Instance.TryInteract(this)) return;
+            if (Ch8Control.Instance != null && Ch8Control.Instance.TryInteract(this)) return;
 
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
@@ -459,6 +461,11 @@ namespace RobotPretend
             {
                 string h7 = Ch7Control.Instance.GetHint(this);
                 if (h7 != null) return h7;
+            }
+            if (Ch8Control.Instance != null)
+            {
+                string h8 = Ch8Control.Instance.GetHint(this);
+                if (h8 != null) return h8;
             }
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
@@ -569,7 +576,7 @@ namespace RobotPretend
         void DisguiseRpc()
         {
             if (!Can(Ability.Disguise)) return;
-            m_DisguiseUntil.Value = GameClock.Now + disguiseSeconds;
+            m_DisguiseUntil.Value = GameClock.Now + disguiseSeconds + (ClueDirector.DisguiseLonger ? 3f : 0f);
             DisguiseOnRpc(transform.position);
         }
 
