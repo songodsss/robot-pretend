@@ -345,6 +345,9 @@ namespace RobotPretend.EditorTools
             RenderSettings.fogStartDistance = 30f;
             RenderSettings.fogEndDistance = 90f;
 
+            // URP를 켰으면 (메뉴 0번) 빛 번짐 · 색 보정 후처리 볼륨을 넣는다. 아니면 아무것도 안 함
+            UrpSetup.AddGlobalVolume(null);
+
             s_Level = new GameObject("Level").transform;
         }
 
