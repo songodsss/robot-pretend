@@ -1,0 +1,117 @@
+{
+"K/box-large": [
+1.1,
+0.55,
+1.0
+],
+"K/conveyor-long-stripe-sides": [
+2.0,
+0.4,
+1.0
+],
+"K/machine-connection-pipe": [
+1.2,
+1.75,
+1.5
+],
+"K/machine-window": [
+1.2,
+1.29,
+1.5
+],
+"K/robot-arm-a": [
+1.0,
+3.2,
+1.0
+],
+"K/screen-hanging-wide": [
+0.9,
+0.691,
+0.577
+],
+"K/warning-orange": [
+0.4,
+1.29,
+0.4
+],
+"Q/Columns/Column_MetalSupport": [
+0.957,
+0.044,
+4.0
+],
+"Q/Columns/Column_Pipes": [
+0.875,
+5.0,
+0.875
+],
+"Q/Platforms/Door_Frame_Square": [
+4.853,
+5.013,
+0.507
+],
+"Q/Platforms/Platform_DarkPlates": [
+4.0,
+0.0,
+4.0
+],
+"Q/Platforms/Platform_Metal": [
+4.0,
+0.0,
+4.0
+],
+"Q/Platforms/Platform_Simple": [
+4.0,
+0.0,
+4.0
+],
+"Q/Props/Prop_Barrel_Large": [
+0.508,
+1.103,
+0.532
+],
+"Q/Props/Prop_Computer": [
+0.743,
+1.593,
+0.562
+],
+"Q/Props/Prop_Crate4": [
+1.121,
+1.121,
+1.121
+],
+"Q/Props/Prop_Light_Wide": [
+2.64,
+0.182,
+0.445
+],
+"Q/Props/Prop_PipeHolder": [
+4.117,
+0.927,
+1.161
+],
+"Q/Walls/TopCables_Straight": [
+0.384,
+2.0,
+4.0
+],
+"Q/Walls/TopSimple_Straight": [
+0.0,
+2.0,
+4.0
+],
+"Q/Walls/WallAstra_Straight": [
+1.209,
+3.028,
+4.0
+],
+"Q/Walls/WallBand_Straight": [
+0.208,
+3.0,
+4.0
+],
+"Q/Walls/WallWindow_Straight": [
+0.32,
+3.187,
+4.0
+]
+}
