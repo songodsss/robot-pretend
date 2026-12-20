@@ -8,6 +8,13 @@
 
 ---
 
+## 그래픽 업그레이드 (URP)
+
+1. Unity 메뉴 **Robot Pretend → 0. 그래픽 업그레이드 (URP)** → 설치 (1~3분, 끝나면 자동으로 설정까지 이어서 해요)
+2. "URP 설정이 끝났어요" 창이 뜨면 **Robot Pretend → 1. 챕터 1 프로토타입 씬 만들기**를 다시 누르기
+
+켜지는 것: Forward+ 렌더링(불빛 수 제한 없음), SSAO(구석 그림자), ACES 톤매핑, 빛 번짐, 색 보정, 비네트. 설정 파일은 `Assets/RobotPretend/Settings/`에 생겨요. 후처리 값은 `PostFX_Factory.asset`에서 바꾸면 돼요.
+
 ## PC에서 처음 여는 방법 (한 번만 하면 됨)
 
 ### 1. 프로그램 설치
