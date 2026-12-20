@@ -31,7 +31,7 @@ namespace RobotPretend
 
         public override Transform EyeTransform => eye != null ? eye : transform;
         /// <summary>지금 챕터의 드론만 본다.</summary>
-        public override bool IsActive => base.IsActive && ChapterDirector.Current == chapter;
+        public override bool IsActive => base.IsActive && ChapterDirector.Current == chapter && !(chapter == Ch9Control.Chapter && Ch9Control.DronesAway);
 
         void Awake()
         {
@@ -91,6 +91,7 @@ namespace RobotPretend
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 180f * Time.deltaTime);
             }
             pos.y = a.y + height + Mathf.Sin(Time.time * 2f) * 0.06f; // 살짝 떠 있는 흔들림
+            if (chapter == Ch9Control.Chapter && Ch9Control.DronesAway) pos.y += 40f; // 챕터 9: 출격 중에는 하늘 멀리
             transform.position = pos;
 
             if (rotors != null && !frozen)

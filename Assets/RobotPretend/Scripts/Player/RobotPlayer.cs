@@ -410,6 +410,7 @@ namespace RobotPretend
             if (Ch6Control.Instance != null && Ch6Control.Instance.TryInteract(this)) return;
             if (Ch7Control.Instance != null && Ch7Control.Instance.TryInteract(this)) return;
             if (Ch8Control.Instance != null && Ch8Control.Instance.TryInteract(this)) return;
+            if (Ch9Control.Instance != null && Ch9Control.Instance.TryInteract(this)) return;
 
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
@@ -466,6 +467,11 @@ namespace RobotPretend
             {
                 string h8 = Ch8Control.Instance.GetHint(this);
                 if (h8 != null) return h8;
+            }
+            if (Ch9Control.Instance != null)
+            {
+                string h9 = Ch9Control.Instance.GetHint(this);
+                if (h9 != null) return h9;
             }
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
