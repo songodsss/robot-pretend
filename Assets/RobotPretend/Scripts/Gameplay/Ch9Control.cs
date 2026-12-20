@@ -31,12 +31,18 @@ namespace RobotPretend
         public Transform liftDoor;
         public Collider liftBlocker;
         public float rideSeconds = 3f;
+        [Tooltip("문이 닫히고 승강기가 올라가는 시간 (초). 끝나면 꼭대기에 도착")]
+        public float travelSeconds = 4f;
 
         readonly NetworkVariable<double> m_Lit0 = new NetworkVariable<double>(-1000);
         readonly NetworkVariable<double> m_Lit1 = new NetworkVariable<double>(-1000);
         readonly NetworkVariable<double> m_Lit2 = new NetworkVariable<double>(-1000);
         readonly NetworkVariable<bool> m_Unlocked = new NetworkVariable<bool>(false);
         readonly NetworkVariable<double> m_RideStart = new NetworkVariable<double>(-1);
+        readonly NetworkVariable<double> m_Travel = new NetworkVariable<double>(-1);     // 올라가는 중 (시작 시각)
+        readonly NetworkVariable<double> m_Arrive = new NetworkVariable<double>(-1000);  // 꼭대기 도착 시각
+        bool Traveling => m_Travel.Value >= 0;
+        static Texture2D s_Black;
 
         bool m_WasPlaying;
         float m_DoorBaseY;
@@ -75,6 +81,7 @@ namespace RobotPretend
             m_Lit0.Value = m_Lit1.Value = m_Lit2.Value = -1000;
             m_Unlocked.Value = false;
             m_RideStart.Value = -1;
+            m_Travel.Value = -1;
         }
 
         int ConsoleNear(Vector3 pos)
@@ -150,6 +157,23 @@ namespace RobotPretend
             m_WasPlaying = playing;
             if (!playing || !m_Unlocked.Value || liftTop == null) return;
 
+            // 올라가는 중: 문이 닫혀 있다. 시간이 다 되면 안에 있는 사람을 꼭대기에 내려 준다
+            if (Traveling)
+            {
+                if (GameClock.Now - m_Travel.Value < travelSeconds) return;
+                m_Travel.Value = -1;
+                m_Arrive.Value = GameClock.Now;
+                int k = 0;
+                foreach (var p in RobotPlayer.All)
+                {
+                    if (p == null || p.Suspicion == null || p.Suspicion.IsDetained || !InLift(p.transform.position)) continue;
+                    Vector3 off = new Vector3((k % 2) * 1.2f - 0.6f, 0.3f, (k / 2) * 1.2f - 0.6f);
+                    p.TeleportRpc(liftTop.position + off, liftTop.eulerAngles.y);
+                    k++;
+                }
+                return;
+            }
+
             bool anyone = false;
             foreach (var p in RobotPlayer.All)
                 if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && InLift(p.transform.position)) { anyone = true; break; }
@@ -157,22 +181,16 @@ namespace RobotPretend
             if (m_RideStart.Value < 0) { m_RideStart.Value = GameClock.Now; return; }
             if (GameClock.Now - m_RideStart.Value < rideSeconds) return;
             m_RideStart.Value = -1;
-            int k = 0;
-            foreach (var p in RobotPlayer.All)
-            {
-                if (p == null || p.Suspicion == null || p.Suspicion.IsDetained || !InLift(p.transform.position)) continue;
-                Vector3 off = new Vector3((k % 2) * 1.2f - 0.6f, 0.3f, (k / 2) * 1.2f - 0.6f);
-                p.TeleportRpc(liftTop.position + off, liftTop.eulerAngles.y);
-                k++;
-            }
+            m_Travel.Value = GameClock.Now; // 문 닫힘 → 출발
             RideRpc();
         }
 
         [Rpc(SendTo.Everyone)]
         void RideRpc()
         {
-            if (s_Lift == null) s_Lift = ToneUtil.Sweep(120f, 260f, 1.2f);
-            if (liftTop != null) AudioSource.PlayClipAtPoint(s_Lift, liftTop.position, 0.9f);
+            // 모터가 점점 높아지는 소리 (올라가는 시간 내내)
+            if (s_Lift == null) s_Lift = ToneUtil.Sweep(70f, 220f, travelSeconds);
+            if (liftZone != null) AudioSource.PlayClipAtPoint(s_Lift, liftZone.position + Vector3.up * 1.5f, 1f);
         }
 
         void UpdateVisuals()
@@ -181,11 +199,12 @@ namespace RobotPretend
             if (consoleLamps != null)
                 for (int i = 0; i < consoleLamps.Length; i++)
                     if (consoleLamps[i] != null) consoleLamps[i].enabled = on && IsLit(i);
-            if (liftBlocker != null && liftBlocker.enabled == (on && m_Unlocked.Value)) liftBlocker.enabled = !(on && m_Unlocked.Value);
+            bool open = on && m_Unlocked.Value && !Traveling; // 올라가는 동안은 문이 닫힌다
+            if (liftBlocker != null && liftBlocker.enabled == open) liftBlocker.enabled = !open;
             if (liftDoor != null)
             {
                 var lp = liftDoor.localPosition;
-                lp.y = Mathf.MoveTowards(lp.y, m_DoorBaseY + (on && m_Unlocked.Value ? 3.2f : 0f), Time.deltaTime * 2.5f);
+                lp.y = Mathf.MoveTowards(lp.y, m_DoorBaseY + (open ? 3.2f : 0f), Time.deltaTime * 2.5f);
                 liftDoor.localPosition = lp;
             }
         }
@@ -197,11 +216,35 @@ namespace RobotPretend
             float ui = Screen.height / 1080f;
             m_Style.fontSize = Mathf.RoundToInt(22 * ui);
             float w = 760 * ui, x = (Screen.width - w) / 2f;
-            if (m_RideStart.Value >= 0 && InLift(RobotPlayer.Local.transform.position))
+            var me = RobotPlayer.Local.transform.position;
+            if (Traveling && InLift(me))
+            {
+                // 층 표시: 1층 → 2층 → 3층 → 제어실, 끝에 화면이 어두워졌다가 꼭대기에서 밝아진다
+                float t = Mathf.Clamp01((float)(GameClock.Now - m_Travel.Value) / travelSeconds);
+                string[] floors = { "1층", "2층", "3층", "제어실" };
+                string floor = floors[Mathf.Min(3, Mathf.FloorToInt(t * 4f))];
+                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"▲ 화물 승강기 · {floor}", m_Style);
+                DrawFade(Mathf.InverseLerp(0.8f, 1f, t));
+                return;
+            }
+            float since = (float)(GameClock.Now - m_Arrive.Value);
+            if (since < 0.8f && liftTop != null && Vector3.Distance(me, liftTop.position) < 4f)
+                DrawFade(1f - since / 0.8f);
+            if (m_RideStart.Value >= 0 && InLift(me))
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_RideStart.Value) / rideSeconds);
                 GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"화물 승강기 출발 준비 {Mathf.RoundToInt(t * 100f)}%", m_Style);
             }
+        }
+
+        static void DrawFade(float a)
+        {
+            if (a <= 0f) return;
+            if (s_Black == null) { s_Black = new Texture2D(1, 1); s_Black.SetPixel(0, 0, Color.black); s_Black.Apply(); }
+            var c = GUI.color;
+            GUI.color = new Color(0, 0, 0, Mathf.Clamp01(a));
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), s_Black);
+            GUI.color = c;
         }
     }
 }
