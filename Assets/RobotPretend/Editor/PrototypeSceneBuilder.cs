@@ -4507,18 +4507,19 @@ namespace RobotPretend.EditorTools
 
         /// <summary>
         /// 글자 판. TextMesh는 한쪽 면에서만 바르게 보이고 뒤에서 보면 거울처럼 뒤집힌다.
-        /// 그래서 앞뒤로 한 장씩(뒤는 180도 돌린 것) 두어 어느 쪽에서 봐도 바르게 읽히게 한다.
+        /// 그래서 한 장만 두고, 카메라가 뒤에 있으면 SignFlip이 180도 뒤집어 어느 쪽에서 봐도 바르게 읽히게 한다.
         /// </summary>
         static void Sign(string text, Vector3 pos, float yaw, Color color, Transform parent)
         {
             var go = new GameObject("Sign_" + text);
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
-            SignFace(go.transform, "Front", 0f, text, color);
-            SignFace(go.transform, "Back", 180f, text, color);
+            // 한 장만 둔다 (글자 재질이 뒷면도 그려서 두 장이면 겹쳐 보였다). 뒤에서 보면 SignFlip이 뒤집는다
+            var face = SignFace(go.transform, "Face", 0f, text, color);
+            face.AddComponent<SignFlip>();
         }
 
-        static void SignFace(Transform parent, string name, float yaw, string text, Color color)
+        static GameObject SignFace(Transform parent, string name, float yaw, string text, Color color)
         {
             var face = new GameObject(name);
             face.transform.SetParent(parent, false);
@@ -4536,6 +4537,7 @@ namespace RobotPretend.EditorTools
                 tm.font = font;
                 face.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             }
+            return face;
         }
 
         /// <summary>
