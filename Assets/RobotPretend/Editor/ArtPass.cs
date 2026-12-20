@@ -20,6 +20,7 @@ namespace RobotPretend.EditorTools
         const string MatDir = "Assets/RobotPretend/Generated/Materials/ArtPass";
         const string QTex = PackRoot + "Quaternius_SciFi/Textures/";
         const string KTex = PackRoot + "Kenney_Factory/Textures/";
+        const string ETex = PackRoot + "Quaternius_Essentials/Textures/";
 
         [Serializable] class Region { public float[] center; public float[] size; }
         [Serializable] class Hide { public Region region; public string[] names; public string[] prefixes; }
@@ -30,7 +31,7 @@ namespace RobotPretend.EditorTools
         class Item
         {
             public string m; public float[] c; public float yaw; public float[] s; public bool flip;
-            public float[] tint; public bool col; public float[] face; public float[] box; public string mat;
+            public float[] tint; public bool col; public float[] face; public float[] box; public string mat; public float[] fit;
         }
         [Serializable] class Data { public string name; public Item[] items; public Hide hide; public Lights lights; }
 
@@ -78,7 +79,8 @@ namespace RobotPretend.EditorTools
         {
             int k = id.IndexOf('/');
             string pack = id.Substring(0, k), rest = id.Substring(k + 1);
-            return PackRoot + (pack == "Q" ? "Quaternius_SciFi/" : "Kenney_Factory/") + rest + ".fbx";
+            string dir = pack == "Q" ? "Quaternius_SciFi/" : pack == "E" ? "Quaternius_Essentials/" : "Kenney_Factory/";
+            return PackRoot + dir + rest + ".fbx";
         }
 
         static bool Place(Item it, Transform parent)
@@ -101,6 +103,15 @@ namespace RobotPretend.EditorTools
             go.transform.localScale = s * unit;
             Vector3 target = V(it.c);
             float yaw = it.yaw;
+            if (it.fit != null && it.fit.Length == 3)
+            {
+                // 목표 크기(월드)에 맞게 축마다 늘린다
+                go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                var bf = Bounds(rends);
+                Vector3 k = new Vector3(it.fit[0] / Mathf.Max(0.001f, bf.size.x), it.fit[1] / Mathf.Max(0.001f, bf.size.y), it.fit[2] / Mathf.Max(0.001f, bf.size.z));
+                if (Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, -90f)) < 1f) k = new Vector3(k.z, k.y, k.x);
+                go.transform.localScale = Vector3.Scale(go.transform.localScale, k);
+            }
             Settle(go, rends, yaw, it.flip, target);
 
             // 벽: 모델 원점은 늘 면 쪽에 있다. 원점이 반대편이면 180도 돌린다
@@ -188,6 +199,9 @@ namespace RobotPretend.EditorTools
             else if (n.StartsWith("M_Light")) key = "Q_Light";
             else if (n.StartsWith("M_Decal") || n.StartsWith("MI_Decal")) key = "Q_Decal";
             else if (n.StartsWith("colormap")) key = "K_Color";
+            else if (n.StartsWith("MI_Props_Batch1")) key = "E_Props1";
+            else if (n.StartsWith("MI_Props_Batch2")) key = "E_Props2";
+            else if (n.StartsWith("MI_Props_Crates")) key = "E_Crates";
             else key = "Q_Trim02";
 
             Color t = tint != null && tint.Length == 3 ? new Color(tint[0], tint[1], tint[2]) : Color.white;
@@ -201,6 +215,9 @@ namespace RobotPretend.EditorTools
                 case "Q_Trim02": m = Lit(QTex + "T_Trim_02_BaseColor.png", QTex + "T_Trim_02_Normal.png", OffWhite * t, 0.45f, 0.15f); break;
                 case "Q_Trim03": m = Lit(QTex + "T_Trim_03_BaseColor.png", QTex + "T_Trim_03_Normal.png", new Color(0.55f, 0.56f, 0.58f) * t, 0.5f, 0.4f); break;
                 case "Q_Padded": m = Lit(QTex + "T_PaddedWall_BaseColor.png", QTex + "T_PaddedWall_Normal.png", new Color(1f, 0.92f, 0.7f) * t, 0.4f, 0.1f); break;
+                case "E_Props1": m = Lit(ETex + "T_Props_Batch1_BaseColor.png", ETex + "T_Props_Batch1_Normal.png", Color.white * t, 0.45f, 0.2f); break;
+                case "E_Props2": m = Lit(ETex + "T_Props_Batch2_BaseColor.png", ETex + "T_Props_Batch2_Normal.png", Color.white * t, 0.45f, 0.2f); break;
+                case "E_Crates": m = Lit(ETex + "T_Props_Crates_BaseColor.png", ETex + "T_Props_Crates_Normal.png", Color.white * t, 0.35f, 0.1f); break;
                 case "Q_Light": m = MaterialUtil.CreateEmissive(new Color(0.95f, 0.97f, 1f), 4f); break;
                 case "Q_Decal": m = Lit(QTex + "T_Decals.png", null, Color.white * t, 0.4f, 0f); Cutout(m); break;
                 default: m = Lit(KTex + "colormap_robotpretend.png", null, Color.white * t, 0.55f, 0.15f); break;
@@ -343,6 +360,7 @@ namespace RobotPretend.EditorTools
                 var root = level.Find("Chapter" + ch);
                 if (root != null) AutoDress(root, null, ActStyle(ch), namedMat, "Chapter" + ch);
             }
+            DressMoving(level, namedMat);
         }
 
         /// <summary>챕터 1의 부품 창고 통로 · 정비실 (x 14~36). 키트 벽 대신 상자 벽에 팩 판을 붙인다.</summary>
@@ -385,7 +403,7 @@ namespace RobotPretend.EditorTools
                 boxes.Add(r);
             }
 
-            int walls = 0, floors = 0, ceils = 0, pillars = 0, lamps = 0;
+            int walls = 0, floors = 0, ceils = 0, pillars = 0, lamps = 0, props = 0;
             foreach (var r in boxes)
             {
                 var b = r.bounds; // 축에 맞춘 상자라서 bounds = 실제 크기
@@ -394,6 +412,7 @@ namespace RobotPretend.EditorTools
                 Vector3 sz = b.size;
                 float thin = Mathf.Min(sz.x, sz.z), lng = Mathf.Max(sz.x, sz.z);
 
+                if (PropSwap(r, b, outRoot)) { props++; continue; }
                 if (nm.EndsWith("_Panel") && mat == "LampPanel")
                 {
                     LampSwap(r, outRoot); lamps++;
@@ -422,7 +441,168 @@ namespace RobotPretend.EditorTools
                     if (go != null) { r.enabled = false; pillars++; }
                 }
             }
-            Debug.Log($"[ArtPass] {label}: 벽 {walls}, 바닥 {floors}, 천장 {ceils}, 기둥 {pillars}, 등 {lamps}");
+            Debug.Log($"[ArtPass] {label}: 벽 {walls}, 바닥 {floors}, 천장 {ceils}, 기둥 {pillars}, 등 {lamps}, 소품 {props}");
+        }
+
+        /// <summary>선반 · 책상 · 상자 · 캐비닛 상자를 소품 모델로 바꾼다 (상자 크기에 맞춤, 충돌체는 상자 그대로).</summary>
+        static bool PropSwap(MeshRenderer r, Bounds b, Transform outRoot)
+        {
+            string nm = r.name;
+            var p = r.transform.parent;
+            Vector3 sz = b.size;
+            float yaw = sz.x >= sz.z ? 0f : 90f;
+            Vector3 fitSz = yaw == 0f ? sz : new Vector3(sz.z, sz.y, sz.x); // 모델 기준(가로가 긴 쪽)
+            if (nm == "Shelf_Body" && p != null && p.name == "Shelf")
+            {
+                // 선반 두 칸을 등을 맞대고 두 줄로 (3.2 x 0.9 상자 → 1.6 x 0.45 네 개)
+                float half = (yaw == 0f ? sz.x : sz.z) / 2f, depth = (yaw == 0f ? sz.z : sz.x) / 2f;
+                for (int i = 0; i < 2; i++)
+                    for (int j = 0; j < 2; j++)
+                    {
+                        Vector3 along = yaw == 0f ? Vector3.right : Vector3.forward, across = yaw == 0f ? Vector3.forward : Vector3.right;
+                        Vector3 c = new Vector3(b.center.x, b.min.y, b.center.z) + along * (half * (i - 0.5f)) + across * (depth * (j - 0.5f));
+                        Swap("E/Prop_Shelves_WideTall", c, yaw + (j == 0 ? 180f : 0f), new Vector3(half, sz.y, depth), outRoot);
+                    }
+                foreach (var rr in p.GetComponentsInChildren<MeshRenderer>()) rr.enabled = false;
+                return true;
+            }
+            string model = null;
+            if (nm.Contains("Desk") && sz.y < 1.6f) model = fitSz.x > 2.4f ? "E/Prop_Desk_Medium" : "E/Prop_Desk_Small";
+            else if (nm.Contains("Crate") && !nm.Contains("Carried") && !nm.Contains("Belt"))
+                model = fitSz.x / Mathf.Max(0.1f, fitSz.z) > 1.8f ? "E/Prop_Crate_Large" : "E/Prop_Crate";
+            else if ((nm.Contains("Cabinet") || nm.Contains("Locker")) && sz.y > 1.2f) model = "E/Prop_Locker";
+            if (model == null) return false;
+            Swap(model, new Vector3(b.center.x, b.min.y, b.center.z), yaw, fitSz, outRoot);
+            r.enabled = false;
+            return true;
+        }
+
+        static void Swap(string model, Vector3 bottom, float yaw, Vector3 fit, Transform parent)
+        {
+            var it = new Item { m = model, c = new[] { bottom.x, bottom.y, bottom.z }, yaw = yaw, s = new[] { 1f, 1f, 1f }, fit = new[] { fit.x, fit.y, fit.z } };
+            Place(it, parent);
+        }
+
+        // ------------------------------------------------------------------
+        // 움직이는 것: 문 · 셔터에 팩 문 모델을 자식으로 붙이고(원래 움직임을 따라간다), 컨베이어가 돌아가게 한다.
+        // ------------------------------------------------------------------
+
+        public static void DressMoving(Transform level, Func<string, Material> namedMat)
+        {
+            if (!PacksPresent) return;
+            s_Named = namedMat;
+            int doors = 0, belts = 0;
+            var seen = new HashSet<Transform>();
+            foreach (var mb in level.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (mb == null) continue;
+                foreach (var f in mb.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                {
+                    if (f.FieldType != typeof(Transform)) continue;
+                    string fn = f.Name.ToLowerInvariant();
+                    if (!fn.Contains("door") && !fn.Contains("shutter")) continue;
+                    var t = f.GetValue(mb) as Transform;
+                    if (t == null || !seen.Add(t)) continue;
+                    if (SkinDoor(t, mb.GetType().Name == "TimedShutter")) doors++;
+                }
+            }
+            var beltMat = BeltMaterial();
+            foreach (var t in level.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "Conveyor") continue;
+                var belt = t.Find("Belt");
+                if (belt == null || t.GetComponent("ConveyorFlow") != null) continue;
+                var mr = belt.GetComponent<MeshRenderer>();
+                if (mr == null) continue;
+                // 이미 팩 컨베이어 모델로 덮인 곳(챕터 1 조립홀)은 벨트 상자를 다시 켜지 않고 위로 부품만 흘린다.
+                bool covered = !mr.enabled;
+                if (!covered) mr.sharedMaterial = beltMat;
+                // 꺼진 렌더러는 bounds가 비어 있을 수 있어서, 상자 크기로 직접 계산한다.
+                var b = new Bounds(belt.position, Vector3.Scale(belt.lossyScale, Vector3.one));
+                bool alongX = b.size.x >= b.size.z;
+                float len = alongX ? b.size.x : b.size.z;
+                var flow = t.gameObject.AddComponent<ConveyorFlow>();
+                flow.belt = covered ? null : mr;
+                flow.axis = alongX ? Vector3.right : Vector3.forward;
+                flow.length = len;
+                flow.stripesAlongV = !alongX;
+                flow.start = new Vector3(alongX ? b.min.x : b.center.x, b.max.y + (covered ? 0.12f : 0f), alongX ? b.center.z : b.min.z);
+                int n = Mathf.Clamp(Mathf.RoundToInt(len / 2.2f), 1, 8);
+                var items = new List<Transform>();
+                string[] cargo = { "E/Prop_Crate", "E/Prop_Barrel2_Closed", "E/Prop_Chest" };
+                for (int i = 0; i < n; i++)
+                {
+                    var it = new Item { m = cargo[i % cargo.Length], c = new[] { flow.start.x, flow.start.y, flow.start.z }, yaw = alongX ? 0f : 90f, s = new[] { 1f, 1f, 1f },
+                        fit = i % cargo.Length == 0 ? new[] { 0.55f, 0.5f, 0.5f } : i % cargo.Length == 1 ? new[] { 0.4f, 0.55f, 0.4f } : new[] { 0.7f, 0.36f, 0.4f } };
+                    int before = t.childCount;
+                    if (!Place(it, t)) continue;
+                    var go = t.GetChild(t.childCount - 1);
+                    foreach (var tr in go.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
+                    // 바닥 가운데가 벨트 위에 오도록 원점을 맞춘 빈 부모로 감싼다
+                    var holder = new GameObject("Cargo").transform;
+                    holder.SetParent(t, false);
+                    holder.position = flow.start;
+                    go.SetParent(holder, true);
+                    items.Add(holder);
+                }
+                flow.items = items.ToArray();
+                belts++;
+            }
+            Debug.Log($"[ArtPass] 문 {doors}개, 컨베이어 {belts}개 꾸밈");
+        }
+
+        static bool SkinDoor(Transform door, bool rollingShutter)
+        {
+            var mr = door.GetComponent<MeshRenderer>();
+            Renderer[] rends = mr != null ? new Renderer[] { mr } : door.GetComponentsInChildren<MeshRenderer>();
+            if (rends.Length == 0) return false;
+            var b = Bounds(rends);
+            if (b.size.y < 1.2f) return false;
+            bool alongX = b.size.x >= b.size.z;
+            string model = rollingShutter ? "K/door-wide-closed" : "Q/Platforms/Door_DarkMetal";
+            var holder = new GameObject("ArtDoor").transform;
+            holder.SetParent(door, true);
+            var it = new Item { m = model, c = new[] { b.center.x, b.min.y, b.center.z }, yaw = alongX ? 0f : 90f, s = new[] { 1f, 1f, 1f },
+                fit = new[] { alongX ? b.size.x : b.size.z, b.size.y, Mathf.Max(0.12f, alongX ? b.size.z : b.size.x) + 0.04f } };
+            if (!Place(it, holder)) { UnityEngine.Object.DestroyImmediate(holder.gameObject); return false; }
+            foreach (var tr in holder.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
+            foreach (var r in rends) r.enabled = false;
+            return true;
+        }
+
+        static Material BeltMaterial()
+        {
+            const string texPath = MatDir + "/BeltStripes.png";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex == null)
+            {
+                var t = new Texture2D(64, 16, TextureFormat.RGB24, false);
+                for (int x = 0; x < 64; x++)
+                    for (int y = 0; y < 16; y++)
+                    {
+                        bool rib = x % 32 < 6;
+                        float v = rib ? 0.2f : 0.07f;
+                        t.SetPixel(x, y, new Color(v, v, v * 1.05f));
+                    }
+                File.WriteAllBytes(texPath, t.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(texPath);
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            }
+            string path = MatDir + "/ArtPass_Belt.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = MaterialUtil.CreateLit(Color.white, 0.25f, 0f);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            if (tex != null)
+            {
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            }
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static readonly string[] MovingWords = { "Door", "Shutter", "Gate", "Lift", "Hatch", "Elevator", "Relay", "Lid", "Vault" };
