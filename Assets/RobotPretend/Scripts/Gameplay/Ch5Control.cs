@@ -379,8 +379,8 @@ namespace RobotPretend
             if (m_Entering)
             {
                 string shown = m_Typed.PadRight(4, '_');
-                GUI.Label(new Rect(x, 330 * ui, w, 40 * ui), "스캔 게이트 암호 (1~4 누르기)", m_Style);
-                GUI.Label(new Rect(x, 370 * ui, w, 60 * ui), string.Join(" ", shown.ToCharArray()), m_Big);
+                GUI.Label(new Rect(x, 620 * ui, w, 40 * ui), "스캔 게이트 암호 (1~4 누르기)", m_Style);
+                GUI.Label(new Rect(x, 660 * ui, w, 60 * ui), string.Join(" ", shown.ToCharArray()), m_Big);
             }
 
             if (CamerasFrozen)
@@ -392,7 +392,7 @@ namespace RobotPretend
             }
 
             if (m_Flash != null && Time.time < m_FlashUntil)
-                GUI.Label(new Rect(x, 440 * ui, w, 40 * ui), m_Flash, m_Style);
+                GUI.Label(new Rect(x, 720 * ui, w, 40 * ui), m_Flash, m_Style);
         }
     }
 }

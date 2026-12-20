@@ -242,7 +242,7 @@ namespace RobotPretend
 
             if (Time.time < m_LineUntil)
             {
-                var r = new Rect(w / 2 - 560, h * 0.30f, 1120, 70);
+                var r = new Rect(w / 2 - 560, h - 300f, 1120, 70); // 아래쪽 (상호작용 안내 바로 위), 가운데 알림과 안 겹치게
                 ConnectionMenu.PanelBox(r);
                 TerminalStyle.Text(new Rect(r.x + 20, r.y + 4, r.width - 40, 62),
                     $"<color=#ff6655>{m_LineSpeaker}:</color> {m_Line}", 22, Color.white, TextAnchor.MiddleCenter);

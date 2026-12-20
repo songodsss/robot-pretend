@@ -109,7 +109,7 @@ namespace RobotPretend
             if (HeatDrainAt(RobotPlayer.Local.transform.position) > 0f)
             {
                 GUI.color = new Color(1f, 0.6f, 0.3f);
-                GUI.Label(new Rect(x, 330 * ui, w, 36 * ui), ClueDirector.HeatResist ? "열기 · 과열 견디기로 버티는 중" : "열기! 배터리가 빨리 닳아요", m_Style);
+                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), ClueDirector.HeatResist ? "열기 · 과열 견디기로 버티는 중" : "열기! 배터리가 빨리 닳아요", m_Style);
                 GUI.color = Color.white;
             }
         }

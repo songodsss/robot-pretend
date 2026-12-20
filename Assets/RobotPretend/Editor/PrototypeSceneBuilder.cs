@@ -645,6 +645,13 @@ namespace RobotPretend.EditorTools
             SetCarryPath(carrier1, new Vector3(-11, 0, 1.05f), new Vector3(11, 0, 1.05f));
             var carrier2 = Npc("NPC_Carrier_2", new Vector3(11, 0, -1.05f), -90f, NpcWorker.Job.Carry);
             SetCarryPath(carrier2, new Vector3(11, 0, -1.05f), new Vector3(-11, 0, -1.05f));
+            // 정비실까지 부품을 나르는 로봇 2대 (홀 → 창고 문 → 정비실 문). 플레이어 혼자만 정비실로 가면 수상해 보여서
+            var maintRunner1 = Npc("NPC_MaintRunner_1", new Vector3(2, 0, 0.45f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(maintRunner1, new Vector3(2, 0, 0.45f), new Vector3(29.5f, 0, 0.45f));
+            var maintRunner2 = Npc("NPC_MaintRunner_2", new Vector3(24, 0, -0.45f), -90f, NpcWorker.Job.Carry);
+            SetCarryPath(maintRunner2, new Vector3(29.5f, 0, -0.45f), new Vector3(4, 0, -0.45f));
+            // 정비실 안에서 일하는 로봇 1대 (조립대 옆 정비 작업)
+            Npc("NPC_MaintWorker", new Vector3(34.6f, 0, -3.4f), -90f, NpcWorker.Job.Work);
 
             // ---- 충전소 ----
             ChargingStation(new Vector3(-12.6f, 0, -7.8f), 90f);

@@ -140,32 +140,34 @@ namespace RobotPretend
                 py += 58;
             }
 
-            // ---- 가운데: 경고 ----
+            // ---- 가운데: 경고 · 알림 ----
+            // 알림들은 위에서부터 차례로 쌓는다 (예전엔 칸마다 높이를 정해 둬서 둘이 동시에 뜨면 겹쳤다)
+            m_StackY = 150f;
             if (fw != null && fw.IsWarning)
-                Banner(w, 330, $"펌웨어 업데이트 {Mathf.CeilToInt(fw.SecondsLeftInPhase)}초 전 - 멈출 준비!", new Color(1f, 0.85f, 0.2f));
+                Banner(w, 0, $"펌웨어 업데이트 {Mathf.CeilToInt(fw.SecondsLeftInPhase)}초 전 - 멈출 준비!", new Color(1f, 0.85f, 0.2f));
             else if (fw != null && fw.IsFrozen)
-                Banner(w, 330, $"펌웨어 업데이트 중 - 움직이지 마세요! ({Mathf.CeilToInt(fw.SecondsLeftInPhase)})", new Color(1f, 0.35f, 0.25f));
+                Banner(w, 0, $"펌웨어 업데이트 중 - 움직이지 마세요! ({Mathf.CeilToInt(fw.SecondsLeftInPhase)})", new Color(1f, 0.35f, 0.25f));
 
             float rescue = director != null ? director.RescueProgress : -1f;
             bool someoneBrainwashed = false;
             foreach (var p in RobotPlayer.All) if (p != local && p.IsBrainwashed) someoneBrainwashed = true;
 
             if (director != null && director.IsCheckpointPending)
-                Banner(w, 430, "움직일 수 있는 동료가 없어요! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
+                Banner(w, 0, "움직일 수 있는 동료가 없어요! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
             {
                 var cellLine = HoldingCell.Instance;
                 if (rescue >= 0f)
-                    Banner(w, 430, $"동료가 제어판을 조작하고 있어요... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
+                    Banner(w, 0, $"동료가 제어판을 조작하고 있어요... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
                 else if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 430, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
+                    Banner(w, 0, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
                 else
-                    Banner(w, 430, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+                    Banner(w, 0, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
             }
             else if (rescue >= 0f)
-                Banner(w, 430, $"제어판 조작 중... {Mathf.RoundToInt(rescue * 100f)}% (패널 앞에서 떠나면 끊겨요)", new Color(0.5f, 1f, 0.7f));
+                Banner(w, 0, $"제어판 조작 중... {Mathf.RoundToInt(rescue * 100f)}% (패널 앞에서 떠나면 끊겨요)", new Color(0.5f, 1f, 0.7f));
             else if (someoneBrainwashed && !local.IsBrainwashed)
-                Banner(w, 430, sus != null && sus.KeyCharged
+                Banner(w, 0, sus != null && sus.KeyCharged
                     ? "동료가 재세뇌됐어요! 습관이 하나도 없는 로봇을 찾아 Y (열쇠 목소리)\n엉뚱한 로봇에 틀면 큰 소리가 나요"
                     : "동료가 재세뇌됐어요! 열쇠 목소리 녹음기가 비었어요. 숨은 기지에서 충전해야 해요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
@@ -175,22 +177,22 @@ namespace RobotPretend
                 {
                     float worst = 0f;
                     foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 430, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
                 }
                 else
-                    Banner(w, 430, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)", new Color(1f, 0.6f, 0.3f));
+                    Banner(w, 0, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)", new Color(1f, 0.6f, 0.3f));
             }
             else if (guard != null && guard.IsChasing)
-                Banner(w, 430, sus != null && sus.Value >= SuspicionMeter.Max
+                Banner(w, 0, sus != null && sus.Value >= SuspicionMeter.Max
                     ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
                     : "경비 로봇이 누군가를 쫓고 있어요", new Color(1f, 0.55f, 0.3f));
 
             // ---- 새 능력 알림 ----
             string toast = director != null ? director.Toast : null;
-            if (toast != null) Banner(w, 230, toast, new Color(0.5f, 1f, 1f), 96);
+            if (toast != null) Banner(w, 0, toast, new Color(0.5f, 1f, 1f), 96);
             var clues = ClueDirector.Instance;
             string clueToast = clues != null ? clues.Toast : null;
-            if (clueToast != null) Banner(w, toast != null ? 340 : 230, clueToast, new Color(1f, 0.85f, 0.45f), 72);
+            if (clueToast != null) Banner(w, 0, clueToast, new Color(1f, 0.85f, 0.45f), 72);
 
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
@@ -281,8 +283,13 @@ namespace RobotPretend
             Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
         }
 
+        float m_StackY = 150f;
+
+        /// <summary>가운데 알림 한 줄. y는 무시하고 앞 알림 바로 아래에 쌓는다.</summary>
         void Banner(float w, float y, string text, Color color, float height = 70f)
         {
+            y = m_StackY;
+            m_StackY += height + 8f;
             ConnectionMenu.PanelBox(new Rect(w / 2 - 520, y, 1040, height));
             Label(new Rect(w / 2 - 500, y + 4, 1000, height - 8), text, height > 70f ? 26 : 30, TextAnchor.MiddleCenter, color);
         }
