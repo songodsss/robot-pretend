@@ -179,7 +179,7 @@ namespace RobotPretend
             StaticAmount = 0f;
 
             yield return Say("...들려? 내 목소리가 들린다면, 너는 아직 너야.", 4f);
-            yield return Say("몸은 기계가 됐지만, 생각은 네 거야. 천천히 해.", 3.5f);
+            yield return Say("몸은 기계가 됐어. 그래도 생각은 네 거야. ...천천히.", 3.5f);
 
             // ---- 4. 둘러보기 ----
             CurrentStep = Step.Look;
@@ -220,7 +220,7 @@ namespace RobotPretend
 
             // ---- 7. 작업 동작 ----
             CurrentStep = Step.Work;
-            yield return Say("카메라가 볼 때는 다른 로봇처럼 일해야 해. 작업대 앞에서 Q, E, Q.", 4.5f);
+            yield return Say("카메라가 볼 때는 다른 로봇처럼 일해. 조이고, 풀고, 조이고. 박자를 놓치지 마.", 4.5f);
             Unlock(Ability.Work);
             int startCycles = player.WorkCyclesCompleted;
             while (player != null && player.WorkCyclesCompleted < startCycles + 2)
@@ -233,12 +233,12 @@ namespace RobotPretend
 
             // ---- 8. 손 쓰기 ----
             CurrentStep = Step.Hands;
-            yield return Say("잘했어. 이제 손도 쓸 수 있어. F로 물건을 집을 수 있을 거야.", 4f);
+            yield return Say("잘했어. 이제 손도 네 거야. 물건을 집을 수 있을 거야.", 4f);
             Unlock(Ability.Interact | Ability.Talk);
 
             // ---- 9. 마무리 ----
             CurrentStep = Step.Outro;
-            yield return Say("정비실에 내 기록을 남겨 뒀어. 그걸 들으면 몸의 제한을 더 풀어 줄게.", 4.5f);
+            yield return Say("정비실에 내 기록을 숨겨 뒀어. 찾아서 들어 줘. 몸이 조금 더 풀릴 거야.", 4.5f);
             yield return Say("같은 목소리를 들은 유닛이 더 있을 거야. ...조심해.", 3.5f);
             Finish();
         }
