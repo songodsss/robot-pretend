@@ -71,6 +71,7 @@ namespace RobotPretend.EditorTools
             BuildLevel();
             BuildMainFloor();
             BuildGameplay();
+            ArtPass.Apply("ch1_hall", s_Level, Mat); // 팩 모델 아트 패스 (Art/Packs가 있을 때만, 맵 스레드 담당)
             BuildHideout();
             BuildChapter2();
             BuildChapter3();
