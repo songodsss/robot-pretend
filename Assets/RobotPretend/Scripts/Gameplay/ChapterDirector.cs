@@ -24,8 +24,9 @@ namespace RobotPretend
         public string chapter6Title = "챕터 6 · 기록 보관소";
         public string chapter7Title = "챕터 7 · 오르도의 기억";
         public string chapter8Title = "챕터 8 · 슈트 아래";
+        public string chapter9Title = "챕터 9 · 방송탑";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
-        public const int ChapterCount = 8;
+        public const int ChapterCount = 9;
         /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재세뇌실 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
@@ -85,7 +86,7 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
-        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
+        public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
@@ -564,6 +565,7 @@ namespace RobotPretend
             if (Ch6Control.Instance != null) Ch6Control.Instance.ServerReset();
             if (Ch7Control.Instance != null) Ch7Control.Instance.ServerReset();
             if (Ch8Control.Instance != null) Ch8Control.Instance.ServerReset();
+            if (Ch9Control.Instance != null) Ch9Control.Instance.ServerReset();
             JamField.Clear();
 
             m_Delivered.Value = 0;
@@ -578,6 +580,7 @@ namespace RobotPretend
             switch (CurrentState)
             {
                 case State.Assembling:
+                    if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 6) return $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
@@ -587,6 +590,7 @@ namespace RobotPretend
                     if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
+                    if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";
                     if (Chapter == 8) return "케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
                     if (Chapter == 6) return "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
@@ -598,7 +602,15 @@ namespace RobotPretend
                     return "전수 검사가 시작됐어요. 탈출 실패...";
                 default:
                     string s;
-                    if (Chapter == 8)
+                    if (Chapter == 9)
+                    {
+                        var c9 = Ch9Control.Instance;
+                        s = $"깨움 장치를 방송탑 꼭대기 제어실 소켓으로 ({m_Delivered.Value}/{RequiredParts})";
+                        if (c9 != null && !c9.LiftUnlocked) s += $"\n탑 1·2·3층 콘솔을 거의 동시에 켜면 화물 승강기가 풀려요 ({c9.ConsolesLit}/3)";
+                        else s += "\n화물 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요";
+                        s += Ch9Control.DronesAway ? "\n<color=#7fd8ff>드론 출격 중!</color> 지금 마당을 건너요" : "\n드론이 모두 출격하는 40초를 노리세요 (격납고 시간표)";
+                    }
+                    else if (Chapter == 8)
                     {
                         s = $"서버실 랙에서 깨움 장치의 마지막 부품을 꺼내 빨간 케이블 샤프트로 ({m_Delivered.Value}/{RequiredParts})";
                         s += Ch8Control.RacksCooling ? "\n<color=#7fd8ff>랙 냉각 중!</color> 지금 부품을 꺼낼 수 있어요" : "\n랙은 냉각 주기(파란 불) 중에만 열려요";

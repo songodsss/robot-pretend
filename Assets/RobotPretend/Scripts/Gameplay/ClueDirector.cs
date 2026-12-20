@@ -40,7 +40,7 @@ namespace RobotPretend
         AudioClip m_KnockClip, m_MurmurClip, m_RecorderClip, m_FoundClip;
 
         public static float BatteryMultiplier =>
-            Instance != null && (Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 1.2f : 1f;
+            Instance == null ? 1f : 1f + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 0.2f : 0f) + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20b) != 0 ? 0.2f : 0f);
 
         public static bool SuperJumpQuiet =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
