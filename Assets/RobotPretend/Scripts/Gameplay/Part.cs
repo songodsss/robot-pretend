@@ -19,6 +19,8 @@ namespace RobotPretend
         public string displayName = "부품";
         [Tooltip("켜면 둘이 들어야 하는 무거운 부품")]
         public bool heavy;
+        /// <summary>챕터 8 서버 랙 부품: 랙 냉각 중에만 꺼낼 수 있다.</summary>
+        public bool rackLocked;
         [Tooltip("어느 챕터의 부품인가 (1부터)")]
         public int chapter = 1;
         [Tooltip("무거운 부품을 혼자 잡고 이만큼 멀어지면 손을 놓는다")]
@@ -46,7 +48,8 @@ namespace RobotPretend
         public bool IsHeldBy(ulong clientId) => m_HolderA.Value == clientId || m_HolderB.Value == clientId;
 
         public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value &&
-            (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne);
+            (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne) &&
+            (!rackLocked || IsHeld || Ch8Control.RacksCooling);
 
         void Awake()
         {
