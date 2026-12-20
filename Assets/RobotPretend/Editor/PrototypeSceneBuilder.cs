@@ -72,6 +72,7 @@ namespace RobotPretend.EditorTools
             BuildMainFloor();
             BuildGameplay();
             ArtPass.Apply("ch1_hall", s_Level, Mat); // 팩 모델 아트 패스 (Art/Packs가 있을 때만, 맵 스레드 담당)
+            ArtPass.DressCh1Rest(s_Level, Mat);
             BuildHideout();
             BuildChapter2();
             BuildChapter3();
@@ -82,6 +83,7 @@ namespace RobotPretend.EditorTools
             BuildChapter8();
             BuildChapter9();
             BuildChapter10();
+            ArtPass.AutoDressChapters(s_Level, Mat); // 챕터 2~10 상자 벽 · 바닥 · 천장에 팩 판 (맵 스레드 담당)
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
             BuildCutsceneStages();
