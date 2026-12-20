@@ -581,7 +581,7 @@ namespace RobotPretend
                 AudioSource.PlayClipAtPoint(s_WrongClip, pos + Vector3.up * 1.4f, 1f);
             }
             if (RobotTalk.Instance != null)
-                RobotTalk.Instance.ShowLine("열쇠 목소리", woke ? "(…들려? 너는 사람이야. 돌아와.) 동료가 깨어났다!" : "(지직— 엉뚱한 로봇이다. 큰 소리가 공장에 울렸다.)", 3.5f);
+                RobotTalk.Instance.ShowLine("열쇠 목소리", woke ? "(…들려? 일어나. 여기서 나가야 해.) 동료가 깨어났다!" : "(지직— 엉뚱한 로봇이다. 큰 소리가 공장에 울렸다.)", 3.5f);
         }
 
         [Rpc(SendTo.Server)]

@@ -178,8 +178,8 @@ namespace RobotPretend
             BlackAlpha = 0f;
             StaticAmount = 0f;
 
-            yield return Say("...들려? 내 목소리가 들린다면, 너는 아직 너야.", 4f);
-            yield return Say("몸은 기계가 됐어. 그래도 생각은 네 거야. ...천천히.", 3.5f);
+            yield return Say("...들려? 들리면 됐어. 놀라지 말고, 그대로 있어.", 4f);
+            yield return Say("몸은 기계지만, 머리는 아직 사람이야. ...천천히.", 3.5f);
 
             // ---- 4. 둘러보기 ----
             CurrentStep = Step.Look;
