@@ -71,7 +71,6 @@ namespace RobotPretend.EditorTools
             // 하나로 이어진 공장 (방 48곳) + 그 안의 챕터 1~5. 예전 따로 떨어진 챕터 1~5 구역(BuildLevel, BuildChapter2~5)은 더 안 만든다
             BuildWorld();
             BuildHideout();
-            BuildChapter8();
             BuildChapter9();
             BuildChapter10();
             ArtPass.AutoDressChapters(s_Level, Mat); // 챕터 2~10 상자 벽 · 바닥 · 천장에 팩 판 (맵 스레드 담당)

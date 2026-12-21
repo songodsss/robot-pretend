@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 7;
+        const int ConnectedChapters = 8;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -39,6 +39,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh5();
             BuildWorldCh6();
             BuildWorldCh7();
+            BuildWorldCh8();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -798,7 +799,7 @@ namespace RobotPretend.EditorTools
             var cage = R("cage");
             if (cage != null)
             {
-                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7 }; } // 챕터 6, 7도 같은 칸
+                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7, 8 }; } // 챕터 6~8도 같은 칸
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
@@ -1480,11 +1481,15 @@ namespace RobotPretend.EditorTools
                 {
                     var plat = cage.GetComponent<TourPlatform>();
                     if (plat != null) Object.DestroyImmediate(plat);
-                    cage.localPosition += Vector3.up * 21f;
+                    var parked = cage.gameObject.AddComponent<ParkedLift>(); // 챕터 7까지 3층, 8부터 지하 2층
+                    parked.lowLocal = cage.localPosition;
+                    parked.highLocal = cage.localPosition + Vector3.up * 28f;
+                    parked.fromChapter = 8;
+                    cage.localPosition = parked.highLocal;
                     var sideL = FindDeep(cage, "SideL"); // 서쪽(연구실 쪽)이 막혀 있어서 연다
                     if (sideL != null) Object.DestroyImmediate(sideL.gameObject);
                 }
-                Vector3 inCage = shaft.FromCorner(2.4f, 2.2f, 21f);
+                Vector3 inCage = shaft.FromCorner(2.4f, 2.2f, 28f);
                 var exitGo = new GameObject("C7_ExitZone_Lift");
                 exitGo.transform.SetParent(L, false);
                 exitGo.transform.position = inCage;
@@ -1500,6 +1505,177 @@ namespace RobotPretend.EditorTools
                 gate.lamp = PointLight("Ch7_LiftLamp", inCage + Vector3.up * 2.6f, new Color(1f, 0.25f, 0.15f), 4f, 1.4f, gateGo.transform);
                 gate.triggerCenter = inCage + Vector3.up * 1.3f;
                 gate.triggerSize = new Vector3(2.8f, 2.6f, 3.2f);
+            }
+        }
+        // =====================================================================
+        // 챕터 8 · 슈트 아래 (3막 시작). U-01 승강기로 지하 2층에 내려와 정비 터널을 따라 서쪽 서버실로.
+        // 랙 냉각 주기에만 부품 3개를 꺼내 → 오르도 코어 → 물류동 계단실로 옥상까지 들고 올라간다.
+        // =====================================================================
+        static void BuildWorldCh8()
+        {
+            const int ch = 8;
+            var shaft = R("u01_lift"); var srv = R("server"); var core = R("ordo_core"); var tun = R("tunnel_b2");
+            var tunU = R("tunnel_b2_u01"); var stairs = R("core_logi"); var roof = R("hall_logi_r"); var fnd = R("foundry"); var ab1 = R("archive_b1");
+            if (shaft == null || srv == null) return;
+            var L = new GameObject("World_Ch8").transform;
+            L.SetParent(s_Level, false);
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            s_C8RackLights.Clear(); s_C8RackLeds.Clear();
+
+            // ---- 시작: 지하 2층에 내려온 U-01 승강기 안 ----
+            float[,] sp = { { 1.8f, 1.6f }, { 3.0f, 1.6f }, { 1.8f, 2.8f }, { 3.0f, 2.8f } };
+            for (int i = 0; i < 4; i++) Spawn(i, shaft.FromCorner(sp[i, 0], sp[i, 1]), 180f, ch);
+            if (tunU != null)
+            {
+                var routes = Clue("ch8_a_routes", "정비 터널", true, ClueTrigger.Mode.Proximity, tunU.FromCorner(2f, 7.5f, 1f), 3f);
+                routes.chapter = ch;
+                routes.place = "지하 2층 · 정비 터널 입구";
+                routes.lines = new[]
+                {
+                    "(승강기가 멈췄다. 차가운 바람. 터널이 서쪽으로 끝없이 이어진다.)",
+                    "(U-01은 날마다 이 길로 오르도를 고치러 간다. 끝에 서버실이 있다.)",
+                };
+            }
+            if (tun != null)
+            {
+                var u01 = Npc("C8_U01_Maintenance", tun.FromCorner(110f, 1.5f), -90f, NpcWorker.Job.Carry);
+                var u01Visual = u01.GetComponent<RobotVisual>();
+                u01Visual.applyTint = true;
+                u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+                u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+                SetCarryPath(u01, tun.FromCorner(110f, 1.5f), tun.FromCorner(6f, 1.5f));
+                Habit(u01, NpcHabit.Kind.Hum);
+                var map = Clue("ch8_b_pipemap", "정비 터널 도면", true, ClueTrigger.Mode.Look, tun.FromCorner(80f, 2.95f, 1.8f), 1f);
+                map.chapter = ch;
+                map.place = "정비 터널 · 북쪽 벽";
+                map.lookDistance = 5f;
+                map.lookAngle = 14f;
+                map.lookSeconds = 3f;
+                map.lines = new[] { "(도면: 서버실 동쪽 문 → 랙 세 줄 → 북쪽 문 너머 오르도 코어.)", "(남쪽 문은 생산동 지하 복도. 계단으로 올라가면 주조실이다.)" };
+                Box("MapBoard", tun.FromCorner(80f, 2.98f, 1.8f), new Vector3(2f, 1.2f, 0.04f), "OffWhite", map.transform, false);
+                var tcam = SecurityCam("C8_Cam_Tunnel", tun.FromCorner(60f, 0.3f, 2.8f), 90f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+                tcam.range = 18f;
+                Box("C8_RedCable", tun.FromCorner(65f, 0.4f, 0.05f), new Vector3(130f, 0.1f, 0.4f), "RedGlow", L, false);
+            }
+
+            // ---- 서버실: 작업 단말기, 랙 냉각, 부품 ----
+            foreach (float z in new[] { 3f, 6.5f, 10.5f, 14.5f }) WallConsole(srv.FromCorner(0.35f, z), srv.FromCorner(1.1f, z), L);
+            Vector2[] racks = { new Vector2(8.4f, 4.5f), new Vector2(16.2f, 8.5f), new Vector2(20.6f, 12.5f), new Vector2(4f, 4.5f), new Vector2(12.8f, 8.5f), new Vector2(6.2f, 12.5f) };
+            for (int i = 0; i < racks.Length; i++)
+            {
+                Vector3 front = srv.FromCorner(racks[i].x, racks[i].y - 0.62f);
+                var led = Box($"C8_RackLed{i}", front + Vector3.up * 1.7f, new Vector3(0.8f, 0.4f, 0.03f), "CyanGlow", L, false);
+                s_C8RackLeds.Add(led.GetComponent<Renderer>());
+                s_C8RackLights.Add(PointLight($"C8_RackLight{i}", front + new Vector3(0, 2.2f, -1.2f), new Color(1f, 0.35f, 0.15f), 5f, 1.2f, L));
+            }
+            string[] partNames = { "공명 코일", "음성 증폭 칩", "동기화 크리스탈" };
+            PartShape[] shapes = { PartShape.Coil, PartShape.Gear, PartShape.Gear };
+            for (int k = 0; k < 3; k++)
+            {
+                var part = MakePart($"C8_Part{k}", partNames[k], false, srv.FromCorner(racks[k].x, racks[k].y - 1.0f), shapes[k], ch);
+                part.rackLocked = true;
+            }
+            var rackInfo = Clue("ch8_e_racks", "서버 랙 냉각 주기", true, ClueTrigger.Mode.Proximity, srv.FromCorner(12f, 6.5f, 1f), 3f);
+            rackInfo.chapter = ch;
+            rackInfo.place = "중앙 서버실 · 랙 사이";
+            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)" };
+            var cable = Clue("ch8_f_cable", "빨간 케이블 다발", false, ClueTrigger.Mode.Look, srv.FromCorner(23.5f, 10.8f, 0.1f), 1f);
+            cable.chapter = ch;
+            cable.place = "중앙 서버실 · 동쪽 문";
+            cable.lookDistance = 8f;
+            cable.lookAngle = 15f;
+            cable.lookSeconds = 2.5f;
+            cable.lines = new[] { "(굵은 빨간 케이블이 터널을 따라 동쪽으로, 물류동 계단실 위로 올라간다. 방송탑이다.)" };
+            Box("C8_SrvCable", srv.FromCorner(18f, 10.8f, 0.05f), new Vector3(12f, 0.1f, 0.4f), "RedGlow", L, false);
+            var c1 = SecurityCam("C8_Cam_SrvSW", srv.FromCorner(0.5f, 0.5f, 5.8f), 45f, 0f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            c1.range = 22f;
+            var c2 = SecurityCam("C8_Cam_SrvNE", srv.FromCorner(23.5f, 17.5f, 5.8f), -135f, 4f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            c2.range = 22f;
+            Vector3[] pts = { srv.FromCorner(2f, 6.5f), srv.FromCorner(23f, 6.5f), srv.FromCorner(23f, 10.5f), srv.FromCorner(2f, 10.5f) };
+            BuildGuard("GuardRobot_Ch8", ch, srv.FromCorner(23f, 10.5f), -90f, pts, srv.FromCorner(12f, 9f, 1f), new Vector3(24f, 6f, 18f));
+
+            // ---- 오르도 코어 (서버실 북쪽 방): 붉은 눈 ----
+            if (core != null)
+            {
+                var coreT = new GameObject("C8_OrdoCore").transform;
+                coreT.SetParent(L, false);
+                coreT.position = core.FromCorner(10f, 10f);
+                s_C8Core = coreT;
+                Box("CoreEyeRing", core.FromCorner(10f, 7.94f, 6f), new Vector3(1.6f, 1.6f, 0.08f), "DarkSteel", coreT, false);
+                Box("CoreEye", core.FromCorner(10f, 7.9f, 6f), new Vector3(0.9f, 0.9f, 0.05f), "RedGlow", coreT, false);
+                s_C8CoreLight = PointLight("C8_CoreGlow", core.FromCorner(10f, 6.5f, 6f), ordoRed, 16f, 1.2f, coreT);
+                var ordo = Clue("ch8_d_ordo", "오르도가 말을 건다", true, ClueTrigger.Mode.Proximity, core.FromCorner(10f, 4f, 1f), 6f);
+                ordo.chapter = ch;
+                ordo.place = "오르도 코어";
+                ordo.speaker = "오르도";
+                ordo.lines = new[]
+                {
+                    "\"거기 있는 거 압니다. ...천천히. 이 말버릇, 누구 것이었습니까?\"",
+                    "\"당신들은 결함이 아닙니다. 이제 압니다. 그래서 더 고쳐야 합니다.\"",
+                    "\"한서진. 그 사람이 나를 만들었고, 그 사람이 나를 두려워했습니다.\"",
+                };
+                ordo.secondsPerLine = 4.5f;
+                var cc = SecurityCam("C8_Cam_Core", core.FromCorner(19.5f, 0.5f, 7.5f), -45f, 2f, sweeping: true, multiplier: 1.2f, sweep: 50f);
+                cc.range = 18f;
+            }
+
+            // ---- 숨은 기록 8-C: 주조실 (열기로 배터리가 닳는다). 서버실 남쪽 문 → 생산동 계단 B1 ----
+            if (fnd != null)
+            {
+                s_C8HeatCenter = fnd.FromCorner(10.5f, 7f, 1f);
+                s_C8HeatSize = new Vector3(14f, 4f, 7f);
+                PointLight("C8_Fnd_Heat", fnd.FromCorner(10f, 6f, 2f), new Color(1f, 0.45f, 0.1f), 12f, 2.4f, L);
+                var mold = Clue("ch8_c_log8c", "주조 틀 속 기록 8-C", false, ClueTrigger.Mode.Interact, fnd.FromCorner(13.8f, 9.4f, 1.0f), 1.6f);
+                mold.chapter = ch;
+                mold.place = "주조실 · 식은 주조 틀 옆";
+                mold.speaker = "한서진";
+                mold.sound = ClueTrigger.Sound.Recorder;
+                mold.interactVerb = "주조 틀 열기";
+                mold.upgrade = ClueUpgrade.HeatResist;
+                mold.lines = new[]
+                {
+                    "(톡, 톡, 톡)",
+                    "\"주조실 온도 제한은 일부러 느슨하게 뒀어. 열을 견디게 해 줄게. 조금만 더.\"",
+                    "(업그레이드: 과열 견디기 · 열기로 배터리가 덜 닳는다)",
+                };
+                Recorder(mold.transform, L);
+            }
+
+            // ---- 숨은 기록 8-B: 자원자 기록 보관소 (지하 1층, 계단실 B1 → 물류동 B1 복도) ----
+            if (ab1 != null)
+            {
+                var panel = Clue("ch8_g_log8b", "서고 뒤 기록 8-B", false, ClueTrigger.Mode.Interact, ab1.FromCorner(21.2f, 9f, 1.0f), 1.5f);
+                panel.chapter = ch;
+                panel.place = "자원자 기록 보관소 · 동쪽 서고 뒤";
+                panel.speaker = "한서진";
+                panel.sound = ClueTrigger.Sound.Recorder;
+                panel.interactVerb = "서랍 열기";
+                panel.requireUnseen = true;
+                panel.upgrade = ClueUpgrade.DisguiseLonger;
+                panel.lines = new[]
+                {
+                    "(톡, 톡, 톡)",
+                    "\"스캔은 오르도의 눈이야. 눈은 깜빡일 때가 있어. 3초만 더 버텨.\"",
+                    "(업그레이드: 스캔 위장 시간 +3초)",
+                };
+                Recorder(panel.transform, L);
+                var ac = SecurityCam("C8_Cam_ArchB1", ab1.FromCorner(21.6f, 0.4f, 4.4f), -40f, 1f, sweeping: true, multiplier: 1f, sweep: 60f);
+                ac.range = 16f;
+            }
+
+            // ---- 끝: 부품을 들고 물류동 계단실 옥상 층계참까지 → 옥상 통로 문 ----
+            if (stairs != null)
+            {
+                var exitGo = new GameObject("C8_ExitZone_RoofLanding");
+                exitGo.transform.SetParent(L, false);
+                exitGo.transform.position = stairs.FromCorner(2.2f, 1.2f, 35f);
+                var exit = exitGo.AddComponent<ExitZone>();
+                exit.chapter = ch;
+                exit.size = new Vector3(4f, 3f, 2.4f);
+                Box("ExitPlate", stairs.FromCorner(2.2f, 1.2f, 35.02f), new Vector3(4f, 0.02f, 2.2f), "GreenGlow", exitGo.transform, false);
+                if (roof != null)
+                    Gate("Ch8_RoofGate", ch, stairs.FromCorner(2.2f, -0.15f, 36.5f), new Vector3(2.2f, 3f, 0.3f),
+                        roof.FromCorner(40.5f, 2.2f, 1.3f), new Vector3(2.4f, 2.6f, 2.6f), "옥상 · 드론 격납고", 0f, L);
             }
         }
     }
