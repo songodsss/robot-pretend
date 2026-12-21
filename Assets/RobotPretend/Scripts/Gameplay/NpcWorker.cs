@@ -52,9 +52,33 @@ namespace RobotPretend
                 m_Pause = pauseSeconds;
                 return;
             }
+            // 앞이 막혔으면 (벽, 상자, 다른 로봇) 뚫고 가지 않는다. 사람(플레이어)이면 비켜 줄 때까지 서 있고, 물건이면 돌아선다.
+            if (Blocked(to.normalized, out bool byPlayer))
+            {
+                if (!byPlayer) { m_GoingToB = !m_GoingToB; m_Pause = pauseSeconds; }
+                return;
+            }
             transform.position += to.normalized * step;
             // 로봇답게 방향을 딱딱 바꾼다
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), 240f * Time.deltaTime);
+        }
+
+        static readonly RaycastHit[] s_Hits = new RaycastHit[8];
+
+        bool Blocked(Vector3 dir, out bool byPlayer)
+        {
+            byPlayer = false;
+            Vector3 from = transform.position + Vector3.up * 1.0f;
+            int n = Physics.SphereCastNonAlloc(from, 0.3f, dir, s_Hits, 0.55f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = s_Hits[i].collider;
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                if (s_Hits[i].distance <= 0f) continue; // 처음부터 겹쳐 있던 것은 무시 (끼어서 못 움직이는 일 방지)
+                byPlayer = c.GetComponentInParent<RobotPlayer>() != null;
+                return true;
+            }
+            return false;
         }
     }
 }

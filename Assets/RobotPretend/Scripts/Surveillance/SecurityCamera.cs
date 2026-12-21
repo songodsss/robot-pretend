@@ -150,9 +150,12 @@ namespace RobotPretend
             {
                 float yawOff = Mathf.Lerp(-half, half, i / (float)Segments);
                 Vector3 dir = Quaternion.Euler(0f, eye.eulerAngles.y + yawOff, 0f) * Vector3.forward;
-                m_Verts[i * 3] = ground + dir * near;
-                m_Verts[i * 3 + 1] = ground + dir * far;
-                m_Verts[i * 3 + 2] = ground + dir * (far + 0.18f);
+                // 벽이나 물건에 가린 곳은 표시하지 않는다: 먼 끝의 가슴 높이를 겨눠 쏴서, 막힌 곳까지만 그린다
+                float farI = OccludedFar(origin, ground, dir, near, far);
+                float nearI = Mathf.Min(near, farI);
+                m_Verts[i * 3] = ground + dir * nearI;
+                m_Verts[i * 3 + 1] = ground + dir * farI;
+                m_Verts[i * 3 + 2] = ground + dir * (farI + 0.18f);
                 m_Colors[i * 3] = fill;
                 m_Colors[i * 3 + 1] = fill;
                 m_Colors[i * 3 + 2] = edge;
@@ -164,6 +167,29 @@ namespace RobotPretend
             m_FloorMesh.vertices = m_Verts;
             m_FloorMesh.colors = m_Colors;
             m_FloorMesh.RecalculateBounds();
+        }
+
+        static readonly RaycastHit[] s_ViewHits = new RaycastHit[12];
+
+        /// <summary>이 방향으로 카메라 시선이 실제로 닿는 바닥 거리 (가려지면 가림막까지).</summary>
+        float OccludedFar(Vector3 origin, Vector3 ground, Vector3 dir, float near, float far)
+        {
+            Vector3 aim = ground + dir * far + Vector3.up * 1.0f;
+            Vector3 to = aim - origin;
+            float dist = to.magnitude;
+            if (dist < 0.01f) return far;
+            int n = Physics.RaycastNonAlloc(origin, to / dist, s_ViewHits, dist, ~0, QueryTriggerInteraction.Ignore);
+            float best = far;
+            for (int k = 0; k < n; k++)
+            {
+                var col = s_ViewHits[k].collider;
+                if (col == null || col.transform.IsChildOf(OwnBody)) continue;
+                if (col.GetComponentInParent<RobotPlayer>() != null || col.GetComponentInParent<NpcWorker>() != null || col.GetComponentInParent<Part>() != null) continue;
+                Vector3 hp = s_ViewHits[k].point; hp.y = ground.y;
+                float d = Vector3.Distance(ground, hp);
+                if (d < best) best = d;
+            }
+            return Mathf.Max(0f, best);
         }
 
         /// <summary>아래로 angleDown도 기울어진 시선이 바닥에 닿는 수평 거리.</summary>

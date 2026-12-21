@@ -50,6 +50,7 @@ namespace RobotPretend
             Bake();
             template.gameObject.SetActive(false);
 
+            ClampWalks();
             int n = Count;
             m_Robots = new Matrix4x4[n];
             m_Phase = new float[n];
@@ -65,7 +66,27 @@ namespace RobotPretend
             m_Ready = m_Parts.Count > 0;
         }
 
-        float Len(int i) => walkLengths != null && i < walkLengths.Length ? walkLengths[i] : 0f;
+        float[] m_Len;    // 벽과 물건에 막히지 않게 줄인 걷는 길이
+        float Len(int i) => m_Len != null && i < m_Len.Length ? m_Len[i] : (walkLengths != null && i < walkLengths.Length ? walkLengths[i] : 0f);
+
+        /// <summary>걷는 길 위에 벽이나 물건이 있으면 그 앞에서 돌아서게 길이를 줄인다.</summary>
+        void ClampWalks()
+        {
+            int n = Count;
+            m_Len = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float len = walkLengths != null && i < walkLengths.Length ? walkLengths[i] : 0f;
+                if (len > 0f)
+                {
+                    Vector3 start = transform.TransformPoint(spots[i]) + Vector3.up * 1.0f;
+                    Vector3 dir = transform.rotation * (Quaternion.Euler(0f, Yaw(i), 0f) * Vector3.forward);
+                    if (Physics.SphereCast(start, 0.3f, dir, out var hit, len + 0.4f, ~0, QueryTriggerInteraction.Ignore) && hit.distance > 0f)
+                        len = Mathf.Max(0f, hit.distance - 0.4f);
+                }
+                m_Len[i] = len;
+            }
+        }
         float Yaw(int i) => yaws != null && i < yaws.Length ? yaws[i] : 0f;
 
         void Bake()
