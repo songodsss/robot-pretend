@@ -19,7 +19,7 @@ namespace RobotPretend.EditorTools
     /// NPC 작업 로봇, 작업대, 충전소, 부품 3개, 조립대, 음성 기록, 네트워크 설정, 플레이어 프리팹.
     /// 다시 실행하면 씬을 새로 만든다 (직접 고친 부분은 사라지니 주의).
     /// </summary>
-    public static class PrototypeSceneBuilder
+    public static partial class PrototypeSceneBuilder
     {
         const string Root = "Assets/RobotPretend";
         const string GenDir = Root + "/Generated";
@@ -68,13 +68,9 @@ namespace RobotPretend.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath); // 먼저 저장해야 네트워크 오브젝트 ID가 제대로 생긴다
 
             BuildEnvironment();
-            BuildLevel();
-            BuildMainFloor();
-            BuildGameplay();
-            ArtPass.Apply("ch1_hall", s_Level, Mat); // 팩 모델 아트 패스 (Art/Packs가 있을 때만, 맵 스레드 담당)
-            ArtPass.DressCh1Rest(s_Level, Mat);
+            // 하나로 이어진 공장 (방 48곳) + 그 안의 챕터 1·2. 예전 따로 떨어진 챕터 1·2 구역(BuildLevel, BuildChapter2)은 더 안 만든다
+            BuildWorld();
             BuildHideout();
-            BuildChapter2();
             BuildChapter3();
             BuildChapter4();
             BuildChapter5();
@@ -86,6 +82,7 @@ namespace RobotPretend.EditorTools
             ArtPass.AutoDressChapters(s_Level, Mat); // 챕터 2~10 상자 벽 · 바닥 · 천장에 팩 판 (맵 스레드 담당)
             BuildAct2TestBay();
             BuildOrdoEye(s_Level);
+            PlaceWorldOrdoEye();
             BuildCutsceneStages();
             BuildNetworkAndUi(playerPrefab);
 
@@ -3546,7 +3543,7 @@ namespace RobotPretend.EditorTools
             // 챕터 진행 + 펌웨어 업데이트
             var director = new GameObject("ChapterDirector");
             director.AddComponent<NetworkObject>();
-            director.AddComponent<ChapterDirector>();
+            director.AddComponent<ChapterDirector>().connectedChapters = ConnectedChapters;
             director.AddComponent<FirmwareUpdate>();
             director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
@@ -3604,27 +3601,7 @@ namespace RobotPretend.EditorTools
             c10.relayLights = s_C10RelayLights.ToArray();
             c10.u01 = s_C10U01;
 
-            // 점호 줄 (8:00 점호 때 여기 서야 한다) + 점호/전수 검사 스캔 빔
-            var roll = new GameObject("RollCallZone");
-            roll.transform.position = new Vector3(-1f, 0f, 0f);
-            roll.AddComponent<RollCallZone>();
-            Box("RollCallLine_N", new Vector3(-1f, 0.01f, 1.6f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Box("RollCallLine_S", new Vector3(-1f, 0.01f, -1.6f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Sign("점호 대기선", new Vector3(-12.4f, 1.6f, 0f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
-
-            var beam = new GameObject("ScanBeam");
-            beam.transform.position = new Vector3(-12f, 0f, 0f);
-            Box("Beam", new Vector3(-12f, 1.5f, 0f), new Vector3(0.08f, 3f, 3.4f), "RedGlow", beam.transform, false);
-            PointLight("BeamLight", new Vector3(-12f, 2f, 0f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
-            beam.AddComponent<ScanBeam>();
-
-            // 부품 3개
-            MakePart("Part_GearBundle", "기어 뭉치", false, new Vector3(-7.2f, 0, 9.1f), PartShape.Gear);
-            MakePart("Part_CopperCoil", "구리 코일", false, new Vector3(20f, 0, 5.1f), PartShape.Coil); // 창고 북쪽 선반 뒤
-            MakePart("Part_BigBattery", "대형 배터리", true, new Vector3(-10.5f, 0, -8.2f), PartShape.Battery);
-
-            // 경비 로봇
-            BuildGuard();
+            // 챕터 1의 점호 줄, 스캔 빔, 부품, 경비 로봇은 이어진 공장 안에 있다 (BuildWorldCh1)
         }
 
         enum PartShape { Gear, Coil, Battery }
