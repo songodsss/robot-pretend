@@ -443,12 +443,9 @@ namespace RobotPretend.EditorTools
             Box("Stripe_N", new Vector3(-1, 0.01f, 1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
             Box("Stripe_S", new Vector3(-1, 0.01f, -1.6f), new Vector3(24, 0.02f, 0.12f), "SafetyYellow", L, false);
 
-            // 컨베이어 두 줄 (가운데에 건너가는 틈)
+            // 컨베이어 두 줄 (끊김 없이 이어진다. 건너려면 기본 점프로 넘는다)
             foreach (float z in new[] { 4.6f, -4.6f })
-            {
-                Conveyor(new Vector3(-6.5f, 0, z), 9f, L);
-                Conveyor(new Vector3(5.5f, 0, z), 9f, L);
-            }
+                Conveyor(new Vector3(-0.5f, 0, z), 21f, L);
 
             // 기둥 (숨을 곳)
             foreach (var p in new[] { new Vector3(-3, 0, 7.6f), new Vector3(5, 0, 7.6f), new Vector3(-3, 0, -7.6f), new Vector3(5, 0, -7.6f) })
@@ -3316,12 +3313,16 @@ namespace RobotPretend.EditorTools
             visual.model = model;
             var npc = go.AddComponent<NpcWorker>();
             npc.job = job;
-            if (job == NpcWorker.Job.Work)
+            // 부딪히면 막힌다 (예전엔 운반 로봇은 그냥 통과됐다). 움직이는 로봇은 키네마틱 리지드바디로
+            var col = go.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0, 0.9f, 0);
+            col.height = 1.8f;
+            col.radius = 0.3f;
+            if (job == NpcWorker.Job.Carry)
             {
-                var col = go.AddComponent<CapsuleCollider>();
-                col.center = new Vector3(0, 0.9f, 0);
-                col.height = 1.8f;
-                col.radius = 0.3f;
+                var rb = go.AddComponent<Rigidbody>();
+                rb.isKinematic = true;
+                rb.useGravity = false;
             }
             return go;
         }
