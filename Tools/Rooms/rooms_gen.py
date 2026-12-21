@@ -638,8 +638,12 @@ room("scrap", "불량품 처리장", 1, "B1", (0, -20.6), (20, 16, 6), scrap(), 
 # --- 주조실 (B1): 용융 금속 수로(주황 빛), 프레스기 줄, 매달린 바가지, 금고형 문(주조 리프트)
 def foundry():
     w, d, h = 22, 14, 6
-    it = shell(w, d, h, doors={"S": [(11, 2.4, 3)]}, wall="Concrete", lc=WARM, li=0.8)
+    it = shell(w, d, h, doors={"S": [(11, 2.4, 3)]}, wall="Concrete", lc=WARM, li=0.8, floor_hole=(18.6, 10.5, 1.6, 1.6))
     it += door_frame("S", 11, w, d)
+    # 슬래그 슈트 (ch8): 바닥 구멍 → 아래 B2 중앙 서버실 통로로 떨어진다
+    it += [box((18.6, 0.04, 9.65), (1.9, 0.08, 0.1), "SafetyYellow", col=False, name="ChuteRim"), box((18.6, 0.04, 11.35), (1.9, 0.08, 0.1), "SafetyYellow", col=False, name="ChuteRim"),
+           box((17.75, 0.04, 10.5), (0.1, 0.08, 1.9), "SafetyYellow", col=False, name="ChuteRim"), box((19.45, 0.04, 10.5), (0.1, 0.08, 1.9), "SafetyYellow", col=False, name="ChuteRim"),
+           box((18.6, 1.6, 11.6), (1.9, 0.12, 0.12), "DarkSteel", col=False, name="ChuteHood"), sign("슬래그 슈트 ↓ 출입 금지", (18.6, 2.0, 11.65), 180, 0.035, (1, 0.6, 0.3))]
     # 용융 수로 (대각 느낌으로 두 조각)
     it += [box((8, 0.03, 6), (12, 0.06, 1.4), "Molten", col=False, name="MoltenChannel"), box((8, -0.25, 6), (12.4, 0.4, 1.8), "DarkSteel"),
            box((15.5, 0.03, 8.5), (1.4, 0.06, 6), "Molten", col=False), box((15.5, -0.25, 8.5), (1.8, 0.4, 6.4), "DarkSteel")]
@@ -1277,7 +1281,9 @@ room("u01_lift", "U-01 정비 승강기", 3, "B1", (156.3, 22.3), (4.4, 4.4, 24.
 # --- 중앙 서버실 (생산동 B2, ch8): B2 복도 북쪽. 서버 랙 줄, 냉각 장치.
 def server():
     w, d, h = 24, 18, 6.5
-    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)], "N": [(12, 2.4, 3)]}, wall="Concrete", lc=(.6, .75, 1), li=0.7)
+    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)], "N": [(12, 2.4, 3)]}, wall="Concrete", lc=(.6, .75, 1), li=0.7, ceil_hole=(12.6, 10.5, 1.6, 1.6))
+    # 위 주조실 슬래그 슈트로 떨어지는 자리 (랙 사이 통로)
+    it += [box((12.6, 0.015, 10.5), (1.8, 0.03, 1.8), "Hazard", col=False, name="ChuteLanding"), light((12.6, 5.5, 10.5), ORANGE, 4, 0.7)]
     it += door_frame("S", 6, w, d) + door_frame("N", 12, w, d)
     for row, z in enumerate((4.5, 8.5, 12.5)):
         for k in range(5):
