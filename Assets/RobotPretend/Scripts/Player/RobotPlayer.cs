@@ -39,6 +39,8 @@ namespace RobotPretend
         [Header("점프")]
         [Tooltip("로봇 능력: 높이 뛰기 (m)")]
         public float jumpHeight = 2.8f;
+        [Tooltip("능력을 풀기 전에도 쓸 수 있는 작은 점프 (m). 컨베이어 정도는 넘는다")]
+        public float hopHeight = 1.2f;
         [Tooltip("로봇 능력: 슈퍼점프 (m). Shift를 누른 채 Space. 캣워크(2.5 m)에서 뛰면 천장 길(6 m)에 닿는다")]
         public float superJumpHeight = 4.4f;
         public float superJumpCost = 34f;
@@ -261,6 +263,9 @@ namespace RobotPretend
                 m_VerticalVelocity = Mathf.Sqrt(2f * (super ? superJumpHeight : jumpHeight) * -gravity);
                 m_Battery.Value = Mathf.Max(0f, m_Battery.Value - cost);
             }
+            // 기본 점프: 높이 뛰기를 풀기 전에도 낮게는 뛸 수 있다 (배터리 안 씀). 카메라에 보이면 공중에 뜬 만큼 의심은 오른다
+            else if (inputEnabled && !Can(Ability.Jump) && Can(Ability.Move) && GameInput.JumpPressed && grounded && carry == CarryKind.None)
+                m_VerticalVelocity = Mathf.Sqrt(2f * hopHeight * -gravity);
             m_VerticalVelocity += gravity * Time.deltaTime;
 
             // ---- 대시 (로봇 능력, 배터리 소모): 짧게 확 튀어 나간다 ----
