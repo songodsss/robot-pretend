@@ -14,9 +14,9 @@ namespace RobotPretend
         public int chapter = 1;
         [Tooltip("0보다 크면 chapter부터 이 챕터까지 같은 칸을 쓴다 (이어진 공장의 수용소)")]
         public int toChapter = 0;
-        [Tooltip("0보다 크면 이 챕터에서도 같은 칸을 쓴다 (범위 밖 한 챕터)")]
-        public int extraChapter = 0;
-        bool Covers(int ch) => ch == chapter || (extraChapter > 0 && ch == extraChapter) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
+        [Tooltip("이 챕터들에서도 같은 칸을 쓴다 (범위 밖)")]
+        public int[] extraChapters;
+        bool Covers(int ch) => ch == chapter || (extraChapters != null && System.Array.IndexOf(extraChapters, ch) >= 0) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
         /// <summary>지금 챕터의 것 (없으면 null).</summary>
         public static HoldingCell Instance
         {

@@ -633,6 +633,8 @@ namespace RobotPretend
                     if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 6 && m_HatchOpen.Value && ChapterGate.For(6) != null) return "차단문이 열렸어요! 안으로 들어가 연구실 문 앞에 서세요";
+                    if (Chapter == 7 && m_HatchOpen.Value && ChapterGate.For(7) != null) return "승강기가 움직일 준비가 됐어요. 승강기 안에 그대로 서 있으세요";
                     if (Chapter == 6) return connectedChapters >= 6 ? $"차단문이 릴의 목소리를 듣고 있어요. 문 앞에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)" : $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 5 && ChapterGate.For(5) != null)
                         return m_HatchOpen.Value ? "관리동 연결문이 열렸어요! 1층 물류동 복도 동쪽 끝 검문소 로비로 들어가세요"
