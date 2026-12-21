@@ -49,12 +49,20 @@ namespace RobotPretend
         public float freezeGraceSeconds = 0.35f;
 
         [Header("내려가는 양")]
-        public float decayPerSecondUnseen = 6f;
+        [Tooltip("안 보일 때 초당 내려가는 양. 기록선 밑으로는 안 내려간다")]
+        public float decayPerSecondUnseen = 1.5f;
+        [Tooltip("오른 만큼의 이 비율은 오르도의 기록으로 남는다 (기록선)")]
+        public float recordFraction = 0.4f;
+        [Tooltip("전수 검사를 통과하면 기록선이 이 비율만큼 남는다")]
+        public float recordKeptAfterScan = 0.5f;
 
         [Header("잡혔을 때")]
         public float suspicionAfterRelease = 50f;
 
         readonly NetworkVariable<float> m_Value = new NetworkVariable<float>(0f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>오르도의 기록. 게이지는 이 선 밑으로 내려가지 않는다. 챕터가 바뀌어도 남는다.</summary>
+        readonly NetworkVariable<float> m_Record = new NetworkVariable<float>(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_Seen = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -83,6 +91,8 @@ namespace RobotPretend
 
         public float Value => m_Value.Value;
         public float Value01 => m_Value.Value / Max;
+        /// <summary>기록선 (0~1). 게이지가 여기까지만 내려간다.</summary>
+        public float Record01 => m_Record.Value / Max;
         /// <summary>지금 감시의 눈에 찍히고 있는가.</summary>
         public bool IsSeen => m_Seen.Value;
         /// <summary>잡혀서 수용 케이지에 갇혀 있는가.</summary>
@@ -193,7 +203,30 @@ namespace RobotPretend
         public void Add(float amount)
         {
             if (!IsServer) return;
-            m_Value.Value = Mathf.Clamp(m_Value.Value + amount, 0f, Max);
+            float v = Mathf.Clamp(m_Value.Value + amount, m_Record.Value, Max);
+            m_Value.Value = v;
+            float rec = v * recordFraction;
+            if (rec > m_Record.Value) m_Record.Value = rec;
+        }
+
+        /// <summary>서버 전용: 전수 검사를 통과했다. 오르도의 기록이 조금 지워진다.</summary>
+        public void ServerScanPassed()
+        {
+            if (!IsServer) return;
+            m_Record.Value *= recordKeptAfterScan;
+            if (m_Value.Value < m_Record.Value) m_Value.Value = m_Record.Value;
+        }
+
+        /// <summary>서버 전용: 체크포인트에서 다시. 게이지는 기록선으로 돌아가고 기록은 남는다.</summary>
+        public void ServerResetToRecord()
+        {
+            if (!IsServer) return;
+            m_Brainwashed.Value = false;
+            m_Plate.Value = 0;
+            m_KeyCharged.Value = true;
+            m_Detained.Value = false;
+            m_Value.Value = m_Record.Value;
+            m_Seen.Value = false;
         }
 
         /// <summary>작업 동작을 틀렸다고 소유자가 알린다. 보이는 중일 때만 오른다.</summary>
@@ -233,6 +266,7 @@ namespace RobotPretend
             m_Detained.Value = false;
             m_Brainwashed.Value = true;
             m_Value.Value = 0f;
+            m_Record.Value = 0f; // 새 번호판 = 새 기록
             m_Seen.Value = false;
             m_Plate.Value = (byte)Random.Range(20, 100);
 
@@ -261,6 +295,7 @@ namespace RobotPretend
             m_Brainwashed.Value = false;
             m_Plate.Value = 0;
             m_Value.Value = 30f;
+            m_Record.Value = 30f * recordFraction;
         }
 
         public void ServerSetKeyCharged(bool charged)
@@ -277,6 +312,7 @@ namespace RobotPretend
             m_KeyCharged.Value = true;
             m_Detained.Value = false;
             m_Value.Value = 0f;
+            m_Record.Value = 0f;
             m_Seen.Value = false;
         }
     }

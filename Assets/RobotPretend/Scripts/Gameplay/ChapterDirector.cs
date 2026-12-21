@@ -380,7 +380,7 @@ namespace RobotPretend
                 var sus = p.Suspicion;
                 if (sus == null || sus.IsDetained || sus.IsBrainwashed) continue; // 재세뇌된 몸은 그냥 평범한 유닛으로 찍힌다
                 bool atBench = Workstation.FindNear(p.transform.position) != null;
-                if ((sus.Value < scanPassBelow || p.IsDisguised) && atBench) passed++; // 스캔 위장 중이면 정상 유닛으로 찍힌다
+                if ((sus.Value < scanPassBelow || p.IsDisguised) && atBench) { passed++; sus.ServerScanPassed(); } // 스캔 위장 중이면 정상 유닛으로 찍힌다
                 else sus.ServerDetain();
             }
             if (passed > 0)
@@ -436,7 +436,12 @@ namespace RobotPretend
             Part.ServerRefreshCarryStates();
             foreach (var p in RobotPlayer.All)
             {
-                if (p.Suspicion != null) p.Suspicion.ServerResetAll();
+                // 의심 게이지는 공장 전체에서 이어진다: 걸어서 넘어가면 그대로, 체크포인트면 기록선으로, 기지로 돌아가면 0
+                if (p.Suspicion != null)
+                {
+                    if (toLobby) p.Suspicion.ServerResetAll();
+                    else if (!keepRoutine) p.Suspicion.ServerResetToRecord();
+                }
                 var spawn = teleport ? SpawnPoint.Get((int)p.OwnerClientId, toLobby) : null;
                 if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
