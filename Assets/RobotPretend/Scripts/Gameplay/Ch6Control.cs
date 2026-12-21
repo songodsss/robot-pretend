@@ -20,6 +20,8 @@ namespace RobotPretend
         public Transform gateZone;
         public Vector3 gateSize = new Vector3(2f, 3f, 4f);
         public Transform pushBack;
+        [Tooltip("안쪽(보관소)에서 나가다 걸리면 여기로 돌려보낸다. 없으면 pushBack")]
+        public Transform pushBackInside;
         public Light gateLight;
         public float gatePenalty = 35f;
 
@@ -112,7 +114,10 @@ namespace RobotPretend
                 if (m_GateCooldown.TryGetValue(p.OwnerClientId, out var until) && GameClock.Now < until) continue;
                 m_GateCooldown[p.OwnerClientId] = GameClock.Now + 2.0;
                 p.Suspicion.Add(gatePenalty);
-                if (pushBack != null) p.TeleportRpc(pushBack.position, pushBack.eulerAngles.y);
+                // 들어가다 걸리면 로비로, 나가다 걸리면 보관소 안으로 돌려보낸다
+                bool fromInside = gateZone != null && gateZone.InverseTransformPoint(p.transform.position).x > 0f;
+                var back = fromInside && pushBackInside != null ? pushBackInside : pushBack;
+                if (back != null) p.TeleportRpc(back.position, back.eulerAngles.y);
                 GateStopRpc();
                 if (RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("검문소", "시간표에 없는 이동. 정지. 기록 운반 시간에 다시 오십시오.", 3.5f);
@@ -245,7 +250,7 @@ namespace RobotPretend
             if (m_VaultOpen.Value)
             {
                 GUI.color = new Color(1f, 0.4f, 0.3f);
-                GUI.Label(new Rect(x, 110 * ui, w, 36 * ui), "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요", m_Style);
+                GUI.Label(new Rect(x, 110 * ui, w, 36 * ui), (pushBackInside != null ? "경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지" : "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요"), m_Style);
                 GUI.color = Color.white;
             }
             else if (InGate(me.transform.position + me.transform.forward * 2f) || (gateZone != null && Vector3.Distance(me.transform.position, gateZone.position) < 5f))

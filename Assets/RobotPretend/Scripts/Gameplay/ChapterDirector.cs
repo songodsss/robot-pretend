@@ -633,7 +633,7 @@ namespace RobotPretend
                     if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
-                    if (Chapter == 6) return $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 6) return connectedChapters >= 6 ? $"차단문이 릴의 목소리를 듣고 있어요. 문 앞에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)" : $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 5 && ChapterGate.For(5) != null)
                         return m_HatchOpen.Value ? "관리동 연결문이 열렸어요! 1층 물류동 복도 동쪽 끝 검문소 로비로 들어가세요"
                                                  : $"부품을 다 모았어요! 관리동 연결문 앞 화물 인계대 위에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
@@ -656,7 +656,7 @@ namespace RobotPretend
                     if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";
                     if (Chapter == 8) return "케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
-                    if (Chapter == 6) return "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
+                    if (Chapter == 6) return connectedChapters >= 6 ? "차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다" : "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
                     if (Chapter == 5 && ChapterGate.For(5) != null) return "관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
@@ -708,11 +708,13 @@ namespace RobotPretend
                     }
                     else if (Chapter == 6)
                     {
-                        s = $"보관소 중앙 금고의 음성 원본 릴을 훔쳐 비상계단으로 나가세요 ({m_Delivered.Value}/{RequiredParts})";
+                        bool world6 = connectedChapters >= 6;
+                        s = world6 ? $"보관소 중앙 금고의 음성 원본 릴을 훔쳐 3층 연구실 복도 차단문까지 가져가세요 (물류동 계단) ({m_Delivered.Value}/{RequiredParts})"
+                                   : $"보관소 중앙 금고의 음성 원본 릴을 훔쳐 비상계단으로 나가세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (!m_VoiceLogHeard.Value) s += "\n검문소 경비 부스 서랍에 한서진의 기록 #6이 있어요 (스캔 위장)";
                         else s += "\nX: 스캔 위장. 8초 동안 검문소와 전수 검사를 정상 유닛처럼 통과해요";
                         s += "\n검문소는 기록 운반 시간(운반 교대)에만 지나갈 수 있어요";
-                        if (Ch6Control.Alarm) s += "\n<color=#ff7766>경보 중!</color> 상층 동쪽 비상구로";
+                        if (Ch6Control.Alarm) s += world6 ? "\n<color=#ff7766>경보 중!</color> 검문소를 빠져나가 물류동 계단으로 3층까지" : "\n<color=#ff7766>경보 중!</color> 상층 동쪽 비상구로";
                     }
                     else if (Chapter == 5)
                     {
