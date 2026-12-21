@@ -68,10 +68,9 @@ namespace RobotPretend.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath); // 먼저 저장해야 네트워크 오브젝트 ID가 제대로 생긴다
 
             BuildEnvironment();
-            // 하나로 이어진 공장 (방 48곳) + 그 안의 챕터 1~4. 예전 따로 떨어진 챕터 1~4 구역(BuildLevel, BuildChapter2~4)은 더 안 만든다
+            // 하나로 이어진 공장 (방 48곳) + 그 안의 챕터 1~5. 예전 따로 떨어진 챕터 1~5 구역(BuildLevel, BuildChapter2~5)은 더 안 만든다
             BuildWorld();
             BuildHideout();
-            BuildChapter5();
             BuildChapter6();
             BuildChapter7();
             BuildChapter8();
