@@ -120,6 +120,16 @@ namespace RobotPretend
                 Label(new Rect(bx, by + 72, 120, 26), GaugeStage.Current, 20, TextAnchor.MiddleLeft);
                 Color sc = Color.Lerp(new Color(1f, 0.85f, 0.2f), new Color(1f, 0.15f, 0.1f), sus.Value01);
                 Bar(new Rect(bx + 110, by + 78, 290, 16), sus.Value01, sc);
+                if (sus.Record01 > 0.005f)
+                {
+                    // 오르도의 기록선: 게이지가 여기 밑으로는 안 내려간다
+                    var oc = GUI.color;
+                    GUI.color = new Color(0.25f, 0.02f, 0.02f, 0.85f);
+                    GUI.DrawTexture(new Rect(bx + 110, by + 78, 290 * Mathf.Clamp01(sus.Record01), 16), m_White);
+                    GUI.color = Color.white;
+                    GUI.DrawTexture(new Rect(bx + 110 + 290 * Mathf.Clamp01(sus.Record01) - 1, by + 74, 2, 24), m_White);
+                    GUI.color = oc;
+                }
                 string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
                 float jam = local.JamSecondsHere;
                 if (local.IsDisguised) seen += $"  <color=#7fffd4>스캔 위장 {Mathf.CeilToInt(local.DisguiseSecondsLeft)}초</color>";
