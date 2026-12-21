@@ -686,12 +686,12 @@ namespace RobotPretend
                     {
                         var c10 = Ch10Control.Instance;
                         if (c10 != null && c10.BroadcastDone)
-                            s = "방송 완료! 제어실 서쪽 문 앞의 U-01에게 다가가 톡톡톡(K)으로 두드리세요";
+                            s = connectedChapters >= 10 ? "방송 완료! 관제실 서쪽에 온 U-01에게 다가가 톡톡톡(K)으로 두드리세요" : "방송 완료! 제어실 서쪽 문 앞의 U-01에게 다가가 톡톡톡(K)으로 두드리세요";
                         else
                         {
-                            s = $"열쇠 목소리 방송 {Mathf.RoundToInt((c10 != null ? c10.Progress : 0f) * 100f)}% · 제어실을 지키세요";
-                            if (c10 != null && c10.RelaysDown > 0) s += $"\n<color=#ff7766>중계기 {c10.RelaysDown}개가 꺼졌어요!</color> 지붕 중계기로 가서 F로 다시 켜세요 (꺼져 있으면 방송이 멈춰요)";
-                            else s += "\n오르도가 지붕 중계기 3개를 하나씩 끌 거예요. 꺼지면 바로 다시 켜세요";
+                            s = $"열쇠 목소리 방송 {Mathf.RoundToInt((c10 != null ? c10.Progress : 0f) * 100f)}% · {(connectedChapters >= 10 ? "방송 콘솔 곁을 지키세요" : "제어실을 지키세요")}";
+                            if (c10 != null && c10.RelaysDown > 0) s += $"\n<color=#ff7766>중계기 {c10.RelaysDown}개가 꺼졌어요!</color> {(connectedChapters >= 10 ? "관제실 가장자리 중계기" : "지붕 중계기")}로 가서 F로 다시 켜세요 (꺼져 있으면 방송이 멈춰요)";
+                            else s += connectedChapters >= 10 ? "\n오르도가 중계기 3개(서·동·남)를 하나씩 끌 거예요. 콘솔 곁에 한 명은 남고, 꺼지면 바로 다시 켜세요" : "\n오르도가 지붕 중계기 3개를 하나씩 끌 거예요. 꺼지면 바로 다시 켜세요";
                         }
                         s += "\n<color=#ff7766>오르도의 총공격</color> · 동료 목소리도 흉내 내요. 톡톡톡(K)으로 확인";
                     }
