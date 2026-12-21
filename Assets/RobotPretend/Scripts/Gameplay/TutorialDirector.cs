@@ -236,9 +236,18 @@ namespace RobotPretend
             yield return Say("잘했어. 이제 손도 네 거야. 물건을 집을 수 있을 거야.", 4f);
             Unlock(Ability.Interact | Ability.Talk);
 
+            // ---- 8-2. 감시 (카메라, 경비 로봇) ----
+            Prompt = "바닥에 비친 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰거나 수상하게 움직이면 불량 의심이 올라요";
+            yield return Say("천장에 매달린 눈, 보여? 오르도의 카메라야. 바닥에 비친 빛이 그게 보는 곳이야.", 5f);
+            yield return Say("빛 안에서는 다른 로봇처럼 굴어. 벽 뒤는 못 봐.", 3.5f);
+            Prompt = "경비 로봇은 돌아다니며 가까운 로봇을 살펴요\n불량 의심이 가득 차면 수용 칸으로 끌려가요 (동료가 꺼내 줄 수 있어요)";
+            yield return Say("돌아다니는 경비 로봇도 있어. 가까이서 보면 더 잘 알아채.", 4f);
+            yield return Say("의심이 쌓이면 끌려가. 동료가 꺼내 줄 수는 있어. ...그러니까 조심해.", 4f);
+            Prompt = null;
+
             // ---- 9. 마무리 ----
             CurrentStep = Step.Outro;
-            yield return Say("정비실에 내 기록을 숨겨 뒀어. 찾아서 들어 줘. 몸이 조금 더 풀릴 거야.", 4.5f);
+            yield return Say("보급실에 내 기록을 숨겨 뒀어. 찾아서 들어 줘. 몸이 조금 더 풀릴 거야.", 4.5f);
             yield return Say("같은 목소리를 들은 유닛이 더 있을 거야. ...조심해.", 3.5f);
             Finish();
         }
