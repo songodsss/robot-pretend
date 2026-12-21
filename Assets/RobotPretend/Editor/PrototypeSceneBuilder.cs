@@ -677,6 +677,24 @@ namespace RobotPretend.EditorTools
             Box("AssemblyFrame", exitGo.transform.position + new Vector3(2.1f, 1.5f, 0), new Vector3(0.2f, 3f, 4f), "DarkSteel", exitGo.transform);
             Sign("탈출 장치 조립대", exitGo.transform.position + new Vector3(1.9f, 2.6f, 0), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
 
+            // ---- 정비 해치: 조립이 끝나면 덮개가 밀려 열린다. 들어가면 챕터 1 클리어 ----
+            var hatchGo = new GameObject("Ch1_MaintHatch");
+            hatchGo.transform.SetParent(L, false);
+            hatchGo.transform.position = new Vector3(29.5f, 0f, 2.2f);
+            var hatch = hatchGo.AddComponent<Ch1Hatch>();
+            Box("Hatch_Hole", hatchGo.transform.position + new Vector3(0, 0.012f, 0), new Vector3(1.6f, 0.01f, 1.6f), "BlackRubber", hatchGo.transform, false);
+            Box("Hatch_Rim_N", hatchGo.transform.position + new Vector3(0, 0.03f, 0.85f), new Vector3(1.8f, 0.06f, 0.1f), "SafetyYellow", hatchGo.transform, false);
+            Box("Hatch_Rim_S", hatchGo.transform.position + new Vector3(0, 0.03f, -0.85f), new Vector3(1.8f, 0.06f, 0.1f), "SafetyYellow", hatchGo.transform, false);
+            Box("Hatch_Rim_E", hatchGo.transform.position + new Vector3(0.85f, 0.03f, 0), new Vector3(0.1f, 0.06f, 1.8f), "SafetyYellow", hatchGo.transform, false);
+            Box("Hatch_Rim_W", hatchGo.transform.position + new Vector3(-0.85f, 0.03f, 0), new Vector3(0.1f, 0.06f, 1.8f), "SafetyYellow", hatchGo.transform, false);
+            for (int r = 0; r < 3; r++) // 아래로 내려가는 사다리 가로대 (구멍 안쪽으로 살짝 보이게)
+                Box("Hatch_Rung_" + r, hatchGo.transform.position + new Vector3(0, 0.0f - r * 0.001f, -0.5f + r * 0.35f), new Vector3(0.9f, 0.005f, 0.05f), "DarkSteel", hatchGo.transform, false);
+            var lid = Box("Hatch_Lid", hatchGo.transform.position + new Vector3(0, 0.05f, 0), new Vector3(1.6f, 0.06f, 1.6f), "DarkSteel", hatchGo.transform, false);
+            hatch.lid = lid.transform;
+            hatch.glow = PointLight("Hatch_Glow", hatchGo.transform.position + Vector3.up * 0.6f, new Color(0.3f, 1f, 0.5f), 4f, 2f, hatchGo.transform);
+            hatch.glow.enabled = false;
+            Sign("정비 해치 · 잠김", hatchGo.transform.position + new Vector3(-0.95f, 1.2f, 0), 90f, new Color(1f, 0.8f, 0.2f), hatchGo.transform);
+
             var logGo = new GameObject("VoiceLog_01");
             logGo.transform.position = new Vector3(30, 1.05f, -4.1f);
             logGo.AddComponent<VoiceLog>().unlocks = Ability.Run; // 첫 기록: 질주 해제 (점프는 다음 챕터 기록에서)
