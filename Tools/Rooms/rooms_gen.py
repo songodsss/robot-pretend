@@ -1000,7 +1000,11 @@ def cage():
     it += door_frame("N", 4, w, d) + door_frame("E", 30.2, w, d, 2.0, 3) + [sign("물건 보관 → 변환", (w - 0.2, 3.4, 30.2), 270, 0.045, (0.95, 0.85, 0.4))]
     it += [box((3, 0.02, 23), (2.6, 0.03, 2.6), "Hazard", col=False), marker("secret", (3, 0.3, 24.4), "슈트 착지 지점 (위 불량품 처리장에서 떨어짐)", 0)]
     # 구역 칸막이 (유리 + 낮은 벽)
-    it += [box((12.5, 1.5, 6.5), (0.15, 3.0, 13), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 6.5), (0.2, 0.8, 13), "Concrete")]
+    # 재세뇌실 유리벽: z 6~8에 문 (구출하러 들어가는 길)
+    it += [box((12.5, 1.5, 3.0), (0.15, 3.0, 6.0), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 3.0), (0.2, 0.8, 6.0), "Concrete"),
+           box((12.5, 1.5, 10.5), (0.15, 3.0, 5.0), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 10.5), (0.2, 0.8, 5.0), "Concrete"),
+           box((12.5, 1.5, 5.9), (0.3, 3.0, 0.2), "Mustard", col=False, name="DoorFrame"), box((12.5, 1.5, 8.1), (0.3, 3.0, 0.2), "Mustard", col=False, name="DoorFrame"),
+           box((12.5, 3.05, 7.0), (0.3, 0.15, 2.4), "Mustard", col=False, name="DoorFrame"), sign("재세뇌실", (12.35, 3.4, 7.0), 270, 0.04, (1, 0.4, 0.3))]
     it += [box((6, 1.5, 13.2), (12, 3.0, 0.15), "Glass", name="GlassWall"), box((17.25, 1.5, 13.2), (9.5, 3.0, 0.15), "Glass", name="GlassWall")]
     it += [box((6, 0.4, 13.2), (12, 0.8, 0.2), "Concrete"), box((17.25, 0.4, 13.2), (9.5, 0.8, 0.2), "Concrete")]
     it[-4]["s"][0] = 9.6; it[-4]["p"][0] = 7.2       # 방송실 입구 (x 0..2.4 비움)
