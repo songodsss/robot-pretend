@@ -67,6 +67,8 @@ namespace RobotPretend
         public int connectedChapters = 0;
         [Tooltip("이어진 공장 안에서 다음 챕터로 넘어가기까지 (초)")]
         public float connectedNextSeconds = 1.5f;
+        [Tooltip("승강기를 타고 내려가며 시작하는 챕터: 걸어서 이어지지만 시작 자리로 옮긴다 (루틴은 그대로)")]
+        public int[] rideChapters = { 8 };
         float m_AutoNextAt = -1f;
         public bool AutoContinues => CurrentState == State.Escaped && Chapter >= 1 && Chapter < ChapterCount;
         readonly NetworkVariable<double> m_VoiceLogStart = new NetworkVariable<double>(-1,
@@ -215,7 +217,13 @@ namespace RobotPretend
             {
                 bool walkOn = Chapter + 1 <= connectedChapters; // 다음 구역이 같은 공장 안: 걸어서 간다
                 if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (Chapter == 3 ? autoNextAfterCutscene : walkOn ? connectedNextSeconds : autoNextSeconds);
-                else if (Time.time >= m_AutoNextAt) { m_AutoNextAt = -1f; ServerStartChapter(Chapter + 1, teleport: !walkOn); }
+                else if (Time.time >= m_AutoNextAt)
+                {
+                    m_AutoNextAt = -1f;
+                    bool ride = walkOn && rideChapters != null && System.Array.IndexOf(rideChapters, Chapter + 1) >= 0;
+                    if (ride) AnnounceRpc(5, Chapter + 1);
+                    ServerStartChapter(Chapter + 1, teleport: !walkOn || ride, keepRoutine: walkOn);
+                }
             }
             else m_AutoNextAt = -1f;
             if (!IsPlaying) return;
@@ -395,6 +403,7 @@ namespace RobotPretend
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
             else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
+            else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
             m_ToastUntil = Time.time + 5f;
         }
 
@@ -532,7 +541,7 @@ namespace RobotPretend
         /// <summary>조립을 끝내도 바로 끝나지 않고, 열린 문(해치) 너머로 걸어 들어가야 끝나는 챕터인가.</summary>
         bool HasExitDoor => ChapterGate.For(Chapter) != null || (Chapter == 1 && Ch1Hatch.Instance != null);
 
-        void ServerStartChapter(int chapter, bool teleport = true)
+        void ServerStartChapter(int chapter, bool teleport = true, bool keepRoutine = false)
         {
             m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
@@ -542,10 +551,10 @@ namespace RobotPretend
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장
-            ResetPlayersAndGuards(teleport: teleport, keepRoutine: !teleport);
+            ResetPlayersAndGuards(teleport: teleport, keepRoutine: keepRoutine || !teleport);
             // 이어진 공장 안에서 걸어서 넘어가면 12분 생산 주기(시계, 점호, 전수 검사, 펌웨어 업데이트)는 끊기지 않고 그대로 흐른다.
             // 사이클 횟수(실패 판정)만 이 챕터 기준으로 다시 센다.
-            if (teleport || m_CycleEnd.Value <= GameClock.Now)
+            if ((teleport && !keepRoutine) || m_CycleEnd.Value <= GameClock.Now)
             {
                 m_CycleEnd.Value = GameClock.Now + cycleSeconds;
                 m_ScanDone = false;
@@ -631,6 +640,7 @@ namespace RobotPretend
                 case State.Assembling:
                     if (Chapter == 10) return $"U-01이 깨어났어요. 곁에 서서 마지막 방송을 지켜 주세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 8 && connectedChapters >= 8) return m_HatchOpen.Value ? "옥상 문이 열렸어요! 옥상 통로로 나가세요" : $"부품을 옥상까지 들고 왔어요! 계단실 옥상 층계참에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 6 && m_HatchOpen.Value && ChapterGate.For(6) != null) return "차단문이 열렸어요! 안으로 들어가 연구실 문 앞에 서세요";
@@ -656,6 +666,7 @@ namespace RobotPretend
                 case State.Escaped:
                     if (Chapter == 10) return "열쇠 목소리가 공장을 덮었다. 챕터 10 클리어\n<color=#ffd36b>엔딩</color> · 사람들이 하나둘 고개를 든다...";
                     if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";
+                    if (Chapter == 8 && connectedChapters >= 8) return "옥상으로 나왔다! 챕터 8 클리어 · 저장됨\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 8) return "케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
                     if (Chapter == 6) return connectedChapters >= 6 ? "차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다" : "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
@@ -694,9 +705,11 @@ namespace RobotPretend
                     }
                     else if (Chapter == 8)
                     {
-                        s = $"서버실 랙에서 깨움 장치의 마지막 부품을 꺼내 빨간 케이블 샤프트로 ({m_Delivered.Value}/{RequiredParts})";
+                        bool world8 = connectedChapters >= 8;
+                        s = world8 ? $"정비 터널을 따라 서쪽 서버실로. 랙에서 부품 3개를 꺼내 물류동 계단실로 옥상까지 들고 가세요 ({m_Delivered.Value}/{RequiredParts})"
+                                   : $"서버실 랙에서 깨움 장치의 마지막 부품을 꺼내 빨간 케이블 샤프트로 ({m_Delivered.Value}/{RequiredParts})";
                         s += Ch8Control.RacksCooling ? "\n<color=#7fd8ff>랙 냉각 중!</color> 지금 부품을 꺼낼 수 있어요" : "\n랙은 냉각 주기(파란 불) 중에만 열려요";
-                        s += "\n내려가는 길: 불량품 슈트(빠르지만 한 번에 떨어짐) · U-01 정비 통로(운반 교대·충전 시간) · 냉각수 배관(슈퍼점프)";
+                        if (!world8) s += "\n내려가는 길: 불량품 슈트(빠르지만 한 번에 떨어짐) · U-01 정비 통로(운반 교대·충전 시간) · 냉각수 배관(슈퍼점프)";
                         s += "\n<color=#ff7766>오르도가 목소리를 흉내 내요.</color> 톡톡톡(K)으로 확인";
                     }
                     else if (Chapter == 7)
