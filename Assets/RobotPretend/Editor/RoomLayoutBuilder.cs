@@ -32,6 +32,8 @@ namespace RobotPretend.EditorTools
         static readonly Dictionary<string, Material> s_Mats = new Dictionary<string, Material>();
         static readonly Dictionary<string, GameObject> s_Kit = new Dictionary<string, GameObject>();
         static Font s_Font;
+        /// <summary>true = 게임 씬에 넣는 중 (둘러보기 전용 글자·표시·NPC·능력 문은 빼고 만든다).</summary>
+        static bool s_Game;
 
         // ---------------------------------------------------------------- JSON 모양
         [Serializable] class RoomFile { public int version; public RoomData[] rooms; }
@@ -123,6 +125,71 @@ namespace RobotPretend.EditorTools
                 "▶ (Play)를 누르면 포드실에서 시작해요.\n" +
                 "WASD 이동, Shift 달리기, Space 점프, 마우스로 둘러보기.\n" +
                 "Esc를 누르면 방 목록이 나와요. 누르면 그 방으로 순간이동하고, 슈퍼점프도 켤 수 있어요.", "좋아요");
+        }
+
+        // ---------------------------------------------------------------- 게임 씬에 넣기
+        /// <summary>
+        /// 연결된 공장 전체(rooms.json의 모든 방, 복도, 계단실, 승강기)를 게임 씬의 parent 아래에 세운다.
+        /// 둘러보기 전용인 방 이름 글자, 표시(마커), 임시 NPC, 능력 문(TourGate), 둘러보기 플레이어는 넣지 않는다.
+        /// 방마다 "Room_&lt;id&gt;" 물체가 방 바닥 한가운데에 생기고 RoomAnchor 가 붙는다.
+        /// 돌려주는 값: id → RoomAnchor.
+        /// </summary>
+        public static Dictionary<string, RoomAnchor> BuildInto(Transform parent)
+        {
+            var result = new Dictionary<string, RoomAnchor>();
+            if (!File.Exists(DataPath)) { Debug.LogError("[방 디자인] " + DataPath + " 파일이 없어요."); return result; }
+            var file = JsonUtility.FromJson<RoomFile>(File.ReadAllText(DataPath));
+            if (file == null || file.rooms == null) return result;
+
+            EnsureFolder(Root, "Generated");
+            EnsureFolder(Root + "/Generated", "RoomMaterials");
+            s_Mats.Clear();
+            s_Kit.Clear();
+            s_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            CreateMaterials();
+
+            var level = new GameObject("Factory").transform;
+            level.SetParent(parent, false);
+            s_Game = true;
+            try
+            {
+                foreach (var rd in file.rooms)
+                {
+                    var a = BuildGameRoom(rd, level);
+                    if (a != null) result[rd.id] = a;
+                }
+            }
+            finally { s_Game = false; }
+            Debug.Log($"[방 디자인] 게임 씬에 방 {result.Count}곳을 세웠어요.");
+            return result;
+        }
+
+        static RoomAnchor BuildGameRoom(RoomData rd, Transform level)
+        {
+            var size = new Vector3(rd.size[0], rd.size[2], rd.size[1]);
+            var root = new GameObject("Room_" + rd.id);
+            root.transform.SetParent(level, false);
+            root.transform.position = V(rd.origin) + new Vector3(size.x / 2f, 0f, size.z / 2f);
+            var a = root.AddComponent<RoomAnchor>();
+            a.id = rd.id;
+            a.displayName = rd.name;
+            a.floor = rd.floor;
+            a.act = rd.act;
+            a.size = size;
+            a.passage = rd.hidden;
+
+            // 방 안 물건 좌표는 모서리 기준이라, 담는 그릇을 모서리로 옮겨 둔다.
+            var offset = new Vector3(-size.x / 2f, 0f, -size.z / 2f);
+            var geo = new GameObject("Geometry").transform; geo.SetParent(root.transform, false); geo.localPosition = offset;
+            var lights = new GameObject("Lights").transform; lights.SetParent(root.transform, false); lights.localPosition = offset;
+            var marks = new GameObject("Moving").transform; marks.SetParent(root.transform, false); marks.localPosition = offset;
+            if (rd.items != null)
+                foreach (var it in rd.items)
+                {
+                    try { BuildItem(it, geo, lights, marks); }
+                    catch (Exception e) { Debug.LogWarning($"[방 디자인] {rd.id}: {it.t} 만들기 실패 - {e.Message}"); }
+                }
+            return a;
         }
 
         // ---------------------------------------------------------------- 머티리얼
@@ -271,11 +338,11 @@ namespace RobotPretend.EditorTools
                 case "cyl": Prim(PrimitiveType.Cylinder, it, geo); break;
                 case "kit": Kit(it, geo); break;
                 case "light": MakeLight(it, lights); break;
-                case "marker": Marker(it, marks); break;
+                case "marker": if (!s_Game) Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
                 case "lift": Lift(it, marks); break;
-                case "gate": Gate(it, marks); break;
-                case "npc": Npc(it, marks); break;
+                case "gate": if (!s_Game) Gate(it, marks); break;
+                case "npc": if (!s_Game) Npc(it, marks); break;
                 case "sign": Sign(it, geo); break;
             }
         }
@@ -695,6 +762,7 @@ namespace RobotPretend.EditorTools
 
         static void Label(string text, Vector3 localPos, Color color, Transform parent, float size)
         {
+            if (s_Game) return; // 게임 씬에는 둘러보기 글자를 넣지 않는다
             // 앞뒤 두 장: 어느 쪽에서 봐도 글자가 뒤집혀 보이지 않는다 (Play 전 Scene 창에서도)
             var go = new GameObject("Label_" + text);
             go.transform.SetParent(parent, false);
