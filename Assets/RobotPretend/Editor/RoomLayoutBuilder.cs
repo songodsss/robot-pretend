@@ -327,7 +327,7 @@ namespace RobotPretend.EditorTools
             return info;
         }
 
-        static string FloorLabel(string f) => f == "R" ? "옥상" : f;
+        static string FloorLabel(string f) => f == "R" ? "옥상" : f == "T" ? "탑 꼭대기" : f;
 
         static void BuildItem(Item it, Transform geo, Transform lights, Transform marks)
         {

@@ -9,7 +9,7 @@ Unity 메뉴 "Robot Pretend/3. 방 디자인 씬 만들기"가 이 JSON을 읽�
 """
 import json, math, os
 
-FLOOR = {"B2": -14, "B1": -7, "1F": 0, "2F": 7, "3F": 14, "R": 21}
+FLOOR = {"B2": -14, "B1": -7, "1F": 0, "2F": 7, "3F": 14, "R": 21, "T": 45}   # T = 방송탑 꼭대기
 
 # ---------------------------------------------------------------- 기본 조각
 def box(p, s, mat, r=None, col=True, name=""):
@@ -916,7 +916,8 @@ room("cable", "케이블 터널", 2, "B1", (92, 24.6), (26, 8, 5), cable(), "좁
 
 def hangar():
     w, d, h = 20, 16, 7
-    it = shell(w, d, h, doors={"N": [(16, 2.4, 3)]}, ceiling=False, wall="Concrete", lights=False, low="SE")
+    it = shell(w, d, h, doors={"N": [(16, 2.4, 3)], "E": [(10, 2.4, 3)]}, ceiling=False, wall="Concrete", lights=False, low="S")
+    it += door_frame("E", 10, w, d) + [sign("방송탑 →", (w - 0.2, 3.4, 10), 270, 0.05, (1, 0.4, 0.3))]
     # 드론 착륙 패드 6개 (청록 원)
     for (x, z) in [(4, 4), (8, 4), (4, 9), (8, 9), (12.5, 4), (12.5, 9)]:
         it += [cyl((x, 0.04, z), 1.3, 0.08, "DarkSteel", col=False), cyl((x, 0.06, z), 1.1, 0.06, "CyanGlow", col=False), cyl((x, 0.09, z), 0.9, 0.06, "DarkSteel", col=False),
@@ -949,8 +950,8 @@ room("hangar", "드론 격납고 · 방송탑", 3, "R", (90, 0), (20, 16, 7), ha
 
 def lobby():
     w, d, h = 16, 14, 7
-    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="OffWhite", lc=WARM, li=1.0)
-    it += door_frame("W", 10.3, w, d)
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)], "E": [(4, 2.4, 3)]}, wall="OffWhite", lc=WARM, li=1.0)
+    it += door_frame("W", 10.3, w, d) + door_frame("E", 4, w, d) + [sign("기록 보관소 →", (w - 0.2, 3.4, 4), 270, 0.045, (0.95, 0.85, 0.4))]
     it += [box((4, 1.5, 0.1), (2.8, 3, 0.08), "Glass", col=False, name="EntranceGlass")]
     it += [box((1.5, 1.8, 0.1), (2.6, 2.2, 0.1), "Glass", col=False)]
     # 스캔 게이트 + 개찰구 + 줄 서는 기둥
@@ -1048,8 +1049,8 @@ room("cage", "인간 수용소", 3, "B2", (3, -36.6), (22, 32, 6), cage(),
 # --- 자원자 기록 보관소 (관리동 B1): 자원 신청서와 변환 기록이 쌓인 지하 서고. 스캔 위장 문 너머.
 def archive_b1():
     w, d, h = 22, 18, 5
-    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)]}, wall="Concrete", lc=(.85, .9, 1), li=0.6)
-    it += door_frame("W", 10.3, w, d)
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)], "E": [(12.5, 2.2, 3)]}, wall="Concrete", lc=(.85, .9, 1), li=0.6)
+    it += door_frame("W", 10.3, w, d) + door_frame("E", 12.5, w, d, 2.2, 3)
     for row in range(3):
         for k in range(4):
             it.append(kit("shelf_full", (5 + k * 3.6, 0, 3 + row * 5.5), 0, (2.4, 3, 1)))
@@ -1205,9 +1206,169 @@ def build_connections():
     hall("hall_logi_b1", "물류동 B1 복도", F["B1"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
     hall("hall_logi_1f", "물류동 1F 복도", F["1F"], 88.0, 133.7, 20.3, 24.3, lc=WARM)
     hall("hall_logi_2f", "물류동 2F 복도", F["2F"], 116.3, 131.0, 20.3, 24.3, lc=WARM)
-    hall("hall_logi_3f", "물류동 3F 복도", F["3F"], 88.0, 131.0, 20.3, 24.3, lc=(.6, .7, .9))
+    hall("hall_logi_3f", "물류동 3F 복도", F["3F"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
     hall("hall_logi_r", "물류동 옥상 통로", F["R"], 88.0, 131.0, 20.3, 24.3, outdoor=True, open_={"S": [(104.8, 107.2)]})
     hall("hall_hangar", "격납고 입구", F["R"], 104.8, 107.2, 16.3, 20.3, outdoor=True, open_={"N": [(104.8, 107.2)]})
+
+# ====================== 한 장 맵용 추가 방 (2026-12-21): 챕터 6~10 무대 ===================
+
+# --- 관리동 기록 보관소 1~2F (ch6): 로비 동쪽 문. 2층 회랑 + 필름 릴 금고.
+def admin_archive():
+    w, d, h = 20, 10, 9
+    it = shell(w, d, h, doors={"W": [(4, 2.4, 3)]}, wall="OffWhite", lc=(.95, .92, .85), li=0.9)
+    it += door_frame("W", 4, w, d)
+    for k in range(4):                                   # 1층 서가
+        it.append(kit("shelf_full", (5 + k * 2.8, 0, 6.2), 0, (2.4, 3, 1)))
+    it += [kit("records_terminal", (2.2, 0, 8.6), 0, (.8, 2, .6)), box((3, 0.45, 1.6), (2.4, 0.9, 1.0), "DarkSteel", name="Desk"),
+           box((3, 1.2, 1.9), (0.6, 0.5, 0.05), "Screen", col=False)]
+    # 2층 회랑 (y 4.5) + 계단 + 위층 서가
+    it += deck(0.2, 7.6, 15.6, 9.8, 4.5, rails="S", gap={"S": (0.2, 1.8)}) + stair(1.0, 7.6 - 4.5 / math.tan(math.radians(38)), 0, 4.5, 0, 1.3)
+    it += [kit("shelf_full", (4 + k * 2.8, 4.5, 9.1), 180, (2.4, 3, 0.6)) for k in range(4)]
+    it += [box((x, 6.6, 9.4), (1.6, 0.6, 0.05), "Glass", col=False) for x in (5, 9, 13)]
+    # 금고 (동쪽 끝): 필름 릴 보관
+    it += [box((17.8, 1.75, 2.0), (0.3, 3.5, 4.0), "DarkSteel", name="VaultWall"), box((17.8, 1.75, 7.6), (0.3, 3.5, 4.8), "DarkSteel", name="VaultWall"),
+           cyl((17.6, 1.6, 4.8), 0.75, 0.25, "PipeGray", axis="x", col=False, name="VaultDoor"), box((17.8, 1.6, 4.8), (0.3, 3.2, 1.6), "DarkSteel", name="VaultDoorBlock"),
+           box((18.9, 0.6, 4.8), (1.2, 1.2, 1.2), "DarkSteel", name="ReelCase"), cyl((18.9, 1.3, 4.8), 0.35, 0.08, "Screen", col=False, name="FilmReel"),
+           light((18.9, 3, 4.8), RED, 4, 0.8)]
+    it += [light((x, h - 0.6, 5), (.95, .92, .85), 10, 0.8) for x in (5, 12)]
+    return it
+room("archive", "관리동 기록 보관소", 3, "1F", (150.3, 12), (20, 10, 9), admin_archive(),
+     "1~2층 서고. 2층 회랑, 동쪽 금고에 오르도 기록 필름 릴. 로비 동쪽 문으로 들어간다.", ambient=(0.42, 0.4, 0.36))
+
+# --- 연구실 (관리동 3F, ch7): 한서진이 일하던 곳. 봉인 문 → 연구실, 케이블 소켓 3개, 뇌 스캔 수조.
+def lab():
+    w, d, h = 22, 16, 6
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)], "E": [(12.5, 2.2, 3)]}, wall="OffWhite", lc=(.8, .95, 1), li=1.0)
+    it += door_frame("W", 10.3, w, d) + door_frame("E", 12.5, w, d, 2.2, 3) + [sign("U-01 정비 승강기", (w - 0.2, 3.4, 12.5), 270, 0.04, (1, 0.6, 0.3))]
+    # 봉인 문 칸막이 (서쪽 입구 안쪽): 인증판 위에서 3초
+    it += [box((4, 2.0, 4.6), (0.3, 4.0, 9.2), "DarkSteel", name="SealWall"), box((4, 2.0, 14.4), (0.3, 4.0, 3.2), "DarkSteel", name="SealWall"),
+           box((4, 3.5, 11), (0.3, 1.0, 3.6), "DarkSteel"), box((4, 1.5, 11), (0.2, 3.0, 2.8), "Mustard", col=False, name="SealDoor"),
+           box((2.2, 0.02, 11), (1.2, 0.04, 1.2), "CyanGlow", col=False, name="AuthPlate")]
+    # 실험대 두 줄
+    for z in (3.5, 7.5):
+        for x in (7.5, 12, 16.5):
+            it += [box((x, 0.45, z), (3.2, 0.9, 1.2), "OffWhite", name="LabBench"), box((x, 0.92, z), (3.3, 0.05, 1.3), "DarkSteel", col=False),
+                   box((x - 0.8, 1.25, z + 0.3), (0.7, 0.5, 0.05), "Screen", col=False)]
+    # 뇌 스캔 수조 (북쪽 가운데): 오르도의 시작
+    it += [cyl((12, 0.3, 13), 1.4, 0.6, "DarkSteel"), cyl((12, 1.8, 13), 1.1, 2.4, "Coolant", col=False), cyl((12, 3.1, 13), 1.4, 0.3, "DarkSteel", col=False),
+           {"t": "sphere", "p": [12, 1.8, 13], "s": [0.7, 0.6, 0.8], "mat": "RedGlow", "nocol": True}, light((12, 2, 13), RED, 6, 1.0)]
+    # 케이블 소켓 3개 (벽) — 연결하면 기억 장면
+    for (x, z, yaw) in [(6.5, d - 0.25, 180), (17.5, d - 0.25, 180), (w - 0.25, 5, 270)]:
+        it += [box((x, 1.3, z), (0.8, 1.0, 0.3) if yaw == 180 else (0.3, 1.0, 0.8), "DarkSteel", name="CableSocket"),
+               box((x, 1.3, z - 0.16) if yaw == 180 else (x - 0.16, 1.3, z), (0.3, 0.3, 0.02) if yaw == 180 else (0.02, 0.3, 0.3), "CyanGlow", col=False)]
+    it += pipe_path([(6.5, 1.0, d - 0.4), (12, 0.1, 14.3)], 0.08, "CableRed") + pipe_path([(17.5, 1.0, d - 0.4), (12, 0.1, 14.3)], 0.08, "CableRed")
+    it += [box((19.5, 1.0, 1.2), (3, 2, 0.6), "PipeGray", name="Locker"), box((5.8, 0.45, 1.2), (1.6, 0.9, 0.8), "Wood", name="Desk"),
+           box((5.8, 0.92, 1.2), (0.3, 0.01, 0.4), "OffWhite", col=False)]
+    return it
+room("lab", "연구실", 3, "3F", (134, 12), (22, 16, 6), lab(),
+     "관리동 3F. 봉인 문을 지나면 한서진의 연구실. 케이블 소켓 3개, 뇌 스캔 수조. 동쪽에 U-01 정비 승강기.", ambient=(0.4, 0.44, 0.48))
+
+# --- U-01 정비 승강기 (관리동 B1 ↔ 3F): 연구실 동쪽 → 아래 자원자 기록 보관소 동쪽.
+def u01_lift():
+    w, d, H = 4.4, 4.4, 24.6
+    it = [box((w / 2, -0.15, d / 2), (w + 0.6, 0.3, d + 0.6), "ConcreteDark", name="PitFloor")]
+    walls = shell(w, d, H, doors={"W": [(2.2, 2.2, 3.0, 0), (2.2, 2.2, 3.0, 21)]}, ceiling=True, wall="Concrete", lights=False, pil=False)
+    it += [e for e in walls if e.get("name") != "Floor"]
+    it += [{"t": "lift", "p": [2.4, 0, 2.2], "s": [3.0, 3.0, 3.4], "stops": [0, 21], "speed": 2.5, "dwell": 5.0, "label": "U-01 정비 승강기"}]
+    it += [light((2.2, 3.2, 2.2), ORANGE, 6, 0.8), light((2.2, 24.0, 2.2), ORANGE, 6, 0.8)]
+    return it
+room("u01_lift", "U-01 정비 승강기", 3, "B1", (156.3, 22.3), (4.4, 4.4, 24.6), u01_lift(), "연구실(3F) ↔ 자원자 기록 보관소(B1).", hidden=True)
+
+# --- 중앙 서버실 (생산동 B2, ch8): B2 복도 북쪽. 서버 랙 줄, 냉각 장치.
+def server():
+    w, d, h = 24, 18, 6.5
+    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)], "N": [(12, 2.4, 3)]}, wall="Concrete", lc=(.6, .75, 1), li=0.7)
+    it += door_frame("S", 6, w, d) + door_frame("N", 12, w, d)
+    for row, z in enumerate((4.5, 8.5, 12.5)):
+        for k in range(5):
+            it.append(kit("server_rack_tall" if (k + row) % 2 == 0 else "server_rack_short", (4 + k * 2.2, 0, z), 0 if row % 2 == 0 else 180, (1, 2.2, 1.2)))
+            it.append(kit("server_rack_tall" if (k + row) % 2 else "server_rack_short", (14 + k * 2.2, 0, z), 0 if row % 2 == 0 else 180, (1, 2.2, 1.2)))
+    it += [box((12, 0.01, z), (22, 0.02, 1.2), "Grate", col=False) for z in (6.5, 10.5)]
+    it += ac_unit(2.0, 16.4, 0, 0) + ac_unit(22.0, 16.4, 0, 0) + ac_unit(22.0, 1.6, 0, 180)
+    it += [box((20, 0.6, 2.2), (2.4, 1.2, 0.9), "Mustard", name="CoolingPanel"), box((20, 1.35, 1.9), (2.0, 0.5, 0.05), "Screen", r=(-25, 0, 0), col=False)]
+    it += pipe((0.6, 5.8, 1.0), (23.4, 5.8, 1.0), 0.3, "PipeWhite") + pipe((0.6, 5.8, 17.0), (23.4, 5.8, 17.0), 0.3, "PipeWhite")
+    it += [light((x, 3, z), CYAN, 6, 0.5) for x in (6, 18) for z in (6.5, 10.5)]
+    return it
+room("server", "중앙 서버실", 3, "B2", (6, 0), (24, 18, 6.5), server(), "생산동 B2 복도 북쪽. 랙을 식히며 지나간다. 북쪽 문 너머가 오르도 코어.",
+     ambient=(0.22, 0.27, 0.38))
+
+# --- 오르도 코어 (서버실 북쪽, ch8 끝): 가운데 거대한 코어 기둥, 둘레 캣워크.
+def ordo_core():
+    w, d, h = 20, 18, 10
+    it = shell(w, d, h, doors={"S": [(10, 2.4, 3)]}, wall="DarkSteel", lights=False)
+    it += door_frame("S", 10, w, d)
+    cx, cz = 10, 10
+    it += [cyl((cx, 0.5, cz), 3.2, 1.0, "DarkSteel", name="CoreBase"), cyl((cx, 5, cz), 2.0, 8.0, "Void", name="CoreBody"),
+           cyl((cx, 9.6, cz), 3.0, 0.8, "DarkSteel", col=False)]
+    for y in (2.5, 4.5, 6.5, 8.5):
+        it.append(cyl((cx, y, cz), 2.08, 0.15, "RedGlow", col=False, name="CoreRing"))
+    it += [{"t": "sphere", "p": [cx, 5, cz - 2.0], "s": [1.2, 1.2, 0.4], "mat": "RedGlow", "nocol": True, "name": "OrdoEye"},
+           light((cx, 5, cz - 3.5), RED, 14, 2.2), light((cx, 9, cz), RED, 12, 1.0)]
+    # 둘레 캣워크 (y 4): 벽에서 벽까지, 가운데 코어 자리만 비움. 남쪽 벽 따라 계단 → 문 위 발판.
+    it += [box((10, 3.94, 4.25), (20, 0.12, 2.5), "Grate", name="Deck"), box((10, 3.94, 16.25), (20, 0.12, 3.5), "Grate", name="Deck"),
+           box((2.25, 3.94, 10), (4.5, 0.12, 9), "Grate", name="Deck"), box((17.75, 3.94, 10), (4.5, 0.12, 9), "Grate", name="Deck"),
+           box((8.8, 3.94, 1.95), (1.4, 0.12, 2.1), "Grate", name="Landing")]
+    it += rail((4.5, 5.5), (15.5, 5.5), 4.0) + rail((4.5, 14.5), (15.5, 14.5), 4.0) + rail((4.5, 5.5), (4.5, 14.5), 4.0) + rail((15.5, 5.5), (15.5, 14.5), 4.0)
+    it += rail((0.2, 3.0), (8.1, 3.0), 4.0) + rail((9.5, 3.0), (19.8, 3.0), 4.0)
+    it += stair(3.0, 1.5, 0, 4.0, 90, 1.2)
+    for (x, z) in [(3, 15.5), (17, 15.5), (17, 4.5)]:
+        it += [box((x, 4.6, z), (1.2, 1.2, 0.8), "DarkSteel", name="CoreConsole"), box((x, 5.3, z), (1.0, 0.4, 0.05), "Screen", col=False)]
+    it += pipe_path([(0.5, 8, 10), (7.8, 8, 10)], 0.35, "CableRed") + pipe_path([(19.5, 8, 10), (12.2, 8, 10)], 0.35, "CableRed")
+    return it
+room("ordo_core", "오르도 코어", 3, "B2", (8, 18.3), (20, 18, 10), ordo_core(), "서버실 북쪽. 붉은 눈의 코어 기둥과 둘레 캣워크 (y 4).",
+     ambient=(0.25, 0.1, 0.1))
+
+# --- 방송탑 (옥상, ch9): 격납고 동쪽 문. 층 발판 3개(6/12/18 m) + 계단, 가운데 승강기 → 꼭대기.
+def tower():
+    w, d, H = 14, 14, 24
+    it = shell(w, d, H, doors={"W": [(8, 2.4, 3)]}, ceiling=False, wall="Concrete", lights=False, pil=True, floor="Grate")
+    it += door_frame("W", 8, w, d)
+    for k, y in enumerate((6, 12, 18)):
+        # 둘레 발판 (가운데 승강기 자리 비움). 아래층에서 올라오는 계단 자리는 벽 쪽 띠를 비운다.
+        cut_s, cut_n = y in (6, 18), y == 12
+        it += [box((w / 2, y - 0.06, 2.75), (w, 0.12, 2.5), "Grate", name="Deck"), box((w / 2, y - 0.06, d - 2.75), (w, 0.12, 2.5), "Grate", name="Deck"),
+               box((2.0, y - 0.06, d / 2), (4.0, 0.12, d - 8), "Grate", name="Deck"), box((w - 2.0, y - 0.06, d / 2), (4.0, 0.12, d - 8), "Grate", name="Deck")]
+        it += [box(((8.9 + w) / 2, y - 0.06, 0.75), (w - 8.9, 0.12, 1.5), "Grate", name="Deck") if cut_s else box((w / 2, y - 0.06, 0.75), (w, 0.12, 1.5), "Grate", name="Deck"),
+               box((5.1 / 2, y - 0.06, d - 0.75), (5.1, 0.12, 1.5), "Grate", name="Deck") if cut_n else box((w / 2, y - 0.06, d - 0.75), (w, 0.12, 1.5), "Grate", name="Deck")]
+        it += rail((4.0, 4.0), (10.0, 4.0), y) + rail((4.0, 10.0), (10.0, 10.0), y) + rail((4.0, 4.0), (4.0, 10.0), y) + rail((10.0, 4.0), (10.0, 10.0), y)
+        it += [box((w - 1.0, y + 0.6, 2.0 if k % 2 == 0 else d - 2.0), (1.2, 1.2, 1.0), "DarkSteel", name="FloorConsole"),
+               box((w - 1.6, y + 1.3, 2.0 if k % 2 == 0 else d - 2.0), (0.05, 0.5, 0.9), "Screen", col=False), light((w / 2, y + 3.5, 2), (.5, .6, .9), 10, 0.7)]
+        it += [box((x, y + 1.5, 0.15), (2.4, 1.2, 0.08), "Glass", col=False) for x in (3.5, 10.5)]
+    # 계단: 0→6 (남쪽 벽 따라 +x), 6→12 (북쪽), 12→18 (남쪽)
+    run = 6 / math.tan(math.radians(38))
+    it += stair(1.0, 0.8, 0, 6, 90, 1.2) + stair(13.0, d - 0.8, 6, 12, 270, 1.2) + stair(1.0, 0.8, 12, 18, 90, 1.2)
+    it += [{"t": "lift", "p": [w / 2, 0, d / 2], "s": [3.2, 3.1, 3.2], "stops": [0, 24], "speed": 3.0, "dwell": 5.0, "label": "방송탑 승강기 → 꼭대기 관제실"}]
+    it += [box((x, H / 2, z), (0.3, H, 0.3), "DarkSteel", col=False) for x in (4.0, 10.0) for z in (4.0, 10.0)]
+    it += [light((w / 2, 3, 2), (.5, .6, .9), 10, 0.8)]
+    return it
+room("tower", "방송탑", 3, "R", (110.3, 2), (14, 14, 24), tower(), "격납고 동쪽. 층 발판 6/12/18 m, 가운데 승강기가 꼭대기 관제실로 올라간다.",
+     outdoor=True, ambient=(0.12, 0.14, 0.24))
+
+# --- 방송탑 꼭대기 관제실 (ch10): 승강기 도착, 중계기 3대, 방송 콘솔, 사방 유리창.
+def tower_top():
+    w, d, h = 14, 14, 6
+    it = shell(w, d, h, doors={}, wall="DarkSteel", lc=(.6, .7, 1), li=0.8, floor_hole=(7, 7, 3.4, 3.4))
+    it = [e for e in it if not (e.get("name", "").startswith("Wall_") and e["p"][1] > 1.0 and e["s"][1] > 4)] + it[:0]
+    # 유리창 띠 (허리 위)
+    T = 0.3
+    it += [box((w / 2, 0.6, -T / 2), (w, 1.2, T), "DarkSteel", name="Wall_S"), box((w / 2, 0.6, d + T / 2), (w, 1.2, T), "DarkSteel", name="Wall_N"),
+           box((-T / 2, 0.6, d / 2), (T, 1.2, d), "DarkSteel", name="Wall_W"), box((w + T / 2, 0.6, d / 2), (T, 1.2, d), "DarkSteel", name="Wall_E")]
+    it += [box((w / 2, 3.1, -T / 2), (w, 3.8, 0.1), "Glass", name="Window"), box((w / 2, 3.1, d + T / 2), (w, 3.8, 0.1), "Glass", name="Window"),
+           box((-T / 2, 3.1, d / 2), (0.1, 3.8, d), "Glass", name="Window"), box((w + T / 2, 3.1, d / 2), (0.1, 3.8, d), "Glass", name="Window"),
+           box((w / 2, 5.5, -T / 2), (w, 1.0, T), "DarkSteel"), box((w / 2, 5.5, d + T / 2), (w, 1.0, T), "DarkSteel"),
+           box((-T / 2, 5.5, d / 2), (T, 1.0, d), "DarkSteel"), box((w + T / 2, 5.5, d / 2), (T, 1.0, d), "DarkSteel")]
+    it += rail((5.3, 5.3), (8.7, 5.3), 0) + rail((5.3, 8.7), (8.7, 8.7), 0) + rail((5.3, 5.3), (5.3, 8.7), 0)
+    # 방송 콘솔 (북쪽) + 중계기 3대 (서·동·남)
+    it += [box((7, 0.55, 12.2), (4.0, 1.1, 1.2), "DarkSteel", name="BroadcastConsole"), box((7, 1.5, 12.5), (3.6, 0.9, 0.05), "Screen", r=(-15, 0, 0), col=False),
+           box((7, 1.15, 11.8), (0.4, 0.06, 0.3), "RedGlow", col=False, name="BroadcastButton"), light((7, 2.5, 11.5), CYAN, 6, 0.8)]
+    for (x, z) in [(1.4, 7), (12.6, 7), (7, 1.4)]:
+        it += [box((x, 1.1, z), (1.0, 2.2, 1.0), "PipeGray", name="Relay"), box((x, 2.3, z), (0.4, 0.2, 0.4), "GreenGlow", col=False, name="RelayLamp"),
+               light((x, 2.6, z), (.4, 1, .5), 4, 0.6)]
+    it += [box((7, 6.3, 7), (0.2, 3, 0.2), "DarkSteel", col=False), {"t": "sphere", "p": [7, 7.9, 7], "s": [0.4] * 3, "mat": "RedGlow", "nocol": True}]
+    return it
+room("tower_top", "방송탑 꼭대기 관제실", 3, "T", (110.3, 2), (14, 14, 6), tower_top(),
+     "방송탑 승강기로 올라온다. 중계기 3대(서·동·남)를 지키며 방송 콘솔에서 열쇠 목소리를 내보낸다.", outdoor=True, ambient=(0.2, 0.22, 0.32))
+
 
 build_connections()
 
@@ -1224,6 +1385,12 @@ for _id, _p, _label in [
     ("cable", (22.0, 1.0, 4.0), "케이블에 감긴 경고 테이프: \"B2 출입 금지 · 오르도 코어\""),
     ("hangar", (4.0, 1.0, 12.0), "격납고 정비 기록: 방송탑 송신 시간표"),
     ("roofpipe", (6.0, 0.6, 14.0), "배관 위 바람에 날린 신문 조각: 공장 '자원 근로' 광고"),
+    ("archive", (3.0, 1.1, 1.6), "기록 열람 책상: 반항 이력자 '우선 자원' 처리 지침"),
+    ("lab", (5.8, 1.1, 1.2), "한서진의 책상 메모: \"안전장치는 목소리로. 천천히.\""),
+    ("server", (20.0, 1.6, 2.0), "냉각 제어판 경고: 코어 과열 시 방송 기능 정지"),
+    ("ordo_core", (17.0, 5.0, 4.5), "코어 콘솔 로그: 원본 뇌 패턴 '한서진' 일치율 99.2%"),
+    ("tower", (13.0, 6.8, 2.0), "6 m 층 콘솔: 송신 출력 시험 기록"),
+    ("tower_top", (7.0, 1.4, 11.6), "방송 콘솔 화면: 공장 전체 스피커 목록"),
 ]:
     _room(_id)["items"].append(marker("clue", _p, _label))
 # 스캔 위장: 물류동 B1 복도 끝 (기록 보관소 앞). 검문소 로비에서 #6을 들은 뒤 통과.
