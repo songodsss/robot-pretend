@@ -95,13 +95,13 @@ for x, z in [(-3, 7.6), (5, 7.6), (-3, -7.6), (5, -7.6)]:
 for ix in range(7):
     for iz in range(5):
         put("Q/Platforms/Platform_Simple", -12 + ix * 4, 5.0, -8 + iz * 4, flip=True, tint=[0.32, 0.33, 0.36])
-# ---- 컨베이어 (기존 위치: x -6.5 / 5.5, z ±4.6, 길이 9). 키트 조각 4개를 늘려서 ----
+# ---- 컨베이어 (PR 40부터 한 줄로 이어짐: 중심 x -0.5, 길이 21, z ±4.6). 키트 조각 9개를 늘려서 ----
 CONV = "K/conveyor-long-stripe-sides"
 for cz in (4.6, -4.6):
-    for cx in (-6.5, 5.5):
-        for k in range(4):
-            x = cx - 4.5 + 2.25 * (k + 0.5)
-            put(CONV, x, 0, cz, 0, s=[1.125, 2.1, 1.2], tint=[0.6, 0.62, 0.66])
+    seg = 21 / 9
+    for k in range(9):
+        x = -11 + seg * (k + 0.5)
+        put(CONV, x, 0, cz, 0, s=[seg / 2, 2.1, 1.2], tint=[0.6, 0.62, 0.66])
     # 줄 끝 기계 (부품이 나오고 들어가는 곳)
     put("K/machine-window", -12.2, 0, cz, 90, s=1.5, col=True)
     put("K/machine-connection-pipe", 11.4, 0, cz, -90, s=1.5, col=True)
