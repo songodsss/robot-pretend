@@ -42,6 +42,41 @@ namespace RobotPretend.EditorTools
             BuildWorldCh8();
             BuildWorldCh9();
             BuildWorldCh10();
+            BuildWorldHideout();
+        }
+
+        /// <summary>숨은 기지(로비)를 맵 안 지하 1층 hideout 방에 둔다. 깨움 장치 모양은 방에 이미 있다.</summary>
+        static void BuildWorldHideout()
+        {
+            var h = R("hideout");
+            if (h == null) return;
+            var B = new GameObject("World_Hideout").transform;
+            B.SetParent(s_Level, false);
+            Vector3 dev = h.FromCorner(9f, 7f);
+
+            // 챕터 선택 단말기 (장치 동쪽 앞)
+            var termGo = new GameObject("LobbyTerminal");
+            termGo.transform.SetParent(B, false);
+            termGo.transform.position = h.FromCorner(12.8f, 4.6f);
+            termGo.AddComponent<LobbyTerminal>();
+            Box("TerminalBody", termGo.transform.position + new Vector3(0, 0.6f, 0), new Vector3(0.8f, 1.2f, 0.5f), "DarkSteel", termGo.transform);
+            Box("TerminalScreen", termGo.transform.position + new Vector3(-0.41f, 1.0f, 0), new Vector3(0.02f, 0.4f, 0.4f), "GreenGlow", termGo.transform, false);
+            PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
+            Sign("깨어난 우리의 기지", h.FromCorner(9f, 13.8f, 3.4f), 180f, new Color(1f, 0.75f, 0.4f), B);
+
+            // 로비 시작 위치 4곳 (장치를 바라보게)
+            Vector3[] spots = { h.FromCorner(4.6f, 6f), h.FromCorner(4.6f, 8.2f), h.FromCorner(9f, 3.4f), h.FromCorner(14.6f, 8f) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var go = new GameObject($"LobbySpawn_{i}");
+                go.transform.SetParent(B, false);
+                Vector3 p = spots[i] + Vector3.up * 0.3f;
+                Vector3 look = dev - p; look.y = 0f;
+                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(look));
+                var sp = go.AddComponent<SpawnPoint>();
+                sp.index = i;
+                sp.lobby = true;
+            }
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
