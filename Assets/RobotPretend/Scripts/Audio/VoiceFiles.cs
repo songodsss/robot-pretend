@@ -8,7 +8,7 @@ namespace RobotPretend
     ///
     /// 넣는 법: Assets/RobotPretend/Resources/Voice/ 폴더에 단서 id와 같은 이름으로 넣는다.
     ///   ch1_log1   = 음성 기록 #1 (정비실)
-    ///   ch1_f_log2 = 음성 기록 #2 (부품 창고, 대시)
+    ///   ch2_e_log2 = 음성 기록 #2 (계단실 층계참, 대시)
     ///   ch1_e_log1b = 숨은 기록 1-B
     ///   (확장자는 .wav, .mp3, .ogg 아무거나)
     /// 파일이 없으면 지금처럼 효과음 + 자막만 나온다.
