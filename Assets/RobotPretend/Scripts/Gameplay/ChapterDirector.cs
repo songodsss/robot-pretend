@@ -431,7 +431,7 @@ namespace RobotPretend
             if (Ch5Control.Instance != null) Ch5Control.Instance.ServerOnCheckpoint();
         }
 
-        void ResetPlayersAndGuards(bool toLobby = false, bool teleport = true)
+        void ResetPlayersAndGuards(bool toLobby = false, bool teleport = true, bool keepRoutine = false)
         {
             Part.ServerRefreshCarryStates();
             foreach (var p in RobotPlayer.All)
@@ -442,7 +442,7 @@ namespace RobotPretend
                 p.RefillBatteryRpc();
             }
             foreach (var g in GuardRobot.All) g.ServerReset();
-            if (FirmwareUpdate.Instance != null) FirmwareUpdate.Instance.ServerReset();
+            if (FirmwareUpdate.Instance != null && !keepRoutine) FirmwareUpdate.Instance.ServerReset();
         }
 
         bool IsVoiceLogPlaying() => GetVoiceLogLine() != null;
@@ -542,11 +542,16 @@ namespace RobotPretend
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장
-            ResetPlayersAndGuards(teleport: teleport);
-            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            ResetPlayersAndGuards(teleport: teleport, keepRoutine: !teleport);
+            // 이어진 공장 안에서 걸어서 넘어가면 12분 생산 주기(시계, 점호, 전수 검사, 펌웨어 업데이트)는 끊기지 않고 그대로 흐른다.
+            // 사이클 횟수(실패 판정)만 이 챕터 기준으로 다시 센다.
+            if (teleport || m_CycleEnd.Value <= GameClock.Now)
+            {
+                m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+                m_ScanDone = false;
+            }
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
-            m_ScanDone = false;
             m_SkipTutorial.Value = m_Chapter.Value > 1; // 튜토리얼은 챕터 1에만
             if (SaveGame.ResumeRequested) ServerApplySave();
             m_State.Value = (byte)State.Playing;
