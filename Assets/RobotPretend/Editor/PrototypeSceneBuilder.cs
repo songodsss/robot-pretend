@@ -71,7 +71,6 @@ namespace RobotPretend.EditorTools
             // 하나로 이어진 공장 (방 48곳) + 그 안의 챕터 1~5. 예전 따로 떨어진 챕터 1~5 구역(BuildLevel, BuildChapter2~5)은 더 안 만든다
             BuildWorld();
             BuildHideout();
-            BuildChapter6();
             BuildChapter7();
             BuildChapter8();
             BuildChapter9();
@@ -1894,6 +1893,7 @@ namespace RobotPretend.EditorTools
 
         static readonly Vector3 Ch6 = new Vector3(0f, 0f, 370f);
         static Vector3 C6(float x, float y, float z) => Ch6 + new Vector3(x, y, z);
+        static Transform s_C6PushBackInside;
         static Transform s_C6GateZone, s_C6PushBack, s_C6VaultPanel, s_C6VaultDoor, s_C6ExitDoor;
         static Collider s_C6VaultBlocker, s_C6ExitBlocker;
         static Light s_C6GateLight;
@@ -3558,6 +3558,7 @@ namespace RobotPretend.EditorTools
             var c6 = director.AddComponent<Ch6Control>(); // 챕터 6: 검문소 게이트, 중앙 금고, 경보
             c6.gateZone = s_C6GateZone;
             c6.pushBack = s_C6PushBack;
+            c6.pushBackInside = s_C6PushBackInside;
             c6.gateLight = s_C6GateLight;
             c6.vaultPanel = s_C6VaultPanel;
             c6.vaultDoor = s_C6VaultDoor;
