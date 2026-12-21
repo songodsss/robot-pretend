@@ -699,9 +699,10 @@ namespace RobotPretend
                     {
                         var c9 = Ch9Control.Instance;
                         s = $"깨움 장치를 방송탑 꼭대기 제어실 소켓으로 ({m_Delivered.Value}/{RequiredParts})";
-                        if (c9 != null && !c9.LiftUnlocked) s += $"\n탑 1·2·3층 콘솔을 거의 동시에 켜면 화물 승강기가 풀려요 ({c9.ConsolesLit}/3)";
-                        else s += "\n화물 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요";
-                        s += Ch9Control.DronesAway ? "\n<color=#7fd8ff>드론 출격 중!</color> 지금 마당을 건너요" : "\n드론이 모두 출격하는 40초를 노리세요 (격납고 시간표)";
+                        bool world9 = connectedChapters >= 9;
+                        if (c9 != null && !c9.LiftUnlocked) s += world9 ? $"\n탑 6·12·18 m 층 콘솔을 거의 동시에 켜면 탑 승강기가 풀려요 ({c9.ConsolesLit}/3)" : $"\n탑 1·2·3층 콘솔을 거의 동시에 켜면 화물 승강기가 풀려요 ({c9.ConsolesLit}/3)";
+                        else s += world9 ? "\n탑 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요" : "\n화물 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요";
+                        s += Ch9Control.DronesAway ? (world9 ? "\n<color=#7fd8ff>드론 출격 중!</color> 지금 격납고를 지나 탑으로" : "\n<color=#7fd8ff>드론 출격 중!</color> 지금 마당을 건너요") : "\n드론이 모두 출격하는 40초를 노리세요 (격납고 시간표)";
                     }
                     else if (Chapter == 8)
                     {

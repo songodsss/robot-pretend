@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 8;
+        const int ConnectedChapters = 9;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -40,6 +40,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh6();
             BuildWorldCh7();
             BuildWorldCh8();
+            BuildWorldCh9();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -799,7 +800,7 @@ namespace RobotPretend.EditorTools
             var cage = R("cage");
             if (cage != null)
             {
-                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7, 8 }; } // 챕터 6~8도 같은 칸
+                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7, 8, 9, 10 }; } // 2막 뒤로는 모두 같은 칸
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
@@ -1677,6 +1678,145 @@ namespace RobotPretend.EditorTools
                     Gate("Ch8_RoofGate", ch, stairs.FromCorner(2.2f, -0.15f, 36.5f), new Vector3(2.2f, 3f, 0.3f),
                         roof.FromCorner(40.5f, 2.2f, 1.3f), new Vector3(2.4f, 2.6f, 2.6f), "옥상 · 드론 격납고", 0f, L);
             }
+        }
+        // =====================================================================
+        // 챕터 9 · 방송탑 (옥상 드론 격납고 → 방송탑 → 꼭대기 관제실). 챕터 8의 옥상 문에서 이어진다.
+        // 드론이 다 나간 40초를 노려 깨움 장치(무거움)를 탑으로. 1·2·3층 콘솔을 거의 동시에 → 승강기 → 소켓
+        // =====================================================================
+        static void BuildWorldCh9()
+        {
+            const int ch = 9;
+            var hg = R("hangar"); var tw = R("tower"); var top = R("tower_top");
+            if (hg == null || tw == null || top == null) return;
+            var L = new GameObject("World_Ch9").transform;
+            L.SetParent(s_Level, false);
+            var teal = new Color(0.3f, 0.9f, 0.85f);
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            s_C9Consoles.Clear(); s_C9ConsoleLamps.Clear();
+
+            // ---- 격납고: 시작 자리, 작업 단말기, 점호 ----
+            float[,] sp = { { 16.5f, 11.5f }, { 18f, 11.5f }, { 16.5f, 13f }, { 18f, 13f } };
+            for (int i = 0; i < 4; i++) Spawn(i, hg.FromCorner(sp[i, 0], sp[i, 1]), 180f, ch);
+            foreach (float z in new[] { 2f, 4.5f, 7f, 9.5f }) WallConsole(hg.FromCorner(0.35f, z), hg.FromCorner(1.1f, z), L);
+            ChargingStation(hg.FromCorner(12f, 0.6f), 0f);
+            var roll = new GameObject("C9_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = hg.FromCorner(8f, 1.6f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(8f, 3f, 2f);
+            Box("C9_RollLine", hg.FromCorner(8f, 1.6f, 0.01f), new Vector3(8f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C9_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = hg.FromCorner(4f, 1.6f);
+            Box("Beam", hg.FromCorner(4f, 1.6f, 1.5f), new Vector3(0.08f, 3f, 2f), "RedGlow", beam.transform, false);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = hg.FromCorner(4f, 0f).x;
+            sb.toX = hg.FromCorner(12f, 0f).x;
+
+            MakePart("C9_AwakeningDevice", "깨움 장치", true, hg.FromCorner(13f, 5f), PartShape.Battery, ch);
+            var sched = Clue("ch9_a_sched", "드론 출격 시간표", true, ClueTrigger.Mode.Interact, hg.FromCorner(4f, 11.1f, 1.3f), 1.6f);
+            sched.chapter = ch;
+            sched.place = "드론 격납고 · 정비 부스";
+            sched.interactVerb = "시간표 보기";
+            sched.lines = new[] { "\"출격: 90초 주기. 전 기체 외곽 순찰 40초.\"", "(그 40초 동안 격납고와 탑 아래에는 드론이 한 대도 없다.)" };
+            Drone("C9_Drone_A", ch, new[] { hg.FromCorner(2f, 3f), hg.FromCorner(14f, 3f), hg.FromCorner(14f, 9.5f), hg.FromCorner(2f, 9.5f) }, 0f);
+            Drone("C9_Drone_B", ch, new[] { hg.FromCorner(3f, 7f), hg.FromCorner(13f, 7f) }, 0.5f);
+            var log9b = Clue("ch9_b_log9b", "냉각기 위 숨은 기록 9-B", false, ClueTrigger.Mode.Interact, hg.FromCorner(4f, 13.5f, 5.6f), 1.4f);
+            log9b.chapter = ch;
+            log9b.place = "드론 격납고 · 정비 부스 지붕 냉각기 위";
+            log9b.speaker = "한서진";
+            log9b.sound = ClueTrigger.Sound.Recorder;
+            log9b.interactVerb = "기록 듣기";
+            log9b.upgrade = ClueUpgrade.BatteryPlus20b;
+            log9b.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "\"거의 다 왔어. 배터리 제한, 마지막으로 하나 더 풀게. ...천천히 가.\"",
+                "(업그레이드: 배터리 최대치 +20%)",
+            };
+            Recorder(log9b.transform, L);
+            var bcast = Clue("ch9_e_broadcast", "오르도의 방송", false, ClueTrigger.Mode.Proximity, hg.FromCorner(18.5f, 10f, 1f), 3f);
+            bcast.chapter = ch;
+            bcast.place = "드론 격납고 · 방송탑 문";
+            bcast.speaker = "오르도";
+            bcast.lines = new[] { "\"방송탑 접근 금지. 지금 돌아가면 기억을 지워 드립니다. 아프지 않게. ...천천히.\"" };
+            SecurityCam("C9_Cam_Hangar", hg.FromCorner(19.6f, 15.6f, 6.3f), -135f, 0f, sweeping: true, multiplier: 1.1f, sweep: 60f);
+            Vector3[] pts = { hg.FromCorner(3f, 6.5f), hg.FromCorner(15f, 6.5f), hg.FromCorner(15f, 1.8f), hg.FromCorner(3f, 1.8f) };
+            BuildGuard("GuardRobot_Ch9", ch, hg.FromCorner(15f, 1.8f), -90f, pts, hg.FromCorner(9f, 8f, 1f), new Vector3(18f, 4f, 16f));
+
+            // ---- 방송탑: 층 콘솔 3개 (6/12/18 m) ----
+            var cons = new List<Transform>();
+            foreach (var t in tw.transform.GetComponentsInChildren<Transform>(true)) if (t.name == "FloorConsole") cons.Add(t);
+            cons.Sort((a, b) => a.position.y.CompareTo(b.position.y));
+            if (cons.Count < 3)
+            {
+                cons.Clear();
+                foreach (var cp in new[] { tw.FromCorner(13f, 2f, 6.6f), tw.FromCorner(13f, 12f, 12.6f), tw.FromCorner(13f, 2f, 18.6f) })
+                    cons.Add(Box("C9_Console", cp, new Vector3(1.2f, 1.2f, 1f), "DarkSteel", L).transform);
+            }
+            for (int i = 0; i < 3 && i < cons.Count; i++)
+            {
+                var lamp = Box($"C9_ConsoleLamp{i}", cons[i].position + Vector3.up * 0.75f, new Vector3(0.8f, 0.12f, 0.3f), "GreenGlow", L, false);
+                s_C9Consoles.Add(cons[i]);
+                s_C9ConsoleLamps.Add(lamp.GetComponent<Renderer>());
+                Sign($"{i + 1}번 콘솔", cons[i].position + new Vector3(-0.7f, 1.6f, 0f), -90f, teal, L);
+            }
+            var consClue = Clue("ch9_c_consoles", "층별 콘솔", true, ClueTrigger.Mode.Proximity, tw.FromCorner(3f, 8f, 1f), 3f);
+            consClue.chapter = ch;
+            consClue.place = "방송탑 · 1층";
+            consClue.lines = new[] { "(승강기 표지: \"6·12·18 m 콘솔 동시 인증 필요\")", "(혼자서는 뛰어다녀야 한다. 같이 왔다면 층을 나눠 서자.)" };
+            var u01 = Npc("C9_U01_Maintenance", tw.FromCorner(3f, 11f), 90f, NpcWorker.Job.Work);
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Habit(u01, NpcHabit.Kind.Hum);
+            var tc = SecurityCam("C9_Cam_TowerBase", tw.FromCorner(13.6f, 0.4f, 3.6f), -45f, 0f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            tc.range = 16f;
+            var tc2 = SecurityCam("C9_Cam_Tower12", tw.FromCorner(0.4f, 13.6f, 14.4f), 135f, 2f, sweeping: true, multiplier: 1.2f, sweep: 60f);
+            tc2.range = 16f;
+
+            // ---- 탑 승강기: 콘솔 인증 뒤 문이 열리고, 안에 서 있으면 꼭대기로 ----
+            var cage = FindDeep(tw.transform, "LiftCage");
+            if (cage != null) { var plat = cage.GetComponent<TourPlatform>(); if (plat != null) Object.DestroyImmediate(plat); }
+            var liftDoor = Box("C9_LiftDoor", tw.FromCorner(7f, 5.3f, 1.55f), new Vector3(3.2f, 3.1f, 0.15f), "SafetyYellow", L);
+            s_C9LiftDoor = liftDoor.transform;
+            s_C9LiftBlocker = liftDoor.GetComponent<Collider>();
+            Sign("승강기 · 꼭대기 관제실", tw.FromCorner(7f, 5.2f, 3.5f), 180f, new Color(1f, 0.55f, 0.2f), L);
+            var lz = new GameObject("C9_LiftZone").transform;
+            lz.SetParent(L, false);
+            lz.position = tw.FromCorner(7f, 7f);
+            s_C9LiftZone = lz;
+            Box("C9_LiftPlate", tw.FromCorner(7f, 7f, 0.03f), new Vector3(2.8f, 0.02f, 2.8f), "CyanGlow", L, false);
+            var topT = new GameObject("C9_LiftTop").transform;
+            topT.SetParent(L, false);
+            topT.SetPositionAndRotation(top.FromCorner(7f, 10.2f), Quaternion.Euler(0, 0f, 0));
+            s_C9LiftTop = topT;
+
+            // ---- 꼭대기 관제실: 깨움 장치 소켓 = 끝 (챕터 10은 이 방에서 그대로 이어진다) ----
+            var sock = Clue("ch9_d_socket", "장치 소켓", true, ClueTrigger.Mode.Proximity, top.FromCorner(11.2f, 10.5f, 1f), 3f);
+            sock.chapter = ch;
+            sock.place = "방송탑 · 꼭대기 관제실";
+            sock.lines = new[] { "(공장 전체 방송 장치. 콘솔 옆 소켓이 깨움 장치 모양과 딱 맞는다.)", "(꽂으면 열쇠 목소리가 공장 구석구석까지 퍼질 것이다.)" };
+            Box("SocketPedestal", top.FromCorner(12.8f, 12.4f, 0.5f), new Vector3(1f, 1f, 0.8f), "Mustard", L);
+            Vector3 sc = top.FromCorner(11.2f, 10.5f);
+            var exitGo = new GameObject("C9_ExitZone_Socket");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = sc;
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(3f, 3f, 3f);
+            Box("SocketPlate", sc + Vector3.up * 0.01f, new Vector3(3f, 0.02f, 3f), "GreenGlow", exitGo.transform, false);
+            var gateGo = new GameObject("Ch9_SocketGate");
+            gateGo.transform.SetParent(L, false);
+            gateGo.transform.position = sc;
+            var gate = gateGo.AddComponent<ChapterGate>();
+            gate.chapter = ch;
+            gate.lamp = PointLight("Ch9_SocketLamp", sc + Vector3.up * 2.4f, new Color(1f, 0.25f, 0.15f), 4f, 1.4f, gateGo.transform);
+            gate.triggerCenter = sc + Vector3.up * 1.3f;
+            gate.triggerSize = new Vector3(3f, 2.6f, 3f);
         }
     }
 }
