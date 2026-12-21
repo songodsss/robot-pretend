@@ -1209,13 +1209,17 @@ def build_connections():
     # ---- 마당 ↔ 물류 창고 (1F 짧은 통로)
     hall("pass_yard_wh", "하역 통로", F["1F"], 82.3, 87.7, 10.0, 14.0, h=4.2, lc=WARM)
     # ---- 물류동 (창고 북쪽 복도, 동쪽 끝 계단실 + 화물 승강기)
-    core("core_logi", "물류동 계단실", 126.3, 24.6, F["B1"], 5, "S", 2.2,
-         ["B1 · 케이블 터널 / 자원자 기록 보관소", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])
+    core("core_logi", "물류동 계단실", 126.3, 24.6, F["B2"], 6, "S", 2.2,
+         ["B2 · 정비 터널 (서버실 · U-01 승강기)", "B1 · 케이블 터널 / 자원자 기록 보관소", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])
     hall("hall_logi_b1", "물류동 B1 복도", F["B1"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
     hall("hall_logi_1f", "물류동 1F 복도", F["1F"], 88.0, 133.7, 20.3, 24.3, lc=WARM)
     hall("hall_logi_2f", "물류동 2F 복도", F["2F"], 116.3, 131.0, 20.3, 24.3, lc=WARM)
     hall("hall_logi_3f", "물류동 3F 복도", F["3F"], 88.0, 133.7, 20.3, 24.3, lc=(.6, .7, .9))
     hall("hall_logi_r", "물류동 옥상 통로", F["R"], 88.0, 131.0, 20.3, 24.3, outdoor=True, open_={"S": [(104.8, 107.2)]})
+    # ---- B2 정비 터널: 중앙 서버실 동쪽 문 → 동쪽으로 → 물류동 계단실(B2) · U-01 승강기(B2)
+    hall("tunnel_b2", "B2 정비 터널", F["B2"], 30.3, 160.5, 9.3, 12.3, h=3.2, wall="ConcreteDark", lc=(1, .55, .3), open_={"N": [(126.5, 130.5), (156.5, 160.5)]})
+    hall("tunnel_b2_logi", "B2 정비 터널 (계단실)", F["B2"], 126.5, 130.5, 12.6, 24.3, h=3.2, wall="ConcreteDark", lc=(1, .55, .3))
+    hall("tunnel_b2_u01", "B2 정비 터널 (U-01)", F["B2"], 156.5, 160.5, 12.6, 22.0, h=3.2, wall="ConcreteDark", lc=(1, .55, .3))
     hall("hall_hangar", "격납고 입구", F["R"], 104.8, 107.2, 16.3, 20.3, outdoor=True, open_={"N": [(104.8, 107.2)]})
 
 # ====================== 한 장 맵용 추가 방 (2026-12-21): 챕터 6~10 무대 ===================
@@ -1273,22 +1277,23 @@ room("lab", "연구실", 3, "3F", (134, 12), (22, 16, 6), lab(),
 
 # --- U-01 정비 승강기 (관리동 B1 ↔ 3F): 연구실 동쪽 → 아래 자원자 기록 보관소 동쪽.
 def u01_lift():
-    w, d, H = 4.4, 4.4, 24.6
+    # B2(바닥) · B1(+7) · 3F(+28). B2 는 남쪽 문 → 정비 터널 → 중앙 서버실.
+    w, d, H = 4.4, 4.4, 31.6
     it = [box((w / 2, -0.15, d / 2), (w + 0.6, 0.3, d + 0.6), "ConcreteDark", name="PitFloor")]
-    walls = shell(w, d, H, doors={"W": [(2.2, 2.2, 3.0, 0), (2.2, 2.2, 3.0, 21)]}, ceiling=True, wall="Concrete", lights=False, pil=False)
+    walls = shell(w, d, H, doors={"W": [(2.2, 2.2, 3.0, 7), (2.2, 2.2, 3.0, 28)], "S": [(2.2, 2.2, 3.0, 0)]}, ceiling=True, wall="Concrete", lights=False, pil=False)
     it += [e for e in walls if e.get("name") != "Floor"]
-    it += [{"t": "lift", "p": [2.4, 0, 2.2], "s": [3.0, 3.0, 3.4], "stops": [0, 21], "speed": 2.5, "dwell": 5.0, "label": "U-01 정비 승강기"}]
-    it += [light((2.2, 3.2, 2.2), ORANGE, 6, 0.8), light((2.2, 24.0, 2.2), ORANGE, 6, 0.8)]
+    it += [{"t": "lift", "p": [2.4, 0, 2.2], "s": [3.0, 3.0, 3.4], "stops": [0, 7, 28], "speed": 2.5, "dwell": 5.0, "label": "U-01 정비 승강기"}]
+    it += [light((2.2, 3.2, 2.2), ORANGE, 6, 0.8), light((2.2, 10.2, 2.2), ORANGE, 6, 0.8), light((2.2, 31.0, 2.2), ORANGE, 6, 0.8)]
     return it
-room("u01_lift", "U-01 정비 승강기", 3, "B1", (156.3, 22.3), (4.4, 4.4, 24.6), u01_lift(), "연구실(3F) ↔ 자원자 기록 보관소(B1).", hidden=True)
+room("u01_lift", "U-01 정비 승강기", 3, "B2", (156.3, 22.3), (4.4, 4.4, 31.6), u01_lift(), "B2 정비 터널 ↔ 자원자 기록 보관소(B1) ↔ 연구실(3F).", hidden=True)
 
 # --- 중앙 서버실 (생산동 B2, ch8): B2 복도 북쪽. 서버 랙 줄, 냉각 장치.
 def server():
     w, d, h = 24, 18, 6.5
-    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)], "N": [(12, 2.4, 3)]}, wall="Concrete", lc=(.6, .75, 1), li=0.7, ceil_hole=(12.6, 10.5, 1.6, 1.6))
+    it = shell(w, d, h, doors={"S": [(6, 2.4, 3)], "N": [(12, 2.4, 3)], "E": [(10.8, 2.4, 3)]}, wall="Concrete", lc=(.6, .75, 1), li=0.7, ceil_hole=(12.6, 10.5, 1.6, 1.6))
     # 위 주조실 슬래그 슈트로 떨어지는 자리 (랙 사이 통로)
     it += [box((12.6, 0.015, 10.5), (1.8, 0.03, 1.8), "Hazard", col=False, name="ChuteLanding"), light((12.6, 5.5, 10.5), ORANGE, 4, 0.7)]
-    it += door_frame("S", 6, w, d) + door_frame("N", 12, w, d)
+    it += door_frame("S", 6, w, d) + door_frame("N", 12, w, d) + door_frame("E", 10.8, w, d)
     for row, z in enumerate((4.5, 8.5, 12.5)):
         for k in range(5):
             it.append(kit("server_rack_tall" if (k + row) % 2 == 0 else "server_rack_short", (4 + k * 2.2, 0, z), 0 if row % 2 == 0 else 180, (1, 2.2, 1.2)))
