@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 3;
+        const int ConnectedChapters = 4;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -35,6 +35,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh1();
             BuildWorldCh2();
             BuildWorldCh3();
+            BuildWorldCh4();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -666,6 +667,211 @@ namespace RobotPretend.EditorTools
                 cw.FromCorner(4f, 9.5f), cw.FromCorner(10f, 9.5f), cw.FromCorner(16f, 1.0f), cw.FromCorner(16f, -2.2f),
             };
             BuildGuard("GuardRobot_Ch3", ch, cw.FromCorner(10f, 9.5f), 180f, pts, cw.FromCorner(10f, 4f, 1f), new Vector3(34f, 8f, 26f));
+        }
+
+        // =====================================================================
+        // 챕터 4 · 마당 → 물류 창고 (2막 시작). 부품 3개를 창고 동쪽 화물 적재대에.
+        // 다 실으면 3층 오르도 관제실 문이 열리고, 관제실에 들어가면 챕터 4 끝.
+        // =====================================================================
+
+        static void BuildWorldCh4()
+        {
+            const int ch = 4;
+            var yard = R("yard"); var wh = R("warehouse"); var crane = R("crane"); var bridge = R("bridge"); var ctrl = R("control");
+            if (yard == null || wh == null) return;
+            var L = new GameObject("World_Ch4").transform;
+            L.SetParent(s_Level, false);
+
+            // 마당 남쪽 문 (1층 복도에서 들어오는 곳)
+            for (int i = 0; i < 4; i++) Spawn(i, yard.FromCorner(3f + i * 1.0f, 1.6f), 0f, ch);
+            Npc("C4_NPC_Unloader", yard.FromCorner(8f, 14.6f), 180f, NpcWorker.Job.Work);
+            var yardCarrier = Npc("C4_NPC_YardCarrier", yard.FromCorner(2f, 12.5f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(yardCarrier, yard.FromCorner(2f, 12.5f), yard.FromCorner(29f, 12.5f));
+            ChargingStation(yard.FromCorner(0.7f, 9f), 90f);
+
+            // 탐조등 두 대 (마당 동쪽 탑)
+            SearchLightPole("C4_SearchLight_N", yard.FromCorner(27.6f, 21.2f), -135f, 0f, ch, L);
+            SearchLightPole("C4_SearchLight_S", yard.FromCorner(27.6f, 2.3f), -45f, 0.5f, ch, L);
+
+            // 유리 연결 다리 (도장 부스 → 창고 2층 발판): 빠르지만 다 보인다
+            if (bridge != null) SecurityCam("C4_Cam_Bridge", bridge.FromCorner(23f, 0.3f, 2.9f), 90f, 0f, sweeping: true, multiplier: 1.4f, sweep: 150f);
+
+            // 하역장 셔터: 마당 → 창고 1층 문. 트럭 하역 시간(운반 교대, 충전 시간)에만 열린다
+            var shutterGo = new GameObject("C4_LoadingShutter");
+            shutterGo.transform.SetParent(L, false);
+            shutterGo.transform.position = wh.FromCorner(-0.1f, 12f);
+            var door = Box("Door", wh.FromCorner(-0.1f, 12f, 2.1f), new Vector3(0.2f, 4.2f, 4f), "SafetyYellow", shutterGo.transform, true);
+            var shutter = shutterGo.AddComponent<TimedShutter>();
+            shutter.chapter = ch;
+            shutter.door = door.transform;
+            shutter.blocker = door.GetComponent<Collider>();
+            shutter.warnLight = PointLight("ShutterWarn", wh.FromCorner(-0.7f, 12f, 4.6f), new Color(1f, 0.6f, 0.1f), 6f, 2.5f, shutterGo.transform);
+            Sign("트럭 하역 시간에만 열림", wh.FromCorner(-0.35f, 14.4f, 4.6f), -90f, new Color(1f, 0.6f, 0.1f), shutterGo.transform);
+
+            // ---- 창고 NPC ----
+            var fork = Npc("C4_NPC_Forklift", wh.FromCorner(1.5f, 1.6f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(fork, wh.FromCorner(1.5f, 1.6f), wh.FromCorner(20f, 1.6f));
+            Habit(fork, NpcHabit.Kind.Hum);
+            var u01 = Npc("C4_U01_Maintenance", wh.FromCorner(1.5f, 15.6f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, wh.FromCorner(1.5f, 15.6f), wh.FromCorner(18f, 15.6f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Npc("C4_NPC_Sorter", wh.FromCorner(18.5f, 4.5f), 90f, NpcWorker.Job.Work);
+            Npc("C4_NPC_Sorter_2", wh.FromCorner(20f, 11f), -90f, NpcWorker.Job.Work);
+
+            // ---- 감시: 드론 2대 (선반 통로), 카메라 ----
+            Drone("C4_Drone_N", ch, new[] { wh.FromCorner(1.5f, 16.5f), wh.FromCorner(19f, 16.5f), wh.FromCorner(19f, 9.8f), wh.FromCorner(1.5f, 9.8f) }, 0f);
+            Drone("C4_Drone_S", ch, new[] { wh.FromCorner(27f, 12.5f), wh.FromCorner(13.5f, 12.5f), wh.FromCorner(13.5f, 1.6f), wh.FromCorner(27f, 1.6f) }, 0.5f);
+            SecurityCam("C4_Cam_SW", wh.FromCorner(0.4f, 0.4f, 8f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
+            SecurityCam("C4_Cam_SE", wh.FromCorner(27.6f, 0.4f, 8f), -45f, 3f, sweeping: true, multiplier: 1f, sweep: 60f);
+            if (crane != null) SecurityCam("C4_Cam_Crane", crane.FromCorner(27.6f, 19.6f, 4.5f), -135f, 0f, sweeping: false);
+
+            // ---- 화물 적재대 (탈출구): 창고 동쪽 ----
+            var exitGo = new GameObject("C4_ExitZone_FreightDock");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = wh.FromCorner(26.2f, 10f);
+            exitGo.transform.rotation = Quaternion.Euler(0, 90f, 0);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(3f, 3f, 3f);
+            Box("DockPlate", wh.FromCorner(26.2f, 10f, 0.01f), new Vector3(3f, 0.02f, 3f), "GreenGlow", exitGo.transform, false);
+            Box("DockFrame_Top", wh.FromCorner(26.2f, 10f, 3.2f), new Vector3(3.2f, 0.2f, 3.2f), "SafetyYellow", exitGo.transform, false);
+            Sign("화물 적재대 · 화물 승강기행", wh.FromCorner(27.9f, 10f, 3.8f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+
+            // ---- 3층 오르도 관제실 문: 적재가 끝나면 열린다. 관제실에 들어가면 챕터 4 끝 ----
+            if (ctrl != null)
+                Gate("Ch4_ControlGate", ch, ctrl.FromCorner(15f, -0.15f, 1.5f), new Vector3(2.4f, 3f, 0.3f),
+                    ctrl.FromCorner(15f, 2.2f, 1.3f), new Vector3(3f, 2.6f, 2.4f), "오르도 관제실 · 출입 통제", 180f, L);
+
+            // ---- 재세뇌실 (2막): 지하 2층 수용소의 두 번째 칸. 120초 안에 동료가 구해야 한다 ----
+            var cage = R("cage");
+            if (cage != null)
+            {
+                var cellRoot = new GameObject("Ch4_CellRoot").transform;
+                cellRoot.SetParent(L, false);
+                BuildCage(cellRoot, cage.FromCorner(20.5f, 2.2f) - new Vector3(-12.525f, 0f, 8.225f), ch);
+                foreach (var cell in cellRoot.GetComponentsInChildren<HoldingCell>()) cell.reformatSeconds = 120f;
+            }
+
+            // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
+            if (crane != null) MakePart("C4_Part_Chip", "운송 기록 칩", false, crane.FromCorner(14f, 10f, 0f), PartShape.Gear, ch);
+            MakePart("C4_Part_Motor", "드론 레일 모터", false, wh.FromCorner(11f, 4.5f, 3.35f), PartShape.Coil, ch);
+            MakePart("C4_Part_Cell", "대형 축전지", true, wh.FromCorner(16f, 9.8f), PartShape.Battery, ch);
+
+            // ---- 경비 로봇: 지게차 길과 동쪽 통로 ----
+            Vector3[] pts = { wh.FromCorner(1.5f, 2.2f), wh.FromCorner(20f, 2.2f), wh.FromCorner(27f, 12.5f), wh.FromCorner(13.5f, 12.5f), wh.FromCorner(13.5f, 2.2f) };
+            BuildGuard("GuardRobot_Ch4", ch, wh.FromCorner(26f, 14f), -90f, pts, wh.FromCorner(14f, 10f, 1f), new Vector3(30f, 8f, 22f));
+
+            // ---- 점호 대기선 + 스캔 빔: 마당 가운데 ----
+            var roll = new GameObject("C4_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = yard.FromCorner(8f, 11.6f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(10f, 3f, 2.4f);
+            Box("C4_RollLine_N", yard.FromCorner(8f, 12.8f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C4_RollLine_S", yard.FromCorner(8f, 10.4f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C4_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = yard.FromCorner(3.2f, 11.6f);
+            Box("Beam", yard.FromCorner(3.2f, 11.6f, 1.5f), new Vector3(0.08f, 3f, 2.6f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", yard.FromCorner(3.2f, 11.6f, 2f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = yard.FromCorner(3.2f, 0f).x;
+            sb.toX = yard.FromCorner(12.8f, 0f).x;
+
+            // ---- 단서 ----
+            var yc = Clue("ch4_a_yard", "마당 건너기", true, ClueTrigger.Mode.Proximity, wh.FromCorner(1.8f, 12f, 1f), 2.5f);
+            yc.chapter = ch;
+            yc.place = "물류동 · 하역장 안쪽";
+            yc.lines = new[] { "(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)", "(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)" };
+
+            var poster = Clue("ch4_b_poster", "수배 포스터", false, ClueTrigger.Mode.Look, yard.FromCorner(10f, 23.9f, 1.8f), 1f);
+            poster.chapter = ch;
+            poster.place = "마당 · 북쪽 울타리";
+            poster.lookDistance = 6f;
+            poster.lookAngle = 12f;
+            poster.lookSeconds = 2.5f;
+            poster.lines = new[]
+            {
+                "(빛바랜 포스터. \"미변환 인원 신고 시 효율 점수 +500\")",
+                "(누군가 그 위에 매직으로 적었다: \"우리는 아직 밖에 있다\")",
+            };
+            Box("Poster", yard.FromCorner(10f, 23.92f, 1.8f), new Vector3(1.1f, 1.4f, 0.02f), "OffWhite", poster.transform, false);
+
+            if (crane != null)
+            {
+                var log4c = Clue("ch4_c_log4c", "숨은 기록 4-C", false, ClueTrigger.Mode.Interact, crane.FromCorner(19f, 10.6f, 3.3f), 1.8f);
+                log4c.chapter = ch;
+                log4c.place = "크레인 통로 · 크레인 다리 위";
+                log4c.speaker = "한서진";
+                log4c.sound = ClueTrigger.Sound.Recorder;
+                log4c.upgrade = ClueUpgrade.SuperJumpQuiet;
+                log4c.interactVerb = "음성 기록 듣기";
+                log4c.lines = new[]
+                {
+                    "(톡, 톡, 톡)",
+                    "크레인 위까지 왔네. 착지할 때 쿵 소리가 나지? 무릎 완충 설정을 바꿔 뒀어.",
+                    "이제 높은 데서 내려와도 조용할 거야. 배터리도 덜 써.",
+                };
+                Recorder(log4c.transform, L);
+            }
+
+            var term = Clue("ch4_d_terminal", "운송 기록 단말기", true, ClueTrigger.Mode.Interact, wh.FromCorner(14f, 0.35f, 1.2f), 1.8f);
+            term.chapter = ch;
+            term.place = "물류 창고 · 남쪽 벽";
+            term.speaker = "운송 기록 단말기";
+            term.requireUnseen = true;
+            term.interactVerb = "운송 기록 조회";
+            term.lines = new[]
+            {
+                "조회: 연구동 반출 물품",
+                "\"연구 자료 상자 R-7 → 재세뇌실 경유 → 관리동 보관소\"",
+                "(조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)",
+            };
+            Box("Terminal", wh.FromCorner(14f, 0.3f, 1.0f), new Vector3(0.9f, 2f, 0.5f), "DarkSteel", term.transform);
+            Box("TerminalScreen", wh.FromCorner(14f, 0.57f, 1.4f), new Vector3(0.7f, 0.5f, 0.03f), "CyanGlow", term.transform, false);
+
+            var crate = Clue("ch4_e_crate", "빈 상자 R-7", true, ClueTrigger.Mode.Look, wh.FromCorner(15f, 11f, 0.5f), 1f);
+            crate.chapter = ch;
+            crate.place = "물류 창고 · 북쪽 통로";
+            crate.lookDistance = 5f;
+            crate.lookAngle = 14f;
+            crate.lookSeconds = 2f;
+            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 재세뇌실을 거쳐서.)" };
+            Box("CrateR7", wh.FromCorner(15f, 11f, 0.4f), new Vector3(1f, 0.8f, 0.8f), "Mustard", crate.transform);
+
+            var conf = Clue("ch4_f_confiscated", "압수품 선반", false, ClueTrigger.Mode.Interact, wh.FromCorner(25f, 18.1f, 3.9f), 1.8f);
+            conf.chapter = ch;
+            conf.place = "물류 창고 · 북동쪽 발판 압수품 선반";
+            conf.speaker = "한서진";
+            conf.sound = ClueTrigger.Sound.Recorder;
+            conf.interactVerb = "상자 조사";
+            conf.lines = new[]
+            {
+                "(운동화, 휴대폰, 머리끈, 아이 그림... 변환 전에 압수한 물건들이다.)",
+                "(맨 아래 상자에 녹음기. 숨은 기록 4-B.)",
+                "여기 있는 물건 주인들, 전부 아직 이 공장 안에 있어. 몸만 바뀌었을 뿐이야.",
+            };
+            Sign("압수품", wh.FromCorner(25f, 19.3f, 5.0f), 180f, new Color(1f, 0.6f, 0.2f), conf.transform);
+
+            var forkHum = Clue("ch4_g_forklift", "지게차 로봇의 콧노래", false, ClueTrigger.Mode.Proximity, fork.transform.position + Vector3.up, 5f);
+            forkHum.transform.SetParent(fork.transform, true);
+            forkHum.chapter = ch;
+            forkHum.place = "물류 창고 · 지게차 길";
+            forkHum.requireStill = true;
+            forkHum.stillSeconds = 1.5f;
+            forkHum.sound = ClueTrigger.Sound.Murmur;
+            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(…어디서 들었더라. 음성 기록 끝에 나오던 그 멜로디와 비슷하다.)" };
+
+            var railU01 = Clue("ch4_h_u01", "드론 레일을 고치는 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
+            railU01.transform.SetParent(u01.transform, true);
+            railU01.chapter = ch;
+            railU01.place = "물류 창고 · 북쪽 레일 아래";
+            railU01.lines = new[] { "(정비 로봇 U-01이 드론 레일을 고치고 있다.)", "(지나가는 우리를 보고... 잠깐 멈췄다가, 다시 일한다.)" };
         }
     }
 }
