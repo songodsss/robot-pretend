@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 6;
+        const int ConnectedChapters = 7;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -38,6 +38,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh4();
             BuildWorldCh5();
             BuildWorldCh6();
+            BuildWorldCh7();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -797,7 +798,7 @@ namespace RobotPretend.EditorTools
             var cage = R("cage");
             if (cage != null)
             {
-                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapter = 6; } // 챕터 6도 같은 칸
+                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7 }; } // 챕터 6, 7도 같은 칸
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
@@ -1337,6 +1338,168 @@ namespace RobotPretend.EditorTools
                 Box("ExitPlate", h3.FromCorner(41.6f, 2f, 0.01f), new Vector3(2.4f, 0.02f, 3.4f), "GreenGlow", exitGo.transform, false);
                 Gate("Ch6_LabHallGate", ch, h3.FromCorner(43.4f, 2f, 1.65f), new Vector3(0.3f, 3.3f, 4.0f),
                     h3.FromCorner(44.6f, 2f, 1.3f), new Vector3(1.8f, 2.6f, 3.6f), "연구실 복도 · 음성 인증", -90f, L);
+            }
+        }
+        // =====================================================================
+        // 챕터 7 · 오르도의 기억 (관리동 3층 연구실). 챕터 6의 차단문 너머 연구실 앞 공간에서 이어진다.
+        // 봉인 문 앞 판에 3초 안 보이게 서서 릴로 인증 → 케이블 3개 → 반전 → 동쪽 U-01 승강기 (3층에 서 있다)
+        // =====================================================================
+        static void BuildWorldCh7()
+        {
+            const int ch = 7;
+            var lab = R("lab"); var shaft = R("u01_lift");
+            if (lab == null) return;
+            var L = new GameObject("World_Ch7").transform;
+            L.SetParent(s_Level, false);
+            var teal = new Color(0.3f, 0.9f, 0.85f);
+            var ordoRed = new Color(1f, 0.2f, 0.15f);
+            s_C7Sockets.Clear(); s_C7SocketLamps.Clear(); s_C7Alarm.Clear();
+
+            // ---- 연구실 앞 공간 (서쪽 x 0~4): 작업 단말기, 시작 자리, 점호 ----
+            float[] wz = { 2f, 3.5f, 5f, 6.5f };
+            for (int i = 0; i < wz.Length; i++)
+            {
+                WallConsole(lab.FromCorner(0.35f, wz[i]), lab.FromCorner(1.1f, wz[i]), L);
+                Spawn(i, lab.FromCorner(2.6f, wz[i]), 90f, ch);
+            }
+            ChargingStation(lab.FromCorner(0.6f, 15.3f), 90f);
+            var roll = new GameObject("C7_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = lab.FromCorner(2.4f, 14.4f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(2.6f, 3f, 2.4f);
+            Box("C7_RollLine", lab.FromCorner(2.4f, 14.4f, 0.01f), new Vector3(2.6f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            var beam = new GameObject("C7_ScanBeam");
+            beam.transform.SetParent(L, false);
+            beam.transform.position = lab.FromCorner(1.1f, 14.4f);
+            Box("Beam", lab.FromCorner(1.1f, 14.4f, 1.5f), new Vector3(0.08f, 3f, 2.4f), "RedGlow", beam.transform, false);
+            var sb = beam.AddComponent<ScanBeam>();
+            sb.chapter = ch;
+            sb.fromX = lab.FromCorner(1.1f, 0f).x;
+            sb.toX = lab.FromCorner(3.7f, 0f).x;
+            var clerk = Npc("C7_NPC_Clerk", lab.FromCorner(1.6f, 7.6f), 0f, NpcWorker.Job.Carry);
+            SetCarryPath(clerk, lab.FromCorner(1.6f, 7.6f), lab.FromCorner(1.6f, 12.6f));
+            var corCam = SecurityCam("C7_Cam_Front", lab.FromCorner(0.4f, 15.6f, 4.6f), 150f, 0f, sweeping: true, multiplier: 1.2f, sweep: 50f);
+            corCam.range = 12f;
+            Sign("연구동 · 관계자 외 출입 금지", lab.FromCorner(3.8f, 11f, 4.4f), -90f, ordoRed, L);
+            // U-01: 연구실 문 앞에서 늘 멈춘다
+            var u01 = Npc("C7_U01_Maintenance", lab.FromCorner(3.0f, 8.2f), 90f, NpcWorker.Job.Work);
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Habit(u01, NpcHabit.Kind.Hum);
+
+            // ---- 봉인 문 (연구실 안쪽 벽 x=4의 틈 z 9.2~12.8) + 인증 판 ----
+            var seal = Box("C7_SealDoor", lab.FromCorner(4f, 11f, 1.5f), new Vector3(0.5f, 3f, 3.6f), "Copper", L);
+            s_C7Seal = seal.transform;
+            s_C7SealBlocker = seal.GetComponent<Collider>();
+            s_C7SealLight = PointLight("C7_SealLight", lab.FromCorner(3.4f, 11f, 3.2f), new Color(1f, 0.6f, 0.1f), 5f, 2f, L);
+            var auth = new GameObject("C7_AuthZone").transform;
+            auth.SetParent(L, false);
+            auth.position = lab.FromCorner(2.2f, 11f);
+            s_C7Auth = auth;
+            Box("C7_AuthPlate", lab.FromCorner(2.2f, 11f, 0.01f), new Vector3(2.4f, 0.02f, 2.4f), "CyanGlow", L, false);
+            Box("C7_AuthMic", lab.FromCorner(3.7f, 13.2f, 1.5f), new Vector3(0.2f, 0.4f, 0.3f), "DarkSteel", L);
+
+            // ---- 연구실 안 ----
+            foreach (var x in new[] { 8f, 14f, 20f })
+                s_C7Alarm.Add(PointLight("C7_Alarm", lab.FromCorner(x, 8f, 5f), ordoRed, 16f, 0f, L));
+            Box("C7_MonitorFrame", lab.FromCorner(12f, 15.85f, 3.2f), new Vector3(6f, 2.8f, 0.1f), "BlackRubber", L);
+            var mon = Box("C7_MonitorScreen", lab.FromCorner(12f, 15.78f, 3.2f), new Vector3(5.6f, 2.4f, 0.03f), "CyanGlow", L, false);
+            s_C7Monitor = mon.GetComponent<Renderer>();
+            var socks = new List<Transform>();
+            foreach (var t in lab.transform.GetComponentsInChildren<Transform>(true)) if (t.name == "CableSocket") socks.Add(t);
+            socks.Sort((a, b) => a.position.x.CompareTo(b.position.x) != 0 ? a.position.x.CompareTo(b.position.x) : a.position.z.CompareTo(b.position.z));
+            if (socks.Count == 0)
+                foreach (var sp in new[] { lab.FromCorner(6.5f, 15.75f, 1.3f), lab.FromCorner(17.5f, 15.75f, 1.3f), lab.FromCorner(21.75f, 5f, 1.3f) })
+                    socks.Add(Box("C7_Socket", sp, new Vector3(0.8f, 1f, 0.3f), "Mustard", L).transform);
+            for (int i = 0; i < socks.Count; i++)
+            {
+                var lamp = Box($"C7_SocketLamp{i}", socks[i].position + Vector3.up * 0.7f, new Vector3(0.2f, 0.12f, 0.2f), "GreenGlow", L, false);
+                s_C7Sockets.Add(socks[i]);
+                s_C7SocketLamps.Add(lamp.GetComponent<Renderer>());
+                bool east = socks[i].position.x > lab.FromCorner(21f, 0f).x;
+                Sign($"전원 {i + 1}", socks[i].position + Vector3.up * 1.3f + (east ? Vector3.left * 0.2f : Vector3.back * 0.2f), east ? -90f : 180f, teal, L);
+            }
+
+            var door = Clue("ch7_a_door", "봉인된 연구실", true, ClueTrigger.Mode.Proximity, lab.FromCorner(5.5f, 11f, 1f), 2f);
+            door.chapter = ch;
+            door.place = "연구실 · 입구";
+            door.lines = new[] { "(문이 열리자 차가운 공기가 쏟아진다. 몇 년 동안 아무도 안 들어온 것 같다.)", "(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)" };
+            var notes = Clue("ch7_b_notes", "연구 노트", true, ClueTrigger.Mode.Interact, lab.FromCorner(5.8f, 1.2f, 1.1f), 1.8f);
+            notes.chapter = ch;
+            notes.place = "연구실 · 한서진의 책상";
+            notes.speaker = "한서진의 노트";
+            notes.interactVerb = "노트 읽기";
+            notes.lines = new[]
+            {
+                "\"관리 AI 학습: 내 판단 기록 전부, 그리고 내 기억 지도.\"",
+                "\"오르도는 나처럼 생각한다. 그래서 내 실수도 똑같이 할 것이다.\"",
+                "\"안전장치는 오르도가 모르게. 오르도는 나니까, 나도 모르게.\"",
+            };
+            Box("Notebook", lab.FromCorner(5.8f, 1.2f, 0.93f), new Vector3(0.5f, 0.06f, 0.35f), "OffWhite", notes.transform, false);
+            var chair = Clue("ch7_c_chair", "빈 의자 옆 부품 자국", false, ClueTrigger.Mode.Look, lab.FromCorner(7.3f, 1.4f, 0.4f), 1f);
+            chair.chapter = ch;
+            chair.place = "연구실 · 책상 옆 빈 의자";
+            chair.lookDistance = 5f;
+            chair.lookAngle = 14f;
+            chair.lookSeconds = 5f;
+            chair.lines = new[]
+            {
+                "(의자 옆 바닥에 정비 로봇 부품이 떨어져 있다. 진회색 판금, 주황 칠.)",
+                "(누군가 여기 앉아 있다가... 일어나서 로봇이 되러 갔다.)",
+            };
+            Box("Chair", lab.FromCorner(7.3f, 1.4f, 0.5f), new Vector3(0.6f, 1f, 0.6f), "BlackRubber", chair.transform);
+            Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);
+            var monClue = Clue("ch7_d_monitor", "깜빡이는 모니터", false, ClueTrigger.Mode.Look, lab.FromCorner(12f, 15.7f, 3.2f), 1f);
+            monClue.chapter = ch;
+            monClue.place = "연구실 · 북쪽 큰 화면";
+            monClue.lookDistance = 10f;
+            monClue.lookAngle = 15f;
+            monClue.lookSeconds = 3f;
+            monClue.lines = new[] { "(화면 구석에 파일 이름: \"마지막 기록 · 오르도에게\")", "(케이블 세 개만 꽂으면 재생될 것 같다.)" };
+            MakePart("C7_Part_Blueprint", "안전장치 설계도", false, lab.FromCorner(12f, 7.5f, 0.9f), PartShape.Gear, ch);
+
+            var labCam1 = SecurityCam("C7_Cam_LabNW", lab.FromCorner(4.4f, 15.6f, 5f), 135f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
+            labCam1.range = 18f;
+            var labCam2 = SecurityCam("C7_Cam_LabSE", lab.FromCorner(21.6f, 0.4f, 5f), -45f, 3f, sweeping: true, multiplier: 1f, sweep: 60f);
+            labCam2.range = 18f;
+            Vector3[] pts = { lab.FromCorner(5.5f, 5.5f), lab.FromCorner(20f, 5.5f), lab.FromCorner(20f, 11f), lab.FromCorner(5.5f, 11f) };
+            BuildGuard("GuardRobot_Ch7", ch, lab.FromCorner(20f, 9.5f), -90f, pts, lab.FromCorner(13f, 8f, 1f), new Vector3(18f, 6f, 16f));
+
+            // ---- U-01 정비 승강기: 연구실 동쪽 문 (반전 뒤 열림). 케이지는 3층에 세워 둔다 ----
+            var liftDoor = Box("C7_LiftDoor", lab.FromCorner(22f, 12.5f, 1.5f), new Vector3(0.25f, 3f, 2.2f), "SafetyYellow", L);
+            s_C7Lift = liftDoor.transform;
+            s_C7LiftBlocker = liftDoor.GetComponent<Collider>();
+            if (shaft != null)
+            {
+                var cage = FindDeep(shaft.transform, "LiftCage");
+                if (cage != null)
+                {
+                    var plat = cage.GetComponent<TourPlatform>();
+                    if (plat != null) Object.DestroyImmediate(plat);
+                    cage.localPosition += Vector3.up * 21f;
+                    var sideL = FindDeep(cage, "SideL"); // 서쪽(연구실 쪽)이 막혀 있어서 연다
+                    if (sideL != null) Object.DestroyImmediate(sideL.gameObject);
+                }
+                Vector3 inCage = shaft.FromCorner(2.4f, 2.2f, 21f);
+                var exitGo = new GameObject("C7_ExitZone_Lift");
+                exitGo.transform.SetParent(L, false);
+                exitGo.transform.position = inCage;
+                var exit = exitGo.AddComponent<ExitZone>();
+                exit.chapter = ch;
+                exit.size = new Vector3(2.8f, 3f, 3.2f);
+                Box("LiftPlate", inCage + Vector3.up * 0.02f, new Vector3(2.6f, 0.02f, 3f), "GreenGlow", exitGo.transform, false);
+                var gateGo = new GameObject("Ch7_LiftGate");
+                gateGo.transform.SetParent(L, false);
+                gateGo.transform.position = inCage;
+                var gate = gateGo.AddComponent<ChapterGate>();
+                gate.chapter = ch;
+                gate.lamp = PointLight("Ch7_LiftLamp", inCage + Vector3.up * 2.6f, new Color(1f, 0.25f, 0.15f), 4f, 1.4f, gateGo.transform);
+                gate.triggerCenter = inCage + Vector3.up * 1.3f;
+                gate.triggerSize = new Vector3(2.8f, 2.6f, 3.2f);
             }
         }
     }
