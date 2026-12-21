@@ -43,6 +43,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh9();
             BuildWorldCh10();
             BuildWorldHideout();
+            BuildWorldFloorSigns();
         }
 
         /// <summary>숨은 기지(로비)를 맵 안 지하 1층 hideout 방에 둔다. 깨움 장치 모양은 방에 이미 있다.</summary>
@@ -76,6 +77,35 @@ namespace RobotPretend.EditorTools
                 var sp = go.AddComponent<SpawnPoint>();
                 sp.index = i;
                 sp.lobby = true;
+            }
+        }
+
+        /// <summary>계단실마다 층계참 벽에 큰 층 표시 (B2, B1, 1F, 2F, 3F, R).</summary>
+        static void BuildWorldFloorSigns()
+        {
+            var root = new GameObject("World_FloorSigns").transform;
+            root.SetParent(s_Level, false);
+            foreach (var id in new[] { "core_prod", "core_logi" })
+            {
+                var a = R(id);
+                if (a == null) continue;
+                var ys = new List<float> { a.FromCorner(0, 0).y };
+                foreach (var t in a.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Landing") ys.Add(t.position.y + 0.1f);
+                foreach (float y in ys)
+                {
+                    int f = Mathf.RoundToInt(y / 7f);
+                    string label = f switch { -2 => "B2", -1 => "B1", 0 => "1F", 1 => "2F", 2 => "3F", 3 => "R", _ => null };
+                    if (label == null) continue;
+                    Vector3 p = a.FromCorner(1.4f, 0.12f, y - a.FromCorner(0, 0).y + 2.3f);
+                    var go = new GameObject("FloorSign_" + label);
+                    go.transform.SetParent(root, false);
+                    go.transform.position = p;
+                    Sign(label, p + new Vector3(0, 0, 0.03f), 0f, new Color(0.95f, 0.8f, 0.25f), go.transform);
+                    var big = go.transform.Find("Sign_" + label);
+                    if (big != null) big.localScale = Vector3.one * 3.5f;
+                    Box("Plate", p + new Vector3(0, 0, -0.02f), new Vector3(1.6f, 1.1f, 0.04f), "DarkSteel", go.transform, false);
+                }
             }
         }
 
@@ -239,8 +269,9 @@ namespace RobotPretend.EditorTools
                 if (Mathf.Abs(z - 19.2f) < 0.3f) continue;
                 if (Random.value < 0.75f) { sleep.Add(pods.FromCorner(0.6f, z, 0.1f)); sYaw.Add(90f); sWalk.Add(0f); }
             }
-            foreach (float x in new[] { 6.5f, 11.6f })
-                for (float z = 13.7f; z <= 27.0f; z += 3.3f) { sleep.Add(pods.FromCorner(x, z, 0.1f)); sYaw.Add(90f); sWalk.Add(0f); }
+            // 가운데 벽 양쪽 칸: 칸 뒷벽을 등지고 통로 쪽을 본다 (반대로 서면 손이 벽을 뚫고 나왔다)
+            foreach (var (x, yaw) in new[] { (6.6f, 90f), (11.4f, 270f) })
+                for (float z = 13.7f; z <= 27.0f; z += 3.3f) { sleep.Add(pods.FromCorner(x, z, 0.1f)); sYaw.Add(yaw); sWalk.Add(0f); }
             WorldCrowd("Ch1_DormSleepers", sleep, sYaw, sWalk, L);
 
             // 나르는 로봇: 조립홀 통로, 1층 복도, 조립홀 → 숙소
@@ -319,6 +350,37 @@ namespace RobotPretend.EditorTools
             logGo.AddComponent<VoiceLog>().unlocks = Ability.Run;
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, false);
 
+            // ---- 음성 기록 #2 (대시): 챕터 1을 마치고 계단을 올라가다 1층과 2층 사이 층계참에서 듣는다 ----
+            var log2 = Clue("ch2_e_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, core.FromCorner(3.8f, 9.5f, 18.45f), 1.8f);
+            log2.chapter = 2;
+            log2.place = "계단실 · 1층과 2층 사이 층계참";
+            log2.requireVoiceLog1 = true;
+            log2.speaker = "한서진";
+            log2.sound = ClueTrigger.Sound.Recorder;
+            log2.unlocks = Ability.Dash;
+            log2.interactVerb = "듣기";
+            log2.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "그 몸은 원래 빨라. 필요할 때만 써.",
+                "순간 출력 제한을 풀게. 짧게, 한 번에 튀어 나갈 수 있어. 보이는 데선 절대 쓰지 마.",
+                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
+            };
+            Box("Log2_Stand", core.FromCorner(3.8f, 9.5f, 17.9f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
+            Recorder(log2.transform, L);
+
+            // ---- 1막에는 계단 아래층(지하)으로 내려가는 길이 철망으로 막혀 있다 ----
+            var lockGo = new GameObject("StairLock_ProdDown");
+            lockGo.transform.SetParent(L, false);
+            lockGo.transform.position = core.FromCorner(3.4f, 2.6f, 15.3f);
+            var grille = Box("Grille", core.FromCorner(3.4f, 2.6f, 15.3f), new Vector3(2.2f, 2.6f, 0.08f), "DarkSteel", lockGo.transform);
+            for (int k = 0; k < 6; k++)
+                Box("Bar", core.FromCorner(2.45f + k * 0.38f, 2.55f, 15.3f), new Vector3(0.05f, 2.6f, 0.05f), "SafetyYellow", grille.transform, false);
+            Sign("지하 · 출입 금지", core.FromCorner(3.4f, 2.5f, 16.2f), 0f, new Color(0.9f, 0.75f, 0.2f), grille.transform);
+            var sl = lockGo.AddComponent<StairLock>();
+            sl.grille = grille.transform;
+            sl.openFromChapter = 4;
+
             // ---- 수용 케이지: 지하 2층 인간 수용소의 재세뇌 칸 (첫 번째 바닥판) ----
             var cage = R("cage");
             if (cage != null)
@@ -394,22 +456,6 @@ namespace RobotPretend.EditorTools
             b1.lines = new[] { "(톡, 톡, 톡)", "여기까지 찾아왔구나. 배터리 제한도 조금 풀어 둘게.", "오래 버텨. ...기다리는 사람이 있잖아." };
             Recorder(b1.transform, L);
 
-            var log2 = Clue("ch1_f_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, pods.FromCorner(22.6f, 28.6f, 0.95f), 1.8f);
-            log2.place = "충전 숙소 · 북동쪽 구석";
-            log2.requireVoiceLog1 = true;
-            log2.speaker = "한서진";
-            log2.sound = ClueTrigger.Sound.Recorder;
-            log2.unlocks = Ability.Dash;
-            log2.interactVerb = "듣기";
-            log2.lines = new[]
-            {
-                "(톡, 톡, 톡)",
-                "그 몸은 원래 빨라. 필요할 때만 써.",
-                "순간 출력 제한을 풀게. 짧게, 한 번에 튀어 나갈 수 있어. 보이는 데선 절대 쓰지 마.",
-                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
-            };
-            Box("Log2_Stand", pods.FromCorner(22.6f, 28.6f, 0.4f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
-            Recorder(log2.transform, L);
 
             var stock = Clue("ch1_g_stock", "재고 단말기", true, ClueTrigger.Mode.Interact, sup.FromCorner(0.5f, 6.5f, 1.2f), 1.9f);
             stock.speaker = "재고 단말기";

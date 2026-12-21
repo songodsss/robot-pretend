@@ -203,6 +203,7 @@ namespace RobotPretend
             foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash, Ability.SuperJump, Ability.Jam, Ability.Disguise })
                 if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
             if (names.Count == 0) return;
+            if (names.Count > 1) return; // 이어하기로 앞 챕터 능력을 한꺼번에 되찾을 때는 알리지 않는다 (해금은 기록마다 하나씩)
             m_Toast = "로봇 능력 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
             m_ToastUntil = Time.time + 6f;
         }
@@ -546,8 +547,8 @@ namespace RobotPretend
             m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
             // 앞 챕터에서 얻은 능력은 그대로 (챕터 1: 질주 + 대시)
-            if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)(Ability.Run | Ability.Dash);
-            if (m_Chapter.Value >= 3) m_TeamAbilities.Value |= (ushort)Ability.Jump; // 챕터 2: 높이 뛰기
+            if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)Ability.Run; // 챕터 1: 질주
+            if (m_Chapter.Value >= 3) m_TeamAbilities.Value |= (ushort)(Ability.Dash | Ability.Jump); // 챕터 2: 계단의 대시 + 높이 뛰기
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장

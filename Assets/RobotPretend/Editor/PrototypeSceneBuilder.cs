@@ -431,20 +431,6 @@ namespace RobotPretend.EditorTools
             go.isStatic = true;
         }
 
-        /// <summary>창고 선반 (길이 3.2 m, 높이 2.6 m). 상자가 올려져 있다.</summary>
-        static void Shelf(Vector3 floorPos, Transform parent)
-        {
-            var sh = new GameObject("Shelf").transform;
-            sh.SetParent(parent, false);
-            Box("Shelf_Body", floorPos + new Vector3(0, 1.3f, 0), new Vector3(3.2f, 2.6f, 0.9f), "DarkSteel", sh);
-            for (int i = 0; i < 3; i++)
-            {
-                float y = 0.5f + i * 0.85f;
-                Box("Shelf_Edge", floorPos + new Vector3(0, y, 0.47f * Mathf.Sign(-floorPos.z)), new Vector3(3.22f, 0.08f, 0.04f), "Mustard", sh, false);
-                Box("Shelf_Box", floorPos + new Vector3(-0.9f + i * 0.7f, y + 0.25f, 0.2f * Mathf.Sign(-floorPos.z)), new Vector3(0.55f, 0.42f, 0.4f), "OffWhite", sh, false);
-            }
-        }
-
         static void Conveyor(Vector3 center, float length, Transform parent)
         {
             var c = new GameObject("Conveyor").transform;
@@ -460,85 +446,6 @@ namespace RobotPretend.EditorTools
         // =====================================================================
 
         // ---------------- 챕터 1 단서 (설계 페이지 "단서" 탭 기준) ----------------
-
-        static void BuildClues(Transform L)
-        {
-            // 1) 작업대 밑 메모 (조사, 숨은): 작업 동작 순서를 알려 준다
-            var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, new Vector3(-1f, 0.3f, -3.1f), 1.6f);
-            memo.place = "조립 라인 A · 작업대 아래";
-            memo.lines = new[] { "(작업대 밑에 손톱으로 새긴 글씨)", "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다.\"" };
-            Box("Memo", new Vector3(-1f, 0.02f, -3.35f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
-
-            // 2) 옆 로봇의 중얼거림 (근접 3 m, 숨은): 다른 로봇 안에도 사람이 남아 있다
-            var murmur = Clue("ch1_b_murmur", "옆 로봇의 중얼거림", false, ClueTrigger.Mode.Proximity, new Vector3(3f, 1.4f, 2.2f), 3f);
-            murmur.speaker = "옆 작업 로봇";
-            murmur.place = "조립 라인 A · 북쪽 작업대";
-            murmur.sound = ClueTrigger.Sound.Murmur;
-            murmur.lines = new[] { "작업 효율 98%... 작업 효율 98%...", "...민지야.", "...작업 효율 98%. 오르도께 감사를." };
-
-            // 3) 톡, 톡, 톡 소리 (근접 10 m + 가만히 서 있기, 메인): 소리가 정비실로 이끈다
-            var knock = Clue("ch1_c_knock", "톡, 톡, 톡 소리", true, ClueTrigger.Mode.Proximity, new Vector3(26f, 1f, 0f), 10f);
-            knock.place = "부품 창고 · 정비실 문 근처";
-            knock.requireStill = true;
-            knock.stillSeconds = 1.5f;
-            knock.sound = ClueTrigger.Sound.Knocks;
-            var knockAt = new GameObject("KnockSoundPoint").transform;
-            knockAt.SetParent(knock.transform, false);
-            knockAt.position = new Vector3(30f, 1.1f, -4.1f); // 정비실 녹음기 자리
-            knock.soundPoint = knockAt;
-            knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 정비실 쪽이다.)" };
-
-            // 4) 환기구의 긁힌 자국 세 줄 (시선 3초, 숨은): 챕터 3 비밀 통로 복선
-            var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, new Vector3(28f, 0.08f, 4.4f), 1f);
-            vent.place = "정비실 · 바닥 환기구";
-            vent.lookDistance = 6f;
-            vent.lookAngle = 12f;
-            vent.lookSeconds = 3f;
-            vent.lines = new[] { "(환기구 덮개에 긁힌 자국 세 줄. 안쪽에서 긁은 것 같다.)" };
-            for (int i = 0; i < 3; i++)
-                Box("Scratch", new Vector3(27.8f + i * 0.18f, 0.115f, 4.4f), new Vector3(0.03f, 0.01f, 0.7f), "BlackRubber", vent.transform, false);
-
-            // 5) 숨은 기록 1-B (조사 + 카메라 시야 밖, 숨은): 배터리 용량 +20%
-            var b1 = Clue("ch1_e_log1b", "숨은 기록 1-B", false, ClueTrigger.Mode.Interact, new Vector3(1f, 0.35f, 9.5f), 1.9f);
-            b1.place = "조립 라인 A · 북쪽 상자 더미 뒤";
-            b1.requireUnseen = true;
-            b1.speaker = "한서진";
-            b1.sound = ClueTrigger.Sound.Recorder;
-            b1.upgrade = ClueUpgrade.BatteryPlus20;
-            b1.interactVerb = "듣기";
-            b1.lines = new[] { "(톡, 톡, 톡)", "여기까지 찾아왔구나. 배터리 제한도 조금 풀어 둘게.", "오래 버텨. ...기다리는 사람이 있잖아." };
-            Recorder(b1.transform, L);
-
-            // 6) 음성 기록 #2 (조사, 메인): 대시 해금. 부품 창고 선반 맨 안쪽
-            var log2 = Clue("ch1_f_log2", "음성 기록 #2", true, ClueTrigger.Mode.Interact, new Vector3(15.3f, 0.95f, 5.3f), 1.8f);
-            log2.place = "부품 창고 · 선반 맨 안쪽";
-            log2.requireVoiceLog1 = true;
-            log2.speaker = "한서진";
-            log2.sound = ClueTrigger.Sound.Recorder;
-            log2.unlocks = Ability.Dash;
-            log2.interactVerb = "듣기";
-            log2.lines = new[]
-            {
-                "(톡, 톡, 톡)",
-                "그 몸은 원래 빨라. 필요할 때만 써.",
-                "순간 출력 제한을 풀게. 짧게, 한 번에 튀어 나갈 수 있어. 보이는 데선 절대 쓰지 마.",
-                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
-            };
-            Box("Log2_Stand", new Vector3(15.3f, 0.4f, 5.3f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
-            Recorder(log2.transform, L);
-
-            // 7) 부품 보관실 재고표 (조사, 메인): 대형 배터리가 어디 있는지 알려 준다
-            var stock = Clue("ch1_g_stock", "재고 단말기", true, ClueTrigger.Mode.Interact, new Vector3(19f, 1.2f, -5.4f), 1.9f);
-            stock.speaker = "재고 단말기";
-            stock.place = "부품 창고 · 남쪽 벽";
-            stock.lines = new[]
-            {
-                "구리 코일 12 · 기어 40 · 대형 배터리 3",
-                "대형 배터리 1개: '분실' 처리. 마지막 위치 = 조립 라인 A 충전소 옆.",
-            };
-            Box("Terminal", new Vector3(19f, 0.7f, -5.6f), new Vector3(0.7f, 1.4f, 0.35f), "DarkSteel", stock.transform);
-            Box("TerminalScreen", new Vector3(19f, 1.15f, -5.41f), new Vector3(0.55f, 0.35f, 0.02f), "CyanGlow", stock.transform, false);
-        }
 
         // =====================================================================
         // 챕터 2 · 부품 보관실 + 도장 부스 (챕터 1 공장에서 북쪽으로 멀리, z = 60)
@@ -580,18 +487,6 @@ namespace RobotPretend.EditorTools
         static Transform s_C5Keypad, s_C5Console, s_C5LeverA, s_C5LeverB, s_C5HandleA, s_C5HandleB, s_C5GateDoor;
         static Collider s_C5GateBlocker;
         static Light s_C5GateLight;
-
-        /// <summary>계단: from(바닥)에서 dir 방향으로 steps칸 (한 칸 0.25 m 오르고 0.5 m 나아감).</summary>
-        static void Stairs(string name, Vector3 from, Vector3 dir, int steps, float width, Transform parent)
-        {
-            bool alongX = Mathf.Abs(dir.x) > 0.5f;
-            for (int i = 0; i < steps; i++)
-            {
-                float h = (i + 1) * 0.25f;
-                Vector3 c = from + dir * (0.25f + i * 0.5f) + Vector3.up * (h / 2f);
-                Box($"{name}{i}", c, alongX ? new Vector3(0.5f, h, width) : new Vector3(width, h, 0.5f), "DarkSteel", parent);
-            }
-        }
 
         /// <summary>비상 정지 레버 (받침 + 돌아가는 손잡이).</summary>
         static Transform Lever(string name, Vector3 floorPos, float yaw, Transform parent, out Transform handle)
@@ -670,20 +565,6 @@ namespace RobotPretend.EditorTools
         static Transform s_C9LiftZone, s_C9LiftTop, s_C9LiftDoor;
         static Collider s_C9LiftBlocker;
 
-        /// <summary>구멍 하나가 뚫린 바닥판 (x0..x1, z0..z1 안에서 hx0..hx1, hz0..hz1을 비운다).</summary>
-        static void SlabWithHole(string name, float y, float x0, float x1, float z0, float z1, float hx0, float hx1, float hz0, float hz1, System.Func<float, float, float, Vector3> at, Transform parent)
-        {
-            void B(string n, float a0, float a1, float b0, float b1)
-            {
-                if (a1 - a0 < 0.01f || b1 - b0 < 0.01f) return;
-                Box(n, at((a0 + a1) / 2f, y - 0.1f, (b0 + b1) / 2f), new Vector3(a1 - a0, 0.2f, b1 - b0), "DarkSteel", parent);
-            }
-            B(name + "_W", x0, hx0, z0, z1);
-            B(name + "_E", hx1, x1, z0, z1);
-            B(name + "_S", hx0, hx1, z0, hz0);
-            B(name + "_N", hx0, hx1, hz1, z1);
-        }
-
         // =====================================================================
         // 챕터 10 · 열쇠 목소리 (엔딩). z = 690
         // 방송탑 꼭대기 제어실(깨움 장치 꽂힘) + 둘레 지붕 데크의 중계기 3개. 방송을 지켜 낸 뒤 U-01을 톡톡톡으로 깨운다.
@@ -732,23 +613,6 @@ namespace RobotPretend.EditorTools
             sl.sweepPeriod = 9f;
             sl.phaseOffset = phase;
             sl.suspicionMultiplier = 1.3f;
-        }
-
-        /// <summary>창고 선반 (높이 4 m, 깊이 1.2 m, 위를 걸을 수 있다). 상자가 층마다 올려져 있다.</summary>
-        static void TallShelf(Vector3 center, float length, Transform parent)
-        {
-            var sh = new GameObject("TallShelf").transform;
-            sh.SetParent(parent, false);
-            Box("Body", center + new Vector3(0, 2f, 0), new Vector3(length, 4f, 1.2f), "DarkSteel", sh);
-            for (int lv = 0; lv < 3; lv++)
-            {
-                float y = 0.9f + lv * 1.2f;
-                Box("Edge", center + new Vector3(0, y, 0.62f), new Vector3(length, 0.07f, 0.04f), "Mustard", sh, false);
-                Box("Edge", center + new Vector3(0, y, -0.62f), new Vector3(length, 0.07f, 0.04f), "Mustard", sh, false);
-                for (float x = -length / 2f + 0.8f; x < length / 2f - 0.5f; x += 1.7f)
-                    Box("Box", center + new Vector3(x + (lv % 2) * 0.4f, y + 0.3f, 0), new Vector3(0.9f, 0.5f, 1.24f), lv % 2 == 0 ? "OffWhite" : "Mustard", sh, false);
-            }
-            Box("TopEdge", center + new Vector3(0, 4.02f, 0), new Vector3(length, 0.04f, 1.2f), "SafetyYellow", sh, false);
         }
 
         // =====================================================================
@@ -967,28 +831,6 @@ namespace RobotPretend.EditorTools
             c.lookAngle = 14f;
             c.lookSeconds = 3f;
             return c;
-        }
-
-        /// <summary>구역 A 남쪽 벽: 허리 높이 벽 + 유리창 + 윗벽. 유리는 막혀 있다.</summary>
-        static void BuildSouthWindow(Transform L)
-        {
-            const float z = -10f, low = 1.1f, top = 2.8f;
-            Box("WindowS_Low", new Vector3(0, low / 2, z), new Vector3(28 + WallT, low, WallT), "OffWhite", L);
-            Box("WindowS_Top", new Vector3(0, (top + WallH) / 2, z), new Vector3(28 + WallT, WallH - top, WallT), "OffWhite", L);
-            Invisible("WindowS_GlassBlock", new Vector3(0, (low + top) / 2, z), new Vector3(28, top - low, WallT), L);
-            var glass = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            glass.name = "WindowS_Glass";
-            Object.DestroyImmediate(glass.GetComponent<Collider>());
-            glass.transform.SetParent(L, false);
-            glass.transform.position = new Vector3(0, (low + top) / 2, z);
-            glass.transform.localScale = new Vector3(28f, top - low, 1f);
-            glass.GetComponent<MeshRenderer>().sharedMaterial = Mat("GlassPane");
-            var back = Object.Instantiate(glass, L);
-            back.name = "WindowS_GlassBack";
-            back.transform.rotation = Quaternion.Euler(0, 180f, 0);
-            for (float x = -14f; x <= 14.01f; x += 3.5f)
-                Box("WindowS_Mullion", new Vector3(x, (low + top) / 2, z), new Vector3(0.12f, top - low, 0.36f), "Mustard", L, false);
-            Box("WindowS_Sill", new Vector3(0, low + 0.03f, z + 0.25f), new Vector3(28f, 0.06f, 0.3f), "DarkSteel", L, false);
         }
 
         /// <summary>시험장: 충전 숙소 칸 4개 + 순찰 빛 (밤 숙소 탈출 미션 뼈대).</summary>
@@ -2168,21 +2010,6 @@ namespace RobotPretend.EditorTools
             }
         }
 
-        /// <summary>가운데에 문(너비 약 2.8 m)이 있는 벽: 양옆은 일반 벽, 가운데는 wall_doorway.</summary>
-        static void KitWallWithDoor(string name, Vector3 from, Vector3 to, Vector3 inward, Transform parent)
-        {
-            float len = Vector3.Distance(from, to);
-            Vector3 dir = (to - from) / len;
-            Vector3 mid = (from + to) * 0.5f;
-            // 키트 문 구멍은 조각 길이 4 m 중 1.8 m. 구멍이 2.8 m가 되도록 문 조각을 늘린다.
-            float doorPiece = KitPiece * 2.8f / 1.8f;
-            Vector3 a = mid - dir * (doorPiece * 0.5f);
-            Vector3 b = mid + dir * (doorPiece * 0.5f);
-            KitWallRun(name + "_A", from, a, inward, parent);
-            KitWallPiece(name + "_Door", "wall_doorway", mid, dir, doorPiece, inward, parent);
-            KitWallRun(name + "_B", b, to, inward, parent);
-        }
-
         /// <summary>
         /// 키트 벽 조각 하나를 center에 놓는다. FBX 축 방향이 어떻게 들어왔든
         /// 실제 모양(경계 상자)을 재서 길이 방향과 앞면 방향을 맞춘다.
@@ -2256,17 +2083,6 @@ namespace RobotPretend.EditorTools
         }
 
         static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-
-        /// <summary>키트 벽을 놓은 뒤, 같은 자리의 상자 벽은 충돌만 남기고 안 보이게 한다.</summary>
-        static void HideBoxWalls(Transform parent, string prefix)
-        {
-            foreach (Transform t in parent)
-            {
-                if (!t.name.StartsWith(prefix)) continue;
-                var r = t.GetComponent<MeshRenderer>();
-                if (r != null) r.enabled = false;
-            }
-        }
 
         static void SetStaticRecursive(GameObject go)
         {
