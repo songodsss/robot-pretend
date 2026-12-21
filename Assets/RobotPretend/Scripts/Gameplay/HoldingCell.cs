@@ -12,13 +12,16 @@ namespace RobotPretend
         static readonly System.Collections.Generic.List<HoldingCell> s_List = new System.Collections.Generic.List<HoldingCell>();
         [Tooltip("어느 챕터의 것인가 (1부터)")]
         public int chapter = 1;
+        [Tooltip("0보다 크면 chapter부터 이 챕터까지 같은 칸을 쓴다 (이어진 공장의 수용소)")]
+        public int toChapter = 0;
+        bool Covers(int ch) => ch == chapter || (toChapter > 0 && ch >= chapter && ch <= toChapter);
         /// <summary>지금 챕터의 것 (없으면 null).</summary>
         public static HoldingCell Instance
         {
             get
             {
                 int ch = ChapterDirector.Current;
-                foreach (var x in s_List) if (x.chapter == ch) return x;
+                foreach (var x in s_List) if (x.Covers(ch)) return x;
                 return null; // 이 챕터에 없으면 없음
             }
         }

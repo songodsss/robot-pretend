@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 2;
+        const int ConnectedChapters = 3;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -34,6 +34,7 @@ namespace RobotPretend.EditorTools
 
             BuildWorldCh1();
             BuildWorldCh2();
+            BuildWorldCh3();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -243,7 +244,12 @@ namespace RobotPretend.EditorTools
 
             // ---- 수용 케이지: 지하 2층 인간 수용소의 재세뇌 칸 (첫 번째 바닥판) ----
             var cage = R("cage");
-            if (cage != null) BuildCage(L, cage.FromCorner(14.5f, 2.2f) - new Vector3(-12.525f, 0f, 8.225f), 1);
+            if (cage != null)
+            {
+                // 1막 (챕터 1~3)은 이 칸 하나를 같이 쓴다
+                BuildCage(L, cage.FromCorner(14.5f, 2.2f) - new Vector3(-12.525f, 0f, 8.225f), 1);
+                foreach (var cell in L.GetComponentsInChildren<HoldingCell>()) cell.toChapter = 3;
+            }
 
             // ---- 경비 로봇: 조립홀 통로 + 숙소 ----
             Vector3[] pts =
@@ -495,10 +501,6 @@ namespace RobotPretend.EditorTools
                 sb.toX = hall3.FromCorner(41.5f, 0f).x;
             }
 
-            // ---- 수용 케이지 (재세뇌 칸 두 번째 바닥판) ----
-            var cage = R("cage");
-            if (cage != null) BuildCage(L, cage.FromCorner(20.5f, 2.2f) - new Vector3(-12.525f, 0f, 8.225f), 2);
-
             // ---- 경비 로봇: 3층 복도 ↔ 보관실 ----
             var p0 = hall3 != null ? hall3.FromCorner(30f, 2f) : st.FromCorner(10f, -2f);
             Vector3[] pts =
@@ -507,6 +509,163 @@ namespace RobotPretend.EditorTools
                 st.FromCorner(8f, 12.5f), st.FromCorner(17f, 13.2f), st.FromCorner(15f, 4f), st.FromCorner(15f, -2.2f),
             };
             BuildGuard("GuardRobot_Ch2", 2, st.FromCorner(17.5f, 1.5f), 180f, pts, st.FromCorner(6f, 6f, 1f), new Vector3(40f, 8f, 26f));
+        }
+
+        // =====================================================================
+        // 챕터 3 · 2층 감독관 캣워크. 부품 3개로 비상 통로 해제 장치를 조립하면
+        // 지하 1층 냉각수 처리장 동쪽 배관 통로 문이 열린다. 통로로 들어가면 1막 끝 (숨은 기지로).
+        // =====================================================================
+
+        static void BuildWorldCh3()
+        {
+            const int ch = 3;
+            var cw = R("catwalk"); var hall2 = R("hall_prod_2f"); var cool = R("coolant");
+            if (cw == null) return;
+            var L = new GameObject("World_Ch3").transform;
+            L.SetParent(s_Level, false);
+
+            // 캣워크 남쪽 문 (x 14.8~17.2) 앞 2층 복도
+            for (int i = 0; i < 4; i++) Spawn(i, cw.FromCorner(14.2f + i * 1.2f, -2.2f), 0f, ch);
+
+            Npc("C3_NPC_1", cw.FromCorner(5f, 3.6f), 0f, NpcWorker.Job.Work);
+            var skyNpc = Npc("C3_NPC_2", cw.FromCorner(8f, 3.6f), 0f, NpcWorker.Job.Work);
+            Npc("C3_NPC_3", cw.FromCorner(13f, 2.2f), 0f, NpcWorker.Job.Work);
+            Npc("C3_NPC_4", cw.FromCorner(16f, 2.2f), 0f, NpcWorker.Job.Work);
+            var sky = Habit(skyNpc, NpcHabit.Kind.SkyLook, "ch3_d_sky", "천장을 올려다보는 로봇");
+            sky.chapter = ch;
+            sky.place = "감독관 캣워크 · 바닥 작업대";
+            sky.lines = new[]
+            {
+                "(작업하다 말고 천장을 한참 올려다본다. 천장 너머 하늘을 보는 것 같다.)",
+                "(어깨 장갑에 지워지지 않은 공군 부대 마크가 남아 있다.)",
+                "(…동쪽 벽 높은 선반 위에 무언가 있다는 걸, 이 로봇은 알고 있었던 걸까.)",
+            };
+            var carrier = Npc("C3_NPC_Carrier", cw.FromCorner(1.5f, 1.0f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(carrier, cw.FromCorner(1.5f, 1.0f), cw.FromCorner(18.5f, 1.0f));
+            Npc("C3_Supervisor", cw.FromCorner(6f, 14.1f, 2.5f), 0f, NpcWorker.Job.Work);
+            var u01 = Npc("C3_U01_Maintenance", cw.FromCorner(2f, 13.0f, 2.5f), 90f, NpcWorker.Job.Carry);
+            SetCarryPath(u01, cw.FromCorner(2f, 13.0f, 2.5f), cw.FromCorner(12.5f, 13.0f, 2.5f));
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            ChargingStation(cw.FromCorner(19.4f, 14f), -90f);
+
+            SecurityCam("C3_Cam_SW", cw.FromCorner(0.4f, 0.4f, 6.3f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C3_Cam_NE", cw.FromCorner(19.6f, 15.6f, 6.3f), -135f, 4f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C3_Cam_Supervisor", cw.FromCorner(8.5f, 15f, 5.0f), 180f, 0f, sweeping: false);
+
+            // 동쪽 벽 높은 선반 (5.4 m): 슈퍼점프로만 닿는다
+            Box("C3_HighLedge", cw.FromCorner(18.9f, 6f, 5.3f), new Vector3(2.2f, 0.2f, 2.6f), "DarkSteel", L);
+            Box("C3_HighLedge_Edge", cw.FromCorner(17.8f, 6f, 5.42f), new Vector3(0.06f, 0.06f, 2.62f), "SafetyYellow", L, false);
+            Sign("배관 점검 선반", cw.FromCorner(19.9f, 6f, 6.1f), -90f, new Color(1f, 0.85f, 0.35f), L);
+
+            // ---- 음성 기록 #3-B (슈퍼점프): 서쪽 벽 작은 문 안 ----
+            var logGo = new GameObject("VoiceLog_03B");
+            logGo.transform.SetParent(L, false);
+            logGo.transform.position = cw.FromCorner(-2.2f, 10f, 0.95f);
+            var log = logGo.AddComponent<VoiceLog>();
+            log.chapter = ch;
+            log.title = "음성 기록 #3-B";
+            log.voiceFile = "ch3_log3b";
+            log.unlocks = Ability.SuperJump;
+            log.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "여기까지 잘 찾아왔어. 감독관들은 위를 안 봐. 카메라도 아래만 보지.",
+                "다리 제한을 마지막으로 풀게. 달리다가 뛰어 봐. 천장까지 닿을 거야.",
+                "높은 선반 위로 다니면 감시가 없어. 내가... 예전에 쓰던 길이야.",
+                "여기까지 왔으면 이제 기지로 내려가. 다음은 더 어두운 곳이야.",
+            };
+            WorldVoiceRecorder(logGo.transform, logGo.transform.position, true);
+
+            // ---- 비상 통로 해제 장치 (탈출구): 캣워크 남동쪽 구석 ----
+            var exitGo = new GameObject("C3_ExitZone_Release");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = cw.FromCorner(18.6f, 1.6f);
+            exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(2.6f, 3f, 2.6f);
+            Box("ReleasePlate", cw.FromCorner(18.6f, 1.6f, 0.01f), new Vector3(2.6f, 0.02f, 2.6f), "GreenGlow", exitGo.transform, false);
+            Box("ReleasePanel", cw.FromCorner(19.8f, 1.6f, 1.1f), new Vector3(0.3f, 1.4f, 1.2f), "DarkSteel", exitGo.transform);
+            Sign("비상 통로 해제 장치 · B1", cw.FromCorner(19.85f, 1.6f, 2.4f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+
+            // ---- 배관 통로 문 (냉각수 처리장 동쪽 벽 → 숨은 기지) ----
+            var crawl = R("crawl_hideout");
+            if (cool != null && crawl != null)
+                Gate("Ch3_CrawlGate", ch, cool.FromCorner(20.15f, 8.0f, 1.1f), new Vector3(0.3f, 2.2f, 1.6f),
+                    crawl.FromCorner(4.7f, 0.8f, 1.0f), new Vector3(5f, 2f, 1.4f), "배관 통로 · 잠김", -90f, L);
+
+            // ---- 단서 ----
+            var book = Clue("ch3_a_logbook", "감독관 단말기의 정비 일지", true, ClueTrigger.Mode.Interact, cw.FromCorner(7.4f, 14.5f, 3.9f), 1.8f);
+            book.chapter = ch;
+            book.speaker = "감독관 단말기";
+            book.place = "감독관 부스 · 북쪽 캣워크";
+            book.lines = new[]
+            {
+                "정비 로봇 U-01 · 이상 행동 기록",
+                "연구실 앞에서 이유 없이 정지: 23회. 벽 두드림(3회 반복): 41회.",
+                "판정: 무해한 잔여 습관. 조치 불필요. — 오르도",
+            };
+
+            var name = Clue("ch3_b_name", "선반에 새긴 이름", false, ClueTrigger.Mode.Look, cw.FromCorner(19.2f, 5.2f, 5.41f), 1f);
+            name.chapter = ch;
+            name.place = "동쪽 벽 · 배관 점검 선반 위";
+            name.lookDistance = 3f;
+            name.lookAngle = 15f;
+            name.lookSeconds = 2f;
+            name.lines = new[] { "(선반 위에 공구로 긁어 쓴 글자: \"서진, 여기 있었음\". 아주 오래전 자국이다.)" };
+            Box("Engraving", cw.FromCorner(19.2f, 5.2f, 5.405f), new Vector3(0.6f, 0.01f, 0.18f), "BlackRubber", name.transform, false);
+
+            var hum = Clue("ch3_c_hum", "U-01의 콧노래", true, ClueTrigger.Mode.Proximity, cw.FromCorner(7f, 13f, 3.5f), 3.5f);
+            hum.chapter = ch;
+            hum.place = "북쪽 캣워크";
+            hum.sound = ClueTrigger.Sound.Murmur;
+            hum.requireStill = true;
+            hum.stillSeconds = 1f;
+            hum.lines = new[]
+            {
+                "(U-01이 지나가며 낮게 흥얼거린다.)",
+                "(음성 기록이 끝날 때마다 뒤에서 들리던 멜로디와 똑같다.)",
+            };
+
+            // ---- 부품: 높은 선반(슈퍼점프) · 감독관 책상 · 바닥 동쪽(무거움) ----
+            MakePart("C3_Part_Relay", "오르도 중계 칩", false, cw.FromCorner(19.0f, 6.8f, 5.4f), PartShape.Gear, ch);
+            MakePart("C3_Part_Key", "감독관 열쇠 모듈", false, cw.FromCorner(4.6f, 14.8f, 3.72f), PartShape.Coil, ch);
+            MakePart("C3_Part_Transformer", "변압기 코일", true, cw.FromCorner(18f, 6.5f), PartShape.Battery, ch);
+
+            // ---- 점호 대기선 + 스캔 빔: 2층 복도 ----
+            if (hall2 != null)
+            {
+                var roll = new GameObject("C3_RollCallZone");
+                roll.transform.SetParent(L, false);
+                roll.transform.position = hall2.FromCorner(24f, 2f);
+                var rz = roll.AddComponent<RollCallZone>();
+                rz.chapter = ch;
+                rz.size = new Vector3(14f, 3f, 2.4f);
+                Box("C3_RollLine_N", hall2.FromCorner(24f, 3.2f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+                Box("C3_RollLine_S", hall2.FromCorner(24f, 0.8f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+                Sign("점호 대기선", hall2.FromCorner(17.2f, 2f, 1.6f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
+                var beam = new GameObject("C3_ScanBeam");
+                beam.transform.SetParent(L, false);
+                beam.transform.position = hall2.FromCorner(17.5f, 2f);
+                Box("Beam", hall2.FromCorner(17.5f, 2f, 1.5f), new Vector3(0.08f, 3f, 2.6f), "RedGlow", beam.transform, false);
+                PointLight("BeamLight", hall2.FromCorner(17.5f, 2f, 2f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+                var sb = beam.AddComponent<ScanBeam>();
+                sb.chapter = ch;
+                sb.fromX = hall2.FromCorner(17.5f, 0f).x;
+                sb.toX = hall2.FromCorner(30.5f, 0f).x;
+            }
+
+            // ---- 경비 로봇: 캣워크 바닥 + 2층 복도 ----
+            var h0 = hall2 != null ? hall2.FromCorner(8f, 2f) : cw.FromCorner(10f, -2f);
+            Vector3[] pts =
+            {
+                h0, cw.FromCorner(16f, -2.2f), cw.FromCorner(16f, 1.0f), cw.FromCorner(10f, 9.5f),
+                cw.FromCorner(4f, 9.5f), cw.FromCorner(10f, 9.5f), cw.FromCorner(16f, 1.0f), cw.FromCorner(16f, -2.2f),
+            };
+            BuildGuard("GuardRobot_Ch3", ch, cw.FromCorner(10f, 9.5f), 180f, pts, cw.FromCorner(10f, 4f, 1f), new Vector3(34f, 8f, 26f));
         }
     }
 }
