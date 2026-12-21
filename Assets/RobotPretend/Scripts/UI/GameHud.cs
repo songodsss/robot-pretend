@@ -228,10 +228,12 @@ namespace RobotPretend
             {
                 bool win = director.CurrentState == ChapterDirector.State.Escaped;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
-                Label(new Rect(w / 2 - 400, 420, 800, 80), win ? "탈출 성공!" : "전수 검사에 걸렸어요", 54, TextAnchor.MiddleCenter,
+                Label(new Rect(w / 2 - 400, 420, 800, 80), win ? $"{director.ChapterTitle} 완료" : "전수 검사에 걸렸어요", 54, TextAnchor.MiddleCenter,
                     win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
                 var nm = NetworkManager.Singleton;
-                string sub = nm != null && nm.IsHost ? "R 다시 하기 · B 숨은 기지로 돌아가기" : "호스트가 고르길 기다리는 중...";
+                string sub = win && director.AutoContinues
+                    ? "저장됐어요 · 다음 구역으로 이어서 갑니다..."
+                    : nm != null && nm.IsHost ? "R 다시 하기 · B 숨은 기지로 돌아가기" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
 
