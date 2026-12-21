@@ -634,6 +634,9 @@ namespace RobotPretend
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 6) return $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 5 && ChapterGate.For(5) != null)
+                        return m_HatchOpen.Value ? "관리동 연결문이 열렸어요! 1층 물류동 복도 동쪽 끝 검문소 로비로 들어가세요"
+                                                 : $"부품을 다 모았어요! 관리동 연결문 앞 화물 인계대 위에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 5) return $"부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 4 && ChapterGate.For(4) != null)
                         return m_HatchOpen.Value ? "적재 완료! 3층 오르도 관제실 문이 열렸어요. 물류동 계단으로 올라가 관제실에 들어가세요"
@@ -654,6 +657,7 @@ namespace RobotPretend
                     if (Chapter == 8) return "케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...";
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
                     if (Chapter == 6) return "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
+                    if (Chapter == 5 && ChapterGate.For(5) != null) return "관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
                     if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
@@ -713,12 +717,15 @@ namespace RobotPretend
                     else if (Chapter == 5)
                     {
                         var c5 = Ch5Control.Instance;
-                        s = $"부품을 훔쳐 뒷문 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        bool world5 = connectedChapters >= 5;
+                        s = world5 ? $"부품을 훔쳐 1층 물류동 복도 동쪽 끝 관리동 연결문 앞으로 옮기세요 ({m_Delivered.Value}/{RequiredParts})"
+                                   : $"부품을 훔쳐 뒷문 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (c5 != null && c5.RescuePending)
-                            s += "\n<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
-                        if (!m_VoiceLogHeard.Value) s += "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
+                            s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
+                                        : "\n<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
+                        if (!m_VoiceLogHeard.Value) s += world5 ? "\n관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)" : "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
                         else s += "\nG: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)";
-                        s += "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";
+                        s += world5 ? "\n관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요" : "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";
                     }
                     else if (Chapter == 4)
                     {
