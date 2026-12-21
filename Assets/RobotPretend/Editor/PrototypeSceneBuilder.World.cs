@@ -12,7 +12,7 @@ namespace RobotPretend.EditorTools
     public static partial class PrototypeSceneBuilder
     {
         /// <summary>이 챕터까지는 이어진 공장 안에 있다 (다음 챕터로 넘어갈 때 순간이동하지 않는다).</summary>
-        const int ConnectedChapters = 9;
+        const int ConnectedChapters = 10;
 
         static Dictionary<string, RoomAnchor> s_Rooms;
 
@@ -41,6 +41,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh7();
             BuildWorldCh8();
             BuildWorldCh9();
+            BuildWorldCh10();
         }
 
         static Vector3 Up(Vector3 p, float y) => new Vector3(p.x, p.y + y, p.z);
@@ -1817,6 +1818,88 @@ namespace RobotPretend.EditorTools
             gate.lamp = PointLight("Ch9_SocketLamp", sc + Vector3.up * 2.4f, new Color(1f, 0.25f, 0.15f), 4f, 1.4f, gateGo.transform);
             gate.triggerCenter = sc + Vector3.up * 1.3f;
             gate.triggerSize = new Vector3(3f, 2.6f, 3f);
+        }
+        // =====================================================================
+        // 챕터 10 · 열쇠 목소리 (방송탑 꼭대기 관제실). 챕터 9의 소켓 자리에서 그대로 이어진다.
+        // 콘솔 곁에 누군가 남아 있고 중계기 3개(서·동·남)가 켜져 있을 때만 방송이 찬다. 끝나면 U-01을 깨운다.
+        // =====================================================================
+        static void BuildWorldCh10()
+        {
+            const int ch = 10;
+            var top = R("tower_top");
+            if (top == null) return;
+            var L = new GameObject("World_Ch10").transform;
+            L.SetParent(s_Level, false);
+            var gold = new Color(1f, 0.82f, 0.4f);
+            s_C10Relays.Clear(); s_C10RelayLights.Clear();
+
+            float[,] sp = { { 2.5f, 3f }, { 2.5f, 10.5f }, { 11.5f, 3f }, { 11.5f, 9.5f } };
+            float[] yaw = { 45f, 135f, -45f, -135f };
+            for (int i = 0; i < 4; i++) Spawn(i, top.FromCorner(sp[i, 0], sp[i, 1]), yaw[i], ch);
+            WallConsole(top.FromCorner(0.4f, 3f), top.FromCorner(1.1f, 3f), L);
+            WallConsole(top.FromCorner(0.4f, 11f), top.FromCorner(1.1f, 11f), L);
+            WallConsole(top.FromCorner(13.6f, 3f), top.FromCorner(12.9f, 3f), L);
+            WallConsole(top.FromCorner(13.6f, 11f), top.FromCorner(12.9f, 11f), L);
+            ChargingStation(top.FromCorner(1.2f, 13.3f), 180f);
+            var roll = new GameObject("C10_RollCallZone");
+            roll.transform.SetParent(L, false);
+            roll.transform.position = top.FromCorner(3.2f, 9.2f);
+            var rz = roll.AddComponent<RollCallZone>();
+            rz.chapter = ch;
+            rz.size = new Vector3(4f, 3f, 1.6f);
+            Box("C10_RollLine", top.FromCorner(3.2f, 9.2f, 0.01f), new Vector3(4f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+
+            s_C10DeviceLight = PointLight("C10_DeviceLight", top.FromCorner(12.8f, 12.4f, 1.6f), gold, 12f, 1f, L);
+            s_C10RoomCenter = top.FromCorner(7f, 11f, 1.5f);
+            s_C10RoomSize = new Vector3(6f, 4f, 4f);
+            var start = Clue("ch10_a_broadcast", "방송 시작", true, ClueTrigger.Mode.Proximity, top.FromCorner(7f, 10.5f, 1f), 4f);
+            start.chapter = ch;
+            start.place = "방송탑 · 꼭대기 관제실";
+            start.lines = new[]
+            {
+                "(깨움 장치가 소켓에 맞물리자 낮은 허밍이 탑 전체로 퍼진다. 열쇠 목소리다.)",
+                "(방송 콘솔 곁에 누군가 지키고 있어야 방송이 이어진다.)",
+            };
+            start.secondsPerLine = 4f;
+
+            var relays = new List<Transform>();
+            foreach (var t in top.transform.GetComponentsInChildren<Transform>(true)) if (t.name == "Relay") relays.Add(t);
+            if (relays.Count < 3)
+            {
+                relays.Clear();
+                foreach (var rp in new[] { top.FromCorner(1.4f, 7f, 1.1f), top.FromCorner(12.6f, 7f, 1.1f), top.FromCorner(7f, 1.4f, 1.1f) })
+                    relays.Add(Box("C10_Relay", rp, new Vector3(1f, 2.2f, 1f), "DarkSteel", L).transform);
+            }
+            string[] relayName = { "서", "동", "남" };
+            for (int i = 0; i < 3 && i < relays.Count; i++)
+            {
+                s_C10Relays.Add(relays[i]);
+                s_C10RelayLights.Add(PointLight($"C10_RelayLight{i}", relays[i].position + Vector3.up * 1.6f, new Color(0.3f, 1f, 0.5f), 7f, 1.5f, L));
+                Sign($"중계기 · {relayName[i]}", relays[i].position + Vector3.up * 2.0f, 0f, gold, L);
+            }
+
+            var u01 = Npc("C10_U01_Maintenance", top.FromCorner(3f, 11.8f), 90f, NpcWorker.Job.Work);
+            var u01Visual = u01.GetComponent<RobotVisual>();
+            u01Visual.applyTint = true;
+            u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
+            u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
+            Habit(u01, NpcHabit.Kind.Hum);
+            s_C10U01 = u01;
+            var exitGo = new GameObject("C10_ExitZone_U01");
+            exitGo.transform.SetParent(L, false);
+            exitGo.transform.position = top.FromCorner(3f, 11.8f);
+            var exit = exitGo.AddComponent<ExitZone>();
+            exit.chapter = ch;
+            exit.size = new Vector3(2.6f, 3f, 2.6f);
+
+            Drone("C10_Drone_W", ch, new[] { top.FromCorner(2.5f, 2f), top.FromCorner(2.5f, 12f) }, 0f);
+            Drone("C10_Drone_E", ch, new[] { top.FromCorner(11.5f, 12f), top.FromCorner(11.5f, 2f) }, 0.5f);
+            var cam1 = SecurityCam("C10_Cam_SW", top.FromCorner(0.5f, 0.5f, 5.2f), 45f, 0f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            cam1.range = 16f;
+            var cam2 = SecurityCam("C10_Cam_NE", top.FromCorner(13.5f, 13.5f, 5.2f), -135f, 3f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            cam2.range = 16f;
+            Vector3[] pts = { top.FromCorner(3f, 3f), top.FromCorner(11.5f, 3f), top.FromCorner(11.5f, 9.5f), top.FromCorner(3f, 9.5f) };
+            BuildGuard("GuardRobot_Ch10", ch, top.FromCorner(11.5f, 3f), 180f, pts, top.FromCorner(7f, 7f, 1f), new Vector3(14f, 4f, 14f));
         }
     }
 }
