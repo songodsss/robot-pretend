@@ -214,7 +214,7 @@ namespace RobotPretend
             if (CurrentState == State.Escaped && Chapter >= 1 && Chapter < ChapterCount)
             {
                 bool walkOn = Chapter + 1 <= connectedChapters; // 다음 구역이 같은 공장 안: 걸어서 간다
-                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (walkOn ? connectedNextSeconds : Chapter == 3 ? autoNextAfterCutscene : autoNextSeconds);
+                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (Chapter == 3 ? autoNextAfterCutscene : walkOn ? connectedNextSeconds : autoNextSeconds);
                 else if (Time.time >= m_AutoNextAt) { m_AutoNextAt = -1f; ServerStartChapter(Chapter + 1, teleport: !walkOn); }
             }
             else m_AutoNextAt = -1f;
@@ -631,6 +631,9 @@ namespace RobotPretend
                     if (Chapter == 6) return $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 5) return $"부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 4) return $"부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 3 && ChapterGate.For(3) != null)
+                        return m_HatchOpen.Value ? "배관 통로 잠금이 풀렸어요! 지하 1층 냉각수 처리장 동쪽 배관 통로로 숨은 기지에 내려가세요"
+                                                 : $"부품을 다 모았어요! 비상 통로 해제 장치 위에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3) return $"부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 2) return $"부품을 다 실었어요! 보관실 화물 적재대 위에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (m_HatchOpen.Value) return ChapterGate.For(1) != null
@@ -645,6 +648,7 @@ namespace RobotPretend
                     if (Chapter == 6) return "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
+                    if (Chapter == 3 && ChapterGate.For(3) != null) return "배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 1 && ChapterGate.For(1) != null) return "계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...";
                     return Chapter == 2 ? "화물 승강기 출발! 챕터 2 클리어" : "정비 해치를 타고 아래로! 챕터 1 클리어\n해치 아래 통로는 부품 보관실로 이어진다...";
@@ -715,9 +719,11 @@ namespace RobotPretend
                     }
                     else if (Chapter == 3)
                     {
-                        s = $"부품을 훔쳐 홀 남동쪽 비상 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
-                        if (!m_VoiceLogHeard.Value) s += "\n캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)";
-                        else s += "\n천장 길은 카메라가 못 봐요. 캣워크에서 Shift + Space로 올라가요";
+                        bool world3 = connectedChapters >= 3;
+                        s = world3 ? $"2층 감독관 캣워크에서 부품을 훔쳐 남동쪽 비상 통로 해제 장치로 옮기세요 ({m_Delivered.Value}/{RequiredParts})"
+                                   : $"부품을 훔쳐 홀 남동쪽 비상 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        if (!m_VoiceLogHeard.Value) s += world3 ? "\n캣워크 서쪽 벽 작은 문 안에 한서진의 기록 #3-B가 있어요 (슈퍼점프)" : "\n캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)";
+                        else s += world3 ? "\n동쪽 벽 높은 선반은 카메라가 못 봐요. 달리다가 Shift + Space" : "\n천장 길은 카메라가 못 봐요. 캣워크에서 Shift + Space로 올라가요";
                     }
                     else if (Chapter == 2)
                     {
