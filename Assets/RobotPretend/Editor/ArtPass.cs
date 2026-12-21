@@ -387,6 +387,18 @@ namespace RobotPretend.EditorTools
             EnsureFolder(MatDir);
             var outRoot = new GameObject("ArtPass_Auto_" + label).transform;
             outRoot.SetParent(root, false);
+            // 바닥 해치처럼 위를 덮으면 안 되는 곳 (이름에 Hatch): 그 위에는 바닥 판을 깔지 않는다.
+            s_KeepOut.Clear();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.Contains("Hatch")) continue;
+                var rs = t.GetComponentsInChildren<Renderer>(true);
+                if (rs.Length == 0) continue;
+                var kb = rs[0].bounds;
+                foreach (var rr in rs) kb.Encapsulate(rr.bounds);
+                kb.Expand(new Vector3(0.3f, 0f, 0.3f));
+                s_KeepOut.Add(kb);
+            }
 
             var boxes = new List<MeshRenderer>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
@@ -619,6 +631,15 @@ namespace RobotPretend.EditorTools
         }
 
         /// <summary>바닥(위 면) 또는 천장(아래 면)에 4 m 판을 깐다. 크기에 맞게 판을 조금 늘린다.</summary>
+        static readonly List<Bounds> s_KeepOut = new List<Bounds>();
+
+        static bool HitsKeepOut(float x0, float z0, float x1, float z1)
+        {
+            foreach (var k in s_KeepOut)
+                if (x1 > k.min.x && x0 < k.max.x && z1 > k.min.z && z0 < k.max.z) return true;
+            return false;
+        }
+
         static void TilePlate(Bounds b, bool ceiling, Color tint, string model, Transform parent)
         {
             int nx = Mathf.Max(1, Mathf.RoundToInt(b.size.x / 4f)), nz = Mathf.Max(1, Mathf.RoundToInt(b.size.z / 4f));
@@ -629,6 +650,20 @@ namespace RobotPretend.EditorTools
                 {
                     float x = b.min.x + tx * (i + 0.5f), z = b.min.z + tz * (j + 0.5f);
                     float y = ceiling ? b.min.y - 0.01f : b.max.y + 0.005f;
+                    if (!ceiling && HitsKeepOut(x - tx / 2, z - tz / 2, x + tx / 2, z + tz / 2))
+                    {
+                        // 해치 근처 칸은 1 m 조각으로 나눠서, 해치와 겹치는 조각만 비운다.
+                        int sx = Mathf.Max(1, Mathf.RoundToInt(tx)), sz = Mathf.Max(1, Mathf.RoundToInt(tz));
+                        float ux = tx / sx, uz = tz / sz;
+                        for (int a = 0; a < sx; a++)
+                            for (int c = 0; c < sz; c++)
+                            {
+                                float x0 = x - tx / 2 + ux * a, z0 = z - tz / 2 + uz * c;
+                                if (HitsKeepOut(x0, z0, x0 + ux, z0 + uz)) continue;
+                                PlaceModel(model, new Vector3(x0 + ux / 2, y, z0 + uz / 2), 0f, new Vector3(ux / 4f, 1f, uz / 4f), t, parent, false);
+                            }
+                        continue;
+                    }
                     PlaceModel(model, new Vector3(x, y, z), 0f, new Vector3(tx / 4f, 1f, tz / 4f), t, parent, ceiling, topAnchor: ceiling);
                 }
         }
