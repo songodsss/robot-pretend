@@ -63,6 +63,10 @@ namespace RobotPretend
         public float autoNextSeconds = 5f;
         [Tooltip("챕터 3을 깨면 중간 컷신이 나오니 더 기다린다 (초)")]
         public float autoNextAfterCutscene = 32f;
+        [Tooltip("이 챕터까지는 하나로 이어진 공장 안에 있다: 다음 챕터로 넘어갈 때 순간이동하지 않고 그 자리에서 이어 간다")]
+        public int connectedChapters = 0;
+        [Tooltip("이어진 공장 안에서 다음 챕터로 넘어가기까지 (초)")]
+        public float connectedNextSeconds = 1.5f;
         float m_AutoNextAt = -1f;
         public bool AutoContinues => CurrentState == State.Escaped && Chapter >= 1 && Chapter < ChapterCount;
         readonly NetworkVariable<double> m_VoiceLogStart = new NetworkVariable<double>(-1,
@@ -209,8 +213,9 @@ namespace RobotPretend
             // 챕터는 세이브 지점일 뿐: 출구를 지나면 저장하고, 잠시 뒤 바로 다음 구역에서 이어 간다 (숨은 기지로 돌아가지 않음)
             if (CurrentState == State.Escaped && Chapter >= 1 && Chapter < ChapterCount)
             {
-                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (Chapter == 3 ? autoNextAfterCutscene : autoNextSeconds);
-                else if (Time.time >= m_AutoNextAt) { m_AutoNextAt = -1f; ServerStartChapter(Chapter + 1); }
+                bool walkOn = Chapter + 1 <= connectedChapters; // 다음 구역이 같은 공장 안: 걸어서 간다
+                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (walkOn ? connectedNextSeconds : Chapter == 3 ? autoNextAfterCutscene : autoNextSeconds);
+                else if (Time.time >= m_AutoNextAt) { m_AutoNextAt = -1f; ServerStartChapter(Chapter + 1, teleport: !walkOn); }
             }
             else m_AutoNextAt = -1f;
             if (!IsPlaying) return;
@@ -286,16 +291,19 @@ namespace RobotPretend
                 if (someoneInside)
                 {
                     m_Assembly.Value = Mathf.Min(1f, m_Assembly.Value + Time.deltaTime / Mathf.Max(1f, assemblySeconds));
-                    if (m_Assembly.Value >= 1f && !(Chapter == 1 && Ch1Hatch.Instance != null)) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); }
+                    if (m_Assembly.Value >= 1f && !HasExitDoor) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); }
                 }
-                // 챕터 1: 장치가 완성되면 바닥 해치가 열린다. 누군가 해치 안으로 들어가면 클리어
-                if (Chapter == 1 && Ch1Hatch.Instance != null && m_Assembly.Value >= 1f)
+                // 출구 문이 있는 챕터: 장치가 완성되면 문(해치)이 열린다. 누군가 문 너머로 들어가면 클리어
+                if (HasExitDoor && m_Assembly.Value >= 1f)
                 {
                     if (!m_HatchOpen.Value) m_HatchOpen.Value = true;
+                    var gate = ChapterGate.For(Chapter);
+                    var hatch = Chapter == 1 ? Ch1Hatch.Instance : null;
                     foreach (var p in RobotPlayer.All)
                     {
                         if (p.Suspicion != null && p.Suspicion.IsDetained) continue;
-                        if (Ch1Hatch.Instance.Contains(p.transform.position)) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); break; }
+                        Vector3 pos = p.transform.position;
+                        if ((gate != null && gate.InTrigger(pos)) || (hatch != null && hatch.Contains(pos))) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); break; }
                     }
                 }
             }
@@ -423,13 +431,13 @@ namespace RobotPretend
             if (Ch5Control.Instance != null) Ch5Control.Instance.ServerOnCheckpoint();
         }
 
-        void ResetPlayersAndGuards(bool toLobby = false)
+        void ResetPlayersAndGuards(bool toLobby = false, bool teleport = true)
         {
             Part.ServerRefreshCarryStates();
             foreach (var p in RobotPlayer.All)
             {
                 if (p.Suspicion != null) p.Suspicion.ServerResetAll();
-                var spawn = SpawnPoint.Get((int)p.OwnerClientId, toLobby);
+                var spawn = teleport ? SpawnPoint.Get((int)p.OwnerClientId, toLobby) : null;
                 if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
             }
@@ -521,7 +529,10 @@ namespace RobotPretend
             m_State.Value = (byte)State.Lobby;
         }
 
-        void ServerStartChapter(int chapter)
+        /// <summary>조립을 끝내도 바로 끝나지 않고, 열린 문(해치) 너머로 걸어 들어가야 끝나는 챕터인가.</summary>
+        bool HasExitDoor => ChapterGate.For(Chapter) != null || (Chapter == 1 && Ch1Hatch.Instance != null);
+
+        void ServerStartChapter(int chapter, bool teleport = true)
         {
             m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
@@ -531,7 +542,7 @@ namespace RobotPretend
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장
-            ResetPlayersAndGuards();
+            ResetPlayersAndGuards(teleport: teleport);
             m_CycleEnd.Value = GameClock.Now + cycleSeconds;
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
@@ -621,9 +632,11 @@ namespace RobotPretend
                     if (Chapter == 5) return $"부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 4) return $"부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3) return $"부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
-                    if (Chapter == 2) return $"부품을 다 실었어요! 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
-                    if (m_HatchOpen.Value) return "탈출 장치가 바닥 정비 해치의 잠금을 풀었어요! 정비실 서쪽 바닥의 열린 해치로 내려가세요";
-                    return $"부품이 다 모였어요! 정비실 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
+                    if (Chapter == 2) return $"부품을 다 실었어요! 보관실 화물 적재대 위에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (m_HatchOpen.Value) return ChapterGate.For(1) != null
+                        ? "탈출 장치가 계단실 문을 열었어요! 1층 복도 서쪽 끝 계단실로 들어가세요"
+                        : "탈출 장치가 바닥 정비 해치의 잠금을 풀었어요! 정비실 서쪽 바닥의 열린 해치로 내려가세요";
+                    return $"부품이 다 모였어요! {(ChapterGate.For(1) != null ? "보급실" : "정비실")} 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
                     if (Chapter == 10) return "열쇠 목소리가 공장을 덮었다. 챕터 10 클리어\n<color=#ffd36b>엔딩</color> · 사람들이 하나둘 고개를 든다...";
                     if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";
@@ -633,6 +646,7 @@ namespace RobotPretend
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
+                    if (Chapter == 1 && ChapterGate.For(1) != null) return "계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...";
                     return Chapter == 2 ? "화물 승강기 출발! 챕터 2 클리어" : "정비 해치를 타고 아래로! 챕터 1 클리어\n해치 아래 통로는 부품 보관실로 이어진다...";
                 case State.Failed:
                     return "전수 검사가 시작됐어요. 탈출 실패...";
@@ -707,14 +721,17 @@ namespace RobotPretend
                     }
                     else if (Chapter == 2)
                     {
-                        s = $"부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({m_Delivered.Value}/{RequiredParts})";
+                        s = connectedChapters >= 2
+                            ? $"계단으로 3층 부품 보관실에 올라가 부품을 훔쳐 화물 적재대에 실으세요 ({m_Delivered.Value}/{RequiredParts})\n정밀 노즐은 2층 도장 부스에 있어요"
+                            : $"부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (!m_VoiceLogHeard.Value) s += "\n보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)";
                         else s += "\n도장 안개가 뿜어질 때는 카메라가 앞을 못 봐요";
                     }
                     else
                     {
-                        s = $"부품을 훔쳐 정비실 조립대로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
-                        if (!m_VoiceLogHeard.Value) s += "\n정비실 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
+                        bool world = connectedChapters >= 1;
+                        s = $"부품을 훔쳐 {(world ? "보급실" : "정비실")} 조립대로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        if (!m_VoiceLogHeard.Value) s += $"\n{(world ? "보급실" : "정비실")} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
                     }
                     var clues = ClueDirector.Instance;
                     if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";
