@@ -33,7 +33,7 @@ namespace RobotPretend
         public string testTitle = "2막 시험장 (에디터 전용)";
         [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
         public float cycleSeconds = WorkSchedule.CycleSeconds;
-        [Tooltip("이 챕터의 사이클 수. 마지막 사이클의 전수 검사 전에 탈출해야 한다.")]
+        [Tooltip("쓰지 않음: 사이클 수 제한 없이 계속 이어진다")]
         public int cycles = 3;
         [Tooltip("전수 검사 통과 기준: 불량 의심이 이 값보다 낮고 작업대에 있어야 한다")]
         public float scanPassBelow = 50f;
@@ -229,12 +229,7 @@ namespace RobotPretend
 
             if (GameClock.Now >= m_CycleEnd.Value)
             {
-                if (m_CycleIndex.Value + 1 >= cycles)
-                {
-                    // 마지막 사이클의 전수 검사가 끝났다: 탈출하지 못했다
-                    m_State.Value = (byte)State.Failed;
-                    return;
-                }
+                // 사이클 수 제한은 없다: 공장은 계속 돌아가고, 전수 검사 통과 = 세이브 지점일 뿐
                 // 다음 사이클
                 m_CycleIndex.Value++;
                 m_CycleEnd.Value = GameClock.Now + cycleSeconds;
@@ -385,7 +380,7 @@ namespace RobotPretend
             }
             if (passed > 0)
             {
-                m_CheckpointCycle.Value = Mathf.Min(m_CycleIndex.Value + 1, cycles - 1);
+                m_CheckpointCycle.Value = m_CycleIndex.Value + 1;
                 ServerSave(cleared: false);
                 AnnounceRpc(1, passed);
             }
@@ -572,7 +567,7 @@ namespace RobotPretend
             m_TeamAbilities.Value |= (ushort)d.abilities;
             m_VoiceLogHeard.Value = d.voiceLogHeard;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades);
-            int cycle = Mathf.Clamp(d.checkpointCycle, 0, cycles - 1);
+            int cycle = Mathf.Max(0, d.checkpointCycle);
             m_CycleIndex.Value = cycle;
             m_CheckpointCycle.Value = cycle;
             m_SkipTutorial.Value = true;

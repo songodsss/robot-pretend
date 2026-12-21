@@ -89,7 +89,7 @@ namespace RobotPretend
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
                 Label(new Rect(w / 2 - 500, 18, 600, 32), director.ChapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
                 int scan = Mathf.CeilToInt(director.SecondsToScan);
-                Label(new Rect(w / 2 + 100, 18, 400, 32), $"사이클 {director.CycleIndex + 1}/{director.cycles} · 전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
+                Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
                     scan < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
                 var slot = director.CurrentSlot;
                 int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
