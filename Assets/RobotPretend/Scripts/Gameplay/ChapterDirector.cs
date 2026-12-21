@@ -635,6 +635,9 @@ namespace RobotPretend
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 6) return $"음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 5) return $"부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 4 && ChapterGate.For(4) != null)
+                        return m_HatchOpen.Value ? "적재 완료! 3층 오르도 관제실 문이 열렸어요. 물류동 계단으로 올라가 관제실에 들어가세요"
+                                                 : $"부품을 다 실었어요! 화물 적재대 위에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 4) return $"부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3 && ChapterGate.For(3) != null)
                         return m_HatchOpen.Value ? "배관 통로 잠금이 풀렸어요! 지하 1층 냉각수 처리장 동쪽 배관 통로로 숨은 기지에 내려가세요"
@@ -652,6 +655,7 @@ namespace RobotPretend
                     if (Chapter == 7) return "U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...";
                     if (Chapter == 6) return "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
+                    if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
                     if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
                     if (Chapter == 3 && ChapterGate.For(3) != null) return "배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
@@ -718,7 +722,9 @@ namespace RobotPretend
                     }
                     else if (Chapter == 4)
                     {
-                        s = $"부품을 훔쳐 창고 동쪽 화물 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
+                        s = connectedChapters >= 4
+                            ? $"1층 복도 동쪽 끝 마당을 건너 물류 창고에서 부품을 훔쳐 동쪽 화물 적재대로 옮기세요 ({m_Delivered.Value}/{RequiredParts})"
+                            : $"부품을 훔쳐 창고 동쪽 화물 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         s += "\n마당은 탐조등이 엇갈리는 틈에 (펌웨어 업데이트 땐 탐조등도 멈춰요)";
                         s += "\n하역장 셔터는 운반 교대·충전 시간에만 열려요. 유리 다리는 빠르지만 다 보여요";
                     }
