@@ -165,7 +165,7 @@ namespace RobotPretend
             float hi = 0.7f - m_Caution * 0.25f;
             if (sus.Value01 > hi || (m_Task == Task.ActNormal && sus.Value01 > hi - 0.25f))
             {
-                if (m_Task != Task.ActNormal) { DropIfCarrying(); CoopBots.Say(m_Me, fugitive ? Pick("나 너무 찍혔어. 좀 숨어서 쉬고 올게", "들킬 것 같아. 은신처로 빠질게") : Pick("의심 너무 올랐어. 잠깐 일하는 척할게", "나 찍힌 것 같아. 좀 숨죽일게")); }
+                if (m_Task != Task.ActNormal) { DropIfCarrying(); CoopBots.Say(m_Me, fugitive ? Pick("나 너무 찍혔어. 기지 가서 좀 쉬고 올게", "들킬 것 같아. 기지로 빠질게") : Pick("의심 너무 올랐어. 잠깐 일하는 척할게", "나 찍힌 것 같아. 좀 숨죽일게")); }
                 Set(Task.ActNormal); return;
             }
             // 4. 하던 일이 아직 유효하면 계속 (자꾸 바꾸지 않는다)
@@ -423,16 +423,17 @@ namespace RobotPretend
         /// <summary>반전 뒤: 작업대 대신 숨은 기지로 가서 쉰다 (기지가 없으면 그 자리에서 숨죽인다).</summary>
         void DoHide()
         {
-            // 임시 은신처가 있는 챕터(9~10)는 거기서, 아니면 비밀기지에서 쉰다
-            var refuge = RefugeZone.NearestActive(m_Me.transform.position);
-            if (refuge != null)
-            {
-                if (refuge.Contains(m_Me.transform.position)) { if (Random.value < 0.01f) { m_LookBase = Yaw; m_PauseUntil = Time.time + Random.Range(1f, 2.5f); } return; }
-                Run = !m_Me.Suspicion.IsSeen && m_Haste > 0.6f;
-                MoveTo(refuge.transform.position + refuge.transform.right * ((m_Me.Slot - 1.5f) * 0.9f), 1.0f, allowWarpTo: refuge.transform.position);
-                return;
-            }
             var h = RoomAnchor.Get("hideout");
+            // 비밀기지가 멀면 (챕터 9~10 방송탑 쪽 등) 오래 자리를 비우지 않게 가까운 숨는 칸에서 잠깐 쉰다
+            if (h != null && !h.Contains(m_Me.transform.position) && Dist(h.transform.position) > 60f)
+            {
+                var spot = HideLocker.FreeNear(m_Me.transform.position, 30f);
+                if (spot != null)
+                {
+                    if (MoveTo(spot.FrontPosition, 1.2f) && !m_Me.Suspicion.IsSeen) { m_Me.BotHide(spot); m_HideUntil = Time.time + Random.Range(15f, 25f); }
+                    return;
+                }
+            }
             if (h == null || h.Contains(m_Me.transform.position)) { if (Random.value < 0.01f) { m_LookBase = Yaw; m_PauseUntil = Time.time + Random.Range(1f, 2.5f); } return; }
             Run = !m_Me.Suspicion.IsSeen && m_Haste > 0.6f;
             MoveTo(h.transform.position + new Vector3((m_Me.Slot - 1.5f) * 1.6f, 0f, -2f), 1.5f, allowWarpTo: h.transform.position);

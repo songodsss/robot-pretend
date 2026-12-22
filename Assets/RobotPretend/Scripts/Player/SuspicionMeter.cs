@@ -459,7 +459,7 @@ namespace RobotPretend
                 SetSeen(false);
                 float over = Time.time - m_HiddenSince - hideFreeSeconds;
                 if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
-                else if (m_Reason.Value != 0) m_Reason.Value = 0;
+                else { if (m_Reason.Value != 0) m_Reason.Value = 0; if (m_Value.Value > m_Record.Value) Add(-decayPerSecondUnseen * Time.deltaTime); } // 보이지 않는 곳처럼 천천히 내려간다
                 return;
             }
 
@@ -578,9 +578,7 @@ namespace RobotPretend
         public static bool InHideout(Vector3 pos)
         {
             if (s_Hideout == null) s_Hideout = RoomAnchor.Get("hideout");
-            if (s_Hideout != null && s_Hideout.Contains(pos)) return true;
-            foreach (var r in RefugeZone.All) if (r != null && r.Active && r.Contains(pos)) return true; // 챕터 9~10 임시 은신처
-            return false;
+            return s_Hideout != null && s_Hideout.Contains(pos);
         }
         bool InHideout() => InHideout(transform.position);
 
