@@ -18,7 +18,9 @@ namespace RobotPretend
         {
             public int clearedMask;          // 깬 챕터 (1번 비트 = 챕터 1)
             public int chapter = 1;          // 진행 중인 챕터
-            public int checkpointCycle = -1; // 진행 중인 챕터의 체크포인트 사이클 (-1 = 처음부터)
+            public int checkpointCycle = -1; // -1 = 챕터를 깨고 저장, 0 = 그 챕터 시작 지점
+            public float[] startSuspicion;   // 챕터 시작 때 의심 게이지 (사람 순서대로)
+            public float[] startRecord;
             public ulong foundClues;
             public int upgrades;
             public int abilities;
@@ -83,7 +85,7 @@ namespace RobotPretend
             var d = Load();
             string where = (d.clearedMask & (1 << d.chapter)) != 0 && d.checkpointCycle < 0
                 ? $"챕터 {d.chapter} 완료"
-                : d.checkpointCycle > 0 ? $"챕터 {d.chapter} · 사이클 {d.checkpointCycle + 1}부터" : $"챕터 {d.chapter}";
+                : $"챕터 {d.chapter} 시작 지점";
             int clues = 0;
             for (ulong m = d.foundClues; m != 0; m &= m - 1) clues++;
             return $"{where} · 단서 {clues}개 · {d.savedAt}";
