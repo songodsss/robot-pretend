@@ -550,6 +550,10 @@ namespace RobotPretend.EditorTools
             PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
             Sign("깨어난 우리의 기지", h.FromCorner(9f, 13.8f, 3.4f), 180f, new Color(1f, 0.75f, 0.4f), B);
 
+            // 반전 뒤 쉬는 거점: 충전기 두 대 (북쪽 벽 양 끝)
+            ChargingStation(h.FromCorner(1.0f, 12.6f), 90f);
+            ChargingStation(h.FromCorner(17.0f, 12.6f), -90f);
+
             // 로비 시작 위치 4곳 (장치를 바라보게)
             Vector3[] spots = { h.FromCorner(4.6f, 6f), h.FromCorner(4.6f, 8.2f), h.FromCorner(9f, 3.4f), h.FromCorner(14.6f, 8f) };
             for (int i = 0; i < spots.Length; i++)

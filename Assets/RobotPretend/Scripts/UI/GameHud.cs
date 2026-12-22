@@ -129,7 +129,7 @@ namespace RobotPretend
                 var slot = director.CurrentSlot;
                 int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
                 Label(new Rect(px + 16, 40, panelW - 32, 24),
-                    $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 16, TextAnchor.MiddleLeft);
+                    $"<color=#7FE8FF>[{slot.name}]</color> {(ChapterDirector.Fugitive ? FugitiveHint(slot) : slot.task)}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 16, TextAnchor.MiddleLeft);
                 Label(new Rect(px + 16, 64, panelW - 32, objH), objective, (int)fs, TextAnchor.UpperLeft);
                 Label(new Rect(px + 16, 64 + objH, panelW - 32, 20),
                     open ? $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 접기</color>" : $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 전체 목표 펴기</color>", 13, TextAnchor.MiddleRight);
@@ -144,7 +144,7 @@ namespace RobotPretend
             // ---- 왼쪽 아래: 내 상태 ----
             float bx = 30, by = H - 190;
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 182));
-            if (sus != null && director != null && director.IsPlaying && !inTutorial)
+            if (sus != null && director != null && director.IsPlaying && !inTutorial && !ChapterDirector.Fugitive)
             {
                 // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 Q→E→Q 한 번 = 1개)
                 ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
@@ -593,5 +593,19 @@ namespace RobotPretend
 
         static void Label(Rect r, string text, int size, TextAnchor anchor, Color? color = null)
             => ConnectionMenu.Label(r, text, size, anchor, color);
+        /// <summary>반전 뒤: 우리에게는 작업 의무가 없다. 다른 로봇들이 무엇을 하는지와 그게 우리에게 어떤 뜻인지.</summary>
+        static string FugitiveHint(WorkSchedule.Slot slot)
+        {
+            switch (slot.block)
+            {
+                case WorkSchedule.Block.RollCall: return "로봇들이 점호 줄에 섰어요 · 복도가 비지만 경비가 빈 곳을 뒤져요";
+                case WorkSchedule.Block.Closing:
+                case WorkSchedule.Block.FullScan: return "로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요";
+                case WorkSchedule.Block.Delivery: return "운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요";
+                case WorkSchedule.Block.Charging: return "충전 시간 · 경비도 충전하러 가요";
+                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)";
+            }
+        }
+
     }
 }

@@ -121,6 +121,12 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
+
+        /// <summary>
+        /// 챕터 7 반전 뒤와 챕터 8~10: 오르도가 공장 안에 인간이 있다는 걸 안다. 우리는 쫓기는 몸이라
+        /// 작업 배정, 할당량, 점호, 전수 검사 의무가 없다. 숨은 기지에서 쉬고, 다른 로봇들의 12분 주기는 계속 돈다.
+        /// </summary>
+        public static bool Fugitive => Current != TestChapter && (Current >= 8 || Ch7Control.TwistDone);
         public string TitleOf(int c) => c == 10 ? chapter10Title : c == 9 ? chapter9Title : c == 8 ? chapter8Title : c == 7 ? chapter7Title : c == 6 ? chapter6Title : c == 5 ? chapter5Title : c == 4 ? chapter4Title : c == 3 ? chapter3Title : c == 2 ? chapter2Title : chapterTitle;
         public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 10 ? chapter10Title : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
@@ -403,6 +409,13 @@ namespace RobotPretend
         /// </summary>
         void ServerFullScan()
         {
+            if (Fugitive)
+            {
+                // 쫓기는 몸은 검사 줄에 서지 않는다. 대신 경비가 빈 곳을 뒤진다 (GuardRobot).
+                foreach (var p in RobotPlayer.All) if (p.Suspicion != null) p.Suspicion.ServerResetQuota();
+                AnnounceRpc(7, 0);
+                return;
+            }
             // 작업 할당량을 못 채운 유닛은 검사 전에 의심이 오른다
             int lazy = 0;
             foreach (var p in RobotPlayer.All)
@@ -435,6 +448,7 @@ namespace RobotPretend
             else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
+            else if (code == 7) m_Toast = "전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요";
             else if (code == 6) { m_Toast = $"작업 할당량 미달 유닛 {value}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요"; m_ToastUntil = Time.time + 5f; return; }
             m_ToastUntil = Time.time + 5f;
         }

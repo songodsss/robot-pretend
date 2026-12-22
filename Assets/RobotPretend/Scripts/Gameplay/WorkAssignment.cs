@@ -48,13 +48,13 @@ namespace RobotPretend
         public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
 
         /// <summary>이 컴퓨터의 플레이어가 배정받은 방 (없으면 null).</summary>
-        public static string Mine => Instance != null ? Instance.m_Mine : null;
+        public static string Mine => Instance != null && !ChapterDirector.Fugitive ? Instance.m_Mine : null;
 
         /// <summary>서버: 그 사람이 배정받은 방 (없으면 null = 어디서 일해도 된다).</summary>
         public static string AssignedRoom(ulong clientId)
         {
             var w = Instance;
-            if (w == null || !w.IsServer || ChapterDirector.Current < 2) return null;
+            if (w == null || !w.IsServer || ChapterDirector.Current < 2 || ChapterDirector.Fugitive) return null;
             return w.m_Server.TryGetValue(clientId, out var r) ? r : null;
         }
 

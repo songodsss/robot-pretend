@@ -111,12 +111,12 @@ namespace RobotPretend
             {
                 case Task.Rescue: DoRescue(); break;
                 case Task.RollCall: DoRollCall(); break;
-                case Task.ActNormal: DoBench(d, true); break;
+                case Task.ActNormal: if (ChapterDirector.Fugitive) DoHide(); else DoBench(d, true); break;
                 case Task.Part: DoPart(); break;
                 case Task.HelpCarry: DoHelpCarry(); break;
                 case Task.Job: DoJob(); break;
                 case Task.Accompany: DoAccompany(); break;
-                default: DoBench(d, false); break;
+                default: if (ChapterDirector.Fugitive) DoHide(); else DoBench(d, false); break;
             }
             Finish();
         }
@@ -131,12 +131,13 @@ namespace RobotPretend
             // 1. 갇힌 동료: 가장 가까운 자유로운 AI 하나가 간다
             if (ShouldRescue()) { Set(Task.Rescue); if (before != Task.Rescue) CoopBots.Say(m_Me, Pick("누가 잡혔어. 내가 풀러 갈게", "구속실 갈게. 버텨")); return; }
             // 2. 점호
-            if (d.CurrentBlock == WorkSchedule.Block.RollCall) { DropIfCarrying(); Set(Task.RollCall); return; }
+            bool fugitive = ChapterDirector.Fugitive; // 반전 뒤: 점호도 작업대도 없다
+            if (!fugitive && d.CurrentBlock == WorkSchedule.Block.RollCall) { DropIfCarrying(); Set(Task.RollCall); return; }
             // 3. 의심이 많이 올랐으면: 들고 있던 걸 내려놓고 작업대에서 일하는 척
             float hi = 0.7f - m_Caution * 0.25f;
             if (sus.Value01 > hi || (m_Task == Task.ActNormal && sus.Value01 > hi - 0.25f))
             {
-                if (m_Task != Task.ActNormal) { DropIfCarrying(); CoopBots.Say(m_Me, Pick("의심 너무 올랐어. 잠깐 일하는 척할게", "나 찍힌 것 같아. 좀 숨죽일게")); }
+                if (m_Task != Task.ActNormal) { DropIfCarrying(); CoopBots.Say(m_Me, fugitive ? Pick("나 너무 찍혔어. 기지 가서 좀 쉬고 올게", "들킬 것 같아. 기지로 빠질게") : Pick("의심 너무 올랐어. 잠깐 일하는 척할게", "나 찍힌 것 같아. 좀 숨죽일게")); }
                 Set(Task.ActNormal); return;
             }
             // 4. 하던 일이 아직 유효하면 계속 (자꾸 바꾸지 않는다)
@@ -167,7 +168,7 @@ namespace RobotPretend
                 return;
             }
             // 8. 일하는 시간이고 할당량이 모자라면 작업대
-            if (d.CurrentSlot.kind == WorkSchedule.Kind.Work && !sus.QuotaMet) { if (before != Task.Routine && Random.value < 0.3f) CoopBots.Say(m_Me, "할당량 좀 채우고 올게"); Set(Task.Routine); return; }
+            if (!fugitive && d.CurrentSlot.kind == WorkSchedule.Kind.Work && !sus.QuotaMet) { if (before != Task.Routine && Random.value < 0.3f) CoopBots.Say(m_Me, "할당량 좀 채우고 올게"); Set(Task.Routine); return; }
             // 9. 그 밖엔 사람 곁에
             m_Buddy = NearestHuman();
             Set(m_Buddy != null ? Task.Accompany : Task.Routine);
@@ -389,6 +390,15 @@ namespace RobotPretend
             if (!string.IsNullOrEmpty(say)) CoopBots.Say(m_Me, say, true);
             if (m_Job.kind == CoopControl.BotJobKind.Read || m_Job.kind == CoopControl.BotJobKind.Lock || m_Job.kind == CoopControl.BotJobKind.Distract || m_Job.kind == CoopControl.BotJobKind.Press)
             { Unclaim(); m_Task = Task.Routine; m_NextThink = Time.time + 0.5f; }
+        }
+
+        /// <summary>반전 뒤: 작업대 대신 숨은 기지로 가서 쉰다 (기지가 없으면 그 자리에서 숨죽인다).</summary>
+        void DoHide()
+        {
+            var h = RoomAnchor.Get("hideout");
+            if (h == null || h.Contains(m_Me.transform.position)) { if (Random.value < 0.01f) { m_LookBase = Yaw; m_PauseUntil = Time.time + Random.Range(1f, 2.5f); } return; }
+            Run = !m_Me.Suspicion.IsSeen && m_Haste > 0.6f;
+            MoveTo(h.transform.position + new Vector3((m_Me.Slot - 1.5f) * 1.6f, 0f, -2f), 1.5f, allowWarpTo: h.transform.position);
         }
 
         void DoAccompany()
