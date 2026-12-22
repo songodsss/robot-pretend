@@ -48,6 +48,8 @@ namespace RobotPretend
 
         public float Progress => m_Progress.Value;
         public bool BroadcastDone => m_Progress.Value >= 1f;
+        public bool RelayDown(int i) => (m_Down.Value & (1 << i)) != 0;
+        public bool InRoomPublic(Vector3 p) => InRoom(p);
         public int RelaysDown { get { int n = 0, v = m_Down.Value; while (v != 0) { n += v & 1; v >>= 1; } return n; } }
 
         void Awake() { Instance = this; }

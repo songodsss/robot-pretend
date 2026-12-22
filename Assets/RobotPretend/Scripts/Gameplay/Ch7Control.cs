@@ -51,6 +51,10 @@ namespace RobotPretend
         /// <summary>오르도가 안전장치를 떠올렸다 (이 뒤로 "인간 의심").</summary>
         public static bool TwistDone => Instance != null && Instance.IsSpawned && ChapterDirector.Current == Chapter && Instance.m_Twist.Value;
 
+        public bool SealOpen => m_SealOpen.Value;
+        public Transform AuthZone => authZone;
+        public bool IsPlugged(int i) => (m_Cables.Value & (1 << i)) != 0;
+        public bool Twisted => m_Twist.Value;
         public int CablesDone { get { int n = 0, v = m_Cables.Value; while (v != 0) { n += v & 1; v >>= 1; } return n; } }
 
         void Awake() { Instance = this; }

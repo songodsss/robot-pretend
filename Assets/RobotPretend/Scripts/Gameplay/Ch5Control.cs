@@ -100,6 +100,33 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>서버: AI 동료가 게이트 암호를 안다 (AI가 끌려갔거나 관제 콘솔을 봤다).</summary>
+        public bool BotKnowsCode { get; private set; }
+        public Transform LeverA => leverA;
+        public Transform LeverB => leverB;
+
+        /// <summary>서버: AI가 레버를 당긴다.</summary>
+        public void ServerBotLever(RobotPlayer bot, int which) => ServerLever(bot, which);
+
+        /// <summary>서버: AI가 관제 콘솔을 쓴다 (카메라 정지 + 암호를 본다).</summary>
+        public bool ServerBotConsole(RobotPlayer bot)
+        {
+            if (!ServerFreeze(bot)) return false;
+            BotKnowsCode = true;
+            return true;
+        }
+
+        /// <summary>서버: AI가 아는 암호를 게이트 번호판에 넣는다.</summary>
+        public bool ServerBotKeypad(RobotPlayer bot)
+        {
+            if (!Active || bot == null || !BotKnowsCode || GateOpen || !Near(keypad, bot.transform.position)) return false;
+            m_GateUnlocked.Value = true;
+            CodeResultRpc(true);
+            return true;
+        }
+
+        public bool FreezeReady => GameClock.Now >= m_FreezeReadyAt.Value;
+
         void Awake() { Instance = this; }
         public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
 
@@ -111,6 +138,7 @@ namespace RobotPretend
         /// <summary>서버 전용: 챕터를 새로 시작할 때.</summary>
         public void ServerReset()
         {
+            BotKnowsCode = false;
             if (!IsServer) return;
             m_Code.Value = (byte)Random.Range(0, 256);
             m_GateUnlocked.Value = false;
@@ -146,6 +174,7 @@ namespace RobotPretend
                     var victim = free[Random.Range(0, free.Count)];
                     victim.Suspicion.ServerDetain();
                     m_Phase.Value = 1;
+                    if (victim.IsBot) { BotKnowsCode = true; CoopBots.Say(victim, $"나 끌려왔어. 게이트 암호는 {CodeText}야. 레버 두 개 같이 당겨 줘", true); }
                     if (RobotTalk.Instance != null)
                         RobotTalk.Instance.ServerBroadcastLine("오르도", "개체 하나 재세뇌 대상으로 지정. 스캔 게이트 통제를 시작합니다.", 4.5f);
                 }
@@ -268,12 +297,17 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         void FreezeRpc(RpcParams rpcParams = default)
         {
-            var who = Sender(rpcParams);
-            if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained || !Near(console, who.transform.position)) return;
-            if (GameClock.Now < m_FreezeReadyAt.Value) return;
+            ServerFreeze(Sender(rpcParams));
+        }
+
+        bool ServerFreeze(RobotPlayer who)
+        {
+            if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained || !Near(console, who.transform.position)) return false;
+            if (GameClock.Now < m_FreezeReadyAt.Value) return false;
             m_FreezeUntil.Value = GameClock.Now + freezeSeconds;
             m_FreezeReadyAt.Value = GameClock.Now + freezeCooldown;
             FrozenRpc();
+            return true;
         }
 
         [Rpc(SendTo.Everyone)]
@@ -287,7 +321,11 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         void PullLeverRpc(int which, RpcParams rpcParams = default)
         {
-            var who = Sender(rpcParams);
+            ServerLever(Sender(rpcParams), which);
+        }
+
+        void ServerLever(RobotPlayer who, int which)
+        {
             if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
             if (!Near(which == 0 ? leverA : leverB, who.transform.position)) return;
             double now = GameClock.Now;

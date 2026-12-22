@@ -699,14 +699,16 @@ namespace RobotPretend
 
         // ---------------- AI 동료가 스스로 맡는 일 ----------------
 
-        public enum BotJobKind { Read, Lock, Distract, Hold, Switch }
+        public enum BotJobKind { Read, Lock, Distract, Hold, Switch, Press, Repeat, Stand, Knock }
         public struct BotJob
         {
             public BotJobKind kind; public Vector3 pos; public string label, group;
             public bool done;     // 이미 끝남 (번호를 봤다, 열었다)
             public bool usable;   // 지금 할 수 있음 (잠금은 번호를 알아야, 시선 끌기는 다시 쓸 수 있어야)
             public bool busy;     // 누가 붙잡고 있다 / 방금 썼다
-            public int dev;       // 3챕터부터: 장치 번호, 1~2챕터: -1 - 종류
+            public int dev;       // 3챕터부터: 장치 번호, 1~2챕터: -1 - 종류, 챕터 전용: -100 아래 (ChapterJobs)
+            public bool shared;   // 여럿이 같이 해도 되는 일 (승강기 타기)
+            public float maxY;    // 이 높이보다 위에 있는 AI는 맡지 않는다 (0 = 제한 없음으로 봄)
         }
 
         [Rpc(SendTo.Server)]
@@ -725,6 +727,7 @@ namespace RobotPretend
             var c = Instance;
             if (c == null || !c.IsSpawned) return;
             double now = GameClock.Now;
+            ChapterJobs.Add(into);
             if (Ch == 1)
             {
                 if (c.stallTerminal != null) into.Add(new BotJob { kind = BotJobKind.Read, pos = c.stallTerminal.position, label = "보급실 단말기", done = c.m_SrvKnowStall, usable = true, dev = -1 });
@@ -764,6 +767,7 @@ namespace RobotPretend
         {
             var c = Instance;
             if (c == null || bot == null || !c.IsServer) return null;
+            if (job.dev <= -100) return ChapterJobs.Use(bot, job);
             Vector3 p = bot.transform.position;
             if ((job.pos - p).sqrMagnitude > (c.range + 0.6f) * (c.range + 0.6f)) return null;
             switch (job.dev)
