@@ -202,14 +202,16 @@ namespace RobotPretend.EditorTools
             Lit("Concrete", 0.56f, 0.56f, 0.55f, 0.1f);
             Lit("ConcreteDark", 0.30f, 0.31f, 0.33f, 0.1f);
             Lit("OffWhite", 0.84f, 0.82f, 0.76f, 0.2f);
-            Lit("Mustard", 0.83f, 0.62f, 0.16f, 0.3f);
-            Lit("SafetyYellow", 0.96f, 0.80f, 0.12f, 0.25f);
+            // 넓게 칠한 노랑(문틀, 난간, 보)은 은률 님이 밋밋하다고 해서 어두운 금속으로 바꿨다 (2026-12-22).
+            // 이름은 그대로 두어 rooms.json을 바꾸지 않는다. 노랑은 바닥 구멍의 낡은 경고 줄무늬(Hazard)에만 남긴다.
+            Lit("Mustard", 0.27f, 0.28f, 0.30f, 0.42f, 0.55f);
+            Lit("SafetyYellow", 0.20f, 0.21f, 0.23f, 0.5f, 0.65f);
             Lit("DarkSteel", 0.22f, 0.24f, 0.27f, 0.45f, 0.6f);
-            Lit("Hazard", 0.12f, 0.12f, 0.12f, 0.2f);
+            Lit("Hazard", 1f, 1f, 1f, 0.25f);
             Lit("Grate", 0.33f, 0.35f, 0.38f, 0.4f, 0.5f);
             Lit("PipeGray", 0.58f, 0.61f, 0.65f, 0.45f, 0.4f);
             Lit("PipeWhite", 0.86f, 0.87f, 0.86f, 0.4f, 0.2f);
-            Lit("PipeYellow", 0.85f, 0.63f, 0.18f, 0.45f, 0.3f);
+            Lit("PipeYellow", 0.52f, 0.44f, 0.28f, 0.35f, 0.35f); // 바랜 황토색
             Lit("Rust", 0.48f, 0.27f, 0.17f, 0.2f, 0.3f);
             Lit("Scrap", 0.40f, 0.42f, 0.44f, 0.5f, 0.7f);
             Lit("PaintSplat", 0.92f, 0.74f, 0.18f, 0.6f);
@@ -221,7 +223,7 @@ namespace RobotPretend.EditorTools
             Lit("Cage", 0.30f, 0.30f, 0.32f, 0.5f, 0.6f);
             Lit("ContainerRed", 0.62f, 0.22f, 0.18f, 0.3f, 0.3f);
             Lit("ContainerTeal", 0.22f, 0.46f, 0.46f, 0.3f, 0.3f);
-            Lit("ContainerYellow", 0.80f, 0.58f, 0.18f, 0.3f, 0.3f);
+            Lit("ContainerYellow", 0.56f, 0.46f, 0.28f, 0.25f, 0.3f); // 바랜 황토색
             Lit("ContainerBlue", 0.24f, 0.32f, 0.46f, 0.3f, 0.3f);
             Lit("TarpGreen", 0.36f, 0.48f, 0.34f, 0.05f);
             Lit("TarpBlue", 0.30f, 0.42f, 0.56f, 0.05f);
@@ -237,6 +239,14 @@ namespace RobotPretend.EditorTools
             Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
             Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
             Clear("LabelBack", 0.05f, 0.06f, 0.08f, 0.6f);
+            // 경고 줄무늬: 채도를 낮춘 노랑 · 검정 사선에 벗겨진 자국과 때
+            var hz = HeroLook.HazardStripes();
+            if (hz != null && s_Mats.TryGetValue("Hazard", out var hm))
+            {
+                if (hm.HasProperty("_BaseMap")) hm.SetTexture("_BaseMap", hz);
+                if (hm.HasProperty("_MainTex")) hm.SetTexture("_MainTex", hz);
+                EditorUtility.SetDirty(hm);
+            }
         }
 
         static void Save(string name, Material m)
@@ -397,6 +407,14 @@ namespace RobotPretend.EditorTools
             {
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
                 go.name = it.m;
+                // 직접 만든 키트 모델의 겨자색 부분도 어두운 금속으로 (위 Mustard와 같은 기준)
+                foreach (var kr in go.GetComponentsInChildren<Renderer>())
+                {
+                    var km = kr.sharedMaterials; bool ch = false;
+                    for (int i = 0; i < km.Length; i++)
+                        if (km[i] != null && km[i].name.ToLowerInvariant().Contains("mustard")) { km[i] = Mat("Mustard"); ch = true; }
+                    if (ch) kr.sharedMaterials = km;
+                }
                 go.transform.SetParent(parent, false);
                 go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 go.transform.localPosition = Vector3.zero;

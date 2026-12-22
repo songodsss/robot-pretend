@@ -335,7 +335,7 @@ namespace RobotPretend.EditorTools
         public class Style
         {
             public Color wall = Color.white, floor = Color.white, ceiling = new Color(0.32f, 0.33f, 0.36f);
-            public string band = "Mustard";   // 벽 아래 띠 머티리얼 (null이면 없음)
+            public string band = "DarkSteel"; // 벽 아래 띠 머티리얼 (null이면 없음). 노랑은 밋밋해서 어두운 금속으로
             public float bandHeight = 0.4f;
         }
 
@@ -380,6 +380,7 @@ namespace RobotPretend.EditorTools
                     rooms++;
                     if (a.passage && (a.id.StartsWith("hall_") || a.id.StartsWith("tunnel_") || a.id.StartsWith("pass_")))
                     { DressHall(a, act); halls++; }
+                    if (!HeroLook.Rooms.Contains(a.id)) HeroLook.FillLamps(a); // 어두운 방(계단실 등)에 최소 조명
                     if (HeroLook.Rooms.Contains(a.id)) HeroLook.Apply(a); // 영상 느낌 완성본 (은률 님 확인 뒤 다른 방에도)
                 }
             }
