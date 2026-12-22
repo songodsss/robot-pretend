@@ -1083,6 +1083,19 @@ namespace RobotPretend.EditorTools
                 }
             }
 
+            // 들고 갈 때 보이는 운반 상자 (평소엔 꺼 둠). 부품이 상자 안에 들어간 것처럼 보여서
+            // 그냥 부품을 들고 다니는 것보다 덜 수상하다.
+            var carryBox = new GameObject("CarryBox");
+            carryBox.transform.SetParent(go.transform, false);
+            Vector3 bs = Vector3.Max(size + new Vector3(0.14f, 0.08f, 0.14f), new Vector3(0.5f, 0.32f, 0.4f));
+            var tote = Box("Tote", Vector3.zero, bs, heavy ? "OffWhite" : "Mustard", carryBox.transform, false);
+            tote.transform.localPosition = Vector3.zero;
+            var lid = Box("Lid", Vector3.zero, new Vector3(bs.x + 0.04f, 0.05f, bs.z + 0.04f), "DarkSteel", carryBox.transform, false);
+            lid.transform.localPosition = new Vector3(0, bs.y * 0.5f, 0);
+            var label = Box("Label", Vector3.zero, new Vector3(bs.x * 0.4f, bs.y * 0.35f, 0.01f), "OffWhite", carryBox.transform, false);
+            label.transform.localPosition = new Vector3(0, 0, -bs.z * 0.5f - 0.006f);
+            carryBox.SetActive(false);
+
             var col = go.AddComponent<BoxCollider>();
             col.size = size;
             go.transform.position = pos + Vector3.up * (size.y * 0.5f);

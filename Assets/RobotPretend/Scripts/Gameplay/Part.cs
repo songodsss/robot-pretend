@@ -45,6 +45,8 @@ namespace RobotPretend
         public int StashSlot => m_StashSlot.Value;
         public bool IsStashedBy(ulong clientId) => m_StashOwner.Value == clientId;
         Renderer[] m_Renderers;
+        Light[] m_Lights;
+        GameObject m_CarryBox;
 
         public static Part StashedIn(ulong clientId, int slot)
         {
@@ -73,7 +75,13 @@ namespace RobotPretend
             m_StartPos = transform.position;
             m_StartRot = transform.rotation;
             m_Colliders = GetComponentsInChildren<Collider>();
-            m_Renderers = GetComponentsInChildren<Renderer>(true);
+            var box = transform.Find("CarryBox");
+            m_CarryBox = box != null ? box.gameObject : null;
+            var list = new System.Collections.Generic.List<Renderer>();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+                if (m_CarryBox == null || !r.transform.IsChildOf(m_CarryBox.transform)) list.Add(r);
+            m_Renderers = list.ToArray();
+            m_Lights = GetComponentsInChildren<Light>(true);
             foreach (var c in m_Colliders)
                 m_HalfHeight = Mathf.Max(m_HalfHeight, c.bounds.extents.y);
         }
@@ -109,8 +117,13 @@ namespace RobotPretend
                 if (c == null) continue;
                 c.isTrigger = ghost;
             }
+            // 들고 가는 동안에는 부품 대신 운반 상자가 보인다 (빛도 끈다).
+            bool boxed = IsHeld && !IsStashed && !m_Delivered.Value && m_CarryBox != null;
             if (m_Renderers != null)
-                foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed;
+                foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed && !boxed;
+            if (m_Lights != null)
+                foreach (var l in m_Lights) if (l != null) l.enabled = !IsStashed && !boxed;
+            if (m_CarryBox != null) m_CarryBox.SetActive(boxed);
         }
 
         // ---------------- 요청 (플레이어 → 호스트) ----------------
