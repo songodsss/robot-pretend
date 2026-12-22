@@ -43,6 +43,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh9();
             BuildWorldCh10();
             BuildWorldHideout();
+            BuildWorldTram(); // 1층 남쪽 화물 트램 + 정류장 옆 점호 자리와 작업대 (챕터 4부터)
             BuildWorldFloorSigns();
             BuildPackingStations();
             BuildCoopDevices(worldRoot); // 챕터 3~10 협동 장치
@@ -457,6 +458,59 @@ namespace RobotPretend.EditorTools
             var open = Box("OpenBox", Vector3.zero, new Vector3(0.4f, 0.3f, 0.35f), "Mustard", t, false); open.transform.localPosition = new Vector3(0.28f, 1.01f, 0f); open.transform.localRotation = Quaternion.identity;
             var tape = Box("Tape", Vector3.zero, new Vector3(0.12f, 0.06f, 0.12f), "BlackRubber", t, false); tape.transform.localPosition = new Vector3(-0.42f, 0.89f, -0.22f); tape.transform.localRotation = Quaternion.identity;
             Sign("포장대", floor + Vector3.up * 1.75f, yaw + 180f, new Color(1f, 0.78f, 0.25f), t);
+        }
+
+        static void BuildWorldTram()
+        {
+            if (s_Rooms == null || !s_Rooms.ContainsKey("tram_1f")) return;
+            var tram = R("tram_1f");
+            var root = new GameObject("Tram").transform;
+            root.SetParent(tram.transform, false);
+
+            // 차: 바닥(정류장 발판 높이 0.3 m) + 레일 쪽 벽 + 앞뒤 난간. 북쪽(정류장 쪽)은 열려 있다.
+            var car = new GameObject("TramCar").transform;
+            car.SetParent(root, false);
+            car.position = tram.FromCorner(14f, 1.68f);
+            Vector3 c = car.position;
+            GameObject P(string n, Vector3 local, Vector3 size, string mat, bool col = true)
+            {
+                var g = Box(n, c + local, size, mat, car, col);
+                return g;
+            }
+            P("Car_Floor", new Vector3(0, 0.15f, 0), new Vector3(6f, 0.3f, 2.2f), "DarkSteel");
+            P("Car_SideS", new Vector3(0, 0.85f, -1.05f), new Vector3(6f, 1.1f, 0.1f), "Gunmetal");
+            P("Car_EndW", new Vector3(-2.95f, 0.85f, 0), new Vector3(0.1f, 1.1f, 2.2f), "Gunmetal");
+            P("Car_EndE", new Vector3(2.95f, 0.85f, 0), new Vector3(0.1f, 1.1f, 2.2f), "Gunmetal");
+            P("Car_Stripe", new Vector3(0, 0.32f, 1.06f), new Vector3(6f, 0.04f, 0.08f), "LineYellow", false);
+            foreach (float x in new[] { -2.9f, 2.9f })
+            {
+                P("Car_Post", new Vector3(x, 1.4f, 1.0f), new Vector3(0.08f, 2.2f, 0.08f), "Gunmetal", false);
+                P("Car_Post", new Vector3(x, 1.4f, -1.0f), new Vector3(0.08f, 2.2f, 0.08f), "Gunmetal", false);
+            }
+            P("Car_Roof", new Vector3(0, 2.5f, 0), new Vector3(6.1f, 0.08f, 2.3f), "DarkSteel", false);
+            P("Car_Lamp", new Vector3(0, 2.44f, 0), new Vector3(1.2f, 0.04f, 0.2f), "WarmGlow", false);
+            Sign("화물 트램", c + new Vector3(0, 2.75f, 1.1f), 180f, new Color(0.9f, 0.9f, 0.85f), car);
+            var rb = car.gameObject.AddComponent<Rigidbody>();
+            rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.None;
+            var tc = car.gameObject.AddComponent<TramCar>();
+            tc.stopsX = new[] { tram.FromCorner(14f, 0).x, tram.FromCorner(64f, 0).x, tram.FromCorner(104f, 0).x, tram.FromCorner(146f, 0).x };
+
+            // 정류장 옆 작업 구역: 점호 자리 + 할당량을 채울 수 있는 작업대 (챕터 4부터)
+            void Area(string roomId, string name, Vector3 zoneLocal, (float x, float z, float sx, float sz)[] benches)
+            {
+                if (!s_Rooms.ContainsKey(roomId)) return;
+                var r = R(roomId);
+                var go = new GameObject(name);
+                go.transform.SetParent(r.transform, false);
+                go.transform.position = r.FromCorner(zoneLocal.x, zoneLocal.z);
+                var rz = go.AddComponent<RollCallZone>();
+                rz.chapter = -1; rz.fromChapter = 4;
+                rz.size = new Vector3(6f, 3f, 3.2f);
+                foreach (var b in benches)
+                    WorldWorkstation(r.FromCorner(b.x, b.z), r.FromCorner(b.sx, b.sz), go.transform);
+            }
+            Area("pass_tram_logi", "Roll_Logi", new Vector3(4f, 0, 5.6f), new[] { (9f, 6.1f, 9f, 5.3f), (12f, 6.1f, 12f, 5.3f), (9f, 3.1f, 9f, 3.9f), (12f, 3.1f, 12f, 3.9f) });
+            Area("pass_tram_admin", "Roll_Admin", new Vector3(6f, 0, 15.6f), new[] { (2f, 4f, 3f, 4f), (2f, 7.5f, 3f, 7.5f), (10f, 4f, 9f, 4f), (10f, 7.5f, 9f, 7.5f) });
         }
 
         static void BuildWorldHideout()

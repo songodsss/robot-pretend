@@ -322,6 +322,7 @@ namespace RobotPretend
                 float t = 1f - (m_SlideUntil - Time.time) / slideSeconds;
                 velocity = m_SlideDir * Mathf.Lerp(slideStartSpeed, slideEndSpeed, t) + Vector3.up * m_VerticalVelocity;
             }
+            velocity += TramCar.CarryVelocity(transform.position); // 트램에 탔으면 차와 같이 간다
             m_Controller.Move(velocity * Time.deltaTime);
 
             // 1인칭: 몸은 항상 카메라가 보는 방향을 향한다
