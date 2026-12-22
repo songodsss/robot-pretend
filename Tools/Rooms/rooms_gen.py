@@ -1494,6 +1494,112 @@ def add_bounds():
 
 add_bounds()
 
+# ---------------------------------------------------------------- 챕터 3~10 4인 목표 장치 자리
+# 이름(Cn_...)으로 코드 쪽이 찾는다. 위치는 방 모서리 기준 (x, y, z). 4명이 흩어지도록 서로 떨어뜨렸다.
+STATIONS = [
+    # ch3 감독관 캣워크 · 도장 부스
+    ("paint", "C3_LightPanel", (0.15, 1.3, 1.5), "panel", "조명 분전반"),
+    ("catwalk", "C3_DeckMonitor", (14.5, 2.5, 15.2), "console", "감독 모니터"),
+    ("catwalk", "C3_KeyLocker", (0.4, 3.8, 6.5), "panel", "열쇠 사물함"),
+    ("catwalk", "C3_HighLedge", (18.8, 5.0, 2.5), "ledge", "높은 선반"),
+    ("paint", "C3_BoothValve", (19.85, 1.3, 12.0), "valve", "안개 차단 밸브"),
+    ("paint", "C3_PartBin", (10.0, 0, 13.4), "cabinet", "노즐 보관함"),
+    # ch4 마당 · 창고 · 크레인
+    ("yard", "C4_SpotterPost", (28.3, 0, 22.3), "post", "감시 발판"),
+    ("yard", "C4_SearchlightBox", (0.15, 1.3, 12.0), "panel", "탐조등 배전함"),
+    ("crane", "C4_CraneCab", (26.5, 0, 18.6), "console", "크레인 조종석"),
+    ("crane", "C4_DronePause", (1.5, 0, 1.4), "console", "드론 레일 점검"),
+    ("warehouse", "C4_DockConsole", (27.85, 1.3, 2.0), "panel", "출고 문 제어"),
+    # ch5 관제실 (+ 크레인 · 창고)
+    ("control", "C5_ScheduleA", (1.2, 0, 12.8), "console", "카메라 시간표 A"),
+    ("control", "C5_ScheduleB", (16.8, 0, 1.2), "console", "카메라 시간표 B"),
+    ("crane", "C5_CameraFuse", (14.0, 1.3, 19.85), "panel", "카메라 퓨즈"),
+    ("warehouse", "C5_SignalRelay", (0.15, 1.3, 16.0), "panel", "구출 신호 중계기"),
+    # ch6 로비 · 기록 보관소 · 자원자 기록 보관소 (직원 파일 4개 = 금고 번호 4자리)
+    ("lobby", "C6_StaffFile_1", (15.4, 0, 13.4), "cabinet", "직원 파일"),
+    ("archive", "C6_StaffFile_2", (19.4, 0, 0.6), "cabinet", "직원 파일"),
+    ("archive", "C6_StaffFile_3", (14.5, 4.5, 9.4), "cabinet", "직원 파일"),
+    ("archive_b1", "C6_StaffFile_4", (21.4, 0, 0.6), "cabinet", "직원 파일"),
+    ("archive_b1", "C6_VolunteerRecord", (20.8, 0, 17.2), "console", "자원자 기록"),
+    ("lobby", "C6_GateOverride", (0.6, 0, 13.4), "console", "스캔 게이트 수동"),
+    # ch7 연구실
+    ("lab", "C7_BreakerA", (21.85, 1.3, 14.0), "panel", "봉인문 전원 A"),
+    ("lab", "C7_BreakerB", (0.15, 1.3, 1.5), "panel", "봉인문 전원 B"),
+    ("lab", "C7_CorridorMonitor", (11.0, 0, 15.4), "console", "복도 감시 화면"),
+    ("lab", "C7_SampleFreezer", (21.4, 0, 1.0), "cabinet", "기억 샘플 냉동고"),
+    # ch8 냉각수 · 주조실 · 서버실 · 불량품 처리장
+    ("coolant", "C8_ValveA", (19.85, 1.3, 1.5), "valve", "냉각수 밸브 A"),
+    ("foundry", "C8_ValveB", (21.85, 1.3, 1.5), "valve", "냉각수 밸브 B"),
+    ("server", "C8_RackPanel", (0.15, 1.3, 16.5), "panel", "랙 잠금 해제"),
+    ("scrap", "C8_ChuteWinch", (19.85, 1.3, 14.5), "panel", "슈트 덮개"),
+    # ch9 격납고 · 방송탑
+    ("hangar", "C9_LaunchConsole", (1.2, 0, 15.2), "console", "드론 출격 순서"),
+    ("hangar", "C9_BayLock_1", (19.85, 1.3, 1.5), "panel", "격납 잠금 1"),
+    ("hangar", "C9_BayLock_2", (0.15, 1.3, 1.5), "panel", "격납 잠금 2"),
+    ("tower", "C9_TowerFuse", (13.85, 1.3, 1.0), "panel", "승강기 퓨즈"),
+    # ch10 수용소 문 잠금 3곳 + 꼭대기 마이크
+    ("cage", "C10_CampLock_1", (21.85, 1.3, 1.5), "panel", "수용소 잠금 1"),
+    ("lockers", "C10_CampLock_2", (12.0, 1.3, 3.45), "panel", "수용소 잠금 2"),
+    ("conversion", "C10_CampLock_3", (17.85, 1.3, 1.5), "panel", "수용소 잠금 3"),
+    ("tower_top", "C10_TowerMic", (7.0, 0, 13.2), "console", "방송 마이크"),
+]
+
+def _wall(x, z, w, d):
+    """가장 가까운 벽 → (안쪽을 보는 글자 yaw, 벽에 수직인 축이 x인가)."""
+    m = min((x, 90, True), (w - x, 270, True), (z, 180, False), (d - z, 0, False))
+    return m[1], m[2]
+
+def station(name, p, kind, label, w, d):
+    x, y, z = p
+    yaw, nx = _wall(x, z, w, d)
+    def S(a, b, c):                       # 벽 기준 (가로, 높이, 두께) → 월드 크기
+        return (c, b, a) if nx else (a, b, c)
+    inward = {90: (1, 0), 270: (-1, 0), 180: (0, 1), 0: (0, -1)}[yaw]
+    def off(t):
+        return (x + inward[0] * t, z + inward[1] * t)
+    it = []
+    if kind == "panel":
+        it += [box((x, y, z), S(0.6, 0.8, 0.14), "DarkSteel", name=name)]
+        ox, oz = off(0.08); it += [box((ox, y + 0.1, oz), S(0.4, 0.25, 0.02), "Screen", col=False)]
+        top = y + 0.65
+    elif kind == "valve":
+        it += [box((x, 1.3, z), S(0.16, 2.6, 0.16), "PipeGray", col=False)]
+        ox, oz = off(0.18); it += [cyl((ox, y, oz), 0.3, 0.06, "Mustard", axis="x" if nx else "z", name=name)]
+        top = y + 0.6
+    elif kind == "console":
+        it += [box((x, y + 0.5, z), S(0.9, 1.0, 0.5), "DarkSteel", name=name),
+               box((x, y + 1.1, z), S(0.8, 0.2, 0.35), "Screen", col=False)]
+        top = y + 1.6
+    elif kind == "cabinet":
+        it += [box((x, y + 0.9, z), S(0.9, 1.8, 0.5), "OffWhite", name=name),
+               box((x, y + 1.35, z), S(0.7, 0.04, 0.52), "DarkSteel", col=False), box((x, y + 0.75, z), S(0.7, 0.04, 0.52), "DarkSteel", col=False)]
+        top = y + 2.1
+    elif kind == "ledge":
+        it += [box((x, y, z), S(3.0, 0.15, 2.2), "DarkSteel", name=name), box((x, y + 0.3, z), (0.5, 0.45, 0.5), "Wood", name=name + "_Crate")]
+        top = y + 1.0
+    elif kind == "post":
+        it += [box((x, 1.2, z), (1.6, 2.4, 1.6), "Concrete", name=name)]
+        for k in range(4):
+            it += [box((x - 1.3 - k * 0.45, 0.3 + k * 0.6, z), (0.45, 0.6 + k * 1.2, 1.0), "Concrete", name=name + "_Step")]
+        top = 3.0
+    ox, oz = off(0.3 if kind in ("panel", "valve") else 0.0)
+    it += [sign(label, (ox, top, oz), yaw, 0.035, (0.92, 0.92, 0.88))]
+    return it
+
+def add_stations():
+    by = {r["id"]: r for r in ROOMS}
+    for rid, name, p, kind, label in STATIONS:
+        r = by[rid]; w, d = r["size"][0], r["size"][1]
+        r["items"] += station(name, p, kind, label, w, d)
+    # ch4 창고 선반 번호표 R-1..R-8 (선반 줄 머리)
+    wh = by["warehouse"]
+    for row in range(4):
+        z = 4 + row * 3.2
+        for k, zz in enumerate((z, z + 1.05)):
+            wh["items"].append(sign(f"R-{row * 2 + k + 1}", (2.9, 2.6, zz), 90, 0.06, (0.95, 0.95, 0.9)))
+
+add_stations()
+
 # ---------------------------------------------------------------- 검사 + 출력
 def check():
     # 같은 층에서 방이 겹치지 않는지 (crane은 warehouse 위라 제외)
