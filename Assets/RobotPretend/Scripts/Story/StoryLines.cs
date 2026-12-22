@@ -59,6 +59,7 @@ namespace RobotPretend
         public static void ServerTick(ChapterDirector d)
         {
             if (d == null || !d.IsPlaying) { s_LastBlock = WorkSchedule.Block.FullScan; return; }
+            PlayerMemories.ServerTick();
             int ch = ChapterDirector.Current;
             if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; }
 
@@ -87,10 +88,14 @@ namespace RobotPretend
         {
             var r = Runner.Instance;
             float t = 0f;
-            for (int i = 0; i < TwistOrdo.Length; i++)
+            // 반전 → 변환 기록의 숫자가 35건으로 → 오르도의 귓속말 → 배정 종료 → 한서진
+            var seq = new System.Collections.Generic.List<string>(TwistOrdo);
+            seq.Insert(1, "변환 후 재발: 35건. ...고장이 아니었군요. 서른한 번 모두.");
+            seq.Insert(2, PlayerMemories.Whisper());
+            for (int i = 0; i < seq.Count; i++)
             {
-                string line = TwistOrdo[i];
-                float dur = i == 0 ? 6f : 4.5f;
+                string line = seq[i];
+                float dur = i <= 2 ? 6f : 4.5f;
                 r.After(t, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", Plate(line), dur); });
                 t += dur + 0.4f;
             }

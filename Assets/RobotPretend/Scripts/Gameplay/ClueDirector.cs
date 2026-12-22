@@ -322,6 +322,22 @@ namespace RobotPretend
             ReplayLocally(speaker, lines, secondsPerLine, true, string.IsNullOrEmpty(voiceId) ? null : voiceId);
         }
 
+        /// <summary>아무 컴퓨터: 내 기억을 무전기로 모두에게 (서버를 거쳐).</summary>
+        public void Share(string speaker, string[] lines)
+        {
+            if (lines == null || lines.Length == 0) return;
+            ShareRpc(speaker ?? "", string.Join("\n", lines));
+        }
+
+        [Rpc(SendTo.Server)]
+        void ShareRpc(string speaker, string joined) => SayRpc("", speaker, joined, 4f);
+
+        /// <summary>서버: 정해진 장면을 모두에게 (PlayerMemories.PlayScene).</summary>
+        public void ServerScene(int id) { if (IsServer) SceneRpc(id); }
+
+        [Rpc(SendTo.Everyone)]
+        void SceneRpc(int id) => PlayerMemories.PlayScene(id);
+
         /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>
         public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null)
         {
