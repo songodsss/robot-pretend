@@ -327,18 +327,41 @@ namespace RobotPretend
                 m_PauseLeft -= Time.deltaTime;
                 LookAround(1.1f);
                 if (m_PauseLeft > 0f) return;
-                m_PatrolIndex = (m_PatrolIndex + 1) % patrolPoints.Length; // 끝나면 처음부터 다시 돈다
-                GoTo(patrolPoints[m_PatrolIndex].position, patrolSpeed);
+                NextPatrolPoint();
                 return;
             }
             if (!Arrived()) return;
-            m_PauseLeft = pauseAtPoint * Random.Range(0.7f, 1.3f);
+            m_PauseLeft = pauseAtPoint * Random.Range(0.7f, 1.3f) * (Searching ? 0.45f : 1f);
             m_PauseYaw = transform.eulerAngles.y;
-            if (m_PauseLeft <= 0f)
+            if (m_PauseLeft <= 0f) NextPatrolPoint();
+        }
+
+        /// <summary>
+        /// 반전 뒤 점호와 전수 검사 때: 다른 로봇들이 줄에 서서 복도가 비면, 경비는 순서 없이 빠르게 빈 곳을 뒤진다.
+        /// </summary>
+        static bool Searching
+        {
+            get
             {
-                m_PatrolIndex = (m_PatrolIndex + 1) % patrolPoints.Length;
-                GoTo(patrolPoints[m_PatrolIndex].position, patrolSpeed);
+                var d = ChapterDirector.Instance;
+                if (d == null || !ChapterDirector.Fugitive) return false;
+                var b = d.CurrentBlock;
+                return b == WorkSchedule.Block.RollCall || b == WorkSchedule.Block.Closing || b == WorkSchedule.Block.FullScan;
             }
+        }
+
+        void NextPatrolPoint()
+        {
+            if (Searching && patrolPoints.Length > 2)
+            {
+                int n = m_PatrolIndex;
+                while (n == m_PatrolIndex) n = Random.Range(0, patrolPoints.Length);
+                m_PatrolIndex = n;
+                GoTo(patrolPoints[m_PatrolIndex].position, patrolSpeed * 1.35f);
+                return;
+            }
+            m_PatrolIndex = (m_PatrolIndex + 1) % patrolPoints.Length; // 끝나면 처음부터 다시 돈다
+            GoTo(patrolPoints[m_PatrolIndex].position, patrolSpeed);
         }
 
         void UpdateChase()

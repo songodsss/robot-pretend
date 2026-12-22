@@ -174,6 +174,17 @@ namespace RobotPretend
             float dt = Time.deltaTime;
             var block = director != null ? director.CurrentBlock : WorkSchedule.Block.Assembly1;
             bool onTram = TramCar.Riding(transform.position);
+            bool fugitive = ChapterDirector.Fugitive;
+
+            // 쫓기는 몸 (반전 뒤): 숨은 기지에 있으면 쉬면서 게이지와 오르도의 기록이 함께 내려간다
+            if (fugitive && !seen && InHideout())
+            {
+                float down = hideoutRestPerSecond * dt;
+                m_Record.Value = Mathf.Max(0f, m_Record.Value - down * 0.5f);
+                m_Value.Value = Mathf.Max(m_Record.Value, m_Value.Value - down);
+                if (m_Reason.Value != 0) m_Reason.Value = 0;
+                return;
+            }
             bool walkingAllowed = block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
                                   || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall || onTram;
 
@@ -207,7 +218,7 @@ namespace RobotPretend
                 bool inZone = WorkAssignment.InAssigned(assigned, transform.position);
                 bool atWorkstation = Workstation.FindNear(transform.position) != null && inZone;
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
-                else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging) && !walkingAllowed)
+                else if (!fugitive && !atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging) && !walkingAllowed)
                 {
                     bool closing = block == WorkSchedule.Block.Closing;
                     float a = closing ? awayAtClosingPerSecond : loiteringPerSecond;
@@ -227,7 +238,7 @@ namespace RobotPretend
             }
 
             // 점호: 통로에 한 줄로 서 있어야 한다 (오르도가 인원을 센다)
-            if (block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
+            if (!fugitive && block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
             {
                 if (RollCallZone.AnyActive && !RollCallZone.AnyContains(transform.position)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
             }
@@ -247,6 +258,16 @@ namespace RobotPretend
             if (m_Value.Value >= Max && GuardRobot.Instance != null)
                 GuardRobot.Instance.ServerAlert(m_Player);
         }
+
+        [Tooltip("반전 뒤 숨은 기지에서 쉴 때 초당 내려가는 의심 (기록선도 절반 속도로 내려간다)")]
+        public float hideoutRestPerSecond = 6f;
+        static RoomAnchor s_Hideout;
+        public static bool InHideout(Vector3 pos)
+        {
+            if (s_Hideout == null) s_Hideout = RoomAnchor.Get("hideout");
+            return s_Hideout != null && s_Hideout.Contains(pos);
+        }
+        bool InHideout() => InHideout(transform.position);
 
         bool IsHuddling()
         {
