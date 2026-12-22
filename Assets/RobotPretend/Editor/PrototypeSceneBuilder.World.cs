@@ -52,6 +52,73 @@ namespace RobotPretend.EditorTools
         /// 포장대: 부품 근처의 빈 바닥을 찾아 하나씩 놓는다 (7 m 안에 이미 있으면 같이 쓴다).
         /// 훔친 부품을 여기 가져와 F를 누르면 운반 상자에 담긴다.
         /// </summary>
+        /// <summary>
+        /// 조합대: 바닥 판 대신 진짜 작업대. 구역 안쪽 벽 쪽(구역의 -Z)에 놓고, 부품은 작업대 위 자리에 차례로 올라간다.
+        /// 무거운 부품은 옆 받침대에. 조립 중이면 팔이 움직이고 화면이 빨강 → 초록.
+        /// </summary>
+        static void MakeAssemblyBench(ExitZone exit, string title, int chapter)
+        {
+            var t = exit.transform;
+            float back = -(exit.size.z * 0.5f - 0.5f);
+            var root = new GameObject("AssemblyBench").transform;
+            root.SetParent(t, false);
+            root.localPosition = new Vector3(0f, 0f, back);
+            root.localRotation = Quaternion.identity;
+            var bench = root.gameObject.AddComponent<AssemblyBench>();
+            bench.chapter = chapter;
+
+            GameObject L(string name, Vector3 local, Vector3 size, string mat, bool col = false, Transform parent = null)
+            {
+                var g = Box(name, Vector3.zero, size, mat, parent != null ? parent : root, col);
+                g.transform.localPosition = local;
+                g.transform.localRotation = Quaternion.identity;
+                return g;
+            }
+            L("Base", new Vector3(0, 0.42f, 0), new Vector3(2.4f, 0.84f, 0.7f), "DarkSteel", true);
+            L("Top", new Vector3(0, 0.87f, 0.02f), new Vector3(2.6f, 0.06f, 0.82f), "OffWhite");
+            L("Back", new Vector3(0, 1.45f, -0.38f), new Vector3(2.6f, 1.1f, 0.06f), "DarkSteel", true);
+            bench.screen = L("Screen", new Vector3(0, 1.62f, -0.34f), new Vector3(0.9f, 0.45f, 0.02f), "CyanGlow").GetComponent<Renderer>();
+            L("Rail", new Vector3(0, 2.05f, -0.2f), new Vector3(2.7f, 0.1f, 0.12f), "Mustard");
+            // 부품 자리 표시 (작업대 위 네 칸)
+            var slots = new Transform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -0.93f + i * 0.62f;
+                L($"SlotMark{i}", new Vector3(x, 0.905f, 0.05f), new Vector3(0.5f, 0.01f, 0.5f), "GreenGlow");
+                var s = new GameObject($"Slot{i}").transform;
+                s.SetParent(root, false);
+                s.localPosition = new Vector3(x, 0.91f, 0.05f);
+                slots[i] = s;
+            }
+            exit.slots = slots;
+            // 무거운 부품 자리 (작업대 앞 바닥 받침)
+            float front = Mathf.Min(1.4f, exit.size.z - 1.3f);
+            L("HeavyStand", new Vector3(0, 0.1f, front), new Vector3(1.6f, 0.2f, 0.8f), "DarkSteel");
+            L("HeavyMark", new Vector3(0, 0.205f, front), new Vector3(1.5f, 0.01f, 0.7f), "GreenGlow");
+            var hs = new GameObject("HeavySlot").transform;
+            hs.SetParent(root, false);
+            hs.localPosition = new Vector3(0, 0.21f, front);
+            exit.heavySlot = hs;
+            // 조립 팔 두 개 (레일에 매달림)
+            for (int k = 0; k < 2; k++)
+            {
+                var pivot = new GameObject(k == 0 ? "ArmL" : "ArmR").transform;
+                pivot.SetParent(root, false);
+                pivot.localPosition = new Vector3(k == 0 ? -0.7f : 0.7f, 2.0f, -0.15f);
+                L("Upper", new Vector3(0, -0.3f, 0.1f), new Vector3(0.1f, 0.6f, 0.1f), "Mustard", false, pivot);
+                L("Tool", new Vector3(0, -0.65f, 0.15f), new Vector3(0.14f, 0.14f, 0.14f), "BlackRubber", false, pivot);
+                if (k == 0) bench.armL = pivot; else bench.armR = pivot;
+            }
+            // 바닥 테두리 (서 있을 자리)
+            float hx = exit.size.x * 0.5f, hz = exit.size.z * 0.5f;
+            L("EdgeN", new Vector3(0, 0.012f, hz), new Vector3(exit.size.x, 0.01f, 0.08f), "SafetyYellow", false, t);
+            L("EdgeS", new Vector3(0, 0.012f, -hz), new Vector3(exit.size.x, 0.01f, 0.08f), "SafetyYellow", false, t);
+            L("EdgeE", new Vector3(hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "SafetyYellow", false, t);
+            L("EdgeW", new Vector3(-hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "SafetyYellow", false, t);
+            bench.lamp = PointLight("BenchLamp", root.TransformPoint(new Vector3(0, 1.9f, 0.3f)), new Color(0.15f, 0.55f, 0.7f), 4f, 1.2f, root);
+            Sign(title, root.TransformPoint(new Vector3(0, 2.35f, -0.3f)), t.eulerAngles.y + 180f, new Color(0.2f, 0.9f, 0.4f), root);
+        }
+
         static void BuildPackingStations()
         {
             Physics.SyncTransforms();
@@ -415,9 +482,7 @@ namespace RobotPretend.EditorTools
             exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
             var exit = exitGo.AddComponent<ExitZone>();
             exit.size = new Vector3(3.4f, 3f, 3.4f);
-            Box("AssemblyPlate", sup.FromCorner(13f, 6.5f, 0.01f), new Vector3(3.4f, 0.02f, 3.4f), "GreenGlow", exitGo.transform, false);
-            Box("AssemblyFrame", sup.FromCorner(15.6f, 6.5f, 1.5f), new Vector3(0.2f, 3f, 3.4f), "DarkSteel", exitGo.transform);
-            Sign("출입 해킹기 조립대", sup.FromCorner(15.4f, 6.5f, 2.6f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+            MakeAssemblyBench(exit, "출입 해킹기 조립대", 1);
 
             // ---- 계단실 문 (1층 복도 서쪽 끝): 조립이 끝나면 열린다. 계단실 안으로 들어가면 챕터 1 끝 ----
             // 계단실 1층 문은 동쪽 벽 (계단실 안쪽 좌표 x 4.4~4.7, z 0.1~2.3, 1층 = 안쪽 y 14)
@@ -654,9 +719,7 @@ namespace RobotPretend.EditorTools
             var exit = exitGo.AddComponent<ExitZone>();
             exit.chapter = 2;
             exit.size = new Vector3(3.2f, 3f, 3.2f);
-            Box("DockPlate", st.FromCorner(18f, 11f, 0.01f), new Vector3(3.2f, 0.02f, 3.2f), "GreenGlow", exitGo.transform, false);
-            Box("DockFrame_Top", st.FromCorner(18f, 11f, 3.1f), new Vector3(3.4f, 0.2f, 3.4f), "SafetyYellow", exitGo.transform, false);
-            Sign("화물 적재대 · 화물 승강기행", st.FromCorner(19.85f, 11f, 2.6f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+            MakeAssemblyBench(exit, "부품 조합대 · 화물 승강기행", 2);
 
             // ---- 음성 기록 #3 (높이 뛰기) ----
             var logGo = new GameObject("VoiceLog_03");
@@ -827,9 +890,7 @@ namespace RobotPretend.EditorTools
             var exit = exitGo.AddComponent<ExitZone>();
             exit.chapter = ch;
             exit.size = new Vector3(2.6f, 3f, 2.6f);
-            Box("ReleasePlate", cw.FromCorner(18.6f, 1.6f, 0.01f), new Vector3(2.6f, 0.02f, 2.6f), "GreenGlow", exitGo.transform, false);
-            Box("ReleasePanel", cw.FromCorner(19.8f, 1.6f, 1.1f), new Vector3(0.3f, 1.4f, 1.2f), "DarkSteel", exitGo.transform);
-            Sign("비상 통로 해제 장치 · B1", cw.FromCorner(19.85f, 1.6f, 2.4f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+            MakeAssemblyBench(exit, "비상 통로 해제 장치 조립대", 3);
 
             // ---- 배관 통로 문 (냉각수 처리장 동쪽 벽 → 숨은 기지) ----
             var crawl = R("crawl_hideout");
@@ -973,13 +1034,11 @@ namespace RobotPretend.EditorTools
             var exitGo = new GameObject("C4_ExitZone_FreightDock");
             exitGo.transform.SetParent(L, false);
             exitGo.transform.position = wh.FromCorner(26.2f, 10f);
-            exitGo.transform.rotation = Quaternion.Euler(0, 90f, 0);
+            exitGo.transform.rotation = Quaternion.Euler(0, -90f, 0);
             var exit = exitGo.AddComponent<ExitZone>();
             exit.chapter = ch;
             exit.size = new Vector3(3f, 3f, 3f);
-            Box("DockPlate", wh.FromCorner(26.2f, 10f, 0.01f), new Vector3(3f, 0.02f, 3f), "GreenGlow", exitGo.transform, false);
-            Box("DockFrame_Top", wh.FromCorner(26.2f, 10f, 3.2f), new Vector3(3.2f, 0.2f, 3.2f), "SafetyYellow", exitGo.transform, false);
-            Sign("화물 적재대 · 화물 승강기행", wh.FromCorner(27.9f, 10f, 3.8f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+            MakeAssemblyBench(exit, "부품 조합대 · 화물 승강기행", 4);
 
             // ---- 3층 오르도 관제실 문: 적재가 끝나면 열린다. 관제실에 들어가면 챕터 4 끝 ----
             if (ctrl != null)

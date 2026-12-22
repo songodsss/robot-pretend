@@ -25,6 +25,8 @@ namespace RobotPretend
         public Vector3 size = new Vector3(4f, 3f, 4f);
         [Tooltip("납품된 부품이 놓일 자리 (비우면 자동 배치)")]
         public Transform[] slots;
+        [Tooltip("무거운 부품을 놓는 자리 (조합대 옆 받침대). 없으면 slots를 쓴다")]
+        public Transform heavySlot;
 
         void OnEnable() { s_List.Add(this); }
         void OnDisable() { s_List.Remove(this); }
