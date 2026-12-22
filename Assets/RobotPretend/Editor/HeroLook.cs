@@ -22,7 +22,11 @@ namespace RobotPretend.EditorTools
         const int MaxShadowLights = 6; // 그림자 있는 등은 비싸서 개수를 묶는다
 
         /// <summary>완성본을 입히는 방. 은률 님이 확인한 방만 늘린다.</summary>
-        public static readonly HashSet<string> Rooms = new HashSet<string> { "assembly", "storage" };
+        public static readonly HashSet<string> Rooms = new HashSet<string> { "assembly", "storage", "hideout" };
+
+        /// <summary>따뜻한 방 (숨은 기지): 노란 안개 · 빛줄기 없음 · 덜 반짝이는 바닥 · 천장 줄 조명 없음.</summary>
+        static readonly HashSet<string> WarmRooms = new HashSet<string> { "hideout" };
+        static bool s_Warm;
 
         public static void Apply(RoomAnchor a)
         {
@@ -31,6 +35,7 @@ namespace RobotPretend.EditorTools
             var root = new GameObject("HeroLook").transform;
             root.SetParent(a.transform, false);
             float floorY = a.transform.position.y, h = a.size.y;
+            s_Warm = WarmRooms.Contains(a.id);
 
             Atmosphere(a);
             int kits = ArtPass.KitToPack(a, root);
@@ -40,7 +45,7 @@ namespace RobotPretend.EditorTools
             Probe(a, root, floorY, h);
             int glossy = Surfaces(a, floorY);
             int rings = OrdoGlow(a);
-            int strips = BeamStrips(a, root, floorY, h);
+            int strips = s_Warm ? 0 : BeamStrips(a, root, floorY, h);
             AssetDatabase.SaveAssets();
             Debug.Log($"[HeroLook] {a.id}: 팩으로 바꾼 키트 {kits}, 더한 등 {added}, 빛줄기 {shafts}, 반짝이는 판 {glossy}, 고리 {rings}, 줄 조명 {strips}");
         }
@@ -49,6 +54,16 @@ namespace RobotPretend.EditorTools
         static void Atmosphere(RoomAnchor a)
         {
             var at = a.GetComponent<RoomAtmosphere>() ?? a.gameObject.AddComponent<RoomAtmosphere>();
+            if (s_Warm)
+            {
+                // 숨은 기지: 꼬마전구 빛이 고인 따뜻한 지하실 (그림 hideout_eye.png)
+                at.fogColor = new Color(0.40f, 0.32f, 0.24f);
+                at.fogStart = 4f; at.fogEnd = 30f;
+                at.ambientSky = new Color(0.58f, 0.48f, 0.38f);
+                at.ambientEquator = new Color(0.40f, 0.32f, 0.24f);
+                at.ambientGround = new Color(0.20f, 0.16f, 0.12f);
+                return;
+            }
             at.fogColor = new Color(0.84f, 0.86f, 0.89f);
             at.fogStart = 3f; at.fogEnd = 42f;       // 영상처럼 멀리 있는 벽이 하얗게 흐려진다
             at.ambientSky = new Color(0.86f, 0.88f, 0.92f);
@@ -86,7 +101,8 @@ namespace RobotPretend.EditorTools
                 else s.shadows = LightShadows.None;
                 l.intensity *= 0.55f; // 원래 점광원은 채우는 빛으로만 남긴다 (명암 차이를 키운다)
 
-                // 빛줄기: 등에서 바닥 쪽으로 넓어지는 원뿔 두 겹 (안쪽이 조금 진하다)
+                // 빛줄기: 등에서 바닥 쪽으로 넓어지는 원뿔 두 겹 (안쪽이 조금 진하다). 따뜻한 방은 빛 웅덩이만.
+                if (s_Warm) { s.spotAngle = 95f; s.intensity *= 0.7f; n++; continue; }
                 for (int k = 0; k < 2; k++)
                 {
                     var cone = new GameObject("HL_Shaft");
@@ -180,7 +196,7 @@ namespace RobotPretend.EditorTools
             main.startLifetime = new ParticleSystem.MinMaxCurve(10f, 16f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.02f, 0.08f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.05f);
-            main.startColor = new Color(1f, 0.98f, 0.94f, 0.55f);
+            main.startColor = s_Warm ? new Color(1f, 0.82f, 0.55f, 0.4f) : new Color(1f, 0.98f, 0.94f, 0.55f);
             main.maxParticles = 900;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var em = ps.emission; em.rateOverTime = Mathf.Clamp(a.size.x * a.size.z * 0.08f, 20f, 70f);
@@ -256,7 +272,7 @@ namespace RobotPretend.EditorTools
         /// </summary>
         static (Texture2D albedo, Texture2D normal, float scale, float nScale, Vector2 tiling) DetailFor(Kind k, Texture2D grime)
         {
-            string n = k == Kind.Floor ? "Concrete031" : k == Kind.Wall ? "PaintedMetal012" : "MetalPlates013";
+            string n = k == Kind.Floor || (k == Kind.Wall && s_Warm) ? "Concrete031" : k == Kind.Wall ? "PaintedMetal012" : "MetalPlates013";
             var a = AssetDatabase.LoadAssetAtPath<Texture2D>(Acg + n + "_Detail.png");
             var nm = AssetDatabase.LoadAssetAtPath<Texture2D>(Acg + n + "_Normal.png");
             if (a == null) return (grime, null, k == Kind.Floor ? 1f : 0.8f, 0f, k == Kind.Floor ? new Vector2(0.6f, 0.6f) : new Vector2(0.45f, 0.45f));
@@ -269,13 +285,14 @@ namespace RobotPretend.EditorTools
         {
             bool floor = kind == Kind.Floor;
             if (s_Variants.TryGetValue(src, out var v)) return v;
-            string path = $"{Dir}/{src.name}_{kind}.mat";
+            string path = $"{Dir}/{src.name}_{kind}{(s_Warm ? "_Warm" : "")}.mat";
             v = new Material(src) { name = Path.GetFileNameWithoutExtension(path) };
             if (floor)
             {
                 // 영상처럼 바닥에 등과 벽이 은은하게 비친다
-                if (v.HasProperty("_Smoothness")) v.SetFloat("_Smoothness", 0.68f);
-                if (v.HasProperty("_Glossiness")) v.SetFloat("_Glossiness", 0.68f);
+                float gloss = s_Warm ? 0.32f : 0.68f; // 지하실 콘크리트는 덜 반짝인다
+                if (v.HasProperty("_Smoothness")) v.SetFloat("_Smoothness", gloss);
+                if (v.HasProperty("_Glossiness")) v.SetFloat("_Glossiness", gloss);
                 if (v.HasProperty("_Metallic")) v.SetFloat("_Metallic", 0.05f);
             }
             var det = DetailFor(kind, grime);

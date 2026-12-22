@@ -14,8 +14,9 @@ namespace RobotPretend
         public static TitleScreen Instance { get; private set; }
 
         [Tooltip("카메라가 오가는 통로의 양 끝 (눈높이 포함)")]
-        public Vector3 pathStart = new Vector3(-11f, 1.62f, 0.2f);
-        public Vector3 pathEnd = new Vector3(10f, 1.62f, -0.2f);
+        // 하나의 맵 조립홀(모서리 0,0)의 1번 · 2번 라인 사이 통로. 예전 값(-11 ~ 10, z 0)은 옛 챕터 1 자리라 벽 속/건물 밖을 지났다.
+        public Vector3 pathStart = new Vector3(2.0f, 1.62f, 7.75f);
+        public Vector3 pathEnd = new Vector3(25.5f, 1.62f, 7.75f);
         [Tooltip("통로 끝에서 끝까지 걸리는 시간 (초)")]
         public float pathSeconds = 70f;
         public float glitchMinGap = 6f;

@@ -777,9 +777,8 @@ def hideout():
     for (x, z, sx, mat) in [(3, 10.5, 4.5, "TarpGreen"), (12.5, 11, 5, "TarpBlue"), (4, 12.5, 0.1, "TarpBeige")]:
         it += [box((x, 1.3, z), (sx if sx > 1 else 0.06, 2.6, 0.06 if sx > 1 else 3), mat, col=False, name="Tarp")]
         it += posts([x - sx / 2, x + sx / 2] if sx > 1 else [x], [z], 2.8, "Rust", 0.15)
-    it += [box((15.5, 0.45, 9), (2, 0.9, 0.9), "Wood", name="Workbench"), box((15.5, 0.95, 9), (1.6, 0.1, 0.6), "DarkSteel", col=False),
-           box((14.6, 0.45, 3), (1.9, 0.4, 0.8), "TarpGreen", name="Cot"), box((4, 0.45, 9), (1.6, 0.9, 0.8), "Wood", name="Desk"),
-           box((4, 1.1, 9.2), (0.6, 0.35, 0.25), "DarkSteel", col=False, name="Radio"), box((3, 1.8, d - 0.2), (1.6, 1.0, 0.05), "Wood", col=False, name="Corkboard")]
+    it += [box((14.6, 0.45, 3), (1.9, 0.4, 0.8), "TarpGreen", name="Cot"),
+           box((4, 1.03, 9.65), (0.6, 0.35, 0.25), "DarkSteel", col=False, name="Radio"), box((3, 1.8, d - 0.2), (1.6, 1.0, 0.05), "Wood", col=False, name="Corkboard")]
     it += [cyl((x, 0.5, z), 0.35, 1.0, "Rust", name="Barrel") for (x, z) in [(16.8, 5), (16.8, 6), (6, 1.6), (6.8, 1.6)]]
     it += crates(1, 1.5, "ss") + crates(15.5, 12.5, "S")
     # 꼬마전구 줄
@@ -789,7 +788,94 @@ def hideout():
             it.append({"t": "sphere", "p": [x, h - 0.6 - 0.25 * math.sin(t * math.pi), z], "s": [0.14] * 3, "mat": "BulbGlow", "nocol": True})
         it.append(light(((a[0] + b[0]) / 2, h - 0.9, (a[1] + b[1]) / 2), WARM, 7, 0.9))
     it += [marker("voicelog", (4, 1.1, 8.6), "기지 무전기 · 모은 음성 기록 다시 듣기", 0), marker("link", (0.6, 0.1, 6), "배관 통로 → 냉각수 처리장", 270)]
+    it += hideout_dress(w, d, h)
     return it
+
+# 숨은 기지 꾸미기 (그림 hideout.png / hideout_eye.png): 사람이 사는 따뜻한 지하실.
+# 비워 둘 곳: 깨움 장치 (9, 7) 둘레, 시작 단말기 (12.8, 4.6), 처음 서는 자리 (4.6, 6) (4.6, 8.2) (9, 3.4) (14.6, 8), 맨홀 (7, 12.5), 서쪽 문 z 6.
+def hideout_dress(w, d, h):
+    it = []
+    # 천장: 콘크리트 보 + 벽 따라 배관 + 환기구
+    it += [box((w / 2, h - 0.2, z), (w, 0.4, 0.45), "Concrete", col=False, name="CeilBeam") for z in (3.6, 9.6)]
+    for z, y in ((d - 0.35, h - 0.55), (d - 0.6, h - 0.85), (0.35, h - 0.6)):
+        it += [cyl((w / 2, y, z), 0.09, w - 0.4, "PipeGray", axis="x", col=False, name="WallPipe")]
+        it += [box((x, y + 0.12, z), (0.06, 0.3, 0.12), "DarkSteel", col=False) for x in (2, 6, 10, 14)]
+    it += [cyl((w - 0.35, h - 0.7, d / 2), 0.08, d - 0.4, "Rust", axis="z", col=False, name="WallPipe")]
+    it += [box((x, 3.4, d - 0.06), (1.1, 0.55, 0.08), "BlackRubber", col=False, name="Vent") for x in (2.2, 15.8)]
+    it += [box((x, 3.4, d - 0.11), (1.0, 0.04, 0.04), "DarkSteel", col=False) for x in (2.2, 15.8)]
+    # 벽 형광등 (따뜻한 흰빛) — 그림 속 노란 형광등 두 개
+    for (x, z, yaw) in ((15.2, d - 0.12, 0), (w - 0.12, 4.5, 90), (5.5, d - 0.12, 0)):
+        along_x = yaw == 0
+        it += [box((x, 2.75, z), (1.3, 0.08, 0.1) if along_x else (0.1, 0.08, 1.3), "BulbGlow", col=False, name="WarmTube"),
+               light((x, 2.6, z - 0.5 if along_x else z), (1.0, 0.82, 0.55), 6, 0.9)]
+        it[-1]["p"] = [x - (0 if along_x else 0.5), 2.6, z - 0.5 if along_x else z]
+    # 깨움 장치 위 작업등 (갓 + 아래로 비추는 따뜻한 스포트)
+    it += [box((9, h - 0.6, 7), (0.03, 1.0, 0.03), "DarkSteel", col=False), cyl((9, h - 1.15, 7), 0.32, 0.25, "DarkSteel", col=False, name="LampShade"),
+           {"t": "sphere", "p": [9, h - 1.3, 7], "s": [0.16] * 3, "mat": "BulbGlow", "nocol": True},
+           light((9, h - 1.35, 7), (1.0, 0.8, 0.55), 9, 2.2, spot=(90, 0, 0))]
+    # 깨움 장치 꾸밈: 노란 덮개 판, 옆 제어 상자, 바닥 고정 쇠, 굵은 케이블 다발
+    it += [box((9, 2.75, 7), (1.6, 0.12, 1.3), "Mustard", col=False, name="DeviceCover"),
+           box((11.9, 0.55, 7.9), (0.8, 1.1, 0.6), "DarkSteel", name="DeviceBox"), box((11.9, 0.85, 8.21), (0.4, 0.25, 0.02), "GreenGlow", col=False),
+           box((6.4, 0.35, 6.3), (0.7, 0.7, 0.5), "PipeGray", name="DeviceBox")]
+    it += [box((9 + sx * 1.9, 0.12, 7 + sz * 1.0), (0.35, 0.24, 0.35), "Rust", col=False) for sx in (-1, 1) for sz in (-1, 1)]
+    for k, (a, b) in enumerate([((10.6, 7.6), (16.4, 9.6)), ((7.6, 6.2), (1.4, 3.2)), ((9.6, 8.1), (12.6, 13.6)), ((8.2, 8.0), (3.2, 13.4)), ((11.4, 6.2), (17.6, 2.0))]):
+        (x1, z1), (x2, z2) = a, b
+        L = math.hypot(x2 - x1, z2 - z1); yaw = math.degrees(math.atan2(x2 - x1, z2 - z1))
+        mat = ("Rubber", "BlackRubber", "Rust")[k % 3]
+        it.append(box(((x1 + x2) / 2 + 0.12, 0.06, (z1 + z2) / 2), (0.12, 0.12, L * 0.98), mat, r=(0, yaw, 0), col=False, name="FloorCable"))
+    # 동쪽 작업대: 나무 상판 + 다리 + 아래 선반, 공구판, 작은 등, 공구 상자
+    it += wood_table(15.5, 10.6, 2.6, 0.9, 0.95)
+    it += [box((w - 0.08, 1.75, 10.6), (0.05, 0.9, 1.8), "Wood", col=False, name="Pegboard")]
+    it += [box((w - 0.14, 1.55 + 0.25 * (k % 3), 9.9 + 0.32 * k), (0.06, 0.32, 0.05), m, col=False, name="Tool")
+           for k, m in enumerate(("RedGlow", "DarkSteel", "Mustard", "PipeGray", "DarkSteel"))]
+    it += [box((15.0, 1.08, 10.4), (0.55, 0.22, 0.3), "RedGlow", col=False, name="Toolbox"), box((16.2, 1.06, 10.8), (0.35, 0.18, 0.25), "DarkSteel", col=False, name="BatteryCell"),
+           box((16.6, 1.06, 10.3), (0.35, 0.18, 0.25), "DarkSteel", col=False, name="BatteryCell"), box((16.6, 1.25, 10.3), (0.08, 0.04, 0.08), "GreenGlow", col=False)]
+    it += desk_lamp(14.4, 0.95, 10.9)
+    # 동쪽 벽 선반 (상자, 부품) + 낡은 드럼통
+    it += [kit("shelf_full", (w - 0.6, 0, 12.9), 270)]
+    it += [box((w - 0.25, 1.4, 1.6), (0.25, 0.7, 0.5), "PipeGray", col=False, name="FuseBox"), box((w - 0.12, 1.4, 1.6), (0.02, 0.3, 0.2), "RedGlow", col=False),
+           box((w - 0.25, 2.95, 1.6), (0.06, 2.4, 0.06), "BlackRubber", col=False)]
+    # 서쪽 무전기 책상: 나무 책상, 종이, 머그, 의자 상자, 코르크판 메모
+    it += wood_table(4, 9.45, 1.8, 0.85, 0.85, shelf=False)
+    it += [box((3.5, 0.9, 9.3), (0.3, 0.01, 0.22), "OffWhite", col=False, name="Paper"), box((3.8, 0.9, 9.55), (0.3, 0.01, 0.22), "OffWhite", col=False, name="Paper"),
+           cyl((4.6, 0.95, 9.25), 0.05, 0.11, "OffWhite", col=False, name="Mug")]
+    it += desk_lamp(4.75, 0.87, 9.7)
+    it += [box((3 + dx, 1.8 + dy, d - 0.24), (0.22, 0.28, 0.01), "OffWhite", col=False, name="Note") for dx, dy in ((-0.5, 0.2), (-0.1, -0.15), (0.35, 0.25), (0.55, -0.2), (0.0, 0.3))]
+    it += [box((3, 1.8, d - 0.25), (1.2, 0.012, 0.005), "RedGlow", r=(0, 0, 18), col=False, name="String")]
+    # 잠자리 (남동쪽): 접이식 침대 프레임, 담요, 베개, 상자 탁자 + 작은 등, 깔개
+    it += [box((14.6 + sx * 0.85, 0.22, 3 + sz * 0.36), (0.05, 0.44, 0.05), "DarkSteel", col=False) for sx in (-1, 1) for sz in (-1, 1)]
+    it += [box((14.4, 0.7, 3.0), (1.3, 0.08, 0.82), "TarpBeige", col=False, name="Blanket"), box((15.35, 0.72, 3.0), (0.4, 0.12, 0.6), "OffWhite", col=False, name="Pillow"),
+           box((14.0, 0.02, 4.4), (2.4, 0.02, 1.4), "TarpBeige", col=False, name="Rug")]
+    it += [box((16.4, 0.3, 1.8), (0.6, 0.6, 0.6), "Wood", name="BoxTable")] + desk_lamp(16.4, 0.6, 1.8)
+    it += [box((12.4, 0.45, 1.3), (1.9, 0.4, 0.8), "TarpGreen", name="Cot"), box((12.0, 0.7, 1.3), (0.9, 0.08, 0.75), "TarpBeige", col=False, name="Blanket")]
+    # 둘러앉는 자리: 낮은 상자 의자
+    it += [box((x, 0.25, z), (0.5, 0.5, 0.5), "Wood", name="Stool") for (x, z) in ((6.4, 2.8), (11.2, 2.2), (2.4, 4.8))]
+    # 천막 칸막이 위 가로대 + 처진 천막 지붕 (서쪽 칸)
+    it += [box((3, 2.8, 10.5), (4.6, 0.12, 0.12), "Rust", col=False), box((12.5, 2.8, 11), (5.1, 0.12, 0.12), "Rust", col=False),
+           box((3, 2.95, 12.0), (4.4, 0.05, 2.9), "TarpGreen", r=(-8, 0, 0), col=False, name="TarpRoof"),
+           box((0.8, 1.3, 11.5), (0.06, 2.6, 1.8), "TarpBeige", r=(0, 8, 0), col=False, name="Tarp")]
+    # 꼬마전구 한 줄 더 (가운데 가로) — 그림처럼 방 전체에 걸친다
+    for k in range(12):
+        t = k / 11; x = 1 + 16 * t; z = 5.2 + 0.6 * math.sin(t * math.pi * 2)
+        it.append({"t": "sphere", "p": [x, h - 0.5 - 0.35 * math.sin(t * math.pi), z], "s": [0.13] * 3, "mat": "BulbGlow", "nocol": True})
+    it += [box((9, h - 0.62, 5.2), (16, 0.01, 0.01), "BlackRubber", col=False, name="BulbWire"), light((5, h - 0.9, 5.2), WARM, 6, 0.7), light((13, h - 0.9, 5.2), WARM, 6, 0.7)]
+    # 바닥: 기름 얼룩, 흩어진 공구, 드럼통, 철 상자
+    it += [cyl((x, 0.012, z), r, 0.01, "BlackRubber", col=False, name="OilStain") for (x, z, r) in ((7.2, 9.2, 0.5), (10.8, 5.0, 0.35), (13.6, 12.6, 0.4))]
+    it += [cyl((x, 0.5, z), 0.33, 1.0, "Rust", name="Barrel") for (x, z) in ((17.2, 7.4), (1.0, 13.2))]
+    it += [box((x, 0.18, z), (0.7, 0.36, 0.45), "PipeGray", name="MetalCase") for (x, z) in ((13.4, 6.0), (2.0, 2.6))]
+    it += [box((10.8, 0.03, 10.2), (0.35, 0.04, 0.08), "RedGlow", r=(0, 30, 0), col=False, name="Tool"), box((11.2, 0.03, 10.0), (0.3, 0.04, 0.06), "DarkSteel", r=(0, -20, 0), col=False, name="Tool")]
+    return it
+
+def wood_table(x, z, sx, sz, top, shelf=True):
+    o = [box((x, top - 0.03, z), (sx, 0.06, sz), "Wood", name="WoodTable")]
+    o += [box((x + gx * (sx / 2 - 0.08), (top - 0.06) / 2, z + gz * (sz / 2 - 0.08)), (0.07, top - 0.06, 0.07), "Rust", col=False) for gx in (-1, 1) for gz in (-1, 1)]
+    if shelf: o.append(box((x, 0.25, z), (sx - 0.15, 0.04, sz - 0.15), "Wood", col=False))
+    return o
+
+def desk_lamp(x, y, z):
+    return [cyl((x, y + 0.02, z), 0.08, 0.03, "DarkSteel", col=False), box((x, y + 0.22, z), (0.02, 0.4, 0.02), "DarkSteel", col=False),
+            cyl((x, y + 0.44, z), 0.1, 0.12, "Mustard", col=False, name="LampShade"), light((x, y + 0.36, z), (1.0, 0.78, 0.5), 3.5, 1.1)]
+
 room("hideout", "숨은 기지", 1, "B1", (54, 2), (18, 14, 4.5), hideout(), "카메라 없음. 따뜻한 빛. 가운데 깨움 장치를 조금씩 조립한다.",
      ambient=(0.3, 0.25, 0.2))
 

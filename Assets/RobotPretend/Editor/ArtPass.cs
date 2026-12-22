@@ -377,7 +377,8 @@ namespace RobotPretend.EditorTools
                 foreach (var a in factory.GetComponentsInChildren<RoomAnchor>(true))
                 {
                     int act = ActOf(a);
-                    AutoDress(a.transform, null, ActStyle(act == 1 ? 1 : act == 2 ? 4 : 7), namedMat, a.id);
+                    if (a.id != "hideout") // 숨은 기지는 팩 벽판 대신 맨 콘크리트 지하실 그대로 (HeroLook이 질감을 입힌다)
+                        AutoDress(a.transform, null, ActStyle(act == 1 ? 1 : act == 2 ? 4 : 7), namedMat, a.id);
                     rooms++;
                     if (a.passage && (a.id.StartsWith("hall_") || a.id.StartsWith("tunnel_") || a.id.StartsWith("pass_")))
                     { DressHall(a, act); halls++; }
