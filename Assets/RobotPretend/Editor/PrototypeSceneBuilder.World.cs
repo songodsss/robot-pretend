@@ -381,6 +381,19 @@ namespace RobotPretend.EditorTools
             sl.grille = grille.transform;
             sl.openFromChapter = 4;
 
+            // ---- 3층 → 옥상 계단도 3막(챕터 9) 전까지 막혀 있다 ----
+            var roofGo = new GameObject("StairLock_ProdRoof");
+            roofGo.transform.SetParent(L, false);
+            roofGo.transform.position = core.FromCorner(1.1f, 2.6f, 29.3f);
+            var roofGrille = Box("Grille", core.FromCorner(1.1f, 2.6f, 29.3f), new Vector3(2.1f, 2.6f, 0.08f), "DarkSteel", roofGo.transform);
+            for (int k = 0; k < 6; k++)
+                Box("Bar", core.FromCorner(0.15f + k * 0.38f, 2.55f, 29.3f), new Vector3(0.05f, 2.6f, 0.05f), "SafetyYellow", roofGrille.transform, false);
+            Sign("옥상 · 출입 금지", core.FromCorner(1.1f, 2.5f, 30.2f), 0f, new Color(0.9f, 0.75f, 0.2f), roofGrille.transform);
+            var rl = roofGo.AddComponent<StairLock>();
+            rl.grille = roofGrille.transform;
+            rl.openFromChapter = 9;
+            rl.openWhenDetained = false;
+
             // ---- 수용 케이지: 지하 2층 인간 수용소의 재세뇌 칸 (첫 번째 바닥판) ----
             var cage = R("cage");
             if (cage != null)
