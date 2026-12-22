@@ -103,7 +103,7 @@ namespace RobotPretend
 
             // ---- 왼쪽 아래: 내 상태 ----
             float bx = 30, by = H - 190;
-            ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 172));
+            ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 182));
             Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
             var voice = local.GetComponent<VoiceChat>();
             if (voice != null)
@@ -130,7 +130,9 @@ namespace RobotPretend
                     GUI.DrawTexture(new Rect(bx + 110 + 290 * Mathf.Clamp01(sus.Record01) - 1, by + 74, 2, 24), m_White);
                     GUI.color = oc;
                 }
-                string seen = sus.IsSeen ? "<color=#ff5544>감시 카메라에 찍히는 중!</color>" : "<color=#88aa99>안 보이는 곳</color>";
+                string seen = sus.IsSeen ? (sus.SeenByGuard ? "<color=#ff5544>경비 로봇이 보고 있음!</color>" : "<color=#ff5544>감시 카메라에 찍히는 중!</color>") : "<color=#88aa99>안 보이는 곳</color>";
+                string why = SuspicionMeter.ReasonText(sus.CurrentReason);
+                if (why != null) Label(new Rect(bx, by + 134, 420, 28), $"<color=#ffb070>▲ 의심 상승: {why}</color>", 18, TextAnchor.MiddleLeft);
                 float jam = local.JamSecondsHere;
                 if (local.IsDisguised) seen += $"  <color=#7fffd4>스캔 위장 {Mathf.CeilToInt(local.DisguiseSecondsLeft)}초</color>";
                 else if (jam > 0f) seen += $"  <color=#66e6ff>통신 방해 {Mathf.CeilToInt(jam)}초</color>";

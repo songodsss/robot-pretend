@@ -43,7 +43,29 @@ namespace RobotPretend
         public Material coneMaterialTemplate;
 
         const int Segments = 28;
-        const float FloorY = 0.03f;
+        // 바닥 높이: 카메라 바로 아래 바닥을 찾아 정한다 (예전엔 0으로 고정이라 3층 카메라의 시야가 1층 바닥에 그려지거나 안 보였다)
+        float m_FloorY = float.NaN;
+        float FloorY
+        {
+            get
+            {
+                if (float.IsNaN(m_FloorY)) m_FloorY = FindFloorY();
+                return m_FloorY;
+            }
+        }
+
+        float FindFloorY()
+        {
+            Vector3 from = EyeTransform.position;
+            float best = float.MaxValue, y = from.y - 5f;
+            foreach (var h in Physics.RaycastAll(from, Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider.transform.IsChildOf(transform)) continue;
+                if (h.collider.GetComponentInParent<RobotPlayer>() != null || h.collider.GetComponentInParent<NpcWorker>() != null || h.collider.GetComponentInParent<Part>() != null) continue;
+                if (h.distance < best) { best = h.distance; y = h.point.y; }
+            }
+            return y + 0.03f;
+        }
 
         float m_BaseYaw;
         Mesh m_FloorMesh;
