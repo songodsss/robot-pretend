@@ -547,6 +547,18 @@ def storage():
     it += shelf_row(2.5, 9.5, 2) + shelf_row(2.5, 6.5, 2, full=False)
     it += shelf_row(10.5, 9.5, 2) + shelf_row(10.5, 6.5, 2)
     it += [kit("shelf_full", (18.8, 0, 3.5), 90, (2.4, 3, 1)), kit("shelf_full", (18.8, 0, 6.5), 90, (2.4, 3, 1))]
+    # 선반 번호판 (챕터 2 준비 단계: 기록 단말기에서 읽은 재고 번호로 선반을 찾는다)
+    def shelf_plate(code, x, z, yaw=0):
+        dz = -0.56 if yaw == 0 else 0
+        dx = -0.56 if yaw == 90 else 0
+        bw = (0.62, 0.3, 0.04) if yaw == 0 else (0.04, 0.3, 0.62)
+        return [box((x + dx, 3.12, z + dz), bw, "DarkSteel", col=False, name="ShelfPlate"),
+                sign(code, (x + dx * 1.08, 3.12, z + dz * 1.08), yaw, 0.045, (0.92, 0.93, 0.9))]
+    for k, x in enumerate((1.5, 3.95, 6.4, 10, 12.45, 14.9)):
+        it += shelf_plate(f"A-{k + 1}", x, d - 1.2)
+    for k, x in enumerate((2.5, 4.95, 10.5, 12.95)):
+        it += shelf_plate(f"B-{k + 1}", x, 9.5) + shelf_plate(f"C-{k + 1}", x, 6.5)
+    it += shelf_plate("D-1", 18.8, 3.5, 90) + shelf_plate("D-2", 18.8, 6.5, 90)
     # 천장 채광창 (밤빛) — 슈퍼점프로 지붕 배관실(옥상)로
     it += [box((10, h + 0.1, 8 - 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False), box((10, h + 0.1, 8 + 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False),
            light((10, h - 1, 8), (.6, .7, 1), 8, 0.8)]
