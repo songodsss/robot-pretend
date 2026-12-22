@@ -11,7 +11,7 @@ namespace RobotPretend
     public class HideLocker : MonoBehaviour
     {
         public static readonly List<HideLocker> All = new List<HideLocker>();
-        public const int FromChapter = 2;
+        public const int FromChapter = 4; // 은률 님: 챕터 2는 너무 빠르다 → 챕터 4 시작부터 (그 전엔 평범한 사물함)
         [Tooltip("씬 만들기가 매기는 번호 (모든 컴퓨터에서 같다)")]
         public int id;
 

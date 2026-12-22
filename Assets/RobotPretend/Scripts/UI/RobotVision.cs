@@ -13,6 +13,29 @@ namespace RobotPretend
     /// </summary>
     public class RobotVision : MonoBehaviour
     {
+        /// <summary>
+        /// 시야가 열리는 단계. 오르도가 "일에 필요한 것만 보게" 막아 둔 눈이 점점 풀린다. 단계를 더하려면 여기에 하나 넣고 Has()에 조건을 적는다.
+        ///  Work: 챕터 1 튜토리얼에서 거울을 본 직후 (작업대, 부품, 단말기, 문, 충전기)
+        ///  Hide: 챕터 4부터 "은신 가능"
+        ///  Pursuer: 쫓기는 몸(반전 뒤)이 되면 나를 쫓는 경비의 방향이 화면 가장자리에
+        /// </summary>
+        public enum Stage { Work, Hide, Pursuer }
+
+        public static bool Has(Stage s)
+        {
+            int ch = ChapterDirector.Current;
+            switch (s)
+            {
+                case Stage.Work:
+                    if (ch >= 2) return true;
+                    var t = TutorialDirector.Instance;
+                    return t == null || t.CurrentStep > TutorialDirector.Step.Mirror || t.CurrentStep == TutorialDirector.Step.WaitingForPlayer && !(RobotPlayer.Local != null && RobotPlayer.Local.Has(RobotPlayer.Flag.InTutorial));
+                case Stage.Hide: return ch >= HideLocker.FromChapter;
+                case Stage.Pursuer: return ChapterDirector.Fugitive;
+            }
+            return false;
+        }
+
         const string Pref = "robot_vision";
         public static bool Enabled { get => PlayerPrefs.GetInt(Pref, 1) == 1; set { PlayerPrefs.SetInt(Pref, value ? 1 : 0); PlayerPrefs.Save(); } }
 
@@ -39,6 +62,7 @@ namespace RobotPretend
             if (Time.unscaledTime < m_NextScan) return;
             m_NextScan = Time.unscaledTime + 0.2f;
             m_Shown.Clear();
+            m_PursuerOn = false;
             var me = RobotPlayer.Local;
             var cam = Camera.main;
             var d = ChapterDirector.Instance;
@@ -48,9 +72,11 @@ namespace RobotPretend
 
             m_All.Clear();
             Vector3 eye = cam.transform.position;
+            UpdatePursuer(me, cam);
+            if (!Has(Stage.Work)) return;
 
             // 숨는 칸
-            if (ChapterDirector.Current >= HideLocker.FromChapter)
+            if (Has(Stage.Hide))
             {
                 HideLocker.EnsureInit();
                 foreach (var l in HideLocker.All)
@@ -137,8 +163,49 @@ namespace RobotPretend
             return Physics.Raycast(eye, to / len, reach, ~0, QueryTriggerInteraction.Ignore);
         }
 
+        // ---- 쫓는 경비의 방향 (Stage.Pursuer) ----
+        bool m_PursuerOn; Vector3 m_PursuerPos;
+        void UpdatePursuer(RobotPlayer me, Camera cam)
+        {
+            m_PursuerOn = false;
+            if (!Has(Stage.Pursuer)) return;
+            foreach (var g in GuardRobot.All)
+            {
+                if (g == null || !g.IsSpawned || !g.IsActiveChapter) continue;
+                bool chasingMe = g.CurrentMode == GuardRobot.Mode.Chase && me.Suspicion != null && me.Suspicion.Value01 > 0.6f;
+                bool close = (g.transform.position - me.transform.position).sqrMagnitude < 30f * 30f && g.CurrentMode != GuardRobot.Mode.Charge && g.CurrentMode != GuardRobot.Mode.Idle;
+                if (chasingMe || close) { m_PursuerOn = true; m_PursuerPos = g.transform.position + Vector3.up * 1.2f; return; }
+            }
+        }
+
+        void DrawPursuer(Camera cam)
+        {
+            if (!m_PursuerOn) return;
+            Vector3 s = cam.WorldToScreenPoint(m_PursuerPos);
+            float w = Screen.width, h = Screen.height;
+            Vector2 c = new Vector2(w / 2f, h / 2f);
+            Vector2 p = new Vector2(s.x, h - s.y);
+            bool onScreen = s.z > 0f && p.x > 40 && p.x < w - 40 && p.y > 40 && p.y < h - 40;
+            var red = new Color(1f, 0.25f, 0.2f, 0.55f + 0.4f * Mathf.PingPong(Time.time * 2f, 1f));
+            if (onScreen) { Brackets(new Rect(p.x - 22, p.y - 30, 44, 60), red, 2f); return; }
+            Vector2 dir = p - c;
+            if (s.z < 0f) dir = -dir;
+            if (dir.sqrMagnitude < 1f) dir = Vector2.down;
+            dir.Normalize();
+            float k = Mathf.Min((w / 2f - 46f) / Mathf.Max(0.001f, Mathf.Abs(dir.x)), (h / 2f - 46f) / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
+            Vector2 at = c + dir * k;
+            // 화살촉: 방향으로 뾰족한 세모를 사각형 몇 개로
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, at);
+            for (int i = 0; i < 6; i++) Fill(new Rect(at.x - i * 3f, at.y - (6 - i) * 2.2f, 3f, (6 - i) * 4.4f), red);
+            GUI.matrix = m;
+            GUI.color = Color.white;
+        }
+
         void OnGUI()
         {
+            var camG = Camera.main;
+            if (camG != null && Event.current.type == EventType.Repaint) DrawPursuer(camG);
             if (m_Shown.Count == 0) return;
             var cam = Camera.main;
             if (cam == null) return;
