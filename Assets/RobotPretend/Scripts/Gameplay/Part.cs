@@ -35,6 +35,23 @@ namespace RobotPretend
         readonly NetworkVariable<bool> m_Delivered = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        // 소지품 칸: 작은 부품은 주머니에 넣어 둘 수 있다 (안 보이고, 주인을 따라다닌다)
+        public const int SlotCount = 5;
+        readonly NetworkVariable<ulong> m_StashOwner = new NetworkVariable<ulong>(NoOne,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<byte> m_StashSlot = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool IsStashed => m_StashOwner.Value != NoOne;
+        public int StashSlot => m_StashSlot.Value;
+        public bool IsStashedBy(ulong clientId) => m_StashOwner.Value == clientId;
+        Renderer[] m_Renderers;
+
+        public static Part StashedIn(ulong clientId, int slot)
+        {
+            foreach (var p in All) if (p.IsStashedBy(clientId) && p.StashSlot == slot) return p;
+            return null;
+        }
+
         Vector3 m_StartPos;
         Quaternion m_StartRot;
         Collider[] m_Colliders;
@@ -47,7 +64,7 @@ namespace RobotPretend
         public int HolderCount => (m_HolderA.Value != NoOne ? 1 : 0) + (m_HolderB.Value != NoOne ? 1 : 0);
         public bool IsHeldBy(ulong clientId) => m_HolderA.Value == clientId || m_HolderB.Value == clientId;
 
-        public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value &&
+        public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value && !IsStashed &&
             (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne) &&
             (!rackLocked || IsHeld || Ch8Control.RacksCooling);
 
@@ -56,6 +73,7 @@ namespace RobotPretend
             m_StartPos = transform.position;
             m_StartRot = transform.rotation;
             m_Colliders = GetComponentsInChildren<Collider>();
+            m_Renderers = GetComponentsInChildren<Renderer>(true);
             foreach (var c in m_Colliders)
                 m_HalfHeight = Mathf.Max(m_HalfHeight, c.bounds.extents.y);
         }
@@ -66,6 +84,7 @@ namespace RobotPretend
             m_HolderA.OnValueChanged += OnHolderChanged;
             m_HolderB.OnValueChanged += OnHolderChanged;
             m_Delivered.OnValueChanged += OnDeliveredChanged;
+            m_StashOwner.OnValueChanged += OnHolderChanged;
             RefreshColliders();
         }
 
@@ -75,6 +94,7 @@ namespace RobotPretend
             m_HolderA.OnValueChanged -= OnHolderChanged;
             m_HolderB.OnValueChanged -= OnHolderChanged;
             m_Delivered.OnValueChanged -= OnDeliveredChanged;
+            m_StashOwner.OnValueChanged -= OnHolderChanged;
         }
 
         void OnHolderChanged(ulong prev, ulong next) => RefreshColliders();
@@ -83,12 +103,14 @@ namespace RobotPretend
         /// <summary>들고 있는 동안에는 몸에 걸리지 않게 충돌을 끈다.</summary>
         void RefreshColliders()
         {
-            bool ghost = IsHeld || m_Delivered.Value;
+            bool ghost = IsHeld || m_Delivered.Value || IsStashed;
             foreach (var c in m_Colliders)
             {
                 if (c == null) continue;
                 c.isTrigger = ghost;
             }
+            if (m_Renderers != null)
+                foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed;
         }
 
         // ---------------- 요청 (플레이어 → 호스트) ----------------
@@ -118,6 +140,38 @@ namespace RobotPretend
             ServerRefreshCarryStates();
         }
 
+        /// <summary>숫자 키: 들고 있는 작은 부품을 소지품 칸에 넣는다. 그 칸에 이미 있던 것은 손으로 꺼낸다.</summary>
+        [Rpc(SendTo.Server)]
+        public void StashRpc(byte slot, RpcParams rpcParams = default)
+        {
+            ulong id = rpcParams.Receive.SenderClientId;
+            if (heavy || m_Delivered.Value || slot >= SlotCount || m_HolderA.Value != id) return;
+            var occupant = StashedIn(id, slot);
+            m_HolderA.Value = NoOne;
+            m_StashOwner.Value = id;
+            m_StashSlot.Value = slot;
+            if (occupant != null && occupant != this)
+            {
+                occupant.m_StashOwner.Value = NoOne;
+                occupant.m_HolderA.Value = id;
+            }
+            ServerRefreshCarryStates();
+        }
+
+        /// <summary>숫자 키: 소지품 칸의 부품을 손에 꺼낸다 (손이 비어 있을 때).</summary>
+        [Rpc(SendTo.Server)]
+        public void UnstashRpc(RpcParams rpcParams = default)
+        {
+            ulong id = rpcParams.Receive.SenderClientId;
+            if (m_StashOwner.Value != id) return;
+            foreach (var other in All) if (other.IsHeldBy(id)) return;
+            var player = FindPlayer(id);
+            if (player == null || (player.Suspicion != null && player.Suspicion.IsDetained)) return;
+            m_StashOwner.Value = NoOne;
+            m_HolderA.Value = id;
+            ServerRefreshCarryStates();
+        }
+
         // ---------------- 호스트 전용 ----------------
 
         void ServerRelease(ulong id)
@@ -139,7 +193,15 @@ namespace RobotPretend
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || m_Delivered.Value || !IsHeld) return;
+            if (!IsSpawned || !IsServer || m_Delivered.Value) return;
+            if (IsStashed)
+            {
+                var owner = FindPlayer(m_StashOwner.Value);
+                if (owner == null) { m_StashOwner.Value = NoOne; ServerDropToGround(); return; } // 주인이 나갔다: 그 자리에 떨어뜨린다
+                transform.position = owner.transform.position + Vector3.up * 1.0f;
+                return;
+            }
+            if (!IsHeld) return;
 
             var a = FindPlayer(m_HolderA.Value);
             var b = FindPlayer(m_HolderB.Value);
@@ -222,6 +284,7 @@ namespace RobotPretend
             if (!IsServer) return;
             m_HolderA.Value = NoOne;
             m_HolderB.Value = NoOne;
+            m_StashOwner.Value = NoOne;
             m_Delivered.Value = false;
             transform.SetPositionAndRotation(m_StartPos, m_StartRot);
         }

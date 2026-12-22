@@ -35,6 +35,7 @@ namespace RobotPretend
         readonly List<Memo> m_Memos = new List<Memo>();
         readonly Dictionary<string, Transform> m_NpcCache = new Dictionary<string, Transform>();
         bool m_Picking;
+        public static bool Picking => Instance != null && Instance.m_Picking;
         string m_PickNpc;
         Vector3 m_PickPos;
         float m_ToastUntil;

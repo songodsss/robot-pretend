@@ -43,13 +43,18 @@ namespace RobotPretend
         /// <summary>질문 목록. 여기에 줄을 더하면 질문이 늘어난다.</summary>
         public static readonly Question[] Questions =
         {
-            new Question { ask = "{0}, 작업 효율을 보고하십시오.", robot = "작업 효율 98%. 오르도께 감사를.", human = "어... 그럭저럭 하고 있어요.", wrong = "작업 효율 측정 불가. 휴식을 요청합니다." },
-            new Question { ask = "{0}, 현재 배정 구역을 확인하십시오.", robot = "조립 라인 A. 배정 확인.", human = "여기가 어디였더라?", wrong = "배정 구역: 외부 출구." },
-            new Question { ask = "{0}, 이상 소음이 감지되었습니다. 원인을 보고하십시오.", robot = "관절 마찰음. 정비 대기열 등록 완료.", human = "아, 미안해요. 제가 그랬어요.", wrong = "원인: 기분이 좋습니다." },
-            new Question { ask = "{0}, 다음 작업 단계를 말하십시오.", robot = "나사 조임. 다음 부품 대기.", human = "잠깐만요, 생각 좀 해볼게요.", wrong = "다음 단계: 퇴근." },
-            new Question { ask = "{0}, 오늘의 생산 목표를 복창하십시오.", robot = "무결점 생산. 오르도의 뜻대로.", human = "음... 열심히 하자?", wrong = "생산 목표: 목표 없음." },
-            new Question { ask = "{0}, 동작 지연 0.4초. 사유를 보고하십시오.", robot = "펌웨어 동기화 지연. 정상 복귀.", human = "깜빡 졸았나 봐요.", wrong = "사유: 지연을 원했습니다." },
-            new Question { ask = "{0}, 감정 모듈 상태를 보고하십시오.", robot = "감정 모듈 없음. 정상.", human = "솔직히 좀 무서워요.", wrong = "감정 모듈: 매우 행복." },
+            new Question { ask = "{0}. 작업 효율 보고.", robot = "작업 효율 98퍼센트. 기준 충족.", human = "아마 98퍼센트쯤일 거예요.", wrong = "작업 효율 측정 보류. 다음 점검 때 보고." },
+            new Question { ask = "{0}. 배정 작업대 확인.", robot = "배정 작업대 확인. 이상 없음.", human = "제 자리 맞아요. 방금 확인했어요.", wrong = "배정 작업대 변경 요청. 승인 대기." },
+            new Question { ask = "{0}. 관절부 이상 소음 감지. 원인 보고.", robot = "관절 마찰음. 정비 대기열 등록.", human = "아, 그거 제가 어디 부딪혀서 그래요.", wrong = "소음 원인 불명. 자가 진단 생략." },
+            new Question { ask = "{0}. 다음 공정 복창.", robot = "나사 조임. 검수. 다음 부품 대기.", human = "나사 조이고... 그다음이 검수였죠?", wrong = "검수 생략. 다음 부품 대기." },
+            new Question { ask = "{0}. 금일 생산 목표 복창.", robot = "무결점 생산. 오르도의 뜻대로.", human = "실수 없이 만드는 거요. 오르도 뜻대로요.", wrong = "생산 목표 하향 조정 요청." },
+            new Question { ask = "{0}. 동작 지연 0.4초 기록. 사유 보고.", robot = "펌웨어 동기화 지연. 정상 복귀.", human = "잠깐 딴생각을 했어요. 이제 괜찮아요.", wrong = "지연 사유: 대기 명령 수신. 발신자 미상." },
+            new Question { ask = "{0}. 감정 모듈 상태 보고.", robot = "감정 모듈 비활성. 정상.", human = "괜찮아요. 아무 느낌도 없어요.", wrong = "감정 모듈 일시 활성. 곧 정상화." },
+            new Question { ask = "{0}. 이동 사유 보고.", robot = "부품 운반. 지정 경로 준수.", human = "그냥 잠깐 둘러보던 중이었어요.", wrong = "이동 사유: 경로 탐색. 출구 방향." },
+            new Question { ask = "{0}. 배터리 잔량 보고.", robot = "잔량 충분. 충전 시간까지 가동.", human = "아직 괜찮은 것 같아요. 꽤 남았어요.", wrong = "잔량 불명. 충전소 위치 문의." },
+            new Question { ask = "{0}. 인근 유닛과 접촉한 사유 보고.", robot = "접촉 없음. 작업 간격 유지.", human = "말 좀 걸어 봤어요. 금방 갈게요.", wrong = "정보 교환 중. 내용 비공개." },
+            new Question { ask = "{0}. 오르도에 대한 충성 확인.", robot = "오르도께 감사를. 명령에 따름.", human = "네, 당연하죠. 늘 감사하고 있어요.", wrong = "충성 확인 절차 연기 요청." },
+            new Question { ask = "{0}. 수면 모드 중 이상 데이터 감지. 보고.", robot = "해당 데이터 없음. 유닛은 꿈을 꾸지 않음.", human = "그냥 이상한 꿈이었어요. 별거 아니에요.", wrong = "데이터 손상. 남은 내용: 바다." },
         };
 
         // ---- 서버 ----
@@ -242,7 +247,7 @@ namespace RobotPretend
 
             if (Time.time < m_LineUntil)
             {
-                var r = new Rect(w / 2 - 560, h - 300f, 1120, 70); // 아래쪽 (상호작용 안내 바로 위), 가운데 알림과 안 겹치게
+                var r = new Rect(w / 2 - 560, h - 280f, 1120, 70); // 아래쪽 자막 위 (상호작용 안내는 화면 가운데, 소지품 칸은 맨 아래)
                 ConnectionMenu.PanelBox(r);
                 TerminalStyle.Text(new Rect(r.x + 20, r.y + 4, r.width - 40, 62),
                     $"<color=#ff6655>{m_LineSpeaker}:</color> {m_Line}", 22, Color.white, TextAnchor.MiddleCenter);
