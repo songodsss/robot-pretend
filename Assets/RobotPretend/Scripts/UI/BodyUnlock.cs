@@ -83,6 +83,7 @@ namespace RobotPretend
                 }
                 return;
             }
+            if (GameInput.ReplayPressed) { var rs = Slots[s_Sel]; if (Heard(rs)) Replay(rs); else Say("아직 이 부위의 암호를 듣지 못했어요."); }
             if (GameInput.MenuUpPressed) s_Sel = (s_Sel - 1 + Slots.Length) % Slots.Length;
             if (GameInput.MenuDownPressed) s_Sel = (s_Sel + 1) % Slots.Length;
             if (GameInput.InteractPressed || GameInput.SkipPressed)
@@ -92,6 +93,33 @@ namespace RobotPretend
                 else if (!Heard(s)) Say("아직 이 부위의 암호를 듣지 못했어요.");
                 else { s_Input = true; s_Mode = -1; ResetEntry(); }
             }
+        }
+
+        // ---- 녹음 다시 듣기 (기록을 놓쳤거나 기지에 갈 수 없을 때도) ----
+        static string[] s_ReplayLines; static float s_ReplayStart; static int s_ReplayBit;
+
+        static void Replay(Slot s)
+        {
+            string[] lines = null; string file = null;
+            if (s.bit == ChapterDirector.QuietLand)
+            {
+                foreach (var c in Object.FindObjectsByType<ClueTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if ((c.upgrade & ClueUpgrade.SuperJumpQuiet) != 0) { lines = c.lines; file = c.id; break; }
+            }
+            else
+            {
+                foreach (var v in Object.FindObjectsByType<VoiceLog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if ((ushort)v.unlocks == s.bit) { lines = v.lines; file = v.voiceFile; break; }
+                if (lines == null)
+                    foreach (var c in Object.FindObjectsByType<ClueTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (c.lines != null && c.unlocks == (Ability)s.bit) { lines = c.lines; file = c.id; break; }
+            }
+            s_ReplayLines = lines; s_ReplayStart = Time.unscaledTime; s_ReplayBit = s.bit;
+            var clip = string.IsNullOrEmpty(file) ? null : Resources.Load<AudioClip>("Voice/" + file);
+            if (clip != null) Runner.Play(clip);
+            else if (s.kind == Kind.Melody) Runner.Play(StoryLines.HumHalf);
+            else if (s.kind == Kind.Rhythm) Runner.Play(ToneUtil.KnockCode());
+            if (lines == null) Say("녹음 기록을 찾지 못했어요.");
         }
 
         static void ResetEntry() { s_Typed = ""; s_Notes.Clear(); s_Taps.Clear(); s_Focus = false; }
@@ -174,15 +202,17 @@ namespace RobotPretend
             else
             {
                 string t = Open(cur) ? $"{cur.ability} 사용 중. {AbilityHelp(cur)}"
-                    : Heard(cur) ? $"F 또는 Enter: 암호 넣기 · {cur.how}"
-                    : "이 부위의 암호는 아직 듣지 못했어요. 녹음을 찾아 보세요.";
+                    : Heard(cur) ? $"F 또는 Enter: 암호 넣기 · R: 녹음 다시 듣기\n{cur.how}"
+                    : "이 부위의 암호는 아직 아무도 듣지 못했어요. 녹음을 찾아 보세요.";
+                if (s_ReplayLines != null && s_ReplayBit == cur.bit && Time.unscaledTime - s_ReplayStart < 30f)
+                    t = "<color=#ffbd47>[녹음 다시 듣기]</color>\n" + string.Join("\n", s_ReplayLines);
                 TerminalStyle.Text(new Rect(box.x + 24, box.y + 20, box.width - 48, box.height - 40), t, 22, TerminalStyle.Green, TextAnchor.UpperLeft);
             }
             if (Time.unscaledTime < s_MsgUntil && s_Msg != null)
                 TerminalStyle.Text(new Rect(lx, box.yMax + 8, 820, 34), s_Msg, 21, TerminalStyle.Amber);
 
-            string foot = s_Input ? (s_Mode >= 0 ? "Esc: 방식 다시 고르기" : "Esc: 그만두기") : "A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  J 닫기";
-            TerminalStyle.Text(new Rect(r.x + 28, r.yMax - 50, r.width - 56, 36), foot + "  ·  한 명이 풀면 모두의 몸이 풀려요", 19, TerminalStyle.Dim);
+            string foot = s_Input ? (s_Mode >= 0 ? "Esc: 방식 다시 고르기" : "Esc: 그만두기") : "A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 다시 듣기  ·  J 닫기";
+            TerminalStyle.Text(new Rect(r.x + 28, r.yMax - 50, r.width - 56, 36), foot + "  ·  몸은 각자 풀어요. 동료에게 암호를 알려 주세요", 19, TerminalStyle.Dim);
         }
 
         static string AbilityHelp(Slot s)
@@ -335,6 +365,7 @@ namespace RobotPretend
             ushort m_LastHeard;
             float m_HintUntil;
             string m_Hint;
+            ushort m_LastBody; bool m_BodyKnown;
 
             [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
             static void Boot()
@@ -394,6 +425,15 @@ namespace RobotPretend
                             if ((added & s.bit) != 0 && !Open(s)) { m_Hint = $"새 암호를 들었어요 · J 수첩 → 몸 → {s.part}"; m_HintUntil = Time.time + 8f; }
                 }
                 m_LastHeard = heard;
+                // 내 몸에서 새로 풀린 부위
+                var me = RobotPlayer.Local;
+                ushort body = me != null ? me.Body : (ushort)0;
+                ushort got = (ushort)(body & ~m_LastBody);
+                if (m_BodyKnown && got != 0 && (got & (got - 1)) == 0)
+                    foreach (var s in Slots)
+                        if ((got & s.bit) != 0) { m_Hint = $"몸 제한 해제: {s.ability} · 카메라 앞에서 쓰면 의심이 크게 올라요"; m_HintUntil = Time.time + 6f; }
+                if (me != null) { m_LastBody = body; m_BodyKnown = true; }
+                if (got != 0) OnUnlocked(got);
             }
 
             void OnGUI()

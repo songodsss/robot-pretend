@@ -38,6 +38,14 @@ namespace RobotPretend
         /// <summary>나간 사람의 로봇을 AI가 이어받아 움직이는 중.</summary>
         public bool IsStandIn => m_StandIn.Value;
         public int BotIndex => m_BotIndex.Value;
+        /// <summary>이 로봇 몸에서 푼 부위 (능력 비트 + ChapterDirector.QuietLand). 사람마다 따로 푼다.</summary>
+        readonly NetworkVariable<ushort> m_Body = new NetworkVariable<ushort>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public ushort Body => m_Body.Value;
+        public bool BodyApplied; // 서버: 저장된 몸을 이미 입혔다
+        public void ServerSetBody(ushort bits) { if (IsServer) m_Body.Value = bits; }
+        /// <summary>조용한 착지: 숨은 기록 4-C를 찾았고 이 몸의 발바닥을 풀었다.</summary>
+        public bool QuietLanding => (m_Body.Value & ChapterDirector.QuietLand) != 0 && ClueDirector.Instance != null && (ClueDirector.Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
         /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 처음 접속 번호, 빈자리 AI = 1000+). 이어받아도 바뀌지 않는다.</summary>
         public ulong PlayerId => m_Identity.Value != 0 ? m_Identity.Value - 1 : m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId;
         /// <summary>시작 자리와 번호판에 쓰는 순번 (빈자리 AI는 뒤쪽 자리부터).</summary>
@@ -254,7 +262,7 @@ namespace RobotPretend
                 have |= Ability.Basic;
             if (ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
             {
-                have |= ChapterDirector.Instance.TeamAbilities;
+                have |= (Ability)(m_Body.Value & ~ChapterDirector.QuietLand); // 내 몸에서 푼 것만
                 if (ChapterDirector.Instance.IsInLobby) have |= Ability.Basic; // 기지에서는 기본 조작 모두
             }
             return (have & a) == a;
@@ -385,7 +393,7 @@ namespace RobotPretend
             bool grounded = m_Controller.isGrounded;
             if (grounded && m_VerticalVelocity < 0f) m_VerticalVelocity = -2f;
             bool super = runIn && Can(Ability.SuperJump);
-            float cost = super ? superJumpCost * (ClueDirector.SuperJumpQuiet ? 0.75f : 1f) : jumpCost;
+            float cost = super ? superJumpCost * (QuietLanding ? 0.75f : 1f) : jumpCost;
             if (inputEnabled && Can(Ability.Jump) && jumpIn && grounded && carry == CarryKind.None && m_Battery.Value >= cost)
             {
                 m_VerticalVelocity = Mathf.Sqrt(2f * (super ? superJumpHeight : jumpHeight) * -gravity);

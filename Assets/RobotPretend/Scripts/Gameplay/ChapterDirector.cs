@@ -105,19 +105,57 @@ namespace RobotPretend
         /// <summary>몸 부위 "조용한 착지" (능력 비트와 겹치지 않는 맨 윗 비트).</summary>
         public const ushort QuietLand = 1 << 15;
         public ushort HeardCodes => m_Heard.Value;
-        public bool BodyUnlocked(ushort bit) => bit == QuietLand ? (m_BodyOpen.Value & bit) != 0 : (m_TeamAbilities.Value & bit) == bit;
-        public static bool QuietLandOpen => Instance != null && Instance.IsSpawned && (Instance.m_BodyOpen.Value & QuietLand) != 0;
+        /// <summary>내 몸에서 이 부위를 풀었나 (사람마다 따로).</summary>
+        public bool BodyUnlocked(ushort bit) => RobotPlayer.Local != null && (RobotPlayer.Local.Body & bit) == bit;
+        /// <summary>서버: 자리(0~3)마다 푼 몸 부위. 저장, 이어하기, 중간 참가, AI 이어받기에 쓴다.</summary>
+        readonly ushort[] m_SlotBody = new ushort[4];
+        readonly Dictionary<ulong, float> m_BotUnlockAt = new Dictionary<ulong, float>();
 
         /// <summary>서버: 녹음에서 암호를 들었다 (풀리는 건 몸 화면에서).</summary>
         public void ServerHear(ushort bits) { if (IsServer && bits != 0) m_Heard.Value |= bits; }
 
-        /// <summary>몸 화면에서 맞는 암호를 넣었다: 팀 전체 몸의 그 부위가 풀린다.</summary>
+        /// <summary>몸 화면에서 맞는 암호를 넣었다: 넣은 사람의 몸에서만 그 부위가 풀린다. 동료는 암호를 듣고 각자 넣어야 한다.</summary>
         [Rpc(SendTo.Server)]
-        public void UnlockBodyRpc(ushort bit)
+        public void UnlockBodyRpc(ushort bit, RpcParams rpcParams = default)
         {
-            if ((m_Heard.Value & bit) == 0) return; // 아직 듣지 못한 암호
-            if (bit == QuietLand) m_BodyOpen.Value |= bit;
-            else m_TeamAbilities.Value |= bit;
+            if ((m_Heard.Value & bit) == 0) return; // 아직 아무도 듣지 못한 암호
+            var p = FindPlayer(RobotPlayer.SenderId(rpcParams.Receive.SenderClientId));
+            if (p == null) return;
+            ServerGiveBody(p, (ushort)(p.Body | bit));
+        }
+
+        void ServerGiveBody(RobotPlayer p, ushort body)
+        {
+            p.ServerSetBody(body);
+            int slot = Mathf.Clamp(p.Slot, 0, 3);
+            m_SlotBody[slot] |= body;
+        }
+
+        /// <summary>서버: 들어온 로봇에게 그 자리의 몸을 입히고, AI는 들은 암호를 스스로 넣는다. 팀 능력 = 누군가 푼 것 (능력 문 등).</summary>
+        void ServerBodyTick()
+        {
+            ushort team = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || !p.IsSpawned) continue;
+                int slot = Mathf.Clamp(p.Slot, 0, 3);
+                if (!p.BodyApplied) { p.BodyApplied = true; if (m_SlotBody[slot] != 0) p.ServerSetBody((ushort)(p.Body | m_SlotBody[slot])); }
+                if (p.IsBot)
+                {
+                    ushort waiting = (ushort)(m_Heard.Value & ~p.Body);
+                    if (waiting == 0) m_BotUnlockAt.Remove(p.PlayerId);
+                    else if (!m_BotUnlockAt.TryGetValue(p.PlayerId, out float at)) m_BotUnlockAt[p.PlayerId] = Time.time + Random.Range(15f, 40f); // 사람처럼 잠깐 뒤에
+                    else if (Time.time >= at)
+                    {
+                        ushort one = (ushort)(waiting & -waiting);
+                        ServerGiveBody(p, (ushort)(p.Body | one));
+                        m_BotUnlockAt.Remove(p.PlayerId);
+                    }
+                }
+                team |= p.Body;
+            }
+            ushort abil = (ushort)(team & ~QuietLand);
+            if (m_TeamAbilities.Value != abil) m_TeamAbilities.Value = abil;
         }
         /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
         /// <summary>지금 몇 번째 사이클인가 (0부터).</summary>
@@ -247,7 +285,8 @@ namespace RobotPretend
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
         {
             var added = (Ability)(current & ~previous);
-            BodyUnlock.OnUnlocked((ushort)(current & ~previous));
+            return; // 몸은 사람마다: 알림은 BodyUnlock이 내 몸 기준으로 띄운다
+#pragma warning disable CS0162
             var names = new System.Collections.Generic.List<string>();
             foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash, Ability.SuperJump, Ability.Jam, Ability.Disguise })
                 if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
@@ -255,11 +294,13 @@ namespace RobotPretend
             if (names.Count > 1) return; // 이어하기로 앞 챕터 능력을 한꺼번에 되찾을 때는 알리지 않는다 (해금은 기록마다 하나씩)
             m_Toast = "몸 제한 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
             m_ToastUntil = Time.time + 6f;
+#pragma warning restore CS0162
         }
 
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
+            ServerBodyTick();
             StoryLines.ServerTick(this);
             if (m_PendingStart > 0 && Time.time >= m_PendingStartAt) ServerFinishPendingStart(); // 컷신이 안 끝나도 시간이 되면 출발
 
@@ -727,14 +768,15 @@ namespace RobotPretend
         {
             m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
-            // 앞 챕터에서 얻은 능력은 그대로 (챕터 1: 질주 + 대시)
-            if (m_Chapter.Value >= 2) m_TeamAbilities.Value |= (ushort)Ability.Run; // 챕터 1: 질주
-            if (m_Chapter.Value >= 3) m_TeamAbilities.Value |= (ushort)(Ability.Dash | Ability.Jump); // 챕터 2: 계단의 대시 + 높이 뛰기
-            if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
-            if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
-            if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장
-            if (m_Chapter.Value >= 5) m_BodyOpen.Value |= QuietLand; // 챕터 4: 조용한 착지
-            m_Heard.Value |= (ushort)(m_TeamAbilities.Value | m_BodyOpen.Value); // 이미 풀린 것은 들은 것으로
+            // 능력은 자동으로 풀지 않는다 (사람마다 몸 화면에서 직접). 지난 챕터의 기록을 놓쳤어도
+            // 그 암호는 "들은 것"으로 치고, 몸 화면에서 녹음을 다시 들을 수 있다 (기지가 없는 챕터 9~10도).
+            ushort past = 0;
+            if (m_Chapter.Value >= 2) past |= (ushort)Ability.Run;
+            if (m_Chapter.Value >= 3) past |= (ushort)(Ability.Dash | Ability.Jump);
+            if (m_Chapter.Value >= 4) past |= (ushort)Ability.SuperJump;
+            if (m_Chapter.Value >= 6) past |= (ushort)Ability.Jam;
+            if (m_Chapter.Value >= 7) past |= (ushort)Ability.Disguise;
+            m_Heard.Value |= past; // 조용한 착지는 숨은 기록이라 직접 찾아야 한다
             ResetPlayersAndGuards(teleport: teleport, keepRoutine: keepRoutine || !teleport);
             // 이어진 공장 안에서 걸어서 넘어가면 12분 생산 주기(시계, 점호, 전수 검사, 펌웨어 업데이트)는 끊기지 않고 그대로 흐른다.
             // 사이클 횟수(실패 판정)만 이 챕터 기준으로 다시 센다.
@@ -768,10 +810,15 @@ namespace RobotPretend
             SaveGame.ResumeRequested = false;
             if (!SaveGame.Exists) return;
             var d = SaveGame.Load();
-            if (d.chapter != Chapter) { m_TeamAbilities.Value |= (ushort)d.abilities; return; } // 다른 챕터를 골랐다: 능력만
-            m_TeamAbilities.Value |= (ushort)d.abilities;
-            m_Heard.Value |= (ushort)(d.heard | d.abilities);
-            m_BodyOpen.Value |= (ushort)d.bodyOpen;
+            // 자리마다 푼 몸 (예전 저장은 팀 능력을 모든 자리에)
+            for (int i = 0; i < 4; i++)
+            {
+                ushort b = d.slotBody != null && d.slotBody.Length == 4 ? (ushort)d.slotBody[i] : (ushort)(d.abilities | d.bodyOpen);
+                m_SlotBody[i] |= b;
+            }
+            foreach (var p in RobotPlayer.All) if (p != null) p.BodyApplied = false; // 다시 입힌다
+            m_Heard.Value |= (ushort)(d.heard | d.abilities | d.bodyOpen);
+            if (d.chapter != Chapter) return; // 다른 챕터를 골랐다: 몸만
             m_VoiceLogHeard.Value = d.voiceLogHeard;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades, d.foundClues2);
             if (ClueDirector.Instance != null && !string.IsNullOrEmpty(d.slotNames)) ClueDirector.Instance.ServerSetNames(d.slotNames);
@@ -805,6 +852,8 @@ namespace RobotPretend
             d.abilities |= m_TeamAbilities.Value;
             d.heard |= m_Heard.Value;
             d.bodyOpen |= m_BodyOpen.Value;
+            if (d.slotBody == null || d.slotBody.Length != 4) d.slotBody = new int[4];
+            for (int i = 0; i < 4; i++) d.slotBody[i] |= m_SlotBody[i];
             if (cleared)
             {
                 d.clearedMask |= 1 << Chapter;
