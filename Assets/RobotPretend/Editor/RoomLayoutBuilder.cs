@@ -51,7 +51,7 @@ namespace RobotPretend.EditorTools
         [Serializable]
         class Item
         {
-            public string t, m, mat, axis, kind, label, name;
+            public string t, m, mat, axis, kind, label, name, group;
             public float[] p, s, r, c, stops;
             public float range, i, speed, dwell;
             public bool nocol;
@@ -186,7 +186,7 @@ namespace RobotPretend.EditorTools
             if (rd.items != null)
                 foreach (var it in rd.items)
                 {
-                    try { BuildItem(it, geo, lights, marks); }
+                    try { var g = Grouped(it, geo, lights, marks); BuildItem(it, g.geo, g.lights, g.marks); }
                     catch (Exception e) { Debug.LogWarning($"[방 디자인] {rd.id}: {it.t} 만들기 실패 - {e.Message}"); }
                 }
             return a;
@@ -330,7 +330,7 @@ namespace RobotPretend.EditorTools
             if (rd.items != null)
                 foreach (var it in rd.items)
                 {
-                    try { BuildItem(it, geo, lights, marks); }
+                    try { var g = Grouped(it, geo, lights, marks); BuildItem(it, g.geo, g.lights, g.marks); }
                     catch (Exception e) { Debug.LogWarning($"[방 디자인] {rd.id}: {it.t} 만들기 실패 - {e.Message}"); }
                 }
 
@@ -340,6 +340,19 @@ namespace RobotPretend.EditorTools
         }
 
         static string FloorLabel(string f) => f == "R" ? "옥상" : f == "T" ? "탑 꼭대기" : f;
+
+        /// <summary>
+        /// group이 있는 항목은 Geometry 아래 "Group_&lt;group&gt;" (처음엔 꺼 둠)에 모은다.
+        /// 예: 숨은 기지의 "raid" = 챕터 8 끝 기지가 들킨 뒤 모습 (붉은 등, 쓰러진 가구). 코드가 켠다.
+        /// </summary>
+        static (Transform geo, Transform lights, Transform marks) Grouped(Item it, Transform geo, Transform lights, Transform marks)
+        {
+            if (string.IsNullOrEmpty(it.group)) return (geo, lights, marks);
+            string n = "Group_" + it.group;
+            var t = geo.Find(n);
+            if (t == null) { t = new GameObject(n).transform; t.SetParent(geo, false); t.gameObject.SetActive(false); }
+            return (t, t, t);
+        }
 
         static void BuildItem(Item it, Transform geo, Transform lights, Transform marks)
         {
@@ -769,10 +782,7 @@ namespace RobotPretend.EditorTools
                     Child(PrimitiveType.Cube, "HS_NumberPlate", hinge, new Vector3(dw / 2, dh - 0.45f, 0.02f), new Vector3(0.2f, 0.1f, 0.01f), "Mustard");
                     break;
             }
-            // 문틈 불빛: 문 오른쪽 끝과 아래에 아주 가는 따뜻한 빛 (들어갈 수 있는 칸이라는 작은 차이)
-            var tell = Child(PrimitiveType.Cube, "HS_Tell", R, new Vector3(w / 2 - 0.035f, 0.08f + dh / 2, d / 2 - 0.01f), new Vector3(0.012f, dh * 0.92f, 0.012f), "BulbGlow");
-            Child(PrimitiveType.Cube, "HS_TellLow", R, new Vector3(0, 0.085f, d / 2 - 0.01f), new Vector3(dw * 0.9f, 0.01f, 0.012f), "BulbGlow");
-            hs.tell = tell.GetComponent<Renderer>();
+            // 숨을 수 있는 칸 표시는 화면의 로봇 시야 표시(코드 스레드)로 한다. 문틈 불빛은 뺐다 (은률 님).
             var inside = new GameObject("Inside").transform; inside.SetParent(R, false); inside.localPosition = new Vector3(0, 0.08f, 0);
             var exit = new GameObject("Exit").transform; exit.SetParent(R, false); exit.localPosition = new Vector3(0, 0, d / 2 + 0.7f);
             hs.inside = inside; hs.exit = exit;
