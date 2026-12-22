@@ -631,7 +631,7 @@ namespace RobotPretend.EditorTools
 
             // ---- 부품 3개: 높은 상자 위(높이 뛰기) · 도장 부스 북동쪽 구석 · 보관실 문 안쪽(무거움) ----
             MakePart("C2_Part_Servo", "서보 모터", false, st.FromCorner(10f, 8f, 2.0f), PartShape.Gear, 2);
-            MakePart("C2_Part_Nozzle", "정밀 노즐", false, paint.FromCorner(18.6f, 12.6f), PartShape.Coil, 2);
+            MakePart("C2_Part_Nozzle", "정밀 노즐", false, paint.FromCorner(18.6f, 12.6f), PartShape.Antenna, 2);
             MakePart("C2_Part_Fan", "냉각 팬", true, st.FromCorner(12f, 3.2f), PartShape.Battery, 2);
 
             // ---- 점호 대기선 + 스캔 빔: 3층 복도 (보관실 문 서쪽) ----
@@ -791,8 +791,8 @@ namespace RobotPretend.EditorTools
             };
 
             // ---- 부품: 높은 선반(슈퍼점프) · 감독관 책상 · 바닥 동쪽(무거움) ----
-            MakePart("C3_Part_Relay", "오르도 중계 칩", false, cw.FromCorner(19.0f, 6.8f, 5.4f), PartShape.Gear, ch);
-            MakePart("C3_Part_Key", "감독관 열쇠 모듈", false, cw.FromCorner(4.6f, 14.8f, 3.72f), PartShape.Coil, ch);
+            MakePart("C3_Part_Relay", "오르도 중계 칩", false, cw.FromCorner(19.0f, 6.8f, 5.4f), PartShape.Chip, ch);
+            MakePart("C3_Part_Key", "감독관 열쇠 모듈", false, cw.FromCorner(4.6f, 14.8f, 3.72f), PartShape.Board, ch);
             MakePart("C3_Part_Transformer", "변압기 코일", true, cw.FromCorner(18f, 6.5f), PartShape.Battery, ch);
 
             // ---- 점호 대기선 + 스캔 빔: 2층 복도 ----
@@ -914,8 +914,8 @@ namespace RobotPretend.EditorTools
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
-            if (crane != null) MakePart("C4_Part_Chip", "운송 기록 칩", false, crane.FromCorner(14f, 10f, 0f), PartShape.Gear, ch);
-            MakePart("C4_Part_Motor", "드론 레일 모터", false, wh.FromCorner(11f, 4.5f, 3.35f), PartShape.Coil, ch);
+            if (crane != null) MakePart("C4_Part_Chip", "운송 기록 칩", false, crane.FromCorner(14f, 10f, 0f), PartShape.Chip, ch);
+            MakePart("C4_Part_Motor", "드론 레일 모터", false, wh.FromCorner(11f, 4.5f, 3.35f), PartShape.Gear, ch);
             MakePart("C4_Part_Cell", "대형 축전지", true, wh.FromCorner(16f, 9.8f), PartShape.Battery, ch);
 
             // ---- 경비 로봇: 지게차 길과 동쪽 통로 ----
@@ -1162,7 +1162,7 @@ namespace RobotPretend.EditorTools
             };
             Box("C5_OrdoEye", ctrl.FromCorner(9f, 13.22f, 3.4f), new Vector3(1.1f, 1.1f, 0.03f), "RedGlow", L, false);
             PointLight("C5_Ctrl_Red", ctrl.FromCorner(9f, 11f, 4.5f), ordoRed, 10f, 1.4f, L);
-            MakePart("C5_Part_Board", "관제 회로 기판", false, ctrl.FromCorner(1.2f, 1.2f), PartShape.Gear, ch);
+            MakePart("C5_Part_Board", "관제 회로 기판", false, ctrl.FromCorner(1.2f, 1.2f), PartShape.Board, ch);
 
             // ---- 숨은 기록 5-B: 서쪽 벽 작은 방 (통신 방해로 여는 곳) ----
             var log5b = Clue("ch5_e_log5b", "숨은 기록 5-B", false, ClueTrigger.Mode.Interact, ctrl.FromCorner(-1.6f, 4f, 1.0f), 1.8f);
@@ -1237,7 +1237,7 @@ namespace RobotPretend.EditorTools
                 "(유리 너머 기계가 한 번 덜컥 멈췄다가 다시 돈다. …조금 느려진 것 같다.)",
             };
             MakePart("C5_Part_Core", "재세뇌 장치 코어", false, cage.FromCorner(11f, 1.5f), PartShape.Battery, ch);
-            MakePart("C5_Part_Relay", "관제 중계기", false, ctrl.FromCorner(1f, 13f, 1.3f), PartShape.Coil, ch);
+            MakePart("C5_Part_Relay", "관제 중계기", false, ctrl.FromCorner(1f, 13f, 1.3f), PartShape.Antenna, ch);
 
             // ---- 관리동 연결문 앞 적재대 (탈출구) + 연결문 (ChapterGate) ----
             if (hall1 != null)
@@ -1572,7 +1572,7 @@ namespace RobotPretend.EditorTools
             monClue.lookAngle = 15f;
             monClue.lookSeconds = 3f;
             monClue.lines = new[] { "(화면 구석에 파일 이름: \"마지막 기록 · 오르도에게\")", "(케이블 세 개만 꽂으면 재생될 것 같다.)" };
-            MakePart("C7_Part_Blueprint", "안전장치 설계도", false, lab.FromCorner(12f, 7.5f, 0.9f), PartShape.Gear, ch);
+            MakePart("C7_Part_Blueprint", "안전장치 설계도", false, lab.FromCorner(12f, 7.5f, 0.9f), PartShape.Board, ch);
 
             var labCam1 = SecurityCam("C7_Cam_LabNW", lab.FromCorner(4.4f, 15.6f, 5f), 135f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
             labCam1.range = 18f;
@@ -1680,7 +1680,7 @@ namespace RobotPretend.EditorTools
                 s_C8RackLights.Add(PointLight($"C8_RackLight{i}", front + new Vector3(0, 2.2f, -1.2f), new Color(1f, 0.35f, 0.15f), 5f, 1.2f, L));
             }
             string[] partNames = { "공명 코일", "음성 증폭 칩", "동기화 크리스탈" };
-            PartShape[] shapes = { PartShape.Coil, PartShape.Gear, PartShape.Gear };
+            PartShape[] shapes = { PartShape.Coil, PartShape.Chip, PartShape.Antenna };
             for (int k = 0; k < 3; k++)
             {
                 var part = MakePart($"C8_Part{k}", partNames[k], false, srv.FromCorner(racks[k].x, racks[k].y - 1.0f), shapes[k], ch);
