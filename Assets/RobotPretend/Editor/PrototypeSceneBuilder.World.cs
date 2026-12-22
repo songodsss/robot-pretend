@@ -53,6 +53,51 @@ namespace RobotPretend.EditorTools
         /// 훔친 부품을 여기 가져와 F를 누르면 운반 상자에 담긴다.
         /// </summary>
         /// <summary>
+        /// 계단을 막는 철망. 크기를 줄인 상자 밑에 글자를 달면 글자까지 늘어나서(전에 화면을 넘치던 큰 글자),
+        /// 크기 1의 빈 뿌리 아래에 틀, 창살, 작은 표지판을 따로 둔다. 표지판은 문 폭 안에 들어오는 어두운 판 + 글자.
+        /// </summary>
+        static Transform MakeLockGrille(Transform parent, Vector3 center, float width, string text)
+        {
+            var root = new GameObject("Grille").transform;
+            root.SetParent(parent, false);
+            root.position = center;
+            root.rotation = Quaternion.identity;
+            const float h = 2.6f;
+            GameObject L(string name, Vector3 local, Vector3 size, string mat, bool col)
+            {
+                var g = Box(name, Vector3.zero, size, mat, root, col);
+                g.transform.localPosition = local;
+                return g;
+            }
+            // 막는 판(보이지 않는 충돌) + 틀 + 창살 (어두운 금속)
+            var block = L("Block", Vector3.zero, new Vector3(width, h, 0.08f), "DarkSteel", true);
+            var r = block.GetComponent<Renderer>(); if (r != null) r.enabled = false;
+            L("FrameTop", new Vector3(0, h * 0.5f - 0.04f, 0), new Vector3(width, 0.08f, 0.08f), "Gunmetal", false);
+            L("FrameBottom", new Vector3(0, -h * 0.5f + 0.04f, 0), new Vector3(width, 0.08f, 0.08f), "Gunmetal", false);
+            L("FrameL", new Vector3(-width * 0.5f + 0.04f, 0, 0), new Vector3(0.08f, h, 0.08f), "Gunmetal", false);
+            L("FrameR", new Vector3(width * 0.5f - 0.04f, 0, 0), new Vector3(0.08f, h, 0.08f), "Gunmetal", false);
+            L("Mid", new Vector3(0, -0.3f, 0), new Vector3(width, 0.05f, 0.05f), "Gunmetal", false);
+            int bars = Mathf.Max(3, Mathf.RoundToInt(width / 0.3f));
+            for (int k = 1; k < bars; k++)
+                L("Bar", new Vector3(-width * 0.5f + k * width / bars, 0, 0), new Vector3(0.035f, h, 0.035f), "Gunmetal", false);
+            // 표지판: 어두운 판 + 앞뒤 글자 (판이 가려서 겹쳐 보이지 않는다)
+            float pw = Mathf.Min(1.5f, width - 0.3f);
+            L("SignPlate", new Vector3(0, 0.35f, 0), new Vector3(pw, 0.3f, 0.03f), "BlackRubber", false);
+            L("SignStripe", new Vector3(0, 0.215f, 0), new Vector3(pw, 0.03f, 0.04f), "SafetyYellow", false);
+            var amber = new Color(1f, 0.78f, 0.3f);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var s = new GameObject("Sign_" + text).transform;
+                s.SetParent(root, false);
+                s.localPosition = new Vector3(0, 0.36f, side * 0.025f);
+                s.localRotation = Quaternion.Euler(0, side < 0 ? 0f : 180f, 0);
+                s.localScale = Vector3.one * 0.32f;
+                SignFace(s, "Face", 0f, text, amber).AddComponent<SignFlip>();
+            }
+            return root;
+        }
+
+        /// <summary>
         /// 조합대: 바닥 판 대신 진짜 작업대. 구역 안쪽 벽 쪽(구역의 -Z)에 놓고, 부품은 작업대 위 자리에 차례로 올라간다.
         /// 무거운 부품은 옆 받침대에. 조립 중이면 팔이 움직이고 화면이 빨강 → 초록.
         /// </summary>
@@ -533,24 +578,18 @@ namespace RobotPretend.EditorTools
             var lockGo = new GameObject("StairLock_ProdDown");
             lockGo.transform.SetParent(L, false);
             lockGo.transform.position = core.FromCorner(3.4f, 2.6f, 15.3f);
-            var grille = Box("Grille", core.FromCorner(3.4f, 2.6f, 15.3f), new Vector3(2.2f, 2.6f, 0.08f), "DarkSteel", lockGo.transform);
-            for (int k = 0; k < 6; k++)
-                Box("Bar", core.FromCorner(2.45f + k * 0.38f, 2.55f, 15.3f), new Vector3(0.05f, 2.6f, 0.05f), "SafetyYellow", grille.transform, false);
-            Sign("지하 · 출입 금지", core.FromCorner(3.4f, 2.5f, 16.2f), 0f, new Color(0.9f, 0.75f, 0.2f), grille.transform);
+            var grille = MakeLockGrille(lockGo.transform, core.FromCorner(3.4f, 2.6f, 15.3f), 2.2f, "지하 · 출입 금지");
             var sl = lockGo.AddComponent<StairLock>();
-            sl.grille = grille.transform;
+            sl.grille = grille;
             sl.openFromChapter = 4;
 
             // ---- 3층 → 옥상 계단도 3막(챕터 9) 전까지 막혀 있다 ----
             var roofGo = new GameObject("StairLock_ProdRoof");
             roofGo.transform.SetParent(L, false);
             roofGo.transform.position = core.FromCorner(1.1f, 2.6f, 29.3f);
-            var roofGrille = Box("Grille", core.FromCorner(1.1f, 2.6f, 29.3f), new Vector3(2.1f, 2.6f, 0.08f), "DarkSteel", roofGo.transform);
-            for (int k = 0; k < 6; k++)
-                Box("Bar", core.FromCorner(0.15f + k * 0.38f, 2.55f, 29.3f), new Vector3(0.05f, 2.6f, 0.05f), "SafetyYellow", roofGrille.transform, false);
-            Sign("옥상 · 출입 금지", core.FromCorner(1.1f, 2.5f, 30.2f), 0f, new Color(0.9f, 0.75f, 0.2f), roofGrille.transform);
+            var roofGrille = MakeLockGrille(roofGo.transform, core.FromCorner(1.1f, 2.6f, 29.3f), 2.1f, "옥상 · 출입 금지");
             var rl = roofGo.AddComponent<StairLock>();
-            rl.grille = roofGrille.transform;
+            rl.grille = roofGrille;
             rl.openFromChapter = 9;
             rl.openWhenDetained = false;
 

@@ -105,6 +105,7 @@ namespace RobotPretend.EditorTools
             SaveMat("OffWhite", MaterialUtil.CreateLit(new Color(0.88f, 0.87f, 0.82f), 0.25f));
             SaveMat("Mustard", MaterialUtil.CreateLit(new Color(0.86f, 0.64f, 0.15f), 0.3f));
             SaveMat("DarkSteel", MaterialUtil.CreateLit(new Color(0.22f, 0.24f, 0.27f), 0.5f, 0.6f));
+            SaveMat("Gunmetal", MaterialUtil.CreateLit(new Color(0.16f, 0.17f, 0.19f), 0.55f, 0.8f));
             SaveMat("BlackRubber", MaterialUtil.CreateLit(new Color(0.08f, 0.08f, 0.09f), 0.1f));
             SaveMat("SafetyYellow", MaterialUtil.CreateLit(new Color(0.98f, 0.82f, 0.1f), 0.2f));
             SaveMat("Copper", MaterialUtil.CreateLit(new Color(0.78f, 0.45f, 0.25f), 0.6f, 0.8f));
