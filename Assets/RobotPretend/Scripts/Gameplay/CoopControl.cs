@@ -237,17 +237,17 @@ namespace RobotPretend
         public static void ServerKnock(RobotPlayer who)
         {
             if (who == null) return;
-            if (Solo) { ServerTrain(who.OwnerClientId, TrainKnock); return; }
+            if (Solo) { ServerTrain(who.PlayerId, TrainKnock); return; }
             foreach (var p in RobotPlayer.All)
                 if (p != null && p != who && (p.transform.position - who.transform.position).sqrMagnitude < 64f)
-                { ServerTrain(who.OwnerClientId, TrainKnock); ServerTrain(p.OwnerClientId, TrainKnock); }
+                { ServerTrain(who.PlayerId, TrainKnock); ServerTrain(p.PlayerId, TrainKnock); }
         }
 
         [Rpc(SendTo.Everyone)]
         void TrainRpc(ulong target, int bits)
         {
             var me = RobotPlayer.Local;
-            if (me == null || me.OwnerClientId != target) return;
+            if (me == null || me.PlayerId != target) return;
             int newBits = bits & ~m_MyTrain;
             m_MyTrain = bits;
             if (newBits != 0 && s_Clank != null) AudioSource.PlayClipAtPoint(s_Clank, me.transform.position, 0.35f);
@@ -256,9 +256,9 @@ namespace RobotPretend
         int RoleOf(RobotPlayer p)
         {
             var ids = new List<ulong>();
-            foreach (var q in RobotPlayer.All) if (q != null) ids.Add(q.OwnerClientId);
+            foreach (var q in RobotPlayer.All) if (q != null && !q.IsBot) ids.Add(q.PlayerId); // 훈련 역할은 사람에게만
             ids.Sort();
-            return Mathf.Max(0, ids.IndexOf(p.OwnerClientId)) % RoleText.Length;
+            return Mathf.Max(0, ids.IndexOf(p.PlayerId)) % RoleText.Length;
         }
 
         Transform RoleSpot(int role) => role == 0 ? m_BoardSpot : role == 1 ? stallTerminal : role == 2 ? estopLever : stallLocker;
@@ -276,9 +276,9 @@ namespace RobotPretend
             int done = 0, alive = 0;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == null || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsBrainwashed) continue;
+                if (p == null || p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsBrainwashed) continue;
                 alive++;
-                ulong id = p.OwnerClientId;
+                ulong id = p.PlayerId;
                 Vector3 pos = p.transform.position;
                 if (p.Suspicion.QuotaMet) ServerTrain(id, TrainQuota);
                 if (fwEnded) ServerTrain(id, TrainFirmware);
@@ -435,7 +435,7 @@ namespace RobotPretend
                         case CoopDevice.Kind.Read: return $"[F] {d.label} 보기";
                         case CoopDevice.Kind.Lock: return m_Times[i] > 0 ? null : GroupDone(d.group) ? $"[F] {d.label} 열기" : $"{d.label} · 잠겨 있어요 (단말기에서 정보를 먼저)";
                         case CoopDevice.Kind.Distract: return GameClock.Now - m_Times[i] < d.seconds + 5f ? $"{d.label} · 방금 썼어요" : $"[F] {d.label} (경비 로봇을 끌어요)";
-                        case CoopDevice.Kind.Hold: return m_Holders[i] == me.OwnerClientId ? $"{d.label}을 붙잡고 있어요 (떠나면 {d.seconds:0}초 뒤 닫힘)" : $"[F] {d.label} 붙잡기 (곁에 있는 동안 열림)";
+                        case CoopDevice.Kind.Hold: return m_Holders[i] == me.PlayerId ? $"{d.label}을 붙잡고 있어요 (떠나면 {d.seconds:0}초 뒤 닫힘)" : $"[F] {d.label} 붙잡기 (곁에 있는 동안 열림)";
                         case CoopDevice.Kind.Switch: return GroupDone(d.group) && d.effect == CoopDevice.Effect.Ch10Ready ? $"{d.label} · 풀림" : $"[F] {d.label} 켜기";
                     }
                 }
@@ -452,9 +452,59 @@ namespace RobotPretend
                 if (Near(recordsTerminal, p)) return "[F] 기록 단말기 보기 (재고 위치)";
                 if (Near(shelfSlot, p) && !m_ShelfOpen.Value) return m_KnowCode ? $"[F] 선반 {stockCode} 칸 열기" : "잠긴 선반 칸 · 재고 번호를 모르면 열 수 없어요";
                 if (Near(mistConsole, p)) return MistForced || GameClock.Now < m_MistFrom.Value ? "안개 콘솔 · 뿜는 중" : "[F] 도장 안개 뿜기 (카메라 8초 가림)";
-                if (Near(dockConsole, p)) return m_DockHolder.Value == me.OwnerClientId ? "적재대 문을 붙잡고 있어요 (떠나면 20초 뒤 닫힘)" : "[F] 적재대 문 열기 (곁에 서 있는 동안 열림)";
+                if (Near(dockConsole, p)) return m_DockHolder.Value == me.PlayerId ? "적재대 문을 붙잡고 있어요 (떠나면 20초 뒤 닫힘)" : "[F] 적재대 문 열기 (곁에 서 있는 동안 열림)";
             }
             return null;
+        }
+
+        /// <summary>AI 동료가 눌러도 되는 장치 앞인가 (레버, 안개, 붙잡기, 동시 스위치, 시선 끌기). 단말기 읽기와 잠금은 사람이 푼다.</summary>
+        public static bool BotMayUse(Vector3 p)
+        {
+            var c = Instance;
+            if (c == null || !c.IsSpawned) return false;
+            if (Ch >= 3)
+            {
+                var devs = CoopDevice.All;
+                for (int i = 0; i < devs.Count; i++)
+                {
+                    var d = devs[i];
+                    if (d.chapter != Ch || !d.Near(p)) continue;
+                    return d.kind == CoopDevice.Kind.Hold || d.kind == CoopDevice.Kind.Switch || d.kind == CoopDevice.Kind.Distract;
+                }
+                return false;
+            }
+            if (Ch == 1) return c.Near(c.estopLever, p);
+            if (Ch == 2) return c.Near(c.mistConsole, p) || c.Near(c.dockConsole, p);
+            return false;
+        }
+
+        /// <summary>AI 동료가 눌러도 되는 장치들의 위치 (명령 대상 찾기용).</summary>
+        public static void BotDevices(List<Vector3> into)
+        {
+            into.Clear();
+            var c = Instance;
+            if (c == null) return;
+            if (Ch >= 3)
+            {
+                foreach (var d in CoopDevice.All)
+                    if (d.chapter == Ch && (d.kind == CoopDevice.Kind.Hold || d.kind == CoopDevice.Kind.Switch || d.kind == CoopDevice.Kind.Distract)) into.Add(d.transform.position);
+            }
+            else if (Ch == 1) { if (c.estopLever != null) into.Add(c.estopLever.position); }
+            else if (Ch == 2)
+            {
+                if (c.mistConsole != null) into.Add(c.mistConsole.position);
+                if (c.dockConsole != null) into.Add(c.dockConsole.position);
+            }
+        }
+
+        /// <summary>그 위치의 장치가 붙잡기/동시 스위치처럼 계속 지켜야 하는 것인가.</summary>
+        public static bool BotKeepsPressing(Vector3 p)
+        {
+            if (Ch >= 3)
+                foreach (var d in CoopDevice.All)
+                    if (d.chapter == Ch && d.Near(p)) return d.kind == CoopDevice.Kind.Hold || d.kind == CoopDevice.Kind.Switch;
+            if (Ch == 2 && Instance != null) return Instance.Near(Instance.dockConsole, p);
+            return false;
         }
 
         public bool TryInteract(RobotPlayer me)
@@ -523,7 +573,7 @@ namespace RobotPretend
 
         RobotPlayer Sender(RpcParams rp)
         {
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rp.Receive.SenderClientId) return p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == RobotPlayer.SenderId(rp.Receive.SenderClientId)) return p;
             return null;
         }
 
@@ -565,7 +615,7 @@ namespace RobotPretend
         {
             var who = Sender(rp);
             if (who == null || Ch != 2 || !Near(dockConsole, who.transform.position)) return;
-            m_DockHolder.Value = who.OwnerClientId;
+            m_DockHolder.Value = who.PlayerId;
             ClankRpc(who.transform.position);
         }
 
@@ -593,7 +643,7 @@ namespace RobotPretend
                     m_Fired[i] = false;
                     break;
                 case CoopDevice.Kind.Hold:
-                    m_Holders[i] = who.OwnerClientId;
+                    m_Holders[i] = who.PlayerId;
                     break;
                 case CoopDevice.Kind.Switch:
                     m_Times[i] = now;
@@ -650,7 +700,7 @@ namespace RobotPretend
                 else if (d.kind == CoopDevice.Kind.Hold && m_Holders[i] != ulong.MaxValue)
                 {
                     RobotPlayer holder = null;
-                    foreach (var p in RobotPlayer.All) if (p.OwnerClientId == m_Holders[i]) holder = p;
+                    foreach (var p in RobotPlayer.All) if (p.PlayerId == m_Holders[i]) holder = p;
                     if (holder == null || !d.Near(holder.transform.position) || (holder.Suspicion != null && holder.Suspicion.IsDetained))
                     {
                         m_Holders[i] = ulong.MaxValue;
@@ -719,7 +769,7 @@ namespace RobotPretend
             if (m_DockHolder.Value != ulong.MaxValue)
             {
                 RobotPlayer holder = null;
-                foreach (var p in RobotPlayer.All) if (p.OwnerClientId == m_DockHolder.Value) holder = p;
+                foreach (var p in RobotPlayer.All) if (p.PlayerId == m_DockHolder.Value) holder = p;
                 if (holder == null || ch != 2 || !Near(dockConsole, holder.transform.position) || (holder.Suspicion != null && holder.Suspicion.IsDetained))
                 {
                     m_DockHolder.Value = ulong.MaxValue;

@@ -284,6 +284,9 @@ namespace RobotPretend
 
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
             y += 62;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"보조 유닛 배치: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "AI 동료로 빈자리 채우기 · 방장 설정"))
+                CoopBots.Enabled = !CoopBots.Enabled;
+            y += 62;
             TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), $"배경음악은 게임 중 {GameInput.Label(GameInput.Act.Music)} 키로 끄고 켜요. 조작법은 게임 중 {GameInput.Label(GameInput.Act.Help)} 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
             y += 60;
             if (SaveGame.Exists)

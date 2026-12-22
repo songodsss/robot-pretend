@@ -120,7 +120,7 @@ namespace RobotPretend
             var pool = new List<(RobotPlayer p, NpcWorker npc)>();
             foreach (var p in RobotPlayer.All)
             {
-                if (p.Suspicion == null || p.Suspicion.IsDetained || m_Waiting.ContainsKey(p.OwnerClientId)) continue;
+                if (p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || m_Waiting.ContainsKey(p.PlayerId)) continue; // AI 동료에게는 묻지 않는다
                 NpcWorker near = null; float best = askRange;
                 foreach (var n in npcs)
                 {
@@ -136,17 +136,17 @@ namespace RobotPretend
             // 습관이 없는 로봇 (또는 습관을 흉내 내는 미끼) = 처음부터 기계: 더 깐깐하다
             var habit = pick.npc.GetComponent<NpcHabit>();
             bool strict = habit == null || !habit.WasHuman;
-            if (strict) m_Strict.Add(pick.p.OwnerClientId); else m_Strict.Remove(pick.p.OwnerClientId);
+            if (strict) m_Strict.Add(pick.p.PlayerId); else m_Strict.Remove(pick.p.PlayerId);
             float seconds = strict ? machineAnswerSeconds : answerSeconds;
-            m_Waiting[pick.p.OwnerClientId] = GameClock.Now + seconds + 1.5f; // 지연 여유
-            AskRpc(pick.p.OwnerClientId, q, npcNumber, Random.Range(0, 6), seconds);
+            m_Waiting[pick.p.PlayerId] = GameClock.Now + seconds + 1.5f; // 지연 여유
+            AskRpc(pick.p.PlayerId, q, npcNumber, Random.Range(0, 6), seconds);
         }
 
         [Rpc(SendTo.Everyone)]
         void AskRpc(ulong target, int question, int npcNumber, int order, float seconds)
         {
             var me = RobotPlayer.Local;
-            if (me == null || me.OwnerClientId != target) return;
+            if (me == null || me.PlayerId != target) return;
             var q = Questions[Mathf.Clamp(question, 0, Questions.Length - 1)];
             int[][] orders = { new[] { 0, 1, 2 }, new[] { 0, 2, 1 }, new[] { 1, 0, 2 }, new[] { 1, 2, 0 }, new[] { 2, 0, 1 }, new[] { 2, 1, 0 } };
             var o = orders[Mathf.Clamp(order, 0, 5)];
@@ -174,7 +174,7 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         void AnswerRpc(int kind, RpcParams rpcParams = default)
         {
-            ulong id = rpcParams.Receive.SenderClientId;
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             if (!m_Waiting.Remove(id)) return;
             Judge(id, kind);
         }
@@ -183,7 +183,7 @@ namespace RobotPretend
         {
             foreach (var p in RobotPlayer.All)
             {
-                if (p.OwnerClientId != id || p.Suspicion == null) continue;
+                if (p.PlayerId != id || p.Suspicion == null) continue;
                 float amount = kind == 0 ? rightBonus : kind == 1 ? humanPenalty : kind == 2 ? wrongPenalty : timeoutPenalty;
                 if (amount > 0f && m_Strict.Contains(id)) amount *= machinePenaltyMultiplier;
                 p.Suspicion.Add(amount);
@@ -196,7 +196,7 @@ namespace RobotPretend
         void ResultRpc(ulong target, int kind)
         {
             var me = RobotPlayer.Local;
-            if (me == null || me.OwnerClientId != target) return;
+            if (me == null || me.PlayerId != target) return;
             m_AskActive = false;
             switch (kind)
             {

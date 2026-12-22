@@ -149,14 +149,14 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         public void PackRpc(RpcParams rpcParams = default)
         {
-            ulong id = rpcParams.Receive.SenderClientId;
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             if (m_Packed.Value || m_Delivered.Value || !IsHeldBy(id)) return;
             if (PackingStation.FindNear(transform.position) == null)
             {
                 // 들고 있는 부품은 몸 앞에 있으니, 든 사람 위치로도 한 번 더 본다
                 bool near = false;
                 foreach (var p in RobotPlayer.All)
-                    if (p != null && p.OwnerClientId == id && PackingStation.FindNear(p.transform.position) != null) near = true;
+                    if (p != null && p.PlayerId == id && PackingStation.FindNear(p.transform.position) != null) near = true;
                 if (!near) return;
             }
             m_Packed.Value = true;
@@ -166,7 +166,7 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         public void ToggleHoldRpc(RpcParams rpcParams = default)
         {
-            ulong id = rpcParams.Receive.SenderClientId;
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             if (m_Delivered.Value) return;
 
             if (IsHeldBy(id))
@@ -191,7 +191,7 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         public void StashRpc(byte slot, RpcParams rpcParams = default)
         {
-            ulong id = rpcParams.Receive.SenderClientId;
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             if (heavy || m_Delivered.Value || slot >= SlotCount || m_HolderA.Value != id) return;
             var occupant = StashedIn(id, slot);
             m_HolderA.Value = NoOne;
@@ -209,7 +209,7 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         public void UnstashRpc(RpcParams rpcParams = default)
         {
-            ulong id = rpcParams.Receive.SenderClientId;
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             if (m_StashOwner.Value != id) return;
             foreach (var other in All) if (other.IsHeldBy(id)) return;
             var player = FindPlayer(id);
@@ -295,7 +295,7 @@ namespace RobotPretend
                     return;
                 }
                 if (holder != null && Vector3.Distance(holder.transform.position, transform.position) > aloneReleaseDistance)
-                    ServerRelease(holder.OwnerClientId);
+                    ServerRelease(holder.PlayerId);
             }
         }
 
@@ -378,7 +378,7 @@ namespace RobotPretend
                 CarryKind kind = CarryKind.None;
                 foreach (var part in All)
                 {
-                    if (!part.IsHeldBy(player.OwnerClientId)) continue;
+                    if (!part.IsHeldBy(player.PlayerId)) continue;
                     kind = !part.heavy ? CarryKind.Small
                         : part.HolderCount == 2 || SoloMode ? CarryKind.HeavyPair : CarryKind.HeavyAlone;
                     break;
@@ -391,7 +391,7 @@ namespace RobotPretend
         {
             if (clientId == NoOne) return null;
             foreach (var p in RobotPlayer.All)
-                if (p.OwnerClientId == clientId) return p;
+                if (p.PlayerId == clientId) return p;
             return null;
         }
     }

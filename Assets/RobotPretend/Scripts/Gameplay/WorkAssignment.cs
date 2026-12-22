@@ -93,7 +93,7 @@ namespace RobotPretend
             m_Server.Clear();
             var plan = ch >= 0 && ch < Plan.Length ? Plan[ch] : null;
             var ids = new List<ulong>();
-            foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.OwnerClientId);
+            foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.PlayerId);
             ids.Sort();
             for (int i = 0; i < ids.Count; i++)
             {
@@ -114,7 +114,7 @@ namespace RobotPretend
         void AssignRpc(ulong target, string room)
         {
             var me = RobotPlayer.Local;
-            if (me == null || me.OwnerClientId != target) return;
+            if (me == null || me.PlayerId != target) return;
             m_Mine = string.IsNullOrEmpty(room) ? null : room;
             m_ShowUntil = m_Mine != null ? Time.time + 6f : 0f;
             if (m_Marker != null) { Destroy(m_Marker); m_Marker = null; }

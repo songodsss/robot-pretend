@@ -293,7 +293,7 @@ namespace RobotPretend
 
             RobotPlayer player = null;
             foreach (var p in RobotPlayer.All)
-                if (p.OwnerClientId == rpcParams.Receive.SenderClientId) { player = p; break; }
+                if (p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) { player = p; break; }
             if (player == null) return;
 
             // 거리 확인 (네트워크 지연을 감안해 여유를 둔다)

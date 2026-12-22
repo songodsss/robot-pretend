@@ -71,7 +71,7 @@ namespace RobotPretend
         public void UseGateKeyRpc(RpcParams rpcParams = default)
         {
             RobotPlayer who = null;
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rpcParams.Receive.SenderClientId) who = p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) who = p;
             if (who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
             var g = ChapterGate.For(Chapter);
             if (g == null || !g.NeedsKey || !g.IsNearReader(who.transform.position) || !m_HatchOpen.Value) return;
@@ -358,9 +358,9 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         public void RescueRpc(RpcParams rpcParams = default)
         {
-            ulong sender = rpcParams.Receive.SenderClientId;
+            ulong sender = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
             RobotPlayer rescuer = null;
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == sender) rescuer = p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == sender) rescuer = p;
             var cell = HoldingCell.Instance;
             if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
             if (!cell.IsNearPanel(rescuer.transform.position) || m_RescueStart.Value >= 0) return;
@@ -372,7 +372,7 @@ namespace RobotPretend
         {
             if (m_RescueStart.Value < 0) return;
             RobotPlayer rescuer = null;
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == m_Rescuer.Value) rescuer = p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == m_Rescuer.Value) rescuer = p;
             var cell = HoldingCell.Instance;
             bool ok = rescuer != null && cell != null && rescuer.Suspicion != null && !rescuer.Suspicion.IsDetained
                       && !rescuer.IsBrainwashed && cell.IsNearPanel(rescuer.transform.position) && HoldingCell.AnyoneDetained();
@@ -387,9 +387,10 @@ namespace RobotPretend
         /// <summary>움직일 수 있는 사람이 하나도 없다 (모두 갇혔거나 재세뇌됨) → 체크포인트.</summary>
         bool AllPlayersDetained()
         {
-            if (RobotPlayer.All.Count == 0) return false;
+            // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
+            if (RobotPlayer.HumanCount == 0) return false;
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed)) return false;
+                if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed))) return false;
             return true;
         }
 
@@ -474,7 +475,7 @@ namespace RobotPretend
             {
                 if (p == null) continue;
                 var s = p.Suspicion;
-                m_StartSnap[p.OwnerClientId] = new StartSnap
+                m_StartSnap[p.PlayerId] = new StartSnap
                 {
                     pos = p.transform.position, yaw = p.transform.eulerAngles.y,
                     sus = s != null ? s.Value : 0f, record = s != null ? s.RecordValue : 0f,
@@ -505,14 +506,14 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
             {
                 if (p == null) continue;
-                if (m_StartSnap.TryGetValue(p.OwnerClientId, out var snap))
+                if (m_StartSnap.TryGetValue(p.PlayerId, out var snap))
                 {
                     if (p.Suspicion != null) p.Suspicion.ServerRestore(snap.sus, snap.record);
                     p.TeleportRpc(snap.pos + Vector3.up * 0.3f, snap.yaw);
                 }
                 else
                 {
-                    var spawn = SpawnPoint.Get((int)p.OwnerClientId, false);
+                    var spawn = SpawnPoint.Get(p.Slot, false);
                     if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
                 }
             }
@@ -529,7 +530,7 @@ namespace RobotPretend
         }
         static RobotPlayer FindPlayer(ulong id)
         {
-            foreach (var p in RobotPlayer.All) if (p != null && p.OwnerClientId == id) return p;
+            foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == id) return p;
             return null;
         }
         public static float RestartFxAt = -100f;
@@ -546,7 +547,7 @@ namespace RobotPretend
                     if (toLobby) p.Suspicion.ServerResetAll();
                     else if (!keepRoutine) p.Suspicion.ServerResetToRecord();
                 }
-                var spawn = teleport ? SpawnPoint.Get((int)p.OwnerClientId, toLobby) : null;
+                var spawn = teleport ? SpawnPoint.Get(p.Slot, toLobby) : null;
                 if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
                 p.RefillBatteryRpc();
             }
@@ -635,6 +636,7 @@ namespace RobotPretend
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
             ServerResetChapterState();
+            if (CoopBots.Instance != null) CoopBots.Instance.ServerClear();
             ResetPlayersAndGuards(toLobby: true);
             m_State.Value = (byte)State.Lobby;
         }
@@ -664,9 +666,10 @@ namespace RobotPretend
             m_CheckpointCycle.Value = 0;
             m_SkipTutorial.Value = m_Chapter.Value > 1; // 튜토리얼은 챕터 1에만
             if (SaveGame.ResumeRequested) ServerApplySave();
+            m_State.Value = (byte)State.Playing;
+            if (CoopBots.Instance != null) CoopBots.Instance.ServerSync(); // 빈자리를 AI 동료로
             ServerSnapshotStart();
             ServerSave(cleared: false); // 이 챕터의 시작 = 저장 지점
-            m_State.Value = (byte)State.Playing;
         }
 
         /// <summary>저장된 진행(단서, 능력, 업그레이드, 체크포인트 사이클)을 이어받는다. 부품은 처음 자리부터.</summary>
@@ -686,7 +689,7 @@ namespace RobotPretend
             if (d.startSuspicion != null)
             {
                 var ids = new List<ulong>();
-                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.OwnerClientId);
+                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.PlayerId);
                 ids.Sort();
                 for (int i = 0; i < ids.Count; i++)
                 {
@@ -721,7 +724,7 @@ namespace RobotPretend
                 d.voiceLogHeard |= m_VoiceLogHeard.Value;
                 // 챕터 시작 때의 의심 게이지 (사람 순서대로)
                 var ids = new List<ulong>();
-                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.OwnerClientId);
+                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.PlayerId);
                 ids.Sort();
                 d.startSuspicion = new float[ids.Count];
                 d.startRecord = new float[ids.Count];

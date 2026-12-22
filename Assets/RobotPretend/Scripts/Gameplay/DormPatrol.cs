@@ -126,7 +126,7 @@ namespace RobotPretend
         {
             var players = new List<RobotPlayer>();
             foreach (var p in RobotPlayer.All) if (p != null && p.IsSpawned) players.Add(p);
-            players.Sort((x, y) => x.OwnerClientId.CompareTo(y.OwnerClientId));
+            players.Sort((x, y) => x.PlayerId.CompareTo(y.PlayerId));
             if (booth.playerIndex < 0 || booth.playerIndex >= players.Count) return; // 빈 칸 (사람 수보다 많은 칸)
             var owner = players[booth.playerIndex];
             if (owner.Suspicion == null || owner.Suspicion.IsDetained) return;

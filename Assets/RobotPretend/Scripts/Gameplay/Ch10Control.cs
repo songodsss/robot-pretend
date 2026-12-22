@@ -101,7 +101,7 @@ namespace RobotPretend
         void RestoreRpc(int index, RpcParams rpcParams = default)
         {
             RobotPlayer who = null;
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rpcParams.Receive.SenderClientId) who = p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) who = p;
             if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
             if (index < 0 || relays == null || index >= relays.Length || RelayNear(who.transform.position) != index) return;
             m_Down.Value &= (byte)~(1 << index);

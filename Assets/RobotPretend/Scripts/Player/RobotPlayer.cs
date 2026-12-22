@@ -27,6 +27,23 @@ namespace RobotPretend
         public static RobotPlayer Local { get; private set; }
         public static readonly List<RobotPlayer> All = new List<RobotPlayer>();
 
+        // ---- AI 동료 (빈자리를 채우는 로봇, 호스트가 움직인다) ----
+        readonly NetworkVariable<byte> m_BotIndex = new NetworkVariable<byte>(0);
+        /// <summary>빈자리를 채우는 AI 동료인가.</summary>
+        public bool IsBot => m_BotIndex.Value > 0;
+        public int BotIndex => m_BotIndex.Value;
+        /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 접속 번호, AI = 1000+).</summary>
+        public ulong PlayerId => IsBot ? 1000UL + m_BotIndex.Value : OwnerClientId;
+        /// <summary>시작 자리와 번호판에 쓰는 순번 (AI는 뒤쪽 자리부터).</summary>
+        public int Slot => IsBot ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)OwnerClientId;
+        /// <summary>서버: AI 동료가 장치를 만지는 동안 그 AI (호스트가 대신 보내는 요청을 그 AI의 것으로 본다).</summary>
+        public static RobotPlayer ActingBot;
+        public static ulong SenderId(ulong sender) => ActingBot != null && sender == NetworkManager.ServerClientId ? ActingBot.PlayerId : sender;
+        public static int HumanCount { get { int n = 0; foreach (var p in All) if (p != null && !p.IsBot) n++; return n; } }
+        /// <summary>서버: 스폰하기 전에 AI 동료로 정한다.</summary>
+        public void ServerInitBot(byte index) { m_BotIndex.Value = index; }
+        BotBrain m_Brain;
+
         [Header("속도 (m/s)")]
         [Tooltip("평범한 작업 로봇의 걸음. 카메라 앞에서는 이 속도로 걸어야 안전하다.")]
         public float walkSpeed = 2.2f;
@@ -155,7 +172,7 @@ namespace RobotPretend
         public Vector3 HeadPoint => transform.position + Vector3.up * 1.65f;
 
         /// <summary>화면에 보일 유닛 번호. U-07, U-11, U-15 ...</summary>
-        public string UnitName => m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + (int)OwnerClientId * 4:00}";
+        public string UnitName => m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + Slot * 4:00}";
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
@@ -169,7 +186,7 @@ namespace RobotPretend
         {
             if (debugAllAbilities) return true;
             Ability have = Ability.None;
-            if (IsOwner)
+            if (IsOwner && !IsBot)
                 have |= TutorialDirector.Instance != null ? TutorialDirector.Instance.Unlocked : Ability.Basic;
             else
                 have |= Ability.Basic;
@@ -192,7 +209,18 @@ namespace RobotPretend
         public override void OnNetworkSpawn()
         {
             All.Add(this);
-            if (IsOwner)
+            if (IsBot)
+            {
+                if (IsServer)
+                {
+                    m_Battery.Value = BatteryMax;
+                    m_Brain = gameObject.AddComponent<BotBrain>();
+                    m_Brain.Init(this);
+                }
+                var voice = GetComponent<VoiceChat>();
+                if (voice != null) voice.enabled = false;
+            }
+            else if (IsOwner)
             {
                 Local = this;
                 m_Battery.Value = BatteryMax;
@@ -203,7 +231,7 @@ namespace RobotPretend
                 // 시작 위치: 기지에 모여 있는 중이면 숨은 기지, 챕터 중이면 내 번호의 작업대 앞
                 var director = ChapterDirector.Instance;
                 bool lobby = director != null && director.IsInLobby;
-                var spawn = SpawnPoint.Get((int)OwnerClientId, lobby);
+                var spawn = SpawnPoint.Get(Slot, lobby);
                 if (spawn != null) TeleportLocal(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
             }
         }
@@ -234,7 +262,7 @@ namespace RobotPretend
             if (visual == null) return;
             if (!IsBrainwashed) { if (m_HabitPlayedAt > -999f) { visual.habitHeadTilt = 0f; m_HabitPlayedAt = -999f; } return; }
             // 모든 컴퓨터에서 같은 때에 나오도록 게임 시계로 정한다
-            double phase = (GameClock.Now + OwnerClientId * 47.0) % brainwashedHabitPeriod;
+            double phase = (GameClock.Now + PlayerId * 47.0) % brainwashedHabitPeriod;
             const float dur = 3.2f;
             if (phase < dur)
             {
@@ -256,22 +284,27 @@ namespace RobotPretend
             if (!IsOwner) return;
             CheckFellOutOfWorld();
 
-            var tutorial = TutorialDirector.Instance;
+            bool bot = IsBot && m_Brain != null;
+            var tutorial = bot ? null : TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
-            bool inputEnabled = !autopilot && !ClueJournal.IsOpen && !CutscenePlayer.Playing && !IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
-            UpdateMuffle();
-            Vector2 move = inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
+            bool inputEnabled = bot ? !IsBrainwashed
+                : !autopilot && !ClueJournal.IsOpen && !CutscenePlayer.Playing && !IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+            if (!bot) UpdateMuffle();
+            Vector2 move = !bot && inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
+            bool runIn = bot ? m_Brain.Run : GameInput.RunHeld;
+            bool jumpIn = bot ? m_Brain.ConsumeJump() : GameInput.JumpPressed;
+            bool dashIn = !bot && GameInput.DashPressed;
 
-            // ---- 이동 방향 (카메라 기준) ----
-            float yaw = PlayerCamera.Instance != null ? PlayerCamera.Instance.Yaw : transform.eulerAngles.y;
+            // ---- 이동 방향 (카메라 기준, AI는 두뇌가 정한 방향) ----
+            float yaw = bot ? m_Brain.Yaw : PlayerCamera.Instance != null ? PlayerCamera.Instance.Yaw : transform.eulerAngles.y;
             Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 wishDir = yawRot * new Vector3(move.x, 0f, move.y);
+            Vector3 wishDir = bot ? (inputEnabled ? Vector3.ClampMagnitude(m_Brain.Wish, 1f) : Vector3.zero) : yawRot * new Vector3(move.x, 0f, move.y);
             bool moving = wishDir.sqrMagnitude > 0.01f;
 
             // ---- 달리기 (로봇 능력, 배터리 소모) ----
             bool canRun = carry == CarryKind.None || carry == CarryKind.Small;
-            bool running = inputEnabled && moving && GameInput.RunHeld && canRun && m_Battery.Value > 0f && Can(Ability.Run);
+            bool running = inputEnabled && moving && runIn && canRun && m_Battery.Value > 0f && Can(Ability.Run);
 
             float speed = running ? runSpeed : walkSpeed;
             if (carry == CarryKind.Small) speed *= smallCarrySpeedMultiplier;
@@ -281,20 +314,20 @@ namespace RobotPretend
             // ---- 점프 (로봇 능력, 배터리 소모) ----
             bool grounded = m_Controller.isGrounded;
             if (grounded && m_VerticalVelocity < 0f) m_VerticalVelocity = -2f;
-            bool super = GameInput.RunHeld && Can(Ability.SuperJump);
+            bool super = runIn && Can(Ability.SuperJump);
             float cost = super ? superJumpCost * (ClueDirector.SuperJumpQuiet ? 0.75f : 1f) : jumpCost;
-            if (inputEnabled && Can(Ability.Jump) && GameInput.JumpPressed && grounded && carry == CarryKind.None && m_Battery.Value >= cost)
+            if (inputEnabled && Can(Ability.Jump) && jumpIn && grounded && carry == CarryKind.None && m_Battery.Value >= cost)
             {
                 m_VerticalVelocity = Mathf.Sqrt(2f * (super ? superJumpHeight : jumpHeight) * -gravity);
                 m_Battery.Value = Mathf.Max(0f, m_Battery.Value - cost);
             }
             // 기본 점프: 높이 뛰기를 풀기 전에도 낮게는 뛸 수 있다 (배터리 안 씀). 카메라에 보이면 공중에 뜬 만큼 의심은 오른다
-            else if (inputEnabled && !Can(Ability.Jump) && Can(Ability.Move) && GameInput.JumpPressed && grounded && carry == CarryKind.None)
+            else if (inputEnabled && !Can(Ability.Jump) && Can(Ability.Move) && jumpIn && grounded && carry == CarryKind.None)
                 m_VerticalVelocity = Mathf.Sqrt(2f * hopHeight * -gravity);
             m_VerticalVelocity += gravity * Time.deltaTime;
 
             // ---- 슬라이딩: 달리다가 대시 키 → 몸을 낮춰 미끄러진다. 낮은 틈이나 반쯤 닫힌 셔터 밑을 지나간다 ----
-            if (inputEnabled && running && grounded && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
+            if (inputEnabled && running && grounded && Can(Ability.Dash) && dashIn && Time.time >= m_DashReadyAt
                 && carry == CarryKind.None && m_Battery.Value >= dashCost * 0.7f)
             {
                 m_SlideDir = transform.forward;
@@ -306,7 +339,7 @@ namespace RobotPretend
             UpdateSlideCapsule(sliding);
 
             // ---- 대시 (로봇 능력, 배터리 소모): 짧게 확 튀어 나간다 ----
-            if (!sliding && inputEnabled && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
+            if (!sliding && inputEnabled && Can(Ability.Dash) && dashIn && Time.time >= m_DashReadyAt
                 && carry == CarryKind.None && m_Battery.Value >= dashCost)
             {
                 m_DashDir = moving ? wishDir.normalized : yawRot * Vector3.forward;
@@ -344,8 +377,8 @@ namespace RobotPretend
             battery = Mathf.Clamp(battery, 0f, BatteryMax);
             if (!Mathf.Approximately(battery, m_Battery.Value)) m_Battery.Value = battery;
 
-            // ---- 작업대 동작 / 상호작용 ----
-            if (inputEnabled)
+            // ---- 작업대 동작 / 상호작용 (AI는 두뇌가 직접 한다) ----
+            if (inputEnabled && !bot)
             {
                 if (Can(Ability.Work)) HandleWork();
                 if (Can(Ability.Interact) && GameInput.InteractPressed) HandleInteract();
@@ -381,8 +414,8 @@ namespace RobotPretend
             if (running) flags |= Flag.Running;
             if (dashing) flags |= Flag.Dashing;
             if (!m_Controller.isGrounded) flags |= Flag.Airborne;
-            var voice = GetComponent<VoiceChat>();
-            bool talking = voice != null ? voice.IsSpeaking : (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld);
+            var voice = bot ? null : GetComponent<VoiceChat>();
+            bool talking = !bot && (voice != null && voice.enabled ? voice.IsSpeaking : (inputEnabled && Can(Ability.Talk) && GameInput.TalkHeld));
             if (talking) flags |= Flag.Talking;
             if (Time.time < m_WorkingUntil || autopilot) flags |= Flag.Working;
             if (tutorial != null && !tutorial.IsComplete) flags |= Flag.InTutorial;
@@ -407,7 +440,55 @@ namespace RobotPretend
             if (GameInput.WorkQPressed) pressed = 'Q';
             else if (GameInput.WorkEPressed) pressed = 'E';
             if (pressed == '\0') return;
+            ProcessWorkKey(pressed);
+        }
 
+        /// <summary>AI 동료: 작업대 앞에서 다음 동작을 (틀리지 않고) 한 번 한다.</summary>
+        public void BotWorkStep()
+        {
+            if (Workstation.FindNear(transform.position) == null) { m_WorkIndex = 0; return; }
+            ProcessWorkKey(s_WorkPattern[m_WorkIndex]);
+        }
+
+        /// <summary>AI 동료: F를 누른 것처럼 (단서, 음성 기록, 기지 단말기는 건드리지 않는다).</summary>
+        public void BotInteract()
+        {
+            ActingBot = this;
+            try
+            {
+                foreach (var part in Part.All)
+                    if (part.IsHeldBy(PlayerId))
+                    {
+                        if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) part.PackRpc();
+                        else part.ToggleHoldRpc();
+                        return;
+                    }
+                var cage = HoldingCell.Instance;
+                if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained() && ChapterDirector.Instance != null)
+                {
+                    m_PressUntil = Time.time + 0.9f;
+                    ChapterDirector.Instance.RescueRpc();
+                    return;
+                }
+                if (CoopControl.Instance != null && CoopControl.BotMayUse(transform.position))
+                {
+                    m_PressUntil = Time.time + 0.9f;
+                    CoopControl.Instance.TryInteract(this);
+                }
+            }
+            finally { ActingBot = null; }
+        }
+
+        /// <summary>AI 동료: 이 부품을 집는다.</summary>
+        public void BotGrab(Part part)
+        {
+            if (part == null || !part.CanBeGrabbed) return;
+            ActingBot = this;
+            try { part.ToggleHoldRpc(); } finally { ActingBot = null; }
+        }
+
+        void ProcessWorkKey(char pressed)
+        {
             if (pressed == s_WorkPattern[m_WorkIndex])
             {
                 m_WorkIndex = (m_WorkIndex + 1) % s_WorkPattern.Length;
@@ -457,7 +538,7 @@ namespace RobotPretend
             // 1) 들고 있으면: 포장대 앞이면 상자에 담고, 아니면 내려놓기
             foreach (var part in Part.All)
             {
-                if (part.IsHeldBy(OwnerClientId))
+                if (part.IsHeldBy(PlayerId))
                 {
                     if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) part.PackRpc();
                     else part.ToggleHoldRpc();
@@ -536,13 +617,13 @@ namespace RobotPretend
             int slot = GameInput.SlotPressed;
             if (slot < 0) return;
             Part held = null;
-            foreach (var part in Part.All) if (part.IsHeldBy(OwnerClientId)) { held = part; break; }
+            foreach (var part in Part.All) if (part.IsHeldBy(PlayerId)) { held = part; break; }
             if (held != null)
             {
                 if (!held.IsHeavy) held.StashRpc((byte)slot);
                 return;
             }
-            var inSlot = Part.StashedIn(OwnerClientId, slot);
+            var inSlot = Part.StashedIn(PlayerId, slot);
             if (inSlot != null) inSlot.UnstashRpc();
         }
 
@@ -550,7 +631,7 @@ namespace RobotPretend
         public string GetInteractHint()
         {
             foreach (var part in Part.All)
-                if (part.IsHeldBy(OwnerClientId))
+                if (part.IsHeldBy(PlayerId))
                     return !part.IsPacked && PackingStation.FindNear(transform.position) != null
                         ? $"[F] {part.DisplayName} 운반 상자에 포장하기"
                         : part.IsHeavy && Carry == CarryKind.HeavyAlone
@@ -782,7 +863,7 @@ namespace RobotPretend
             if (transform.position.y > -60f) return;
             var director = ChapterDirector.Instance;
             bool lobby = director != null && director.IsInLobby;
-            var spawn = SpawnPoint.Get((int)OwnerClientId, lobby);
+            var spawn = SpawnPoint.Get(Slot, lobby);
             Debug.LogWarning($"[RobotPretend] 바닥 아래로 떨어짐: 위치 {transform.position}, 기지={lobby}, 시작 자리={(spawn != null ? spawn.name + " " + spawn.position : "없음")}");
             if (spawn != null) TeleportLocal(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
             else TeleportLocal(new Vector3(0f, 2f, 0f), 0f);

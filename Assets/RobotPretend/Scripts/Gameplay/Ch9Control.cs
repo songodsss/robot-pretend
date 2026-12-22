@@ -117,7 +117,7 @@ namespace RobotPretend
         void LightRpc(int index, RpcParams rpcParams = default)
         {
             RobotPlayer who = null;
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rpcParams.Receive.SenderClientId) who = p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) who = p;
             if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained || m_Unlocked.Value) return;
             if (index < 0 || index > 2 || ConsoleNear(who.transform.position) != index) return;
             if (index == 0) m_Lit0.Value = GameClock.Now;
