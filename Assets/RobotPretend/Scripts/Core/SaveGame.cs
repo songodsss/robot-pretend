@@ -26,6 +26,8 @@ namespace RobotPretend
             public string slotNames = ""; // 네 자리의 이름 (PlayerMemories)
             public int upgrades;
             public int abilities;
+            public int heard;    // 암호를 들은 몸 부위 (아직 안 풀었을 수도)
+            public int bodyOpen; // 능력 아닌 몸 부위 중 풀린 것 (조용한 착지)
             public bool voiceLogHeard;
             public string savedAt = "";
         }

@@ -96,6 +96,29 @@ namespace RobotPretend
         /// <summary>음성 기록으로 팀 전체에게 풀린 로봇 능력.</summary>
         readonly NetworkVariable<ushort> m_TeamAbilities = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>녹음에서 암호를 들은 몸 부위 (능력 비트 + QuietLand). 들어도 바로 풀리지 않고, 수첩의 몸 화면에서 암호를 넣어야 풀린다.</summary>
+        readonly NetworkVariable<ushort> m_Heard = new NetworkVariable<ushort>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>능력이 아닌 몸 부위 중 풀린 것 (QuietLand).</summary>
+        readonly NetworkVariable<ushort> m_BodyOpen = new NetworkVariable<ushort>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>몸 부위 "조용한 착지" (능력 비트와 겹치지 않는 맨 윗 비트).</summary>
+        public const ushort QuietLand = 1 << 15;
+        public ushort HeardCodes => m_Heard.Value;
+        public bool BodyUnlocked(ushort bit) => bit == QuietLand ? (m_BodyOpen.Value & bit) != 0 : (m_TeamAbilities.Value & bit) == bit;
+        public static bool QuietLandOpen => Instance != null && Instance.IsSpawned && (Instance.m_BodyOpen.Value & QuietLand) != 0;
+
+        /// <summary>서버: 녹음에서 암호를 들었다 (풀리는 건 몸 화면에서).</summary>
+        public void ServerHear(ushort bits) { if (IsServer && bits != 0) m_Heard.Value |= bits; }
+
+        /// <summary>몸 화면에서 맞는 암호를 넣었다: 팀 전체 몸의 그 부위가 풀린다.</summary>
+        [Rpc(SendTo.Server)]
+        public void UnlockBodyRpc(ushort bit)
+        {
+            if ((m_Heard.Value & bit) == 0) return; // 아직 듣지 못한 암호
+            if (bit == QuietLand) m_BodyOpen.Value |= bit;
+            else m_TeamAbilities.Value |= bit;
+        }
         /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
         /// <summary>지금 몇 번째 사이클인가 (0부터).</summary>
         readonly NetworkVariable<int> m_CycleIndex = new NetworkVariable<int>(0,
@@ -224,12 +247,13 @@ namespace RobotPretend
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
         {
             var added = (Ability)(current & ~previous);
+            BodyUnlock.OnUnlocked((ushort)(current & ~previous));
             var names = new System.Collections.Generic.List<string>();
             foreach (Ability one in new[] { Ability.Run, Ability.Jump, Ability.Dash, Ability.SuperJump, Ability.Jam, Ability.Disguise })
                 if ((added & one) != 0) names.Add(AbilityNames.Korean(one));
             if (names.Count == 0) return;
             if (names.Count > 1) return; // 이어하기로 앞 챕터 능력을 한꺼번에 되찾을 때는 알리지 않는다 (해금은 기록마다 하나씩)
-            m_Toast = "로봇 능력 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
+            m_Toast = "몸 제한 해제: " + string.Join(", ", names) + "\n카메라 앞에서 쓰면 불량 의심이 크게 올라요";
             m_ToastUntil = Time.time + 6f;
         }
 
@@ -368,7 +392,7 @@ namespace RobotPretend
             m_VoiceLogStart.Value = GameClock.Now;
             m_VoiceLogHeard.Value = true;
             var log = VoiceLog.First;
-            if (log != null) m_TeamAbilities.Value |= (ushort)log.unlocks; // 팀 전체에게 능력 해제
+            if (log != null) m_Heard.Value |= (ushort)log.unlocks; // 암호를 들었다: 몸 화면에서 풀 수 있다
         }
 
         // ---------------- 수용 케이지 / 체크포인트 ----------------
@@ -630,7 +654,7 @@ namespace RobotPretend
         public void ServerUnlock(Ability abilities)
         {
             if (!IsServer || abilities == Ability.None) return;
-            m_TeamAbilities.Value |= (ushort)abilities;
+            m_Heard.Value |= (ushort)abilities; // 기록의 암호를 들었다. 실제로 푸는 건 수첩의 몸 화면에서
         }
 
         [Rpc(SendTo.Server)]
@@ -709,6 +733,8 @@ namespace RobotPretend
             if (m_Chapter.Value >= 4) m_TeamAbilities.Value |= (ushort)Ability.SuperJump; // 챕터 3: 슈퍼점프
             if (m_Chapter.Value >= 6) m_TeamAbilities.Value |= (ushort)Ability.Jam; // 챕터 5: 통신 방해
             if (m_Chapter.Value >= 7) m_TeamAbilities.Value |= (ushort)Ability.Disguise; // 챕터 6: 스캔 위장
+            if (m_Chapter.Value >= 5) m_BodyOpen.Value |= QuietLand; // 챕터 4: 조용한 착지
+            m_Heard.Value |= (ushort)(m_TeamAbilities.Value | m_BodyOpen.Value); // 이미 풀린 것은 들은 것으로
             ResetPlayersAndGuards(teleport: teleport, keepRoutine: keepRoutine || !teleport);
             // 이어진 공장 안에서 걸어서 넘어가면 12분 생산 주기(시계, 점호, 전수 검사, 펌웨어 업데이트)는 끊기지 않고 그대로 흐른다.
             // 사이클 횟수(실패 판정)만 이 챕터 기준으로 다시 센다.
@@ -744,6 +770,8 @@ namespace RobotPretend
             var d = SaveGame.Load();
             if (d.chapter != Chapter) { m_TeamAbilities.Value |= (ushort)d.abilities; return; } // 다른 챕터를 골랐다: 능력만
             m_TeamAbilities.Value |= (ushort)d.abilities;
+            m_Heard.Value |= (ushort)(d.heard | d.abilities);
+            m_BodyOpen.Value |= (ushort)d.bodyOpen;
             m_VoiceLogHeard.Value = d.voiceLogHeard;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades, d.foundClues2);
             if (ClueDirector.Instance != null && !string.IsNullOrEmpty(d.slotNames)) ClueDirector.Instance.ServerSetNames(d.slotNames);
@@ -775,6 +803,8 @@ namespace RobotPretend
             if (Chapter == TestChapter) return; // 시험장은 저장하지 않는다
             var d = SaveGame.Load();
             d.abilities |= m_TeamAbilities.Value;
+            d.heard |= m_Heard.Value;
+            d.bodyOpen |= m_BodyOpen.Value;
             if (cleared)
             {
                 d.clearedMask |= 1 << Chapter;

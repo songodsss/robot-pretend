@@ -6,7 +6,8 @@ namespace RobotPretend
     /// <summary>
     /// 네 사람의 기억 (design/dialogue/player-memories-2026-12-23.md).
     /// - 자리(Slot) 0~3 = U-07 · U-11 · U-15 · U-19.
-    /// - 이름: 챕터 2 사원증에서 사원증 받던 기억이 나오고 각자 이름을 직접 쓴다. 그 뒤 동료 화면에는 그 이름이 보인다.
+    /// - 이름: 챕터 2 사원증에서 이름이 궁금해지고(기억이 끊긴다), 챕터 3 캣워크에서 누가 부르는 소리, 챕터 4 압수품 선반의
+    ///   내 번호 상자를 열면 이름을 직접 쓴다. 못 열고 지나가면 챕터 5를 시작할 때. 그 뒤 동료 화면에는 그 이름이 보인다.
     ///   오르도와 공장 로봇은 챕터 10까지 번호로 부른다. 비우면 기본 이름, AI와 빈 자리도 기본 이름.
     /// - 내 자리의 기억은 정해진 장소에서 내 화면에만 자막으로. 사람이 맡지 않은 자리(빈 자리, AI 자리)의 기억은
     ///   같은 장소의 녹음기로 누구나 듣는다.
@@ -46,7 +47,7 @@ namespace RobotPretend
         public static string TeamName(int slot)
         {
             if (HasName(slot)) return RawName(slot);
-            if (!HumanInSlot(slot) && ChapterDirector.Current >= 2 && slot >= 0 && slot < Names.Length) return Names[slot];
+            if (!HumanInSlot(slot) && ChapterDirector.Current >= 5 && slot >= 0 && slot < Names.Length) return Names[slot];
             return null;
         }
 
@@ -109,7 +110,12 @@ namespace RobotPretend
             M(3, 3, "ch3_a_logbook", "Q, E, Q. 잊어버릴까 봐 작업대 밑에 적어 놨다."),
             M(3, 5, "ch5_c_ordolog", "야간 근무 때마다 무전이 왔다. 신입, 밥은 먹었어? 그 목소리만 들리면 마음이 놓였다."),
             M(3, 6, "ch6_a_checkpoint", "밖에서 그 목소리가 불렀다. 두드린다고 했는데, 안 두드렸다. 그래도 열었다. ...그 사람은 돌아온 적이 없다."),
+
+            // 챕터 3, 캣워크에 처음 올라섰을 때 (네 사람 모두 저마다). 저장 비트가 밀리지 않게 맨 뒤에 둔다.
+            Call(0), Call(1), Call(2), Call(3),
         };
+
+        static Memory Call(int slot) => new Memory { slot = slot, chapter = 3, anchor = "room:catwalk", lines = new[] { "(아래에서 누가 부르는 소리가 겹쳐 들린다.)", "누군가 · (지직) 씨, 퇴근 안 해요?", "내 목소리 · ...나를 불렀어. 분명히." } };
 
         static Memory M(int slot, int ch, string anchor, params string[] lines) => new Memory { slot = slot, chapter = ch, anchor = anchor, lines = lines };
 
@@ -289,23 +295,31 @@ namespace RobotPretend
             bool m_FocusSet, m_NameAsked;
             int m_NameMemory = -1;
 
+            /// <summary>챕터 2 사원증: 이름이 궁금해지고 기억이 끊긴다 (입력 없음).</summary>
             static string[] CardIntro(int slot) => new[]
             {
                 slot == Doha ? "(화면이 흐려진다. 방문증 발급 창구. 플래시가 한 번 터진다.)" : "(화면이 흐려진다. 사원증 발급 창구. 플래시가 한 번 터진다.)",
                 "창구 직원 · 다 됐습니다. (지직) 씨. 환영합니다.",
-                slot == Doha ? "(손에 방문증이 놓인다. 사진은 보이는데, 이름 칸만 지직거린다.)" : "(손에 사원증이 놓인다. 사진은 보이는데, 이름 칸만 지직거린다.)",
-                "내 목소리 · ...방금 뭐라고 불렀지?",
-                "내 목소리 · 내 이름이... 뭐였지?",
+                "내 목소리 · ...방금 뭐라고 불렀지? 내 이름이... 뭐였지?",
+                "(기억이 끊긴다.)",
+            };
+
+            /// <summary>챕터 4 압수품 선반의 내 상자: 이번에는 끊기지 않고 이름을 쓴다.</summary>
+            static string[] BoxIntro(int slot) => new[]
+            {
+                "(상자에 내 번호가 적혀 있다. 안쪽에 떼어 낸 이름표가 하나 있다.)",
+                slot == Doha ? "(방문증 발급 창구. 이번에는 기억이 끊기지 않는다.)" : "(사원증 발급 창구. 이번에는 기억이 끊기지 않는다.)",
+                "내 목소리 · 내 이름은...",
             };
             const float CardLine = 3.6f;
 
             /// <summary>사원증 기억을 틀고, 끝나면 이름 칸을 연다. memoryIndex = 이어서 틀 내 챕터 2 기억 (없으면 -1).</summary>
-            void BeginNaming(RobotPlayer me, int memoryIndex)
+            void BeginNaming(RobotPlayer me, int memoryIndex, bool fromBox = true)
             {
                 m_NameAsked = true;
                 m_NameMemory = memoryIndex;
                 Flash();
-                var intro = CardIntro(me.Slot);
+                var intro = fromBox ? BoxIntro(me.Slot) : new[] { "(사원증 발급 창구. 기억이 다시 떠오른다.)", "내 목소리 · 내 이름은..." };
                 m_BusyUntil = Time.time + 9999f;
                 if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("기억", intro, CardLine, false);
                 StoryLines.Runner.Instance.After(intro.Length * CardLine + 0.3f, () =>
@@ -314,6 +328,65 @@ namespace RobotPretend
                     m_Typed = PlayerPrefs.GetString("my_name", "");
                     m_FocusSet = false;
                 });
+            }
+
+            static bool LinesPlaying => ClueDirector.Instance != null && ClueDirector.Instance.LinesPlaying;
+
+            // ---- 챕터 4 압수품 선반: 번호 상자 네 개 ----
+            readonly GameObject[] m_Boxes = new GameObject[4];
+            int m_BoxChapter = -1;
+            bool m_NearBox;
+
+            static Vector3? ShelfPos()
+            {
+                foreach (var c in ClueTrigger.All) if (c != null && c.id == "ch4_f_confiscated") return c.Position;
+                return null;
+            }
+
+            /// <summary>상자 자리: 선반 단서에서 서쪽으로 2~3.5 m (단서 조사 F와 겹치지 않게).</summary>
+            static Vector3 BoxPos(Vector3 shelf, int slot) => shelf + new Vector3(-2.0f - slot * 0.5f, 0f, 0f);
+
+            void UpdateNameBox(RobotPlayer me, int ch)
+            {
+                m_NearBox = false;
+                if (ch != m_BoxChapter)
+                {
+                    for (int i = 0; i < 4; i++) if (m_Boxes[i] != null) { Destroy(m_Boxes[i]); m_Boxes[i] = null; }
+                    m_BoxChapter = ch;
+                }
+                if (ch != 4) return;
+                var shelf = ShelfPos();
+                if (!shelf.HasValue) return;
+                for (int i = 0; i < 4; i++)
+                    if (m_Boxes[i] == null)
+                    {
+                        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        go.name = "NameBox_" + Units[i];
+                        Destroy(go.GetComponent<Collider>());
+                        go.transform.localScale = new Vector3(0.38f, 0.26f, 0.3f);
+                        Vector3 p = BoxPos(shelf.Value, i);
+                        if (Physics.Raycast(p + Vector3.up * 0.8f, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore)) p = hit.point;
+                        go.transform.position = p + Vector3.up * 0.13f;
+                        var r = go.GetComponent<Renderer>();
+                        if (r != null) r.material.color = new Color(0.55f, 0.42f, 0.28f);
+                        var label = new GameObject("Label");
+                        label.transform.SetParent(go.transform, false);
+                        label.transform.localPosition = new Vector3(0, 0, -0.51f);
+                        label.transform.localScale = new Vector3(1f / 0.38f, 1f / 0.26f, 1f / 0.3f) * 0.02f;
+                        var tm = label.AddComponent<TextMesh>();
+                        tm.text = Units[i];
+                        tm.anchor = TextAnchor.MiddleCenter;
+                        tm.fontSize = 48;
+                        tm.characterSize = 1f;
+                        tm.color = new Color(0.1f, 0.1f, 0.1f);
+                        SignText.Apply(tm);
+                        m_Boxes[i] = go;
+                    }
+                if (me.IsBot || HasName(me.Slot) || NamingOpen || m_Boxes[me.Slot] == null) return;
+                if (Vector3.Distance(me.transform.position, m_Boxes[me.Slot].transform.position) > 1.5f) return;
+                if (ClueDirector.Instance != null && ClueDirector.Instance.GetInteractHint(me) != null) return; // 선반 조사가 먼저
+                m_NearBox = true;
+                if (GameInput.InteractPressed && Time.time >= m_BusyUntil && !LinesPlaying) BeginNaming(me, -1, true);
             }
 
             void FinishNaming()
@@ -352,15 +425,16 @@ namespace RobotPretend
                 {
                     m_NextScan = Time.time + 0.3f;
                     Scan(me, ch);
-                    // 챕터 2에서 이름을 못 정했다: 챕터 3부터 바로 (전에 이 컴퓨터에서 정한 이름이 있으면 그걸 보낸다)
-                    if (!me.IsBot && ch >= 3 && !m_NameAsked && !NamingOpen && ClueDirector.Instance != null && ClueDirector.Instance.IsSpawned && !HasName(me.Slot)
+                    // 챕터 4 상자를 못 열고 지나갔다: 챕터 5부터 바로 (전에 이 컴퓨터에서 정한 이름이 있으면 그걸 보낸다)
+                    if (!me.IsBot && ch >= 5 && !m_NameAsked && !NamingOpen && ClueDirector.Instance != null && ClueDirector.Instance.IsSpawned && !HasName(me.Slot)
                         && me.Suspicion != null && !me.Suspicion.IsCaptured && !me.Suspicion.IsDetained)
                     {
                         string saved = PlayerPrefs.GetString("my_name", "");
                         if (!string.IsNullOrEmpty(saved)) { m_NameAsked = true; ClueDirector.Instance.SendMyName(saved); }
-                        else if (Time.time >= m_BusyUntil) BeginNaming(me, -1);
+                        else if (Time.time >= m_BusyUntil && !LinesPlaying) BeginNaming(me, -1, false);
                     }
                 }
+                UpdateNameBox(me, ch);
                 if (ReelOn && !m_Voted && GameInput.SkipPressed && ClueDirector.Instance != null)
                 {
                     m_Voted = true;
@@ -382,7 +456,7 @@ namespace RobotPretend
 
                     Vector3? at = AnchorPos(m);
                     if (empty && at.HasValue) EnsureRecorder(i, at.Value);
-                    if (Seen(i) || Time.time < m_BusyUntil) continue;
+                    if (Seen(i) || Time.time < m_BusyUntil || LinesPlaying) continue; // 단서 자막이 나오는 중이면 겹치지 않게 기다린다
 
                     bool near;
                     if (m.anchor.StartsWith("room:")) { var r = RoomAnchor.Get(m.anchor.Substring(5)); near = r != null && r.Contains(me.transform.position); }
@@ -390,11 +464,20 @@ namespace RobotPretend
                     if (!near) continue;
 
                     MarkSeen(i);
-                    if (mine && m.anchor == "ch2_a_label" && !HasName(me.Slot)) { BeginNaming(me, i); continue; }
+                    if (mine && m.anchor == "ch2_a_label")
+                    {
+                        // 사원증 기억(끊김) + 내 사진 기억
+                        var l2 = new List<string>(CardIntro(me.Slot));
+                        l2.AddRange(m.lines);
+                        m_BusyUntil = Time.time + l2.Count * 3.8f + 1.5f;
+                        Flash();
+                        ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false);
+                        continue;
+                    }
                     m_BusyUntil = Time.time + m.lines.Length * 4f + 1.5f;
                     if (mine) Flash();
                     if (ClueDirector.Instance != null)
-                        ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {Units[m.slot]}" : $"녹음기 · {Units[m.slot]}의 기억", m.lines, 4f, !mine);
+                        ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine);
                 }
             }
 
@@ -487,6 +570,13 @@ namespace RobotPretend
                     GUI.color = old;
                 }
                 if (NamingOpen) DrawNaming();
+                if (m_NearBox && !NamingOpen)
+                {
+                    var bs = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
+                    bs.normal.textColor = Color.white;
+                    var me2 = RobotPlayer.Local;
+                    GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), GameInput.Localize($"[F] {(me2 != null ? Units[me2.Slot] : "")} 상자 열기"), bs);
+                }
                 if (ReelOn)
                 {
                     var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };

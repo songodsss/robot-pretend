@@ -63,16 +63,18 @@ namespace RobotPretend
             bool allowed = me != null && me.IsSpawned && (tutorial == null || tutorial.IsComplete) && !PlayerMemories.Runner.NamingOpen;
             if (!allowed) { IsOpen = false; return; }
 
+            if (BodyUnlock.Typing && IsOpen) { Rebuild(); BodyUnlock.Tick(); return; } // 몸 화면에서 암호 입력 중
             if (GameInput.JournalPressed) { IsOpen = !IsOpen; if (IsOpen) m_Page = -1; }
             else if (IsOpen && GameInput.EscapePressed) IsOpen = false;
             if (!IsOpen) return;
 
             Rebuild();
-            if (m_Entries.Count == 0 || m_Pages.Count == 0) return;
-            if (m_Page < 0 || m_Page >= m_Pages.Count) { m_Page = LastPageOf(ChapterDirector.Current); m_Selected = 0; }
+            if (m_Pages.Count == 0) return;
+            if (m_Page < 0 || m_Page >= m_Pages.Count) { m_Page = BodyUnlock.AnyWaiting ? 0 : LastPageOf(ChapterDirector.Current); m_Selected = 0; }
             if (GameInput.MenuLeftPressed) { m_Page = (m_Page - 1 + m_Pages.Count) % m_Pages.Count; m_Selected = 0; }
             if (GameInput.MenuRightPressed) { m_Page = (m_Page + 1) % m_Pages.Count; m_Selected = 0; }
             var pg = m_Pages[m_Page];
+            if (pg.chapter == 0) { BodyUnlock.Tick(); return; } // 몸 쪽
             if (GameInput.MenuUpPressed) m_Selected = (m_Selected - 1 + pg.count) % pg.count;
             if (GameInput.MenuDownPressed) m_Selected = (m_Selected + 1) % pg.count;
             m_Selected = Mathf.Clamp(m_Selected, 0, pg.count - 1);
@@ -133,8 +135,9 @@ namespace RobotPretend
                 return 0;
             });
 
-            // 쪽 나누기: 챕터마다 한 쪽, 12개가 넘으면 여러 쪽
+            // 쪽 나누기: 맨 앞은 "몸" (제한 해제), 그다음 챕터마다 한 쪽, 12개가 넘으면 여러 쪽
             m_Pages.Clear();
+            m_Pages.Add(new Page { chapter = 0, start = 0, count = 0, part = 0, parts = 1 });
             int k = 0;
             while (k < m_Entries.Count)
             {
@@ -169,6 +172,7 @@ namespace RobotPretend
 
             if (m_Pages.Count == 0 || m_Page < 0 || m_Page >= m_Pages.Count) return;
             var pg = m_Pages[m_Page];
+            if (pg.chapter == 0) { BodyUnlock.Draw(r); return; }
             int found = 0, total = m_Entries.Count;
             foreach (var e in m_Entries) if (e.found) found++;
             TerminalStyle.Text(new Rect(r.x + 28, r.y + 16, 900, 40), "단서 수첩  ::  U-07 개인 기록 (오르도 몰래)", 28, TerminalStyle.Amber);
