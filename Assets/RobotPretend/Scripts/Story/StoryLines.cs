@@ -88,14 +88,13 @@ namespace RobotPretend
         {
             var r = Runner.Instance;
             float t = 0f;
-            // 반전 → 변환 기록의 숫자가 35건으로 → 오르도의 귓속말 → 배정 종료 → 한서진
+            // 반전 → 변환 기록의 숫자가 35건으로 → 배정 종료 → 한서진 (서로 의심하게 하는 귓속말은 넣지 않는다)
             var seq = new System.Collections.Generic.List<string>(TwistOrdo);
             seq.Insert(1, "변환 후 재발: 35건. ...고장이 아니었군요. 서른한 번 모두.");
-            seq.Insert(2, PlayerMemories.Whisper());
             for (int i = 0; i < seq.Count; i++)
             {
                 string line = seq[i];
-                float dur = i <= 2 ? 6f : 4.5f;
+                float dur = i <= 1 ? 6f : 4.5f;
                 r.After(t, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", Plate(line), dur); });
                 t += dur + 0.4f;
             }

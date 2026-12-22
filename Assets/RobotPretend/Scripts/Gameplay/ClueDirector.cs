@@ -16,8 +16,43 @@ namespace RobotPretend
     {
         public static ClueDirector Instance { get; private set; }
 
+        /// <summary>단서 칸 수. 64개씩 두 묶음 (m_Found = 0~63, m_Found2 = 64~127).</summary>
+        public const int Max = 128;
         readonly NetworkVariable<ulong> m_Found = new NetworkVariable<ulong>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<ulong> m_Found2 = new NetworkVariable<ulong>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // 네 자리의 이름 ("\u001f"로 나눔, 빈 칸 = 아직 안 정함). PlayerMemories.NameOf
+        readonly NetworkVariable<Unity.Collections.FixedString128Bytes> m_Names = new NetworkVariable<Unity.Collections.FixedString128Bytes>(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public string SlotNamesRaw => m_Names.Value.ToString();
+
+        /// <summary>내 이름을 정했다 (내 자리에).</summary>
+        public void SendMyName(string name) => SetNameRpc(PlayerMemories.Clean(name));
+
+        [Rpc(SendTo.Server)]
+        void SetNameRpc(string name, RpcParams rpcParams = default)
+        {
+            ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p.PlayerId == id) { ServerSetNames(PlayerMemories.ServerWithName(SlotNamesRaw, p.Slot, PlayerMemories.Clean(name))); return; }
+        }
+
+        /// <summary>서버: 이름 묶음을 통째로 (이어하기).</summary>
+        public void ServerSetNames(string raw)
+        {
+            if (!IsServer) return;
+            raw = raw ?? "";
+            while (System.Text.Encoding.UTF8.GetByteCount(raw) > 120 && raw.Length > 0) raw = raw.Substring(0, raw.Length - 1);
+            m_Names.Value = new Unity.Collections.FixedString128Bytes(raw);
+        }
+
+        /// <summary>챕터 7 기억 재생 건너뛰기에 동의.</summary>
+        public void SkipReelVote() => SkipReelRpc();
+
+        [Rpc(SendTo.Server)]
+        void SkipReelRpc(RpcParams rpcParams = default) => PlayerMemories.ServerSkipVote(RobotPlayer.SenderId(rpcParams.Receive.SenderClientId));
+
         readonly NetworkVariable<ushort> m_Upgrades = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -66,9 +101,9 @@ namespace RobotPretend
 
         public ClueUpgrade Upgrades => (ClueUpgrade)m_Upgrades.Value;
         /// <summary>지금 챕터의 단서 수.</summary>
-        public int Total => Count(ChapterMask(ChapterDirector.Current));
+        public int Total => Count(ChapterMask(ChapterDirector.Current)) + Count(ChapterMask2(ChapterDirector.Current));
         /// <summary>지금 챕터에서 찾은 단서 수.</summary>
-        public int FoundCount => Count(m_Found.Value & ChapterMask(ChapterDirector.Current));
+        public int FoundCount => Count(m_Found.Value & ChapterMask(ChapterDirector.Current)) + Count(m_Found2.Value & ChapterMask2(ChapterDirector.Current));
 
         static int Count(ulong v) { int n = 0; while (v != 0) { n += (int)(v & 1UL); v >>= 1; } return n; }
 
@@ -81,7 +116,20 @@ namespace RobotPretend
             return m;
         }
 
-        public bool IsFound(int index) => index >= 0 && index < 64 && (m_Found.Value & (1UL << index)) != 0;
+        /// <summary>그 챕터 단서들의 비트 묶음 (64~127번).</summary>
+        public static ulong ChapterMask2(int chapter)
+        {
+            ulong m = 0;
+            var all = ClueTrigger.All;
+            for (int i = 64; i < all.Count && i < Max; i++) if (all[i].chapter == chapter) m |= 1UL << (i - 64);
+            return m;
+        }
+
+        public bool IsFound(int index)
+        {
+            if (index < 0 || index >= Max) return false;
+            return index < 64 ? (m_Found.Value & (1UL << index)) != 0 : (m_Found2.Value & (1UL << (index - 64))) != 0;
+        }
 
         /// <summary>HUD 자막: (이름, 내용). 없으면 null.</summary>
         public string CurrentSpeaker => Time.time < m_CurrentUntil ? m_Current.speaker : null;
@@ -104,11 +152,13 @@ namespace RobotPretend
         public override void OnNetworkSpawn()
         {
             m_Found.OnValueChanged += OnFoundChanged;
+            m_Found2.OnValueChanged += OnFound2Changed;
         }
 
         public override void OnNetworkDespawn()
         {
             m_Found.OnValueChanged -= OnFoundChanged;
+            m_Found2.OnValueChanged -= OnFound2Changed;
         }
 
         public override void OnDestroy()
@@ -117,13 +167,16 @@ namespace RobotPretend
             if (Instance == this) Instance = null;
         }
 
-        void OnFoundChanged(ulong previous, ulong current)
+        void OnFoundChanged(ulong previous, ulong current) => OnChanged(0, previous, current);
+        void OnFound2Changed(ulong previous, ulong current) => OnChanged(64, previous, current);
+
+        void OnChanged(int offset, ulong previous, ulong current)
         {
             ulong added = current & ~previous;
             ulong removed = previous & ~current;
             for (int i = 0; i < 64; i++)
-                if ((removed & (1UL << i)) != 0) { m_Reported.Remove(i); m_LookTime.Remove(i); }
-            if (current == 0)
+                if ((removed & (1UL << i)) != 0) { m_Reported.Remove(offset + i); m_LookTime.Remove(offset + i); }
+            if (m_Found.Value == 0 && m_Found2.Value == 0)
             {
                 // 처음부터 다시: 이 컴퓨터의 기록도 지운다
                 m_Reported.Clear();
@@ -136,11 +189,11 @@ namespace RobotPretend
             bool restored = m_Restoring || (added & (added - 1)) != 0;
             m_Restoring = false;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 64; i++)
+            for (int i = 0; i < 64 && offset + i < all.Count; i++)
             {
                 if ((added & (1UL << i)) == 0) continue;
-                if (restored) { m_Reported.Add(i); continue; }
-                PlayLocally(all[i]);
+                if (restored) { m_Reported.Add(offset + i); continue; }
+                PlayLocally(all[offset + i]);
             }
             if (!restored) SaveLocalProgress();
         }
@@ -193,7 +246,7 @@ namespace RobotPretend
 
             var cam = Camera.main;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 64; i++)
+            for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var clue = all[i];
                 if (clue.mode == ClueTrigger.Mode.Interact || IsFound(i) || m_Reported.Contains(i)) continue;
@@ -242,7 +295,7 @@ namespace RobotPretend
             ClueTrigger best = null;
             float bestDist = float.MaxValue;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 64; i++)
+            for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var c = all[i];
                 if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
@@ -289,7 +342,7 @@ namespace RobotPretend
         void ReportRpc(int index, RpcParams rpcParams = default)
         {
             var all = ClueTrigger.All;
-            if (index < 0 || index >= all.Count || index >= 64 || IsFound(index)) return;
+            if (index < 0 || index >= all.Count || index >= Max || IsFound(index)) return;
             var clue = all[index];
 
             RobotPlayer player = null;
@@ -303,7 +356,8 @@ namespace RobotPretend
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
-            m_Found.Value |= 1UL << index;
+            if (index < 64) m_Found.Value |= 1UL << index;
+            else m_Found2.Value |= 1UL << (index - 64);
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
         }
@@ -353,21 +407,26 @@ namespace RobotPretend
         bool m_Restoring;
 
         /// <summary>저장된 단서와 업그레이드를 되살린다 (서버 전용, 이어하기).</summary>
-        public void ServerRestore(ulong found, ushort upgrades)
+        public void ServerRestore(ulong found, ushort upgrades, ulong found2 = 0)
         {
             if (!IsServer) return;
             m_Restoring = true; // 호스트 자신의 화면에서도 자막을 다시 띄우지 않는다
             m_Found.Value = found;
+            m_Restoring = true;
+            m_Found2.Value = found2;
             m_Upgrades.Value = upgrades;
         }
 
         public ulong FoundMask => m_Found.Value;
+        public ulong FoundMask2 => m_Found2.Value;
 
         /// <summary>새 단서를 찾았다: 이 컴퓨터의 저장에도 남긴다 (방장은 진행 전체, 친구는 수첩용).</summary>
         void SaveLocalProgress()
         {
             var d = SaveGame.Load();
             d.foundClues |= m_Found.Value;
+            d.foundClues2 |= m_Found2.Value;
+            if (!string.IsNullOrEmpty(SlotNamesRaw)) d.slotNames = SlotNamesRaw;
             d.upgrades |= m_Upgrades.Value;
             var director = ChapterDirector.Instance;
             if (director != null)
@@ -383,11 +442,13 @@ namespace RobotPretend
         {
             if (!IsServer) return;
             ulong keep = m_Found.Value & ~ChapterMask(chapter);
+            ulong keep2 = m_Found2.Value & ~ChapterMask2(chapter);
             m_Found.Value = keep;
+            m_Found2.Value = keep2;
             ushort up = 0;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 64; i++)
-                if ((keep & (1UL << i)) != 0) up |= (ushort)all[i].upgrade;
+            for (int i = 0; i < all.Count && i < Max; i++)
+                if (i < 64 ? (keep & (1UL << i)) != 0 : (keep2 & (1UL << (i - 64))) != 0) up |= (ushort)all[i].upgrade;
             m_Upgrades.Value = up;
         }
 
@@ -396,7 +457,9 @@ namespace RobotPretend
         {
             if (!IsServer) return;
             m_Found.Value = 0;
+            m_Found2.Value = 0;
             m_Upgrades.Value = 0;
+            m_Names.Value = default;
         }
     }
 }

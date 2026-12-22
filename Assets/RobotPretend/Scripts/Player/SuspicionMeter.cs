@@ -287,7 +287,7 @@ namespace RobotPretend
         void ReleasedRpc(string why)
         {
             if (RobotPlayer.Local == m_Player) s_Toast = "풀려났어요! " + why;
-            else s_Toast = $"{m_Player.UnitName} 풀려남 · {why}";
+            else s_Toast = $"{m_Player.TeamName} 풀려남 · {why}";
             s_ToastUntil = Time.time + 4f;
         }
         static string s_Toast; static float s_ToastUntil;
@@ -470,7 +470,7 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) { SetSeen(false); return; }
 
-            if (m_Player.Has(RobotPlayer.Flag.InTutorial))
+            if (m_Player.Has(RobotPlayer.Flag.InTutorial) || m_Player.Has2(RobotPlayer.Flag2.Naming))
             {
                 // 오프닝 튜토리얼 중에는 판정하지 않는다
                 SetSeen(false);

@@ -4,19 +4,80 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// 네 사람의 기억 (design/dialogue/player-memories-2026-12-22.md).
-    /// - 자리(Slot) 0~3 = U-07 · U-11 · U-15 · U-19. 이름은 챕터 10까지 화면에 나오지 않는다 (유닛 번호로만).
+    /// 네 사람의 기억 (design/dialogue/player-memories-2026-12-23.md).
+    /// - 자리(Slot) 0~3 = U-07 · U-11 · U-15 · U-19.
+    /// - 이름: 챕터 2 사원증에서 사원증 받던 기억이 나오고 각자 이름을 직접 쓴다. 그 뒤 동료 화면에는 그 이름이 보인다.
+    ///   오르도와 공장 로봇은 챕터 10까지 번호로 부른다. 비우면 기본 이름, AI와 빈 자리도 기본 이름.
     /// - 내 자리의 기억은 정해진 장소에서 내 화면에만 자막으로. 사람이 맡지 않은 자리(빈 자리, AI 자리)의 기억은
     ///   같은 장소의 녹음기로 누구나 듣는다.
     /// - 단서 칸(64개)과 따로, 이 컴퓨터에 저장한다 (PlayerPrefs). 재세뇌로 번호판이 바뀌어도 자리는 그대로라 기억도 따라간다.
     /// - 1막 끝(챕터 4)부터 챕터 8 기지 습격 전까지, 비밀기지 무전기에서 내 기억을 모두에게 틀 수 있다.
-    /// - 챕터 7: 반전 뒤 기지에 모이면 "그날 밤" 장면을 모두가 본다.
+    /// - 챕터 7: 반전 뒤 기지에 모이면 네 사람의 기억을 차례로 모두의 화면에 틀고(모두 동의하면 건너뛰기), "그날 밤" 장면을 본다.
     /// </summary>
     public static class PlayerMemories
     {
         public static readonly string[] Units = { "U-07", "U-11", "U-15", "U-19" };
         public static readonly string[] Names = { "정유진", "김도하", "강태오", "문하람" };
-        public const int Haram = 3, Doha = 1;
+        public const int Haram = 3, Doha = 1, Yujin = 0;
+        public const int MaxNameChars = 8;
+
+        // ---------------- 이름 ----------------
+
+        /// <summary>그 자리에 이름을 정했나 (비워서 기본 이름이 된 것도 정한 것으로 친다).</summary>
+        public static bool HasName(int slot) => !string.IsNullOrEmpty(RawName(slot));
+
+        static string RawName(int slot)
+        {
+            var c = ClueDirector.Instance;
+            if (c == null || slot < 0 || slot > 3) return null;
+            var parts = c.SlotNamesRaw.Split('\u001f');
+            return slot < parts.Length ? parts[slot] : null;
+        }
+
+        /// <summary>그 자리의 이름. 정하지 않았으면 기본 이름.</summary>
+        public static string NameOf(int slot)
+        {
+            var n = RawName(slot);
+            if (!string.IsNullOrEmpty(n)) return n;
+            return slot >= 0 && slot < Names.Length ? Names[slot] : "";
+        }
+
+        /// <summary>동료끼리 보이는 이름: 정했으면 이름, 사람이 없는 자리는 챕터 2부터 기본 이름, 아니면 null (번호로).</summary>
+        public static string TeamName(int slot)
+        {
+            if (HasName(slot)) return RawName(slot);
+            if (!HumanInSlot(slot) && ChapterDirector.Current >= 2 && slot >= 0 && slot < Names.Length) return Names[slot];
+            return null;
+        }
+
+        /// <summary>글 속 {이름}을 그 자리 이름으로.</summary>
+        public static string Fill(string text, int slot) => text == null ? null : text.Replace("{이름}", NameOf(slot));
+
+        /// <summary>입력한 이름 다듬기: 서식 태그와 구분 글자 없애고, 8자까지.</summary>
+        public static string Clean(string raw)
+        {
+            if (raw == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in raw.Trim())
+            {
+                if (ch == '<' || ch == '>' || ch == '{' || ch == '}' || ch == '\u001f' || char.IsControl(ch)) continue;
+                sb.Append(ch);
+                if (sb.Length >= MaxNameChars) break;
+            }
+            var s = sb.ToString().Trim();
+            while (System.Text.Encoding.UTF8.GetByteCount(s) > 28 && s.Length > 0) s = s.Substring(0, s.Length - 1);
+            return s;
+        }
+
+        /// <summary>서버: 그 자리 이름을 바꾼 묶음 글자.</summary>
+        public static string ServerWithName(string raw, int slot, string name)
+        {
+            var parts = (raw ?? "").Split('\u001f');
+            var list = new string[4];
+            for (int i = 0; i < 4; i++) list[i] = i < parts.Length ? parts[i] : "";
+            if (slot >= 0 && slot < 4) list[slot] = string.IsNullOrEmpty(name) ? Names[slot] : name;
+            return string.Join("\u001f", list);
+        }
 
         struct Memory
         {
@@ -55,16 +116,40 @@ namespace RobotPretend
         static readonly string[] Night =
         {
             "(불 꺼진 보급실. 선반 뒤에 네 사람이 웅크리고 있다.)",
-            "U-07 · 여기면 돼. 안에서 잠그면 아무도 못 열어.",
-            "U-11 · 미안해. 나 때문에 늦었어.",
-            "U-15 · 길 보고 올게. 나 나가면 바로 잠가. 돌아오면 두 번 두드릴게.",
+            "{0} · 여기면 돼. 안에서 잠그면 아무도 못 열어.",
+            "{1} · 미안해. 나 때문에 늦었어.",
+            "{2} · 길 보고 올게. 나 나가면 바로 잠가. 돌아오면 두 번 두드릴게.",
             "(문이 잠긴다. 한참 뒤, 발소리가 문 앞에서 멈춘다.)",
-            "U-15의 목소리 · 나야. 길 비었어. 문 좀 열어 줘.",
-            "U-19 · ...두드린다고 했는데. 급한가 봐. 내가 열게.",
+            "{2}의 목소리 · 나야. 길 비었어. 문 좀 열어 줘.",
+            "{3} · ...두드린다고 했는데. 급한가 봐. 내가 열게.",
             "(잠금쇠가 풀린다. 문밖에 빨간 불빛이 줄지어 서 있다.)",
-            "U-15의 목소리 · 협조해 주셔서 감사합니다.",
+            "{2}의 목소리 · 협조해 주셔서 감사합니다.",
             "(기지 무전기 옆에 오르도의 기록이 한 줄 뜬다) \"보관 음성: U-15. 사용 1회. 효과 좋음.\"",
         };
+
+        static string[] NightLines()
+        {
+            var o = new string[Night.Length];
+            for (int i = 0; i < Night.Length; i++)
+                o[i] = Night[i].Replace("{0}", NameOf(0)).Replace("{1}", NameOf(1)).Replace("{2}", NameOf(2)).Replace("{3}", NameOf(3));
+            return o;
+        }
+
+        /// <summary>챕터 7 기억 재생: 네 사람의 기억을 U-07, 11, 15, 19 순서로 (한 사람 20초쯤).</summary>
+        const float ReelPerSlot = 20f;
+        static string[] ReelLines(out float perLine)
+        {
+            var list = new List<string> { "(케이블 네 개가 깨움 장치에 꽂힌다. 화면이 하나로 이어진다.)" };
+            for (int slot = 0; slot < 4; slot++)
+            {
+                list.Add($"깨움 장치 · 기억 재생. {Units[slot]}, {NameOf(slot)}.");
+                foreach (var m in All)
+                    if (m.slot == slot && !m.afterTwist && m.chapter >= 2 && m.chapter <= 6)
+                        foreach (var l in m.lines) list.Add($"{NameOf(slot)} · {l}");
+            }
+            perLine = (ReelPerSlot * 4f + 4f) / list.Count;
+            return list.ToArray();
+        }
         const int NightVoiceLine = 5;
         const float NightLineSeconds = 4.2f;
 
@@ -94,14 +179,34 @@ namespace RobotPretend
         // ---------------- 서버: 그날 밤 장면 ----------------
 
         static int s_LastCh = -1;
-        static bool s_NightDone;
-        static float s_FirstInHideout = -1f;
+        static bool s_NightDone, s_ReelOn;
+        static float s_FirstInHideout = -1f, s_ReelEndAt;
+        static readonly HashSet<ulong> s_SkipVotes = new HashSet<ulong>();
+
+        /// <summary>서버: 기억 재생 건너뛰기에 한 표. 사람 모두가 동의하면 바로 그날 밤 장면으로.</summary>
+        public static void ServerSkipVote(ulong playerId)
+        {
+            if (!s_ReelOn) return;
+            s_SkipVotes.Add(playerId);
+            int humans = 0, votes = 0;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && !p.IsBot) { humans++; if (s_SkipVotes.Contains(p.PlayerId)) votes++; }
+            if (humans > 0 && votes >= humans) s_ReelEndAt = 0f;
+        }
 
         public static void ServerTick()
         {
             int ch = ChapterDirector.Current;
-            if (ch != s_LastCh) { s_LastCh = ch; s_NightDone = false; s_FirstInHideout = -1f; }
+            if (ch != s_LastCh) { s_LastCh = ch; s_NightDone = false; s_ReelOn = false; s_FirstInHideout = -1f; s_SkipVotes.Clear(); }
             if (ch != 7 || s_NightDone || !Ch7Control.TwistDone || ClueDirector.Instance == null) return;
+            if (s_ReelOn)
+            {
+                if (Time.time < s_ReelEndAt) return;
+                s_ReelOn = false;
+                s_NightDone = true;
+                ClueDirector.Instance.ServerScene(1);
+                return;
+            }
             var h = RoomAnchor.Get("hideout");
             if (h == null) return;
             int humans = 0, inside = 0;
@@ -115,26 +220,32 @@ namespace RobotPretend
             if (s_FirstInHideout < 0f) s_FirstInHideout = Time.time;
             if (inside >= humans || Time.time - s_FirstInHideout > 20f)
             {
-                s_NightDone = true;
-                ClueDirector.Instance.ServerScene(1);
+                // 먼저 네 사람의 기억을 차례로, 끝나면 그날 밤 장면
+                ReelLines(out float per);
+                s_ReelOn = true;
+                s_SkipVotes.Clear();
+                s_ReelEndAt = Time.time + per * ReelLines(out _).Length + 0.5f;
+                ClueDirector.Instance.ServerScene(2);
             }
         }
 
         /// <summary>모든 컴퓨터: 서버가 고른 장면을 튼다.</summary>
         public static void PlayScene(int id)
         {
-            if (id != 1 || ClueDirector.Instance == null) return;
+            if (ClueDirector.Instance == null) return;
+            if (id == 2)
+            {
+                Runner.Instance.Flash();
+                var reel = ReelLines(out float per);
+                Runner.Instance.BeginReel(per * reel.Length);
+                ClueDirector.Instance.ReplayLocally("기억 재생", reel, per, false);
+                return;
+            }
+            if (id != 1) return;
+            Runner.Instance.EndReel();
             Runner.Instance.Flash();
-            ClueDirector.Instance.ReplayLocally("그날 밤", Night, NightLineSeconds, false);
+            ClueDirector.Instance.ReplayLocally("그날 밤", NightLines(), NightLineSeconds, false);
             StoryLines.Runner.Instance.After(NightVoiceLine * NightLineSeconds + 0.2f, () => VoiceFiles.Play("ch7_night_voice"));
-        }
-
-        /// <summary>챕터 7 반전 직후 오르도의 귓속말 (이 컴퓨터만).</summary>
-        public static string Whisper()
-        {
-            var me = RobotPlayer.Local;
-            if (me != null && !me.IsBot && me.Slot == Haram) return "당신이 열었습니다. 말하지 않겠습니다. 어디 숨었는지만 알려 주십시오.";
-            return HumanInSlot(Haram) ? "그날 밤 문을 연 유닛이 옆에 있습니다. 물어보십시오." : "그날 밤 문을 연 유닛은 지금 제 라인에서 일합니다.";
         }
 
         // ---------------- 이 컴퓨터: 기억 떠올리기, 녹음기, 무전기 ----------------
@@ -165,6 +276,62 @@ namespace RobotPretend
 
             public void Flash() => m_FlashAt = Time.time;
 
+            // ---- 챕터 7 기억 재생 (건너뛰기 동의) ----
+            float m_ReelUntil;
+            bool m_Voted;
+            public void BeginReel(float seconds) { m_ReelUntil = Time.time + seconds; m_Voted = false; }
+            public void EndReel() { m_ReelUntil = 0f; }
+            bool ReelOn => Time.time < m_ReelUntil;
+
+            // ---- 챕터 2 사원증: 이름 쓰기 ----
+            public static bool NamingOpen { get; private set; }
+            string m_Typed = "";
+            bool m_FocusSet, m_NameAsked;
+            int m_NameMemory = -1;
+
+            static string[] CardIntro(int slot) => new[]
+            {
+                slot == Doha ? "(화면이 흐려진다. 방문증 발급 창구. 플래시가 한 번 터진다.)" : "(화면이 흐려진다. 사원증 발급 창구. 플래시가 한 번 터진다.)",
+                "창구 직원 · 다 됐습니다. (지직) 씨. 환영합니다.",
+                slot == Doha ? "(손에 방문증이 놓인다. 사진은 보이는데, 이름 칸만 지직거린다.)" : "(손에 사원증이 놓인다. 사진은 보이는데, 이름 칸만 지직거린다.)",
+                "내 목소리 · ...방금 뭐라고 불렀지?",
+                "내 목소리 · 내 이름이... 뭐였지?",
+            };
+            const float CardLine = 3.6f;
+
+            /// <summary>사원증 기억을 틀고, 끝나면 이름 칸을 연다. memoryIndex = 이어서 틀 내 챕터 2 기억 (없으면 -1).</summary>
+            void BeginNaming(RobotPlayer me, int memoryIndex)
+            {
+                m_NameAsked = true;
+                m_NameMemory = memoryIndex;
+                Flash();
+                var intro = CardIntro(me.Slot);
+                m_BusyUntil = Time.time + 9999f;
+                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("기억", intro, CardLine, false);
+                StoryLines.Runner.Instance.After(intro.Length * CardLine + 0.3f, () =>
+                {
+                    NamingOpen = true;
+                    m_Typed = PlayerPrefs.GetString("my_name", "");
+                    m_FocusSet = false;
+                });
+            }
+
+            void FinishNaming()
+            {
+                NamingOpen = false;
+                string name = Clean(m_Typed);
+                var me = RobotPlayer.Local;
+                int slot = me != null ? me.Slot : 0;
+                if (string.IsNullOrEmpty(name)) name = Names[Mathf.Clamp(slot, 0, 3)];
+                PlayerPrefs.SetString("my_name", name);
+                PlayerPrefs.Save();
+                if (ClueDirector.Instance != null) ClueDirector.Instance.SendMyName(name);
+                var after = new List<string> { $"창구 직원 · 다 됐습니다. {name} 씨. 환영합니다.", "내 목소리 · ...맞아. 그 이름이었어." };
+                if (m_NameMemory >= 0) foreach (var l in All[m_NameMemory].lines) after.Add(l);
+                m_BusyUntil = Time.time + after.Count * 4f + 1f;
+                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally($"기억 · {name}", after.ToArray(), 4f, false);
+            }
+
             Vector3? AnchorPos(Memory m)
             {
                 if (m.anchor == "log6") { var l = VoiceLog.ForChapter(6); return l != null ? l.transform.position : (Vector3?)null; }
@@ -185,6 +352,19 @@ namespace RobotPretend
                 {
                     m_NextScan = Time.time + 0.3f;
                     Scan(me, ch);
+                    // 챕터 2에서 이름을 못 정했다: 챕터 3부터 바로 (전에 이 컴퓨터에서 정한 이름이 있으면 그걸 보낸다)
+                    if (!me.IsBot && ch >= 3 && !m_NameAsked && !NamingOpen && ClueDirector.Instance != null && ClueDirector.Instance.IsSpawned && !HasName(me.Slot)
+                        && me.Suspicion != null && !me.Suspicion.IsCaptured && !me.Suspicion.IsDetained)
+                    {
+                        string saved = PlayerPrefs.GetString("my_name", "");
+                        if (!string.IsNullOrEmpty(saved)) { m_NameAsked = true; ClueDirector.Instance.SendMyName(saved); }
+                        else if (Time.time >= m_BusyUntil) BeginNaming(me, -1);
+                    }
+                }
+                if (ReelOn && !m_Voted && GameInput.SkipPressed && ClueDirector.Instance != null)
+                {
+                    m_Voted = true;
+                    ClueDirector.Instance.SkipReelVote();
                 }
                 UpdateRadio(me, ch);
             }
@@ -210,6 +390,7 @@ namespace RobotPretend
                     if (!near) continue;
 
                     MarkSeen(i);
+                    if (mine && m.anchor == "ch2_a_label" && !HasName(me.Slot)) { BeginNaming(me, i); continue; }
                     m_BusyUntil = Time.time + m.lines.Length * 4f + 1.5f;
                     if (mine) Flash();
                     if (ClueDirector.Instance != null)
@@ -271,8 +452,28 @@ namespace RobotPretend
                 if (GameInput.InteractPressed && Time.time >= m_BusyUntil && ClueDirector.Instance != null)
                 {
                     m_BusyUntil = Time.time + lines.Count * 4f + 1f;
-                    ClueDirector.Instance.Share($"무전기 · {Units[me.Slot]}의 기억", lines.ToArray());
+                    ClueDirector.Instance.Share($"무전기 · {TeamName(me.Slot) ?? Units[me.Slot]}의 기억", lines.ToArray());
                 }
+            }
+
+            void DrawNaming()
+            {
+                float sc = Screen.height / 1080f;
+                var old = GUI.matrix;
+                GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+                float w = Screen.width / sc;
+                var r = new Rect(w / 2 - 330, 360, 660, 250);
+                TerminalStyle.Panel(r);
+                TerminalStyle.Text(new Rect(r.x + 30, r.y + 22, r.width - 60, 40), "내 이름이... 뭐였지?", 30, TerminalStyle.Amber, TextAnchor.MiddleCenter);
+                var e = Event.current;
+                if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)) { e.Use(); FinishNaming(); GUI.matrix = old; return; }
+                var field = new GUIStyle(GUI.skin.textField) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
+                GUI.SetNextControlName("player_name");
+                m_Typed = GUI.TextField(new Rect(r.x + 120, r.y + 86, r.width - 240, 62), m_Typed ?? "", MaxNameChars, field);
+                if (!m_FocusSet) { GUI.FocusControl("player_name"); m_FocusSet = true; }
+                TerminalStyle.Text(new Rect(r.x + 30, r.y + 164, r.width - 60, 30), $"이름을 쓰고 Enter · {MaxNameChars}자까지 · 비우면 기본 이름", 19, TerminalStyle.Dim, TextAnchor.MiddleCenter);
+                TerminalStyle.Text(new Rect(r.x + 30, r.y + 196, r.width - 60, 30), "동료에게만 보여요. 오르도는 계속 번호로 불러요.", 17, TerminalStyle.Dim, TextAnchor.MiddleCenter);
+                GUI.matrix = old;
             }
 
             void OnGUI()
@@ -284,6 +485,14 @@ namespace RobotPretend
                     GUI.color = new Color(0.85f, 0.9f, 1f, 0.35f * f);
                     GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
                     GUI.color = old;
+                }
+                if (NamingOpen) DrawNaming();
+                if (ReelOn)
+                {
+                    var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
+                    st.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+                    string t = m_Voted ? "건너뛰기에 동의했어요 · 모두 동의하면 넘어가요" : GameInput.Localize("[Enter] 건너뛰기에 동의 (모두 동의하면 넘어가요)");
+                    GUI.Label(new Rect(0, Screen.height * 0.08f, Screen.width, 30), t, st);
                 }
                 if (m_NearRadio)
                 {

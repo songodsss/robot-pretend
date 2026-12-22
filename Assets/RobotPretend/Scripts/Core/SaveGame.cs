@@ -22,6 +22,8 @@ namespace RobotPretend
             public float[] startSuspicion;   // 챕터 시작 때 의심 게이지 (사람 순서대로)
             public float[] startRecord;
             public ulong foundClues;
+            public ulong foundClues2; // 64번 넘는 단서 (예전 저장에는 없어서 0으로 읽힌다)
+            public string slotNames = ""; // 네 자리의 이름 (PlayerMemories)
             public int upgrades;
             public int abilities;
             public bool voiceLogHeard;
@@ -88,6 +90,7 @@ namespace RobotPretend
                 : $"챕터 {d.chapter} 시작 지점";
             int clues = 0;
             for (ulong m = d.foundClues; m != 0; m &= m - 1) clues++;
+            for (ulong m = d.foundClues2; m != 0; m &= m - 1) clues++;
             return $"{where} · 단서 {clues}개 · {d.savedAt}";
         }
     }

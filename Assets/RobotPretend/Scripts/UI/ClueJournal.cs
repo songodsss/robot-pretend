@@ -7,7 +7,7 @@ namespace RobotPretend
     /// 단서 수첩 (J 키). 지금까지 찾은 단서와 한서진의 음성 기록을 모아 보는 화면.
     /// 오르도 단말기를 몰래 고쳐 쓴 개인 기록장처럼 보이게 그린다.
     ///
-    /// - W/S(또는 화살표): 고르기 · F 또는 Enter: 음성 기록 다시 듣기 · J/Esc: 닫기
+    /// - A/D(←/→): 쪽 넘기기 (챕터마다 한 쪽, 많으면 여러 쪽) · W/S: 고르기 · F 또는 Enter: 음성 기록 다시 듣기 · J/Esc: 닫기
     /// - 아직 못 찾은 단서는 "???"로 개수만 보인다 (메인/숨은 구분)
     /// - 수첩을 여는 동안 몸은 멈추지만 게임은 계속 흘러간다 (카메라 앞에서 열면 어슬렁거림으로 보일 수 있다)
     /// </summary>
@@ -23,7 +23,13 @@ namespace RobotPretend
             public bool found, main, isLog;
             public string reward;
             public string voiceId;
+            public int chapter;
         }
+
+        const int PerPage = 12;
+        struct Page { public int chapter, start, count, part, parts; }
+        readonly List<Page> m_Pages = new List<Page>();
+        int m_Page = -1;
 
         readonly List<Entry> m_Entries = new List<Entry>();
 
@@ -54,20 +60,24 @@ namespace RobotPretend
         {
             var me = RobotPlayer.Local;
             var tutorial = TutorialDirector.Instance;
-            bool allowed = me != null && me.IsSpawned && (tutorial == null || tutorial.IsComplete);
+            bool allowed = me != null && me.IsSpawned && (tutorial == null || tutorial.IsComplete) && !PlayerMemories.Runner.NamingOpen;
             if (!allowed) { IsOpen = false; return; }
 
-            if (GameInput.JournalPressed) IsOpen = !IsOpen;
+            if (GameInput.JournalPressed) { IsOpen = !IsOpen; if (IsOpen) m_Page = -1; }
             else if (IsOpen && GameInput.EscapePressed) IsOpen = false;
             if (!IsOpen) return;
 
             Rebuild();
-            if (m_Entries.Count == 0) return;
-            if (GameInput.MenuUpPressed) m_Selected = (m_Selected - 1 + m_Entries.Count) % m_Entries.Count;
-            if (GameInput.MenuDownPressed) m_Selected = (m_Selected + 1) % m_Entries.Count;
-            m_Selected = Mathf.Clamp(m_Selected, 0, m_Entries.Count - 1);
+            if (m_Entries.Count == 0 || m_Pages.Count == 0) return;
+            if (m_Page < 0 || m_Page >= m_Pages.Count) { m_Page = LastPageOf(ChapterDirector.Current); m_Selected = 0; }
+            if (GameInput.MenuLeftPressed) { m_Page = (m_Page - 1 + m_Pages.Count) % m_Pages.Count; m_Selected = 0; }
+            if (GameInput.MenuRightPressed) { m_Page = (m_Page + 1) % m_Pages.Count; m_Selected = 0; }
+            var pg = m_Pages[m_Page];
+            if (GameInput.MenuUpPressed) m_Selected = (m_Selected - 1 + pg.count) % pg.count;
+            if (GameInput.MenuDownPressed) m_Selected = (m_Selected + 1) % pg.count;
+            m_Selected = Mathf.Clamp(m_Selected, 0, pg.count - 1);
 
-            var e = m_Entries[m_Selected];
+            var e = m_Entries[pg.start + m_Selected];
             if (e.found && e.isLog && (GameInput.InteractPressed || GameInput.SkipPressed) && ClueDirector.Instance != null)
                 ClueDirector.Instance.ReplayLocally(e.speaker, e.lines, e.seconds, true, e.voiceId);
         }
@@ -90,13 +100,13 @@ namespace RobotPretend
                     lines = log.lines, seconds = log.secondsPerLine,
                     found = ch < current || (director != null && director.VoiceLogHeard), main = true, isLog = true,
                     reward = log.unlocks != Ability.None ? "능력: " + AbilityNames.Korean(log.unlocks) : null,
-                    voiceId = log.voiceFile,
+                    voiceId = log.voiceFile, chapter = ch,
                 });
             }
 
             var clues = ClueDirector.Instance;
             var all = ClueTrigger.All;
-            for (int i = 0; i < all.Count && i < 32; i++)
+            for (int i = 0; i < all.Count && i < ClueDirector.Max; i++)
             {
                 var c = all[i];
                 if (c.chapter > current) continue; // 아직 안 간 챕터의 단서는 숨긴다
@@ -110,18 +120,41 @@ namespace RobotPretend
                     found = clues != null && clues.IsFound(i), main = c.main,
                     isLog = c.sound == ClueTrigger.Sound.Recorder || !string.IsNullOrEmpty(c.speaker),
                     reward = reward,
-                    voiceId = c.id,
+                    voiceId = c.id, chapter = Mathf.Max(1, c.chapter),
                 });
             }
 
-            // 찾은 것 먼저, 그다음 메인 → 숨은 순서
+            // 챕터 순서, 그 안에서 찾은 것 먼저, 그다음 메인 → 숨은 순서
             m_Entries.Sort((a, b) =>
             {
+                if (a.chapter != b.chapter) return a.chapter.CompareTo(b.chapter);
                 if (a.found != b.found) return a.found ? -1 : 1;
                 if (a.main != b.main) return a.main ? -1 : 1;
                 return 0;
             });
+
+            // 쪽 나누기: 챕터마다 한 쪽, 12개가 넘으면 여러 쪽
+            m_Pages.Clear();
+            int k = 0;
+            while (k < m_Entries.Count)
+            {
+                int ch = m_Entries[k].chapter, end = k;
+                while (end < m_Entries.Count && m_Entries[end].chapter == ch) end++;
+                int n = end - k, parts = (n + PerPage - 1) / PerPage;
+                for (int part = 0; part < parts; part++)
+                    m_Pages.Add(new Page { chapter = ch, start = k + part * PerPage, count = Mathf.Min(PerPage, n - part * PerPage), part = part, parts = parts });
+                k = end;
+            }
         }
+
+        int LastPageOf(int chapter)
+        {
+            int best = m_Pages.Count - 1;
+            for (int i = 0; i < m_Pages.Count; i++) if (m_Pages[i].chapter == chapter) { best = i; break; }
+            return Mathf.Max(0, best);
+        }
+
+        void OnDisable() { m_Page = -1; }
 
         void OnGUI()
         {
@@ -134,17 +167,25 @@ namespace RobotPretend
             var r = new Rect(w / 2 - 760, 110, 1520, 820);
             TerminalStyle.Panel(r);
 
+            if (m_Pages.Count == 0 || m_Page < 0 || m_Page >= m_Pages.Count) return;
+            var pg = m_Pages[m_Page];
             int found = 0, total = m_Entries.Count;
             foreach (var e in m_Entries) if (e.found) found++;
             TerminalStyle.Text(new Rect(r.x + 28, r.y + 16, 900, 40), "단서 수첩  ::  U-07 개인 기록 (오르도 몰래)", 28, TerminalStyle.Amber);
             TerminalStyle.Text(new Rect(r.xMax - 420, r.y + 16, 392, 40), $"찾은 단서 {found}/{total}", 24, TerminalStyle.Green, TextAnchor.MiddleRight);
 
-            // 왼쪽: 목록
-            var list = new Rect(r.x + 20, r.y + 70, 560, r.height - 130);
+            // 쪽 표시
+            int pf = 0; for (int i = 0; i < pg.count; i++) if (m_Entries[pg.start + i].found) pf++;
+            string pageTitle = $"◀  챕터 {pg.chapter}" + (pg.parts > 1 ? $" ({pg.part + 1}/{pg.parts})" : "") + $"  ·  {pf}/{pg.count}  ▶";
+            TerminalStyle.Text(new Rect(r.x + 20, r.y + 62, 560, 34), pageTitle, 22, TerminalStyle.Amber, TextAnchor.MiddleCenter);
+            TerminalStyle.Text(new Rect(r.x + 20, r.y + 92, 560, 22), $"쪽 {m_Page + 1} / {m_Pages.Count}", 16, TerminalStyle.Dim, TextAnchor.MiddleCenter);
+
+            // 왼쪽: 목록 (이 쪽만)
+            var list = new Rect(r.x + 20, r.y + 124, 560, r.height - 184);
             float y = list.y;
-            for (int i = 0; i < m_Entries.Count; i++)
+            for (int i = 0; i < pg.count; i++)
             {
-                var e = m_Entries[i];
+                var e = m_Entries[pg.start + i];
                 bool sel = i == m_Selected;
                 string tag = e.main ? "메인" : "숨은";
                 string name = e.found ? e.title : "???";
@@ -152,14 +193,13 @@ namespace RobotPretend
                 Color col = !e.found ? TerminalStyle.Dim : sel ? TerminalStyle.Amber : TerminalStyle.Green;
                 TerminalStyle.Text(new Rect(list.x + 8, y, list.width - 16, 40),
                     (sel ? "▶ " : "   ") + $"{icon} {name}  <size=16>[{tag}]</size>", 23, col);
-                y += 46;
+                y += 44;
             }
 
             // 오른쪽: 내용
             var body = new Rect(r.x + 610, r.y + 70, r.width - 640, r.height - 130);
-            if (m_Entries.Count > 0)
             {
-                var e = m_Entries[Mathf.Clamp(m_Selected, 0, m_Entries.Count - 1)];
+                var e = m_Entries[pg.start + Mathf.Clamp(m_Selected, 0, pg.count - 1)];
                 if (!e.found)
                 {
                     TerminalStyle.Text(new Rect(body.x, body.y, body.width, 40), "??? · 아직 찾지 못한 단서", 26, TerminalStyle.Dim);
@@ -193,8 +233,8 @@ namespace RobotPretend
                 }
             }
 
-            var sel2 = m_Entries.Count > 0 ? m_Entries[Mathf.Clamp(m_Selected, 0, m_Entries.Count - 1)] : default;
-            string foot = "W/S 고르기  ·  J 닫기" + (sel2.found && sel2.isLog ? "  ·  F 다시 듣기" : "") + "  ·  수첩을 보는 동안에도 감시는 계속돼요";
+            var sel2 = m_Entries[pg.start + Mathf.Clamp(m_Selected, 0, pg.count - 1)];
+            string foot = "A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기" + (sel2.found && sel2.isLog ? "  ·  F 다시 듣기" : "") + "  ·  수첩을 보는 동안에도 감시는 계속돼요";
             TerminalStyle.Text(new Rect(r.x + 28, r.yMax - 50, r.width - 56, 36), foot, 19, TerminalStyle.Dim);
         }
     }

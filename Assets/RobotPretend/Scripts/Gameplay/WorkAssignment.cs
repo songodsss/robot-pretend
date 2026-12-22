@@ -123,6 +123,7 @@ namespace RobotPretend
             {
                 int ch = ChapterDirector.Current;
                 string line = ch >= 4 ? $"{me.UnitName}. 관찰이 쉬운 자리로 이동하십시오. 이유는 묻지 않아도 됩니다."
+                    : ch == 2 && m_Moves == 0 ? "U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사유: 이력 참조."
                     : m_Moves == 0 ? $"{me.UnitName}. 오차 원인 확인을 위해 작업 위치를 변경합니다."
                     : $"{me.UnitName}. 작업대는 정상이었습니다. 위치를 다시 변경합니다.";
                 m_Moves++;

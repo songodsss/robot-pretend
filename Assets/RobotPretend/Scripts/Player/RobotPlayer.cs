@@ -166,7 +166,7 @@ namespace RobotPretend
         readonly NetworkVariable<byte> m_Flags = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         /// <summary>행동 표시 두 번째 묶음 (Flag가 꽉 차서).</summary>
-        public enum Flag2 : byte { None = 0, Sliding = 1, Pressing = 2 }
+        public enum Flag2 : byte { None = 0, Sliding = 1, Pressing = 2, Naming = 4 }
         readonly NetworkVariable<byte> m_Flags2 = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         public bool Has2(Flag2 f) => ((Flag2)m_Flags2.Value & f) != 0;
@@ -231,7 +231,10 @@ namespace RobotPretend
         public Vector3 HeadPoint => transform.position + Vector3.up * 1.65f;
 
         /// <summary>화면에 보일 유닛 번호. U-07, U-11, U-15 ...</summary>
-        public string UnitName => Ch10Control.NamedSlot(Slot) ? PlayerMemories.Names[Slot] : m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + Slot * 4:00}";
+        /// <summary>오르도와 공장 로봇이 부르는 이름: 번호 (챕터 10에서 이름을 말하면 이름).</summary>
+        public string UnitName => Ch10Control.NamedSlot(Slot) ? PlayerMemories.NameOf(Slot) : m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + Slot * 4:00}";
+        /// <summary>동료끼리 보이는 이름: 챕터 2에서 정한 이름 (아직이면 번호).</summary>
+        public string TeamName => PlayerMemories.TeamName(Slot) ?? UnitName;
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
@@ -355,7 +358,7 @@ namespace RobotPretend
             var tutorial = bot ? null : TutorialDirector.Instance;
             bool autopilot = tutorial != null && tutorial.IsAutopilot;
             bool inputEnabled = bot ? !IsBrainwashed
-                : !autopilot && !ClueJournal.IsOpen && !CutscenePlayer.Playing && !IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
+                : !autopilot && !ClueJournal.IsOpen && !PlayerMemories.Runner.NamingOpen && !CutscenePlayer.Playing && !IsBrainwashed && (PlayerCamera.Instance == null || PlayerCamera.Instance.InputEnabled);
             if (!bot) UpdateMuffle();
             Vector2 move = !bot && inputEnabled && Can(Ability.Move) ? GameInput.Move : Vector2.zero;
             var carry = Carry;
@@ -490,6 +493,7 @@ namespace RobotPretend
             if (charging) flags |= Flag.Charging;
             if ((byte)flags != m_Flags.Value) m_Flags.Value = (byte)flags;
             Flag2 flags2 = Flag2.None;
+            if (!bot && PlayerMemories.Runner.NamingOpen) flags2 |= Flag2.Naming;
             if (sliding || m_Controller.height < m_StandHeight - 0.05f) flags2 |= Flag2.Sliding;
             if (Time.time < m_PressUntil) flags2 |= Flag2.Pressing;
             if ((byte)flags2 != m_Flags2.Value) m_Flags2.Value = (byte)flags2;
