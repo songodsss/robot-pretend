@@ -47,6 +47,7 @@ namespace RobotPretend
         {
             for (var p = t; p != null; p = p.parent)
             {
+                if (p.name == "Backdrop") return true; // 바깥 풍경은 원래 멀리 있다 (맵 스레드)
                 if (p.GetComponent<Rigidbody>() != null) return true;
                 if (p.GetComponent<Unity.Netcode.NetworkObject>() != null) return true;
                 if (p.GetComponent<NpcWorker>() != null || p.GetComponent<Part>() != null) return true;

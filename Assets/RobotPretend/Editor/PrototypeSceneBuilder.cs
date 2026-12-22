@@ -1217,10 +1217,10 @@ namespace RobotPretend.EditorTools
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.clearFlags = CameraClearFlags.Skybox; // 바깥 풍경(Backdrop) 뒤로 하늘이 보이게
             cam.backgroundColor = FogColor;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 120f; // 안개가 90 m에서 끝나서 그 너머는 안 그린다
+            cam.farClipPlane = 2500f; // 멀리 있는 바깥 풍경까지 그린다 (공장 안 먼 방은 WorldCulling이 끈다)
             cam.fieldOfView = 65f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<PlayerCamera>();
