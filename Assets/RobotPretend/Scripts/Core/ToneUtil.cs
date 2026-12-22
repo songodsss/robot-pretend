@@ -118,6 +118,31 @@ namespace RobotPretend
             return clip;
         }
 
+        /// <summary>허밍 소리로 아무 음 줄 (몸 화면의 콧노래 고르기용 다른 멜로디).</summary>
+        public static AudioClip Tune(float[] notes, float[] lens, string name)
+        {
+            float sec = 0f; foreach (var l in lens) sec += l;
+            int total = (int)(sec * Rate);
+            var data = new float[total];
+            int pos = 0;
+            for (int n = 0; n < notes.Length && n < lens.Length; n++)
+            {
+                int len = (int)(lens[n] * Rate);
+                for (int i = 0; i < len && pos + i < total; i++)
+                {
+                    float t = i / (float)Rate;
+                    float env = Mathf.Min(1f, i / 2200f) * Mathf.Min(1f, (len - i) / 3000f);
+                    float f = notes[n] * (1f + 0.006f * Mathf.Sin(2f * Mathf.PI * 5f * t));
+                    float v = Mathf.Sin(2f * Mathf.PI * f * t) * 0.7f + Mathf.Sin(2f * Mathf.PI * f * 2f * t) * 0.2f + Mathf.Sin(2f * Mathf.PI * f * 0.5f * t) * 0.15f;
+                    data[pos + i] = v * env * 0.35f;
+                }
+                pos += len;
+            }
+            var clip = AudioClip.Create(name, total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         /// <summary>전화벨 (쿠키 영상).</summary>
         public static AudioClip PhoneRing()
         {

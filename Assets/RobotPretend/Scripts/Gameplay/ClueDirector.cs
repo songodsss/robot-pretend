@@ -78,7 +78,7 @@ namespace RobotPretend
             Instance == null ? 1f : 1f + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 0.2f : 0f) + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20b) != 0 ? 0.2f : 0f);
 
         public static bool SuperJumpQuiet =>
-            Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
+            Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0 && ChapterDirector.QuietLandOpen; // 암호를 듣고 몸 화면에서 풀어야
 
         public static bool JamLonger =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.JamLonger) != 0;
@@ -135,6 +135,8 @@ namespace RobotPretend
         public string CurrentSpeaker => Time.time < m_CurrentUntil ? m_Current.speaker : null;
         public string CurrentLine => Time.time < m_CurrentUntil ? m_Current.text : null;
         public string Toast => Time.time < m_ToastUntil ? m_Toast : null;
+        /// <summary>자막이 나오는 중이거나 남아 있다 (기억이 단서 자막을 끊지 않게).</summary>
+        public bool LinesPlaying => Time.time < m_CurrentUntil || m_Lines.Count > 0;
 
         void Awake()
         {
@@ -360,6 +362,7 @@ namespace RobotPretend
             else m_Found2.Value |= 1UL << (index - 64);
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
+            if ((clue.upgrade & ClueUpgrade.SuperJumpQuiet) != 0 && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerHear(ChapterDirector.QuietLand);
         }
 
         /// <summary>서버: 모두에게 목소리 메시지를 들려준다 (단서는 아니다: 방송, 무전 등).</summary>
@@ -432,6 +435,7 @@ namespace RobotPretend
             if (director != null)
             {
                 d.abilities |= (int)director.TeamAbilities;
+                d.heard |= director.HeardCodes;
                 d.voiceLogHeard |= director.VoiceLogHeard;
             }
             SaveGame.Write(d);
