@@ -424,6 +424,16 @@ namespace RobotPretend
         void DoHide()
         {
             var h = RoomAnchor.Get("hideout");
+            // 비밀기지가 멀면 (챕터 9~10 방송탑 쪽 등) 오래 자리를 비우지 않게 가까운 숨는 칸에서 잠깐 쉰다
+            if (h != null && !h.Contains(m_Me.transform.position) && Dist(h.transform.position) > 60f)
+            {
+                var spot = HideLocker.FreeNear(m_Me.transform.position, 30f);
+                if (spot != null)
+                {
+                    if (MoveTo(spot.FrontPosition, 1.2f) && !m_Me.Suspicion.IsSeen) { m_Me.BotHide(spot); m_HideUntil = Time.time + Random.Range(15f, 25f); }
+                    return;
+                }
+            }
             if (h == null || h.Contains(m_Me.transform.position)) { if (Random.value < 0.01f) { m_LookBase = Yaw; m_PauseUntil = Time.time + Random.Range(1f, 2.5f); } return; }
             Run = !m_Me.Suspicion.IsSeen && m_Haste > 0.6f;
             MoveTo(h.transform.position + new Vector3((m_Me.Slot - 1.5f) * 1.6f, 0f, -2f), 1.5f, allowWarpTo: h.transform.position);

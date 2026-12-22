@@ -459,7 +459,7 @@ namespace RobotPretend
                 SetSeen(false);
                 float over = Time.time - m_HiddenSince - hideFreeSeconds;
                 if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
-                else if (m_Reason.Value != 0) m_Reason.Value = 0;
+                else { if (m_Reason.Value != 0) m_Reason.Value = 0; if (m_Value.Value > m_Record.Value) Add(-decayPerSecondUnseen * Time.deltaTime); } // 보이지 않는 곳처럼 천천히 내려간다
                 return;
             }
 
