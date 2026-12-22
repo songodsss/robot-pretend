@@ -23,7 +23,8 @@ namespace RobotPretend
             public float[] startRecord;
             public ulong foundClues;
             public ulong foundClues2; // 64번 넘는 단서 (예전 저장에는 없어서 0으로 읽힌다)
-            public string slotNames = ""; // 네 자리의 이름 (PlayerMemories)
+            public string slotNames = "";
+            public int[] slotBody; // 자리(0~3)마다 푼 몸 부위 (사람마다 따로 푼다) // 네 자리의 이름 (PlayerMemories)
             public int upgrades;
             public int abilities;
             public int heard;    // 암호를 들은 몸 부위 (아직 안 풀었을 수도)

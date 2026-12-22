@@ -78,7 +78,7 @@ namespace RobotPretend
             Instance == null ? 1f : 1f + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20) != 0 ? 0.2f : 0f) + ((Instance.Upgrades & ClueUpgrade.BatteryPlus20b) != 0 ? 0.2f : 0f);
 
         public static bool SuperJumpQuiet =>
-            Instance != null && (Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0 && ChapterDirector.QuietLandOpen; // 암호를 듣고 몸 화면에서 풀어야
+            RobotPlayer.Local != null && RobotPlayer.Local.QuietLanding; // 내 몸 기준 // 암호를 듣고 몸 화면에서 풀어야
 
         public static bool JamLonger =>
             Instance != null && (Instance.Upgrades & ClueUpgrade.JamLonger) != 0;

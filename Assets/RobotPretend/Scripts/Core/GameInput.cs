@@ -225,6 +225,8 @@ namespace RobotPretend
         /// <summary>목록 위/아래 (W/S 또는 화살표)</summary>
         public static bool MenuUpPressed => Pressed(Act.Forward) || Pressed(Key2.Up);
         public static bool MenuDownPressed => Pressed(Act.Back) || Pressed(Key2.Down);
+        /// <summary>몸 화면: 녹음 다시 듣기.</summary>
+        public static bool ReplayPressed => Pressed(Key2.R);
         public static bool MenuLeftPressed => Pressed(Act.Left) || Pressed(Key2.LeftArrow);
         public static bool MenuRightPressed => Pressed(Act.Right) || Pressed(Key2.RightArrow);
         /// <summary>배경음악 끄기/켜기</summary>

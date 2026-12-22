@@ -226,7 +226,7 @@ namespace RobotPretend
                 }
                 m_LastStep = step;
                 if (airborne && !m_WasAirborne) m_Audio.PlayOneShot(s_JumpServo, AudioMix.S(0.16f));
-                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, AudioMix.S(ClueDirector.SuperJumpQuiet ? 0.08f : 0.25f)); m_Land = 1f; }
+                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, AudioMix.S(m_Player != null && m_Player.QuietLanding ? 0.08f : 0.25f)); m_Land = 1f; }
                 if (dashing && !m_WasDashing) m_Audio.PlayOneShot(s_DashServo, AudioMix.S(0.28f));
             }
             m_WasAirborne = airborne;
