@@ -44,9 +44,89 @@ namespace RobotPretend.EditorTools
             BuildWorldCh10();
             BuildWorldHideout();
             BuildWorldFloorSigns();
+            BuildPackingStations();
         }
 
         /// <summary>숨은 기지(로비)를 맵 안 지하 1층 hideout 방에 둔다. 깨움 장치 모양은 방에 이미 있다.</summary>
+        /// <summary>
+        /// 포장대: 부품 근처의 빈 바닥을 찾아 하나씩 놓는다 (7 m 안에 이미 있으면 같이 쓴다).
+        /// 훔친 부품을 여기 가져와 F를 누르면 운반 상자에 담긴다.
+        /// </summary>
+        static void BuildPackingStations()
+        {
+            Physics.SyncTransforms();
+            var placed = new System.Collections.Generic.List<Vector3>();
+            var parts = Object.FindObjectsByType<Part>(FindObjectsSortMode.None);
+            System.Array.Sort(parts, (a, b) => string.CompareOrdinal(a.name, b.name));
+            foreach (var part in parts)
+            {
+                var partCols = part.GetComponentsInChildren<Collider>();
+                float floorY = FloorBelow(part.transform.position + Vector3.up * 0.2f, partCols);
+                if (float.IsNaN(floorY)) continue;
+
+                bool shared = false;
+                foreach (var q in placed)
+                    if (Mathf.Abs(q.y - floorY) < 1.5f && Vector2.Distance(new Vector2(q.x, q.z), new Vector2(part.transform.position.x, part.transform.position.z)) < 7f) { shared = true; break; }
+                if (shared) continue;
+
+                bool done = false;
+                foreach (float r in new[] { 1.5f, 2.2f, 3.0f, 4.0f })
+                {
+                    for (int k = 0; k < 8 && !done; k++)
+                    {
+                        float a = k * 45f * Mathf.Deg2Rad;
+                        var c = new Vector3(part.transform.position.x + Mathf.Cos(a) * r, floorY, part.transform.position.z + Mathf.Sin(a) * r);
+                        float fy = FloorBelow(c + Vector3.up * 1.2f, partCols);
+                        if (float.IsNaN(fy) || Mathf.Abs(fy - floorY) > 0.3f) continue;
+                        // 포장대 자리 + 앞에 설 자리까지 비어 있어야 한다
+                        if (Blocked(new Vector3(c.x, fy + 0.65f, c.z), new Vector3(0.8f, 0.6f, 0.8f), partCols)) continue;
+                        if (Blocked(new Vector3(c.x, fy + 1.05f, c.z), new Vector3(1.3f, 0.95f, 1.3f), partCols)) continue;
+                        float yaw = Mathf.Atan2(part.transform.position.x - c.x, part.transform.position.z - c.z) * Mathf.Rad2Deg;
+                        MakePackingStation(new Vector3(c.x, fy, c.z), yaw, part.transform.parent);
+                        placed.Add(new Vector3(c.x, fy, c.z));
+                        done = true;
+                    }
+                    if (done) break;
+                }
+                if (!done) Debug.LogWarning($"[RobotPretend] 포장대 자리를 못 찾음: {part.name}");
+            }
+        }
+
+        static float FloorBelow(Vector3 from, Collider[] ignore)
+        {
+            var hits = Physics.RaycastAll(from, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.NaN, bestDist = float.MaxValue;
+            foreach (var h in hits)
+            {
+                if (System.Array.IndexOf(ignore, h.collider) >= 0) continue;
+                if (h.normal.y < 0.7f) continue;
+                if (h.distance < bestDist) { bestDist = h.distance; best = h.point.y; }
+            }
+            return best;
+        }
+
+        static bool Blocked(Vector3 center, Vector3 halfExtents, Collider[] ignore)
+        {
+            foreach (var c in Physics.OverlapBox(center, halfExtents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                if (System.Array.IndexOf(ignore, c) < 0) return true;
+            return false;
+        }
+
+        static void MakePackingStation(Vector3 floor, float yaw, Transform parent)
+        {
+            var root = new GameObject("PackingStation");
+            root.transform.SetParent(parent, true);
+            root.transform.SetPositionAndRotation(floor, Quaternion.Euler(0, yaw, 0));
+            root.AddComponent<PackingStation>();
+            var t = root.transform;
+            var b = Box("Base", Vector3.zero, new Vector3(1.0f, 0.8f, 0.6f), "DarkSteel", t); b.transform.localPosition = new Vector3(0, 0.4f, 0); b.transform.localRotation = Quaternion.identity;
+            var top = Box("Top", Vector3.zero, new Vector3(1.1f, 0.06f, 0.7f), "OffWhite", t, false); top.transform.localPosition = new Vector3(0, 0.83f, 0); top.transform.localRotation = Quaternion.identity;
+            var flat = Box("FlatBoxes", Vector3.zero, new Vector3(0.5f, 0.12f, 0.4f), "Mustard", t, false); flat.transform.localPosition = new Vector3(-0.25f, 0.92f, 0.05f); flat.transform.localRotation = Quaternion.identity;
+            var open = Box("OpenBox", Vector3.zero, new Vector3(0.4f, 0.3f, 0.35f), "Mustard", t, false); open.transform.localPosition = new Vector3(0.28f, 1.01f, 0f); open.transform.localRotation = Quaternion.identity;
+            var tape = Box("Tape", Vector3.zero, new Vector3(0.12f, 0.06f, 0.12f), "BlackRubber", t, false); tape.transform.localPosition = new Vector3(-0.42f, 0.89f, -0.22f); tape.transform.localRotation = Quaternion.identity;
+            Sign("포장대", floor + Vector3.up * 1.75f, yaw + 180f, new Color(1f, 0.78f, 0.25f), t);
+        }
+
         static void BuildWorldHideout()
         {
             var h = R("hideout");

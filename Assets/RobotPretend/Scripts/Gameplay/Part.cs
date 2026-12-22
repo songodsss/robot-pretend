@@ -34,6 +34,10 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_Delivered = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>포장대에서 운반 상자에 담았는지.</summary>
+        readonly NetworkVariable<bool> m_Packed = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool IsPacked => m_Packed.Value;
 
         // 소지품 칸: 작은 부품은 주머니에 넣어 둘 수 있다 (안 보이고, 주인을 따라다닌다)
         public const int SlotCount = 5;
@@ -47,6 +51,7 @@ namespace RobotPretend
         Renderer[] m_Renderers;
         Light[] m_Lights;
         GameObject m_CarryBox;
+        static AudioClip s_PackClip;
 
         public static Part StashedIn(ulong clientId, int slot)
         {
@@ -93,6 +98,8 @@ namespace RobotPretend
             m_HolderB.OnValueChanged += OnHolderChanged;
             m_Delivered.OnValueChanged += OnDeliveredChanged;
             m_StashOwner.OnValueChanged += OnHolderChanged;
+            m_Packed.OnValueChanged += OnPackedChanged;
+            RefreshColliders();
             RefreshColliders();
         }
 
@@ -103,10 +110,20 @@ namespace RobotPretend
             m_HolderB.OnValueChanged -= OnHolderChanged;
             m_Delivered.OnValueChanged -= OnDeliveredChanged;
             m_StashOwner.OnValueChanged -= OnHolderChanged;
+            m_Packed.OnValueChanged -= OnPackedChanged;
         }
 
         void OnHolderChanged(ulong prev, ulong next) => RefreshColliders();
         void OnDeliveredChanged(bool prev, bool next) => RefreshColliders();
+        void OnPackedChanged(bool prev, bool next)
+        {
+            RefreshColliders();
+            if (next && !prev)
+            {
+                if (s_PackClip == null) s_PackClip = ToneUtil.Clank(3);
+                AudioSource.PlayClipAtPoint(s_PackClip, transform.position, 0.6f);
+            }
+        }
 
         /// <summary>들고 있는 동안에는 몸에 걸리지 않게 충돌을 끈다.</summary>
         void RefreshColliders()
@@ -117,8 +134,8 @@ namespace RobotPretend
                 if (c == null) continue;
                 c.isTrigger = ghost;
             }
-            // 들고 가는 동안에는 부품 대신 운반 상자가 보인다 (빛도 끈다).
-            bool boxed = IsHeld && !IsStashed && !m_Delivered.Value && m_CarryBox != null;
+            // 포장대에서 상자에 담은 부품은 부품 대신 운반 상자가 보인다 (빛도 끈다).
+            bool boxed = m_Packed.Value && !IsStashed && !m_Delivered.Value && m_CarryBox != null;
             if (m_Renderers != null)
                 foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed && !boxed;
             if (m_Lights != null)
@@ -127,6 +144,23 @@ namespace RobotPretend
         }
 
         // ---------------- 요청 (플레이어 → 호스트) ----------------
+
+        /// <summary>포장대 앞에서 F: 들고 있는 부품을 운반 상자에 담는다.</summary>
+        [Rpc(SendTo.Server)]
+        public void PackRpc(RpcParams rpcParams = default)
+        {
+            ulong id = rpcParams.Receive.SenderClientId;
+            if (m_Packed.Value || m_Delivered.Value || !IsHeldBy(id)) return;
+            if (PackingStation.FindNear(transform.position) == null)
+            {
+                // 들고 있는 부품은 몸 앞에 있으니, 든 사람 위치로도 한 번 더 본다
+                bool near = false;
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && p.OwnerClientId == id && PackingStation.FindNear(p.transform.position) != null) near = true;
+                if (!near) return;
+            }
+            m_Packed.Value = true;
+        }
 
         /// <summary>F 키: 잡기 / 놓기.</summary>
         [Rpc(SendTo.Server)]
@@ -299,10 +333,18 @@ namespace RobotPretend
             m_HolderB.Value = NoOne;
             m_StashOwner.Value = NoOne;
             m_Delivered.Value = false;
+            m_Packed.Value = false;
             transform.SetPositionAndRotation(m_StartPos, m_StartRot);
         }
 
         // ---------------- 도우미 ----------------
+
+        /// <summary>이 사람이 지금 들고 있는 부품 (없으면 null).</summary>
+        public static Part HeldBy(ulong clientId)
+        {
+            foreach (var p in All) if (p != null && p.IsHeldBy(clientId)) return p;
+            return null;
+        }
 
         public static int CountDelivered(int chapter)
         {

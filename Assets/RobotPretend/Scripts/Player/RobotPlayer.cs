@@ -382,12 +382,13 @@ namespace RobotPretend
 
         void HandleInteract()
         {
-            // 1) 들고 있으면 내려놓기
+            // 1) 들고 있으면: 포장대 앞이면 상자에 담고, 아니면 내려놓기
             foreach (var part in Part.All)
             {
                 if (part.IsHeldBy(OwnerClientId))
                 {
-                    part.ToggleHoldRpc();
+                    if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) part.PackRpc();
+                    else part.ToggleHoldRpc();
                     return;
                 }
             }
@@ -474,9 +475,13 @@ namespace RobotPretend
         {
             foreach (var part in Part.All)
                 if (part.IsHeldBy(OwnerClientId))
-                    return part.IsHeavy && Carry == CarryKind.HeavyAlone
+                    return !part.IsPacked && PackingStation.FindNear(transform.position) != null
+                        ? $"[F] {part.DisplayName} 운반 상자에 포장하기"
+                        : part.IsHeavy && Carry == CarryKind.HeavyAlone
                         ? $"[F] {part.DisplayName} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)"
-                        : $"[F] {part.DisplayName} 내려놓기   [1~5] 소지품에 넣기";
+                        : part.IsPacked
+                            ? $"[F] 운반 상자 내려놓기   [1~5] 소지품에 넣기"
+                            : $"[F] {part.DisplayName} 내려놓기   [1~5] 소지품에 넣기   (포장대에서 상자에 담으면 덜 수상해요)";
 
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)
