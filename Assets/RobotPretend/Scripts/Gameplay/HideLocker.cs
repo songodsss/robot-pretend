@@ -34,6 +34,7 @@ namespace RobotPretend
                 if (l == null) l = spots[i].gameObject.AddComponent<HideLocker>();
                 l.spot = spots[i];
                 l.id = i;
+                if (spots[i].tell != null) spots[i].tell.enabled = false; // 빛 대신 로봇 시야 표시로 보인다
             }
         }
 

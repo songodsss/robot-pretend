@@ -434,7 +434,7 @@ namespace RobotPretend
                     switch (d.kind)
                     {
                         case CoopDevice.Kind.Read: return $"[F] {d.label} 보기";
-                        case CoopDevice.Kind.Lock: return m_Times[i] > 0 ? null : GroupDone(d.group) ? $"[F] {d.label} 열기" : $"{d.label} · 잠겨 있어요 (단말기에서 정보를 먼저)";
+                        case CoopDevice.Kind.Lock: return m_Times[i] > 0 ? null : GroupDone(d.group) ? $"[F] {d.label} 열기" : null; // 잠긴 건 로봇 시야 표시가 미리 보여 준다
                         case CoopDevice.Kind.Distract: return GameClock.Now - m_Times[i] < d.seconds + 5f ? $"{d.label} · 방금 썼어요" : $"[F] {d.label} (경비 로봇을 끌어요)";
                         case CoopDevice.Kind.Hold: return m_Holders[i] == me.PlayerId ? $"{d.label}을 붙잡고 있어요 (떠나면 {d.seconds:0}초 뒤 닫힘)" : $"[F] {d.label} 붙잡기 (곁에 있는 동안 열림)";
                         case CoopDevice.Kind.Switch: return GroupDone(d.group) && d.effect == CoopDevice.Effect.Ch10Ready ? $"{d.label} · 풀림" : $"[F] {d.label} 켜기";
@@ -526,8 +526,7 @@ namespace RobotPretend
                     }
                     else if (d.kind == CoopDevice.Kind.Lock && m_Times[i] <= 0 && !GroupDone(d.group))
                     {
-                        Show($"{d.label}\n잠겨 있어요. 단말기에서 정보를 먼저 찾아야 해요");
-                        return true;
+                        return true; // 아직 못 연다 (로봇 시야 표시에 "번호 필요"로 보인다)
                     }
                     DeviceRpc(i);
                     return true;

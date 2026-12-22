@@ -128,7 +128,7 @@ namespace RobotPretend
             Label(new Rect(70, 70, 900, 90), "로봇인 척하기", 72, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
             Label(new Rect(74, 150, 900, 40), "(가제) · 2~4인 협동 · 챕터 1 프로토타입", 22, TextAnchor.MiddleLeft, new Color(0.85f, 0.85f, 0.8f));
 
-            var r = new Rect(70, 260, 620, m_Page == Page.Settings ? 790 : 560); // 설정은 항목이 많아 길게
+            var r = new Rect(70, m_Page == Page.Settings ? 196 : 260, 620, m_Page == Page.Settings ? 856 : 560); // 설정은 항목이 많아 길게
             TerminalStyle.Panel(r);
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 14, r.width - 48, 30), "ORDO 작업 단말기 v0.1  ::  UNIT U-07", 20, TerminalStyle.Dim);
             float blink = Mathf.Repeat(Time.time, 1f) < 0.5f ? 1f : 0f;
@@ -297,6 +297,9 @@ namespace RobotPretend
             y += 64;
 
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
+            y += 62;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"로봇 시야 표시: {(RobotVision.Enabled ? "켜짐" : "꺼짐")}", true, "쓸 수 있는 것에 테두리"))
+                RobotVision.Enabled = !RobotVision.Enabled;
             y += 62;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"화면 품질: {GraphicsQuality.Names[(int)GraphicsQuality.Current]}", true, "렉이 있으면 낮춤"))
                 GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 2) % 3);
