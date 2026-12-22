@@ -21,6 +21,19 @@ namespace RobotPretend
         public Vector3 triggerCenter;
         public Vector3 triggerSize = new Vector3(3f, 2.6f, 2f);
 
+        [Tooltip("있으면: 조립이 끝난 뒤 이 카드 리더에 F로 해킹기를 꽂아야 문이 열린다")]
+        public Transform keyReader;
+        public GameObject keyInsertedVisual;
+
+        public bool NeedsKey => keyReader != null;
+        public bool IsNearReader(Vector3 pos) => keyReader != null && Vector3.Distance(pos, keyReader.position) < 2.2f;
+
+        public static ChapterGate ReaderNear(Vector3 pos)
+        {
+            foreach (var g in s_All) if (g != null && g.IsNearReader(pos)) return g;
+            return null;
+        }
+
         Vector3 m_DoorClosed;
         bool m_WasOpen;
         static AudioClip s_Open;
@@ -47,7 +60,7 @@ namespace RobotPretend
                 var dir = ChapterDirector.Instance;
                 if (dir == null) return false;
                 if (dir.Chapter > chapter && dir.Chapter != ChapterDirector.TestChapter) return true;
-                return dir.Chapter == chapter && dir.HatchOpen;
+                return dir.Chapter == chapter && dir.HatchOpen && (!NeedsKey || dir.GateKeyUsed);
             }
         }
 
@@ -59,6 +72,7 @@ namespace RobotPretend
                 Vector3 target = m_DoorClosed + (open ? Vector3.up * openHeight : Vector3.zero);
                 door.localPosition = Vector3.MoveTowards(door.localPosition, target, Time.deltaTime * 1.6f);
             }
+            if (keyInsertedVisual != null && keyInsertedVisual.activeSelf != open) keyInsertedVisual.SetActive(open);
             if (lamp != null) lamp.color = open ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.25f, 0.15f);
             if (open && !m_WasOpen && Time.timeSinceLevelLoad > 1f)
             {
