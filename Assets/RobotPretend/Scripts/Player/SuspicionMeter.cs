@@ -22,8 +22,10 @@ namespace RobotPretend
         [Tooltip("대시 (질주보다 훨씬 수상하다)")]
         public float dashingPerSecond = 160f;
         public float talkingPerSecond = 15f;
-        public float carryingSmallPerSecond = 3f;   // 운반 상자에 담겨 있어서 전보다 덜 수상하다
-        public float carryingHeavyPerSecond = 5f;
+        public float carryingSmallPerSecond = 6f;   // 포장 안 한 부품을 그대로 들고 다님
+        public float carryingHeavyPerSecond = 9f;
+        [Tooltip("포장대에서 상자에 담은 부품은 이 배율 (운반 교대 시간엔 0)")]
+        public float packedMultiplier = 0.5f;
         [Tooltip("두 명이 2 m 안에 붙어 있을 때")]
         public float huddlingPerSecond = 6f;
         [Tooltip("작업대도 아닌데 어슬렁거릴 때 (작업대 이탈)")]
@@ -108,7 +110,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -126,7 +128,8 @@ namespace RobotPretend
                 case Reason.Jumping: return "뛰어오르는 모습이 보임";
                 case Reason.Dashing: return "대시가 보임";
                 case Reason.Talking: return "말하는 모습이 보임";
-                case Reason.Carrying: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
+                case Reason.Carrying: return "포장 안 한 부품을 들고 다니는 모습이 보임";
+                case Reason.CarryingBox: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
                 case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
                 case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
                 case Reason.AwayAtClosing: return "마감 시간인데 작업대를 비움";
@@ -178,9 +181,13 @@ namespace RobotPretend
                 }
 
                 var carry = m_Player.Carry;
-                if (block == WorkSchedule.Block.Delivery) carry = CarryKind.None; // 운반 교대: 상자를 나르는 건 평범한 일
-                if (carry == CarryKind.Small) { rate += carryingSmallPerSecond; Consider(Reason.Carrying, carryingSmallPerSecond); }
-                else if (carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) { rate += carryingHeavyPerSecond; Consider(Reason.Carrying, carryingHeavyPerSecond); }
+                var heldPart = carry != CarryKind.None ? Part.HeldBy(OwnerClientId) : null;
+                bool packed = heldPart != null && heldPart.IsPacked;
+                float carryMul = 1f;
+                if (packed) carryMul = block == WorkSchedule.Block.Delivery ? 0f : packedMultiplier; // 운반 교대에 상자 나르기 = 평범한 일
+                var carryReason = packed ? Reason.CarryingBox : Reason.Carrying;
+                if (carry == CarryKind.Small && carryMul > 0f) { rate += carryingSmallPerSecond * carryMul; Consider(carryReason, carryingSmallPerSecond * carryMul); }
+                else if ((carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) && carryMul > 0f) { rate += carryingHeavyPerSecond * carryMul; Consider(carryReason, carryingHeavyPerSecond * carryMul); }
 
                 if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
