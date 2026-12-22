@@ -114,7 +114,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone, HidingTooLong }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone, HidingTooLong, Tracked }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -143,6 +143,7 @@ namespace RobotPretend
                 case Reason.RollCall: return "점호 줄에 없음";
                 case Reason.MovingInFreeze: return "업데이트 중에 움직임";
                 case Reason.HidingTooLong: return "자리에서 너무 오래 사라져 있음";
+                case Reason.Tracked: return "감시 눈에 위치가 잡힘";
                 default: return null;
             }
         }
@@ -457,6 +458,7 @@ namespace RobotPretend
             {
                 // 숨는 칸 안: 보이지 않고, 펌웨어 업데이트 때 멈추지 않아도 된다. 너무 오래 있으면 의심이 천천히 오른다.
                 SetSeen(false);
+                if (ChapterDirector.Fugitive) { if (m_Record.Value > 0f) m_Record.Value = 0f; Add(-trackDecayPerSecond * 2f * Time.deltaTime); if (m_Reason.Value != 0) m_Reason.Value = 0; return; } // 쫓기는 몸: 숨으면 추적이 빨리 끊긴다
                 float over = Time.time - m_HiddenSince - hideFreeSeconds;
                 if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
                 else { if (m_Reason.Value != 0) m_Reason.Value = 0; if (m_Value.Value > m_Record.Value) Add(-decayPerSecondUnseen * Time.deltaTime); } // 보이지 않는 곳처럼 천천히 내려간다
@@ -501,6 +503,13 @@ namespace RobotPretend
             bool walkingAllowed = block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
                                   || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall || onTram;
 
+            // 추적 게이지 (반전 뒤): 보이기만 해도 오르고, 시야에서 벗어나면 비교적 빨리 내려간다. 기록선은 없다.
+            if (fugitive)
+            {
+                if (m_Record.Value > 0f) m_Record.Value = 0f;
+                if (seen) { rate += trackSeenPerSecond * seenMul; Consider(Reason.Tracked, trackSeenPerSecond); }
+                else rate -= trackDecayPerSecond;
+            }
             if (seen)
             {
                 if (m_Player.Has(RobotPlayer.Flag.Running)) { rate += runningPerSecond; Consider(Reason.Running, runningPerSecond); }
@@ -545,7 +554,7 @@ namespace RobotPretend
                 // 조립 중에는 감시 AI가 가장 공격적이다
                 if (director != null && director.IsAssembling) rate *= rate > 0f ? 1.5f : 1f;
             }
-            else
+            else if (!fugitive)
             {
                 rate -= decayPerSecondUnseen;
             }
@@ -572,11 +581,16 @@ namespace RobotPretend
                 GuardRobot.Instance.ServerAlert(m_Player);
         }
 
+        [Tooltip("추적 게이지 (반전 뒤): 카메라, 드론, 경비에게 보이는 동안 초당 오르는 양")]
+        public float trackSeenPerSecond = 9f;
+        [Tooltip("추적 게이지: 시야 밖에서 초당 내려가는 양 (숨는 칸 안은 두 배)")]
+        public float trackDecayPerSecond = 5f;
         [Tooltip("반전 뒤 숨은 기지에서 쉴 때 초당 내려가는 의심 (기록선도 절반 속도로 내려간다)")]
         public float hideoutRestPerSecond = 6f;
         static RoomAnchor s_Hideout;
         public static bool InHideout(Vector3 pos)
         {
+            if (Ch8Raid.HideoutLost) return false; // 챕터 8 끝에 들켰다
             if (s_Hideout == null) s_Hideout = RoomAnchor.Get("hideout");
             return s_Hideout != null && s_Hideout.Contains(pos);
         }

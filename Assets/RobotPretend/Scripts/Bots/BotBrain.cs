@@ -425,7 +425,8 @@ namespace RobotPretend
         {
             var h = RoomAnchor.Get("hideout");
             // 비밀기지가 멀면 (챕터 9~10 방송탑 쪽 등) 오래 자리를 비우지 않게 가까운 숨는 칸에서 잠깐 쉰다
-            if (h != null && !h.Contains(m_Me.transform.position) && Dist(h.transform.position) > 60f)
+            if (h != null && Ch8Raid.HideoutLost) h = null; // 기지는 들켰다
+            if (h == null || (!h.Contains(m_Me.transform.position) && Dist(h.transform.position) > 60f))
             {
                 var spot = HideLocker.FreeNear(m_Me.transform.position, 30f);
                 if (spot != null)

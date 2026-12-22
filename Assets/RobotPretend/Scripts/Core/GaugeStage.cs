@@ -23,7 +23,7 @@ namespace RobotPretend
             switch (ActOf(chapter))
             {
                 case 2: return "이상 개체";
-                case 3: return "인간 의심";
+                case 3: return "추적"; // 반전 뒤: 이미 사람인 걸 안다. 오르도가 내 위치를 얼마나 정확히 아는가
                 default: return "불량 의심";
             }
         }

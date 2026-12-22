@@ -299,7 +299,7 @@ namespace RobotPretend
             ServerUpdateRescue();
             // 열쇠 목소리 녹음기: 숨은 기지(단말기 옆)에서 다시 충전
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion != null && !p.Suspicion.KeyCharged && LobbyTerminal.FindNear(p.transform.position) != null)
+                if (p.Suspicion != null && !p.Suspicion.KeyCharged && (Ch8Raid.HideoutLost ? ChargingStation.IsNear(p.transform.position) : LobbyTerminal.FindNear(p.transform.position) != null)) // 기지가 들킨 뒤로는 공장 충전기에서
                     p.Suspicion.ServerSetKeyCharged(true);
             if (AllPlayersDetained())
             {
@@ -325,6 +325,15 @@ namespace RobotPretend
                 if (someoneInside)
                 {
                     m_Assembly.Value = Mathf.Min(1f, m_Assembly.Value + Time.deltaTime / Mathf.Max(1f, assemblySeconds));
+                }
+                // 챕터 8: 기지에서 깨움 장치를 완성하면 기지가 들킨다. 숨은 구멍으로 달아나야 끝난다 (Ch8Raid)
+                if (m_Assembly.Value >= 1f && !HasExitDoor && Chapter == Ch8Raid.Chapter && Ch8Raid.Instance != null)
+                {
+                    if (!m_HatchOpen.Value) m_HatchOpen.Value = true;
+                    if (Ch8Raid.Instance.ServerEscaped()) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); }
+                }
+                else if (someoneInside)
+                {
                     if (m_Assembly.Value >= 1f && !HasExitDoor) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); }
                 }
                 // 출구 문이 있는 챕터: 장치가 완성되면 문(해치)이 열린다. 누군가 문 너머로 들어가면 클리어
@@ -686,7 +695,7 @@ namespace RobotPretend
         }
 
         /// <summary>조립을 끝내도 바로 끝나지 않고, 열린 문(해치) 너머로 걸어 들어가야 끝나는 챕터인가.</summary>
-        bool HasExitDoor => ChapterGate.For(Chapter) != null || (Chapter == 1 && Ch1Hatch.Instance != null);
+        bool HasExitDoor => !(Chapter == Ch8Raid.Chapter && Ch8Raid.Instance != null) && (ChapterGate.For(Chapter) != null || (Chapter == 1 && Ch1Hatch.Instance != null)); // 챕터 8은 기지 습격에서 끝난다
 
         void ServerStartChapter(int chapter, bool teleport = true, bool keepRoutine = false)
         {
@@ -827,7 +836,7 @@ namespace RobotPretend
                 case State.Assembling:
                     if (Chapter == 10) return $"U-01이 깨어났어요. 곁에 서서 마지막 방송을 지켜 주세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 9) return $"깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
-                    if (Chapter == 8 && connectedChapters >= 8) return m_HatchOpen.Value ? "옥상 문이 열렸어요! 옥상 통로로 나가세요" : $"부품을 옥상까지 들고 왔어요! 계단실 옥상 층계참에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (Chapter == 8 && connectedChapters >= 8) return m_HatchOpen.Value ? "기지가 들켰어요! 동쪽 벽 배관 뒤 숨은 구멍(승강 발판)으로 달아나세요" : $"부품을 기지로 가져왔어요! 깨움 장치 곁에 서서 완성될 때까지 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 8) return $"랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 7) return $"설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 6 && m_HatchOpen.Value && ChapterGate.For(6) != null) return "차단문이 열렸어요! 안으로 들어가 연구실 문 앞에 서세요";
@@ -897,7 +906,7 @@ namespace RobotPretend
                     else if (Chapter == 8)
                     {
                         bool world8 = connectedChapters >= 8;
-                        s = world8 ? $"정비 터널을 따라 서쪽 서버실로. 랙에서 부품 3개를 꺼내 물류동 계단실로 옥상까지 들고 가세요 ({m_Delivered.Value}/{RequiredParts})"
+                        s = world8 ? $"정비 터널을 따라 서쪽 서버실로. 랙에서 부품 3개를 꺼내 동쪽 정비 터널의 승강 발판으로 비밀기지의 깨움 장치까지 가져가세요 ({m_Delivered.Value}/{RequiredParts})"
                                    : $"서버실 랙에서 깨움 장치의 마지막 부품을 꺼내 빨간 케이블 샤프트로 ({m_Delivered.Value}/{RequiredParts})";
                         s += Ch8Control.RacksCooling ? "\n<color=#7fd8ff>랙 냉각 중!</color> 지금 부품을 꺼낼 수 있어요" : "\n랙은 냉각 주기(파란 불) 중에만 열려요";
                         if (!world8) s += "\n내려가는 길: 불량품 슈트(빠르지만 한 번에 떨어짐) · U-01 정비 통로(운반 교대·충전 시간) · 냉각수 배관(슈퍼점프)";
