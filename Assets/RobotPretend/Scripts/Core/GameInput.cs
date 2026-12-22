@@ -72,6 +72,23 @@ namespace RobotPretend
         public static bool DisguisePressed => Pressed(Key2.X);
         /// <summary>Y: 열쇠 목소리 녹음기 (재세뇌된 동료를 깨운다)</summary>
         public static bool KeyVoicePressed => Pressed(Key2.Y);
+        /// <summary>공장 지도 켜고 끄기 (M 은 음악이라 Tab).</summary>
+        public static bool MapPressed => Pressed(Key2.Tab);
+        public static bool MapFloorUpPressed => Pressed(Key2.Up);
+        public static bool MapFloorDownPressed => Pressed(Key2.Down);
+        /// <summary>마우스 휠 (위 +, 아래 -).</summary>
+        public static float Scroll
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var m = Mouse.current;
+                return m != null ? m.scroll.ReadValue().y / 120f : 0f;
+#else
+                return Input.mouseScrollDelta.y;
+#endif
+            }
+        }
 
         /// <summary>이번 프레임 마우스 이동량.</summary>
         public static Vector2 LookDelta
@@ -105,7 +122,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3, D4, D5, K, T, G, X, Y }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3, D4, D5, K, T, G, X, Y, Tab }
 
         static bool Held(Key2 k)
         {
@@ -166,6 +183,7 @@ namespace RobotPretend
                 case Key2.X: return Key.X;
                 case Key2.Y: return Key.Y;
                 case Key2.I: return Key.I;
+                case Key2.Tab: return Key.Tab;
                 default: return Key.R;
             }
         }
@@ -204,6 +222,7 @@ namespace RobotPretend
                 case Key2.T: return KeyCode.T;
                 case Key2.G: return KeyCode.G;
                 case Key2.X: return KeyCode.X;
+                case Key2.Tab: return KeyCode.Tab;
                 case Key2.Y: return KeyCode.Y;
                 case Key2.I: return KeyCode.I;
                 default: return KeyCode.R;
