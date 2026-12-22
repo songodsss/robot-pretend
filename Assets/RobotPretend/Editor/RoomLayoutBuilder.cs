@@ -237,6 +237,7 @@ namespace RobotPretend.EditorTools
             Glow("Molten", 1f, 0.45f, 0.08f, 3.2f);
             Glow("BulbGlow", 1f, 0.82f, 0.5f, 2.2f);
             Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
+            Clear("FenceNet", 0.16f, 0.17f, 0.19f, 0.45f); // 옥상 · 마당 둘레 철망 (못 가는 곳)
             Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
             Clear("LabelBack", 0.05f, 0.06f, 0.08f, 0.6f);
             // 경고 줄무늬: 채도를 낮춘 노랑 · 검정 사선에 벗겨진 자국과 때
