@@ -368,6 +368,7 @@ namespace RobotPretend.EditorTools
 
         public static void AutoDressRooms(Transform factory, Func<string, Material> namedMat)
         {
+            if (factory != null) Backdrop.Build(factory.parent != null ? factory.parent : factory); // 공장 밖 풍경 (팩 없이도)
             if (!PacksPresent || factory == null) return;
             int rooms = 0, halls = 0;
             s_Quiet = true;
