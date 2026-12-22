@@ -1840,6 +1840,10 @@ HIDES = [
     ("pass_tram_admin", "E", 0.5, "closet"),
     # 방송탑 가는 길
     ("hangar", "S", 0.5, "locker"), ("tower", "W", 0.3, "closet"),
+    # 넓은 방에 하나씩 더 (도망 모드 수색이 35 m 안 같은 층 칸을 고른다). 이름 번호가 바뀌지 않게 늘 끝에 붙인다.
+    ("assembly", "S", 0.3, "closet"), ("pods", "N", 0.3, "locker"), ("warehouse", "S", 0.7, "closet"), ("storage", "W", 0.3, "hatch"),
+    ("server", "W", 0.5, "locker"), ("lab", "E", 0.4, "closet"), ("archive", "N", 0.7, "closet"), ("hangar", "N", 0.6, "hatch"),
+    ("coolant", "S", 0.4, "hatch"), ("paint", "S", 0.5, "closet"), ("control", "N", 0.4, "locker"), ("lobby", "W", 0.3, "locker"),
 ]
 SKIP_OVERLAP = ("Wall_", "HallWall", "HallFloor", "Stripe", "Pilaster", "Floor", "Ceiling", "LampStrip", "BoundsBlock", "BoundsFence", "FenceNet")
 
