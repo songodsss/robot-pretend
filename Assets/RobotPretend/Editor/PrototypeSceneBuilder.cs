@@ -116,7 +116,7 @@ namespace RobotPretend.EditorTools
             SaveMat("GreenGlow", MaterialUtil.CreateEmissive(new Color(0.3f, 1f, 0.45f), 1.5f));
             SaveMat("Cage", MaterialUtil.CreateLit(new Color(0.45f, 0.12f, 0.1f), 0.3f));
             SaveMat("ConeTransparent", MaterialUtil.CreateTransparent(new Color(1f, 0.92f, 0.55f), 0.12f));
-            SaveMat("MirrorGlass", CreateUnlit(new Color(0.85f, 0.9f, 0.95f)));
+            SaveMat("MirrorGlass", CreateUnlit(Color.white)); // 회색 틴트가 거울을 어둡게 했다
             SaveMat("MistYellow", MaterialUtil.CreateTransparent(new Color(0.95f, 0.85f, 0.45f), 0.38f));
             SaveMat("PaintBurnt", MaterialUtil.CreateLit(new Color(0.75f, 0.35f, 0.12f), 0.3f));
             // 컷신용
@@ -404,10 +404,11 @@ namespace RobotPretend.EditorTools
             cell.panelRange = 1.8f;
         }
 
-        static void BuildMirror(Vector3 floorPos, Transform parent)
+        static void BuildMirror(Vector3 floorPos, Transform parent, float yaw = 0f)
         {
             var root = new GameObject("TutorialMirror").transform;
             root.SetParent(parent, false);
+            root.position = floorPos;
             // 뒤판 (충돌 있음) + 테두리
             Box("Mirror_Back", floorPos + new Vector3(-0.06f, 1.1f, 0), new Vector3(0.08f, 2.2f, 1.3f), "DarkSteel", root);
             Box("Mirror_FrameTop", floorPos + new Vector3(0.0f, 2.22f, 0), new Vector3(0.1f, 0.08f, 1.36f), "Mustard", root, false);
@@ -423,6 +424,12 @@ namespace RobotPretend.EditorTools
             glass.transform.localScale = new Vector3(1.2f, 1.9f, 1f);
             glass.GetComponent<MeshRenderer>().sharedMaterial = Mat("MirrorGlass");
             glass.AddComponent<Mirror>();
+
+            // 거울 앞에 선 로봇의 앞면이 밝게 비치도록: 거울 위 조명 띠 + 앞쪽 조명 두 개
+            Box("Mirror_LightBar", floorPos + new Vector3(0.12f, 2.32f, 0), new Vector3(0.14f, 0.06f, 1.2f), "WarmGlow", root, false);
+            PointLight("Mirror_FillL", floorPos + new Vector3(0.9f, 2.3f, -0.9f), new Color(1f, 0.96f, 0.9f), 4.5f, 2.2f, root);
+            PointLight("Mirror_FillR", floorPos + new Vector3(0.9f, 2.3f, 0.9f), new Color(1f, 0.96f, 0.9f), 4.5f, 2.2f, root);
+            if (yaw != 0f) root.RotateAround(floorPos, Vector3.up, yaw); // 자식은 월드 좌표로 만들었으니 통째로 돌린다
         }
 
         static void Invisible(string name, Vector3 center, Vector3 size, Transform parent)

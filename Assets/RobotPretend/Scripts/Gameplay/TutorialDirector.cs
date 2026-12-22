@@ -210,8 +210,8 @@ namespace RobotPretend
             if (mirror != null)
             {
                 CurrentStep = Step.Mirror;
-                yield return Say("저기 유리를 봐. 지금 네 모습이 비칠 거야.", 3.5f);
-                Prompt = "유리 앞으로 가서 비친 모습을 보세요";
+                yield return Say("숙소로 가는 문 옆에 점검 거울이 있어. 봐. 지금 네 모습이 비칠 거야.", 3.5f);
+                Prompt = "조립홀 동쪽, 숙소로 가는 문 옆 점검 거울 앞에 서 보세요";
                 float waited = 0f;
                 while (waited < 40f && !IsLookingAt(mirror, cam)) { waited += Time.deltaTime; yield return null; }
                 Prompt = null;

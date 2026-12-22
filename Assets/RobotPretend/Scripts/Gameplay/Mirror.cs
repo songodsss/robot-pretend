@@ -57,7 +57,8 @@ namespace RobotPretend
             m_Cam.nearClipPlane = 0.1f;
             m_Cam.farClipPlane = 40f;
             m_Cam.clearFlags = CameraClearFlags.SolidColor;
-            m_Cam.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
+            m_Cam.backgroundColor = new Color(0.55f, 0.57f, 0.6f);
+            m_Cam.allowHDR = false; // HDR 버퍼 없이 바로 그려야 렌더 텍스처가 어둡게 눌리지 않는다
             m_Cam.cullingMask = ~0; // 내 몸(TransparentFX)도 비친다
 
             var mat = GetComponent<Renderer>().material;
@@ -71,7 +72,9 @@ namespace RobotPretend
         {
             if (m_Cam == null) return;
             var local = RobotPlayer.Local;
-            m_Cam.enabled = local != null && Vector3.Distance(local.transform.position, transform.position) < activeDistance;
+            bool on = local != null && Vector3.Distance(local.transform.position, transform.position) < activeDistance;
+            m_Cam.enabled = on;
+
         }
 
         void OnDestroy()

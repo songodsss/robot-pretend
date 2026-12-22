@@ -711,8 +711,9 @@ namespace RobotPretend.EditorTools
             SecurityCam("Camera_B_Dorm", pods.FromCorner(23.6f, 0.4f, 5.3f), -45f, 2f, sweeping: true, multiplier: 1f, sweep: 90f);
             SecurityCam("Camera_C_Supply", sup.FromCorner(2.6f, 12.7f, 4.3f), 135f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
 
-            // ---- 튜토리얼 거울: 조립홀 서쪽 벽 (거울은 +X 쪽을 본다) ----
-            BuildMirror(asm.FromCorner(0.35f, 10.5f), L);
+            // ---- 튜토리얼 거울: 조립홀 동쪽, 충전 숙소로 드나드는 문 바로 옆 점검 거울 (작업대에서 숙소·보급실로 가는 길, 서쪽을 본다) ----
+            BuildMirror(asm.FromCorner(27.35f, 2.4f), L, 180f);
+            Sign("출입 전 외관 점검", asm.FromCorner(27.3f, 2.4f, 2.6f), -90f, new Color(0.9f, 0.9f, 0.85f), L);
 
             // ---- 점호 대기선 + 스캔 빔: 조립홀 북쪽 빈터 ----
             var roll = new GameObject("RollCallZone");

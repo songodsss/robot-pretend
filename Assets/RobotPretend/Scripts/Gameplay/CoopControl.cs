@@ -342,6 +342,7 @@ namespace RobotPretend
             {
                 if (!c.m_Prepared.Value) return c.TrainingText();
                 string s = "\n<color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기";
+                s += "\n<color=#aaaaaa>배우기 · 작은 부품은 숫자 1~5로 소지품 칸에 넣었다 꺼내요 · 포장대에서 F로 상자에 담으면 덜 수상해요 · 보급실 기록을 들으면 Shift로 달릴 수 있어요</color>";
                 if (!Solo) s += "\n역할 예시 · 한 명은 레버로 경비를 끌고, 한 명은 기판을, 한 명은 단말기 번호를 읽어 사물함을, 한 명은 포장대에서 상자에 담아 옮겨요";
                 if (!c.m_StallOpen.Value)
                     s += c.m_KnowStall && Solo ? $"\n메모: 판독 칩은 충전 숙소 <b>{c.stallNumber}번 칸</b> 사물함" : "\n판독 칩 사물함 번호는 보급실 오르도 화면 단말기에서 볼 수 있어요";
