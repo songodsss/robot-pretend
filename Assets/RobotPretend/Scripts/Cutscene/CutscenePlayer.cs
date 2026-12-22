@@ -96,8 +96,9 @@ namespace RobotPretend
                 {
                     new Line { t = 2f, dur = 4f, text = "공장 아래, 오르도의 눈이 닿지 않는 곳." },
                     new Line { t = 9.5f, dur = 2.3f, speaker = "한서진", text = "(톡, 톡, 톡)" },
-                    new Line { t = 12f, dur = 4f, speaker = "한서진", text = "여기까지 와 줘서 고마워. 이제 너희는 혼자가 아니야." },
-                    new Line { t = 16.5f, dur = 4.5f, speaker = "한서진", text = "목소리를 끝까지 모아 줘. 그게 모두를 깨울 열쇠야." },
+                    new Line { t = 12f, dur = 2.9f, speaker = "한서진", text = "왔구나. 언젠가부터 여기서 점심을 먹었어." },
+                    new Line { t = 15f, dur = 2.9f, speaker = "한서진", text = "오르도는 책상에서 먹던 나밖에 몰라." },
+                    new Line { t = 18f, dur = 3f, speaker = "한서진", text = "목소리를 끝까지 모아 줘. 그게 모두를 깨울 열쇠야." },
                     new Line { t = 21.5f, dur = 4f, text = "1막 완료 · 오르도가 \"이상 개체\"를 찾기 시작했다." },
                 },
                 cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.7f } },
