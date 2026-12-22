@@ -73,6 +73,14 @@ namespace RobotPretend
 
         public static bool AnyCanSee(RobotPlayer player) => SeenMultiplier(player) > 0f;
 
+        /// <summary>경비 로봇 눈이 이 플레이어를 보고 있는가 (HUD 표시용).</summary>
+        public static bool SeenByGuard(RobotPlayer player)
+        {
+            for (int i = 0; i < All.Count; i++)
+                if (All[i] is GuardEye && All[i].CanSee(player)) return true;
+            return false;
+        }
+
         /// <summary>이 플레이어를 보고 있는 눈 중 가장 큰 배율. 아무도 안 보면 0.</summary>
         public static float SeenMultiplier(RobotPlayer player)
         {

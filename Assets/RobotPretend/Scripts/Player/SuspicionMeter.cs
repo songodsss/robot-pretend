@@ -107,6 +107,35 @@ namespace RobotPretend
             m_Player = GetComponent<RobotPlayer>();
         }
 
+        // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze }
+        readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public Reason CurrentReason => (Reason)m_Reason.Value;
+        public bool SeenByGuard => m_SeenByGuard.Value;
+        float m_BestRate; Reason m_Best;
+        void Consider(Reason r, float v) { if (v > m_BestRate) { m_BestRate = v; m_Best = r; } }
+
+        public static string ReasonText(Reason r)
+        {
+            switch (r)
+            {
+                case Reason.Running: return "달리는 모습이 보임";
+                case Reason.Jumping: return "뛰어오르는 모습이 보임";
+                case Reason.Dashing: return "대시가 보임";
+                case Reason.Talking: return "말하는 모습이 보임";
+                case Reason.Carrying: return "부품을 들고 다니는 모습이 보임";
+                case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
+                case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
+                case Reason.AwayAtClosing: return "마감 시간인데 작업대를 비움";
+                case Reason.RollCall: return "점호 줄에 없음";
+                case Reason.MovingInFreeze: return "업데이트 중에 움직임";
+                default: return null;
+            }
+        }
+
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
@@ -127,6 +156,9 @@ namespace RobotPretend
             float seenMul = SurveillanceEye.SeenMultiplier(m_Player);
             bool seen = seenMul > 0f;
             SetSeen(seen);
+            bool byGuard = seen && SurveillanceEye.SeenByGuard(m_Player);
+            if (m_SeenByGuard.Value != byGuard) m_SeenByGuard.Value = byGuard;
+            m_BestRate = 0f; m_Best = Reason.None;
 
             float rate = 0f;
             float dt = Time.deltaTime;
@@ -136,22 +168,29 @@ namespace RobotPretend
 
             if (seen)
             {
-                if (m_Player.Has(RobotPlayer.Flag.Running)) rate += runningPerSecond;
-                if (m_Player.Has(RobotPlayer.Flag.Airborne)) rate += airbornePerSecond;
-                if (m_Player.Has(RobotPlayer.Flag.Dashing)) rate += dashingPerSecond;
+                if (m_Player.Has(RobotPlayer.Flag.Running)) { rate += runningPerSecond; Consider(Reason.Running, runningPerSecond); }
+                if (m_Player.Has(RobotPlayer.Flag.Airborne)) { rate += airbornePerSecond; Consider(Reason.Jumping, airbornePerSecond); }
+                if (m_Player.Has(RobotPlayer.Flag.Dashing)) { rate += dashingPerSecond; Consider(Reason.Dashing, dashingPerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Talking))
-                    rate += talkingPerSecond * (block == WorkSchedule.Block.Charging ? talkingDuringChargingMultiplier : 1f);
+                {
+                    float t = talkingPerSecond * (block == WorkSchedule.Block.Charging ? talkingDuringChargingMultiplier : 1f);
+                    rate += t; Consider(Reason.Talking, t);
+                }
 
                 var carry = m_Player.Carry;
-                if (carry == CarryKind.Small) rate += carryingSmallPerSecond;
-                else if (carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) rate += carryingHeavyPerSecond;
+                if (carry == CarryKind.Small) { rate += carryingSmallPerSecond; Consider(Reason.Carrying, carryingSmallPerSecond); }
+                else if (carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) { rate += carryingHeavyPerSecond; Consider(Reason.Carrying, carryingHeavyPerSecond); }
 
-                if (IsHuddling()) rate += huddlingPerSecond;
+                if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
                 bool atWorkstation = Workstation.FindNear(transform.position) != null;
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
                 else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging) && !walkingAllowed)
-                    rate += block == WorkSchedule.Block.Closing ? awayAtClosingPerSecond : loiteringPerSecond;
+                {
+                    bool closing = block == WorkSchedule.Block.Closing;
+                    float a = closing ? awayAtClosingPerSecond : loiteringPerSecond;
+                    rate += a; Consider(closing ? Reason.AwayAtClosing : Reason.AwayFromBench, a);
+                }
 
                 // 고정 카메라처럼 순한 눈은 천천히 오른다
                 if (rate > 0f) rate *= seenMul;
@@ -168,7 +207,7 @@ namespace RobotPretend
             if (block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
             {
                 var zone = RollCallZone.Instance;
-                if (zone != null && !zone.Contains(transform.position)) rate += missingRollCallPerSecond;
+                if (zone != null && !zone.Contains(transform.position)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
             }
 
             // 펌웨어 업데이트: 모두 멈춰야 한다
@@ -176,9 +215,12 @@ namespace RobotPretend
             if (fw != null && fw.IsFrozen && fw.FrozenElapsed > freezeGraceSeconds && m_Player.Has(RobotPlayer.Flag.Moving))
             {
                 rate += seen ? movingDuringFreezeSeen : movingDuringFreezeAnywhere;
+                Consider(Reason.MovingInFreeze, 1000f);
             }
 
             if (Mathf.Abs(rate) > 0.0001f) Add(rate * dt);
+            byte reason = rate > 0f ? (byte)m_Best : (byte)0;
+            if (m_Reason.Value != reason) m_Reason.Value = reason;
 
             if (m_Value.Value >= Max && GuardRobot.Instance != null)
                 GuardRobot.Instance.ServerAlert(m_Player);
