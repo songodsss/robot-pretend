@@ -956,6 +956,14 @@ namespace RobotPretend.EditorTools
             director.AddComponent<ClueDirector>(); // 챕터 단서 (발견 판정, 자막, 능력/업그레이드)
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
             director.AddComponent<RobotTalk>(); // 로봇 말투 시험 (NPC가 말을 건다)
+            var coop = director.AddComponent<CoopControl>(); // 챕터 1~2 협동 장치
+            if (s_Coop != null)
+            {
+                coop.stallTerminal = s_Coop.stallTerminal; coop.stallLocker = s_Coop.stallLocker; coop.stallLockerDoor = s_Coop.stallLockerDoor;
+                coop.chipPart = s_Coop.chipPart; coop.estopLever = s_Coop.estopLever; coop.estopHandle = s_Coop.estopHandle; coop.estopTarget = s_Coop.estopTarget;
+                coop.recordsTerminal = s_Coop.recordsTerminal; coop.shelfSlot = s_Coop.shelfSlot; coop.shelfDoor = s_Coop.shelfDoor; coop.shelfPart = s_Coop.shelfPart;
+                coop.mistConsole = s_Coop.mistConsole; coop.dockConsole = s_Coop.dockConsole; coop.dockShutter = s_Coop.dockShutter;
+            }
             var c5 = director.AddComponent<Ch5Control>(); // 챕터 5: 납치, 스캔 게이트 암호, 레버, 관제 콘솔
             c5.keypad = s_C5Keypad;
             c5.console = s_C5Console;

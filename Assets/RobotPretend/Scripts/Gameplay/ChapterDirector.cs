@@ -481,6 +481,7 @@ namespace RobotPretend
                 p.RefillBatteryRpc();
             }
             foreach (var g in GuardRobot.All) g.ServerReset();
+            if (CoopControl.Instance != null) CoopControl.Instance.ServerReset();
             if (FirmwareUpdate.Instance != null && !keepRoutine) FirmwareUpdate.Instance.ServerReset();
         }
 
@@ -802,12 +803,14 @@ namespace RobotPretend
                             : $"부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (!m_VoiceLogHeard.Value) s += "\n보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)";
                         else s += "\n도장 안개가 뿜어질 때는 카메라가 앞을 못 봐요";
+                        s += CoopControl.ObjectiveExtra(2);
                     }
                     else
                     {
                         bool world = connectedChapters >= 1;
                         s = $"부품을 훔쳐 {(world ? "보급실" : "정비실")} 조립대로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (!m_VoiceLogHeard.Value) s += $"\n{(world ? "보급실" : "정비실")} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
+                        s += CoopControl.ObjectiveExtra(1);
                     }
                     var clues = ClueDirector.Instance;
                     if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";

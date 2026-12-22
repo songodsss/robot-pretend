@@ -102,7 +102,7 @@ namespace RobotPretend.EditorTools
         /// 조합대: 바닥 판 대신 진짜 작업대. 구역 안쪽 벽 쪽(구역의 -Z)에 놓고, 부품은 작업대 위 자리에 차례로 올라간다.
         /// 무거운 부품은 옆 받침대에. 조립 중이면 팔이 움직이고 화면이 빨강 → 초록.
         /// </summary>
-        static void MakeAssemblyBench(ExitZone exit, string title, int chapter)
+        static Transform MakeAssemblyBench(ExitZone exit, string title, int chapter)
         {
             var t = exit.transform;
             float back = -(exit.size.z * 0.5f - 0.5f);
@@ -163,6 +163,62 @@ namespace RobotPretend.EditorTools
             L("EdgeW", new Vector3(-hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "LineYellow", false, t);
             bench.lamp = PointLight("BenchLamp", root.TransformPoint(new Vector3(0, 1.9f, 0.3f)), new Color(0.15f, 0.55f, 0.7f), 4f, 1.2f, root);
             Sign(title, root.TransformPoint(new Vector3(0, 2.35f, -0.3f)), t.eulerAngles.y + 180f, new Color(0.2f, 0.9f, 0.4f), root);
+            return root;
+        }
+
+        // ---------------- 챕터 1~2 협동 장치 (CoopControl이 읽는다) ----------------
+        class CoopRefs
+        {
+            public Transform stallTerminal, stallLocker, stallLockerDoor, estopLever, estopHandle, estopTarget;
+            public Transform recordsTerminal, shelfSlot, shelfDoor, mistConsole, dockConsole, dockShutter;
+            public Part chipPart, shelfPart;
+        }
+        static CoopRefs s_Coop;
+
+        /// <summary>벽에 붙는 작은 단말기/콘솔. yaw = 화면이 보는 방향.</summary>
+        static Transform MakeConsole(string name, Vector3 floorPos, float yaw, string label, string screenMat, Transform parent)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.SetPositionAndRotation(floorPos, Quaternion.Euler(0, yaw, 0));
+            GameObject L(string n, Vector3 local, Vector3 size, string mat, bool col)
+            {
+                var g = Box(n, Vector3.zero, size, mat, root, col);
+                g.transform.localPosition = local; g.transform.localRotation = Quaternion.identity;
+                return g;
+            }
+            L("Body", new Vector3(0, 0.6f, 0), new Vector3(0.7f, 1.2f, 0.4f), "DarkSteel", true);
+            var scr = L("Screen", new Vector3(0, 1.0f, 0.21f), new Vector3(0.55f, 0.32f, 0.02f), screenMat, false);
+            scr.transform.localRotation = Quaternion.Euler(-12f, 0, 0);
+            L("Keys", new Vector3(0, 0.72f, 0.24f), new Vector3(0.5f, 0.06f, 0.12f), "BlackRubber", false);
+            Sign(label, root.TransformPoint(new Vector3(0, 1.55f, 0.1f)), yaw + 180f, new Color(0.6f, 0.95f, 1f), root);
+            return root;
+        }
+
+        /// <summary>안에 부품이 든 잠긴 사물함 (문은 열리면 옆으로 돈다). 충돌 없음.</summary>
+        static Transform MakeLocker(string name, Vector3 floorPos, float yaw, string label, Transform parent, out Transform door)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.SetPositionAndRotation(floorPos, Quaternion.Euler(0, yaw, 0));
+            GameObject L(string n, Vector3 local, Vector3 size, string mat, Transform par = null)
+            {
+                var g = Box(n, Vector3.zero, size, mat, par != null ? par : root, false);
+                g.transform.localPosition = local; g.transform.localRotation = Quaternion.identity;
+                return g;
+            }
+            L("Back", new Vector3(0, 0.6f, -0.35f), new Vector3(0.9f, 1.2f, 0.04f), "DarkSteel");
+            L("SideL", new Vector3(-0.45f, 0.6f, 0), new Vector3(0.04f, 1.2f, 0.7f), "DarkSteel");
+            L("SideR", new Vector3(0.45f, 0.6f, 0), new Vector3(0.04f, 1.2f, 0.7f), "DarkSteel");
+            L("Top", new Vector3(0, 1.21f, 0), new Vector3(0.94f, 0.04f, 0.74f), "DarkSteel");
+            var hinge = new GameObject("DoorHinge").transform;
+            hinge.SetParent(root, false);
+            hinge.localPosition = new Vector3(-0.45f, 0, 0.36f);
+            L("Door", new Vector3(0.45f, 0.6f, 0), new Vector3(0.9f, 1.18f, 0.03f), "Gunmetal", hinge);
+            L("Lamp", new Vector3(0.75f, 0.95f, 0.02f), new Vector3(0.06f, 0.06f, 0.02f), "RedGlow", hinge);
+            door = hinge;
+            Sign(label, root.TransformPoint(new Vector3(0, 1.45f, 0.36f)), yaw + 180f, new Color(1f, 0.78f, 0.3f), root);
+            return root;
         }
 
         static void BuildPackingStations()
@@ -518,7 +574,36 @@ namespace RobotPretend.EditorTools
             // 출입 해킹기 부품 4개: 회로 기판 · 신호 안테나 · 카드 판독 칩 · 전원 셀(무거움)
             MakePart("Part_CircuitBoard", "회로 기판", false, asm.FromCorner(26.4f, 27.4f), PartShape.Board);
             MakePart("Part_Antenna", "신호 안테나", false, sup.FromCorner(1.2f, 2.0f), PartShape.Antenna);
-            MakePart("Part_ReaderChip", "카드 판독 칩", false, pods.FromCorner(22.6f, 28.6f), PartShape.Chip);
+            var chip = MakePart("Part_ReaderChip", "카드 판독 칩", false, pods.FromCorner(22.6f, 28.6f, 0.3f), PartShape.Chip);
+            chip.rackLocked = true; // 숙소 47번 칸 사물함 안. 보급실 단말기에서 번호를 본 사람이 연다
+
+            // ---- 협동 장치: 칩 칸 번호 단말기, 47번 칸 사물함, 조립 라인 끝 비상 정지 레버 ----
+            s_Coop = new CoopRefs { chipPart = chip };
+            s_Coop.stallLocker = MakeLocker("C1_StallLocker", pods.FromCorner(22.6f, 28.6f), 180f, "47", L, out s_Coop.stallLockerDoor);
+            s_Coop.stallTerminal = MakeConsole("C1_StallTerminal", sup.FromCorner(0.35f, 9.5f), 90f, "오르도 재고 화면", "RedGlow", L);
+            {
+                var lever = new GameObject("C1_EStopLever").transform;
+                lever.SetParent(L, false);
+                lever.SetPositionAndRotation(asm.FromCorner(0.5f, 5f), Quaternion.Euler(0, 90f, 0));
+                var post = Box("Post", Vector3.zero, new Vector3(0.35f, 1.1f, 0.25f), "DarkSteel", lever, true);
+                post.transform.localPosition = new Vector3(0, 0.55f, 0);
+                var plate = Box("Plate", Vector3.zero, new Vector3(0.36f, 0.3f, 0.02f), "RedGlow", lever, false);
+                plate.transform.localPosition = new Vector3(0, 1.0f, 0.14f);
+                var handle = new GameObject("Handle").transform;
+                handle.SetParent(lever, false);
+                handle.localPosition = new Vector3(0, 0.85f, 0.14f);
+                var bar = Box("Bar", Vector3.zero, new Vector3(0.06f, 0.5f, 0.06f), "Gunmetal", handle, false);
+                bar.transform.localPosition = new Vector3(0, 0.25f, 0);
+                var knob = Box("Knob", Vector3.zero, new Vector3(0.12f, 0.12f, 0.12f), "RedGlow", handle, false);
+                knob.transform.localPosition = new Vector3(0, 0.5f, 0);
+                Sign("비상 정지", lever.TransformPoint(new Vector3(0, 1.5f, 0.1f)), 90f + 180f, new Color(1f, 0.4f, 0.3f), lever);
+                s_Coop.estopLever = lever;
+                s_Coop.estopHandle = handle;
+                var target = new GameObject("C1_EStopTarget").transform;
+                target.SetParent(L, false);
+                target.position = asm.FromCorner(3f, 5f);
+                s_Coop.estopTarget = target;
+            }
             MakePart("Part_PowerCell", "전원 셀", true, pods.FromCorner(19f, 2.2f), PartShape.Battery);
 
             // ---- 탈출 장치 조립대: 보급실 동쪽 ----
@@ -759,7 +844,15 @@ namespace RobotPretend.EditorTools
             var exit = exitGo.AddComponent<ExitZone>();
             exit.chapter = 2;
             exit.size = new Vector3(3.2f, 3f, 3.2f);
-            MakeAssemblyBench(exit, "부품 조합대 · 화물 승강기행", 2);
+            var bench2 = MakeAssemblyBench(exit, "부품 조합대 · 화물 승강기행", 2);
+            {
+                // 적재대 문: 작업대 앞을 가리는 셔터. 콘솔 곁에 서 있는 동안 올라간다 (CoopControl)
+                var sh = Box("C2_DockShutter", Vector3.zero, new Vector3(2.7f, 1.2f, 0.04f), "Gunmetal", bench2, false);
+                sh.transform.localPosition = new Vector3(0, 1.5f, 0.46f);
+                sh.transform.localRotation = Quaternion.identity;
+                if (s_Coop == null) s_Coop = new CoopRefs();
+                s_Coop.dockShutter = sh.transform;
+            }
 
             // ---- 음성 기록 #3 (높이 뛰기) ----
             var logGo = new GameObject("VoiceLog_03");
@@ -815,7 +908,32 @@ namespace RobotPretend.EditorTools
             // ---- 부품 3개: 높은 상자 위(높이 뛰기) · 도장 부스 북동쪽 구석 · 보관실 문 안쪽(무거움) ----
             MakePart("C2_Part_Servo", "서보 모터", false, st.FromCorner(10f, 8f, 2.0f), PartShape.Gear, 2);
             MakePart("C2_Part_Nozzle", "정밀 노즐", false, paint.FromCorner(18.6f, 12.6f), PartShape.Antenna, 2);
-            MakePart("C2_Part_Fan", "냉각 팬", true, st.FromCorner(12f, 3.2f), PartShape.Battery, 2);
+            var fan = MakePart("C2_Part_Fan", "냉각 팬", true, st.FromCorner(10.5f, 8.7f), PartShape.Battery, 2);
+            fan.rackLocked = true; // 선반 B-3 아래 칸 (철망 문). 기록 단말기에서 번호를 본 사람이 연다
+
+            // ---- 협동 장치: 재고 기록 단말기, B-3 철망 문, 도장 안개 콘솔, 적재대 문 콘솔 ----
+            if (s_Coop == null) s_Coop = new CoopRefs();
+            s_Coop.shelfPart = fan;
+            {
+                var slot = new GameObject("C2_ShelfB3").transform;
+                slot.SetParent(L, false);
+                slot.position = st.FromCorner(10.5f, 8.5f);
+                var hinge = new GameObject("GrilleHinge").transform;
+                hinge.SetParent(slot, false);
+                hinge.localPosition = new Vector3(0, 0, -0.25f);
+                var g = Box("Grille", Vector3.zero, new Vector3(2.2f, 0.8f, 0.03f), "Gunmetal", hinge, false);
+                g.transform.localPosition = new Vector3(0, 0.4f, 0);
+                for (int k = 0; k < 7; k++)
+                {
+                    var b = Box("Bar", Vector3.zero, new Vector3(0.03f, 0.8f, 0.05f), "DarkSteel", hinge, false);
+                    b.transform.localPosition = new Vector3(-0.9f + k * 0.3f, 0.4f, -0.02f);
+                }
+                s_Coop.shelfSlot = slot;
+                s_Coop.shelfDoor = hinge;
+            }
+            s_Coop.recordsTerminal = MakeConsole("C2_RecordsTerminal", st.FromCorner(0.35f, 12f), 90f, "재고 기록", "CyanGlow", L);
+            s_Coop.mistConsole = MakeConsole("C2_MistConsole", paint.FromCorner(13f, 0.35f), 0f, "도장 안개 · 수동", "RedGlow", L);
+            s_Coop.dockConsole = MakeConsole("C2_DockHold", st.FromCorner(11f, 0.35f), 0f, "적재대 문", "CyanGlow", L);
 
             // ---- 점호 대기선 + 스캔 빔: 3층 복도 (보관실 문 서쪽) ----
             if (hall3 != null)
