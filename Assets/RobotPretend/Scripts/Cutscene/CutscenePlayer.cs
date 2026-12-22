@@ -183,9 +183,12 @@ namespace RobotPretend
             var list = new List<UnityEngine.Video.VideoClip>();
             var single = Resources.Load<UnityEngine.Video.VideoClip>("Cutscenes/" + VideoNames[id]);
             if (single != null) list.Add(single);
+            // 인원수 판: "hideout_3_2p.mp4"가 있으면 2명일 때 "hideout_3.mp4" 대신 튼다
+            int players = Mathf.Clamp(RobotPlayer.All.Count, 1, 4);
             for (int i = 1; i <= 9; i++)
             {
-                var c = Resources.Load<UnityEngine.Video.VideoClip>($"Cutscenes/{VideoNames[id]}_{i}");
+                var c = Resources.Load<UnityEngine.Video.VideoClip>($"Cutscenes/{VideoNames[id]}_{i}_{players}p")
+                     ?? Resources.Load<UnityEngine.Video.VideoClip>($"Cutscenes/{VideoNames[id]}_{i}");
                 if (c != null) list.Add(c);
             }
             return list;
