@@ -22,8 +22,8 @@ namespace RobotPretend
         [Tooltip("대시 (질주보다 훨씬 수상하다)")]
         public float dashingPerSecond = 160f;
         public float talkingPerSecond = 15f;
-        public float carryingSmallPerSecond = 6f;
-        public float carryingHeavyPerSecond = 9f;
+        public float carryingSmallPerSecond = 3f;   // 운반 상자에 담겨 있어서 전보다 덜 수상하다
+        public float carryingHeavyPerSecond = 5f;
         [Tooltip("두 명이 2 m 안에 붙어 있을 때")]
         public float huddlingPerSecond = 6f;
         [Tooltip("작업대도 아닌데 어슬렁거릴 때 (작업대 이탈)")]
@@ -126,7 +126,7 @@ namespace RobotPretend
                 case Reason.Jumping: return "뛰어오르는 모습이 보임";
                 case Reason.Dashing: return "대시가 보임";
                 case Reason.Talking: return "말하는 모습이 보임";
-                case Reason.Carrying: return "부품을 들고 다니는 모습이 보임";
+                case Reason.Carrying: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
                 case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
                 case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
                 case Reason.AwayAtClosing: return "마감 시간인데 작업대를 비움";
@@ -178,6 +178,7 @@ namespace RobotPretend
                 }
 
                 var carry = m_Player.Carry;
+                if (block == WorkSchedule.Block.Delivery) carry = CarryKind.None; // 운반 교대: 상자를 나르는 건 평범한 일
                 if (carry == CarryKind.Small) { rate += carryingSmallPerSecond; Consider(Reason.Carrying, carryingSmallPerSecond); }
                 else if (carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) { rate += carryingHeavyPerSecond; Consider(Reason.Carrying, carryingHeavyPerSecond); }
 
