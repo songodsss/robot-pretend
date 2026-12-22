@@ -418,6 +418,15 @@ namespace RobotPretend
             if (Ch9Control.Instance != null && Ch9Control.Instance.TryInteract(this)) return;
             if (Ch10Control.Instance != null && Ch10Control.Instance.TryInteract(this)) return;
 
+            // 3-2) 문 옆 카드 리더: 조립한 해킹기 꽂기
+            var reader = ChapterGate.ReaderNear(transform.position);
+            if (reader != null && ChapterDirector.Instance != null && ChapterDirector.Instance.Chapter == reader.chapter
+                && ChapterDirector.Instance.HatchOpen && !ChapterDirector.Instance.GateKeyUsed)
+            {
+                ChapterDirector.Instance.UseGateKeyRpc();
+                return;
+            }
+
             // 4) 숨은 기지 단말기: 챕터 고르고 출발
             var terminal = LobbyTerminal.FindNear(transform.position);
             if (terminal != null)
@@ -484,6 +493,10 @@ namespace RobotPretend
                 string h10 = Ch10Control.Instance.GetHint(this);
                 if (h10 != null) return h10;
             }
+
+            var reader = ChapterGate.ReaderNear(transform.position);
+            if (reader != null && ChapterDirector.Instance != null && ChapterDirector.Instance.Chapter == reader.chapter && !reader.IsOpen)
+                return ChapterDirector.Instance.HatchOpen ? "[F] 카드 리더에 출입 해킹기 꽂기" : "카드 리더 · 출입 권한 없음 (보급실에서 출입 해킹기를 먼저 조립하세요)";
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";

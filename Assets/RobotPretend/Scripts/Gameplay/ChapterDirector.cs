@@ -59,6 +59,23 @@ namespace RobotPretend
         readonly NetworkVariable<bool> m_HatchOpen = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public bool HatchOpen => m_HatchOpen.Value;
+
+        // 카드 리더가 달린 문(챕터 1 계단실): 조립한 해킹기를 리더에 꽂아야 열린다
+        readonly NetworkVariable<bool> m_GateKeyUsed = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public bool GateKeyUsed => m_GateKeyUsed.Value;
+
+        /// <summary>문 옆 카드 리더에서 F: 조립한 해킹기를 꽂아 문을 연다.</summary>
+        [Rpc(SendTo.Server)]
+        public void UseGateKeyRpc(RpcParams rpcParams = default)
+        {
+            RobotPlayer who = null;
+            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == rpcParams.Receive.SenderClientId) who = p;
+            if (who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
+            var g = ChapterGate.For(Chapter);
+            if (g == null || !g.NeedsKey || !g.IsNearReader(who.transform.position) || !m_HatchOpen.Value) return;
+            m_GateKeyUsed.Value = true;
+        }
         [Tooltip("챕터를 깬 뒤 다음 구역으로 넘어가기까지 (초)")]
         public float autoNextSeconds = 5f;
         [Tooltip("챕터 3을 깨면 중간 컷신이 나오니 더 기다린다 (초)")]
@@ -629,6 +646,7 @@ namespace RobotPretend
             m_Delivered.Value = 0;
             m_Assembly.Value = 0f;
             m_HatchOpen.Value = false;
+            m_GateKeyUsed.Value = false;
             m_VoiceLogStart.Value = -1;
             m_VoiceLogHeard.Value = false;
         }
@@ -660,10 +678,13 @@ namespace RobotPretend
                                                  : $"부품을 다 모았어요! 비상 통로 해제 장치 위에 서서 버티세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 3) return $"부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
                     if (Chapter == 2) return $"부품을 다 실었어요! 보관실 화물 적재대 위에 서서 출발을 기다리세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)";
+                    if (m_HatchOpen.Value && ChapterGate.For(1) != null && ChapterGate.For(1).NeedsKey)
+                        return m_GateKeyUsed.Value ? "계단실 문이 열렸어요! 계단실 안으로 들어가세요"
+                                                   : "출입 해킹기 완성! 1층 복도 서쪽 끝 계단실 문 옆 카드 리더에 가서 F로 꽂으세요";
                     if (m_HatchOpen.Value) return ChapterGate.For(1) != null
                         ? "탈출 장치가 계단실 문을 열었어요! 1층 복도 서쪽 끝 계단실로 들어가세요"
                         : "탈출 장치가 바닥 정비 해치의 잠금을 풀었어요! 정비실 서쪽 바닥의 열린 해치로 내려가세요";
-                    return $"부품이 다 모였어요! {(ChapterGate.For(1) != null ? "보급실" : "정비실")} 조립대 안에 서서 탈출 장치를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
+                    return $"부품이 다 모였어요! {(ChapterGate.For(1) != null ? "보급실" : "정비실")} 조립대 안에 서서 {(ChapterGate.For(1) != null ? "출입 해킹기" : "탈출 장치")}를 조립하세요 ({Mathf.RoundToInt(m_Assembly.Value * 100f)}%)\n조립 중에는 감시 AI가 예민해져요.";
                 case State.Escaped:
                     if (Chapter == 10) return "열쇠 목소리가 공장을 덮었다. 챕터 10 클리어\n<color=#ffd36b>엔딩</color> · 사람들이 하나둘 고개를 든다...";
                     if (Chapter == 9) return "방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...";

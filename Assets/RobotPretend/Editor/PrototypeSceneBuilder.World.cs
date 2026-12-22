@@ -335,12 +335,25 @@ namespace RobotPretend.EditorTools
             exit.size = new Vector3(3.4f, 3f, 3.4f);
             Box("AssemblyPlate", sup.FromCorner(13f, 6.5f, 0.01f), new Vector3(3.4f, 0.02f, 3.4f), "GreenGlow", exitGo.transform, false);
             Box("AssemblyFrame", sup.FromCorner(15.6f, 6.5f, 1.5f), new Vector3(0.2f, 3f, 3.4f), "DarkSteel", exitGo.transform);
-            Sign("탈출 장치 조립대", sup.FromCorner(15.4f, 6.5f, 2.6f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
+            Sign("출입 해킹기 조립대", sup.FromCorner(15.4f, 6.5f, 2.6f), -90f, new Color(0.2f, 0.9f, 0.4f), exitGo.transform);
 
             // ---- 계단실 문 (1층 복도 서쪽 끝): 조립이 끝나면 열린다. 계단실 안으로 들어가면 챕터 1 끝 ----
             // 계단실 1층 문은 동쪽 벽 (계단실 안쪽 좌표 x 4.4~4.7, z 0.1~2.3, 1층 = 안쪽 y 14)
-            Gate("Ch1_StairGate", 1, core.FromCorner(4.55f, 1.2f, 15.5f), new Vector3(0.25f, 3f, 2.3f),
+            var stairGate = Gate("Ch1_StairGate", 1, core.FromCorner(4.55f, 1.2f, 15.5f), new Vector3(0.25f, 3f, 2.3f),
                 core.FromCorner(2.2f, 1.2f, 15.2f), new Vector3(3.6f, 2.6f, 2.2f), "계단실 · 잠김", -90f, L);
+            // 문 옆 (복도 쪽) 카드 리더: 보급실에서 조립한 출입 해킹기를 꽂아야 열린다
+            var reader = new GameObject("Ch1_CardReader").transform;
+            reader.SetParent(stairGate.transform, false);
+            reader.position = core.FromCorner(4.82f, 2.9f, 15.3f);
+            Box("ReaderBody", reader.position, new Vector3(0.12f, 0.5f, 0.32f), "DarkSteel", reader, false);
+            Box("ReaderSlot", reader.position + new Vector3(0.07f, 0.08f, 0f), new Vector3(0.02f, 0.04f, 0.2f), "BlackRubber", reader, false);
+            Box("ReaderLed", reader.position + new Vector3(0.07f, -0.14f, 0f), new Vector3(0.02f, 0.06f, 0.06f), "RedGlow", reader, false);
+            var inserted = Box("HackerInserted", reader.position + new Vector3(0.14f, 0.12f, 0f), new Vector3(0.14f, 0.18f, 0.12f), "Mustard", reader, false);
+            Box("HackerLight", inserted.transform.position + new Vector3(0.075f, 0.03f, 0f), new Vector3(0.01f, 0.04f, 0.08f), "GreenGlow", inserted.transform, false);
+            inserted.SetActive(false);
+            stairGate.keyReader = reader;
+            stairGate.keyInsertedVisual = inserted;
+            Sign("카드 리더", reader.position + new Vector3(0.1f, 0.5f, 0f), 90f, new Color(0.9f, 0.9f, 0.9f), reader);
             Sign("← 계단실", hall != null ? hall.FromCorner(6f, 3.6f, 2.6f) : core.FromCorner(6f, 1.2f, 16f), 180f, new Color(0.15f, 0.15f, 0.15f), L);
 
             // ---- 음성 기록 #1 (질주): 보급실 기름 카운터 위 ----
