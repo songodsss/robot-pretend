@@ -353,6 +353,7 @@ namespace RobotPretend.EditorTools
                 case "marker": if (!s_Game) Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
                 case "lift": Lift(it, marks); break;
+                case "hide": Hide(it, geo); break;
                 case "gate": Gate(it, s_Game ? geo : marks); break;
                 case "npc": if (!s_Game) Npc(it, marks); break;
                 case "sign": Sign(it, geo); break;
@@ -682,6 +683,84 @@ namespace RobotPretend.EditorTools
                 }
             }
             if (!s_Game && !string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
+        }
+
+        /// <summary>
+        /// 들어가 숨는 칸 (HideSpot). p = 바닥 가운데, r[1] = 앞(+Z)이 향하는 방향, s = 폭 · 높이 · 깊이, kind = locker/closet/stall/hatch.
+        /// 이름에 Locker · Cabinet · Crate를 쓰지 않는다 (ArtPass가 팩 모델로 바꿔 버린다).
+        /// </summary>
+        static void Hide(Item it, Transform parent)
+        {
+            Vector3 sz = it.s != null && it.s.Length == 3 ? V(it.s) : new Vector3(0.85f, 2f, 0.6f);
+            float w = sz.x, h = sz.y, d = sz.z, t = 0.05f;
+            var root = new GameObject(string.IsNullOrEmpty(it.name) ? "HideSpot" : it.name);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = V(it.p);
+            root.transform.localRotation = Quaternion.Euler(0, it.r != null && it.r.Length == 3 ? it.r[1] : 0f, 0);
+            var col = root.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, h / 2, 0); col.size = sz;
+            var hs = root.AddComponent<HideSpot>();
+            hs.size = sz;
+            string body = "OffWhite", trim = "DarkSteel";
+            switch (it.kind)
+            {
+                case "closet": hs.kind = HideSpot.Kind.Closet; body = "PipeGray"; hs.capacity = 1; break;
+                case "stall": hs.kind = HideSpot.Kind.Stall; body = "DarkSteel"; trim = "PipeGray"; break;
+                case "hatch": hs.kind = HideSpot.Kind.Hatch; body = "DarkSteel"; trim = "Rust"; hs.crouch = true; break;
+                default: hs.kind = HideSpot.Kind.Locker; break;
+            }
+            Transform R = root.transform;
+            // 몸통: 뒤 · 옆 · 위 · 아래 판
+            Child(PrimitiveType.Cube, "HS_Back", R, new Vector3(0, h / 2, -d / 2 + t / 2), new Vector3(w, h, t), body);
+            Child(PrimitiveType.Cube, "HS_SideL", R, new Vector3(-w / 2 + t / 2, h / 2, 0), new Vector3(t, h, d), body);
+            Child(PrimitiveType.Cube, "HS_SideR", R, new Vector3(w / 2 - t / 2, h / 2, 0), new Vector3(t, h, d), body);
+            Child(PrimitiveType.Cube, "HS_Top", R, new Vector3(0, h - t / 2, 0), new Vector3(w + 0.04f, t, d + 0.04f), trim);
+            Child(PrimitiveType.Cube, "HS_Base", R, new Vector3(0, 0.04f, 0), new Vector3(w + 0.02f, 0.08f, d + 0.02f), trim);
+            // 문: 경첩(왼쪽 끝)을 축으로 도는 빈 물체 아래에 판
+            var hinge = new GameObject("HideDoor").transform;
+            hinge.SetParent(R, false);
+            hinge.localPosition = new Vector3(-w / 2 + 0.03f, 0, d / 2 - 0.02f);
+            float dw = w - 0.08f, dh = h - 0.14f;
+            var panel = Child(PrimitiveType.Cube, "HS_DoorPanel", hinge, new Vector3(dw / 2 + 0.01f, 0.08f + dh / 2, 0), new Vector3(dw, dh, 0.035f), it.kind == "stall" ? "Glass" : body);
+            hs.hinge = hinge;
+            switch (it.kind)
+            {
+                case "hatch":
+                    // 점검구: 격자 문 + 위로 지나가는 배관 두 줄
+                    for (int k = 0; k < 4; k++)
+                        Child(PrimitiveType.Cube, "HS_Grate", hinge, new Vector3(dw / 2, 0.25f + k * (dh - 0.2f) / 4f, 0.025f), new Vector3(dw * 0.9f, 0.04f, 0.02f), "BlackRubber");
+                    for (int k = 0; k < 2; k++)
+                        Child(PrimitiveType.Cylinder, "HS_Pipe", R, new Vector3(0, h + 0.12f + k * 0.22f, -d / 2 + 0.15f + k * 0.2f), new Vector3(0.14f, w / 2 + 0.4f, 0.14f), k == 0 ? "PipeGray" : "Rust", new Vector3(0, 0, 90));
+                    Child(PrimitiveType.Cube, "HS_Plate", R, new Vector3(0, h - 0.12f, d / 2 + 0.005f), new Vector3(0.36f, 0.08f, 0.01f), "Mustard");
+                    break;
+                case "stall":
+                    // 빈 충전 칸: 안쪽 꺼진 충전판 + 위 번호등(꺼짐)
+                    Child(PrimitiveType.Cube, "HS_Pad", R, new Vector3(0, h * 0.55f, -d / 2 + 0.08f), new Vector3(w * 0.5f, h * 0.45f, 0.03f), "BlackRubber");
+                    Child(PrimitiveType.Cube, "HS_NumberLamp", R, new Vector3(0, h + 0.08f, d / 2 - 0.05f), new Vector3(0.4f, 0.12f, 0.06f), "DarkSteel");
+                    break;
+                case "closet":
+                    // 청소 도구함: 가운데 세로 이음 + 손잡이 + 아래 환기 틈
+                    Child(PrimitiveType.Cube, "HS_Seam", hinge, new Vector3(dw / 2, 0.08f + dh / 2, 0.02f), new Vector3(0.015f, dh, 0.01f), "BlackRubber");
+                    Child(PrimitiveType.Cube, "HS_Handle", hinge, new Vector3(dw / 2 - 0.08f, 1.05f, 0.03f), new Vector3(0.03f, 0.18f, 0.03f), "DarkSteel");
+                    Child(PrimitiveType.Cube, "HS_Handle", hinge, new Vector3(dw / 2 + 0.08f, 1.05f, 0.03f), new Vector3(0.03f, 0.18f, 0.03f), "DarkSteel");
+                    for (int k = 0; k < 3; k++)
+                        Child(PrimitiveType.Cube, "HS_Vent", hinge, new Vector3(dw / 2, 0.22f + k * 0.06f, 0.02f), new Vector3(dw * 0.6f, 0.02f, 0.01f), "BlackRubber");
+                    break;
+                default:
+                    // 사물함: 위쪽 환기 틈 + 손잡이 + 번호판
+                    for (int k = 0; k < 4; k++)
+                        Child(PrimitiveType.Cube, "HS_Vent", hinge, new Vector3(dw / 2, dh - 0.12f - k * 0.06f, 0.02f), new Vector3(dw * 0.55f, 0.02f, 0.01f), "BlackRubber");
+                    Child(PrimitiveType.Cube, "HS_Handle", hinge, new Vector3(dw - 0.1f, 1.05f, 0.03f), new Vector3(0.03f, 0.2f, 0.03f), "DarkSteel");
+                    Child(PrimitiveType.Cube, "HS_NumberPlate", hinge, new Vector3(dw / 2, dh - 0.45f, 0.02f), new Vector3(0.2f, 0.1f, 0.01f), "Mustard");
+                    break;
+            }
+            // 문틈 불빛: 문 오른쪽 끝과 아래에 아주 가는 따뜻한 빛 (들어갈 수 있는 칸이라는 작은 차이)
+            var tell = Child(PrimitiveType.Cube, "HS_Tell", R, new Vector3(w / 2 - 0.035f, 0.08f + dh / 2, d / 2 - 0.01f), new Vector3(0.012f, dh * 0.92f, 0.012f), "BulbGlow");
+            Child(PrimitiveType.Cube, "HS_TellLow", R, new Vector3(0, 0.085f, d / 2 - 0.01f), new Vector3(dw * 0.9f, 0.01f, 0.012f), "BulbGlow");
+            hs.tell = tell.GetComponent<Renderer>();
+            var inside = new GameObject("Inside").transform; inside.SetParent(R, false); inside.localPosition = new Vector3(0, 0.08f, 0);
+            var exit = new GameObject("Exit").transform; exit.SetParent(R, false); exit.localPosition = new Vector3(0, 0, d / 2 + 0.7f);
+            hs.inside = inside; hs.exit = exit;
         }
 
         /// <summary>작업 로봇 U-07 모델. kind: work(작업 동작) / stand / sleep(정지). 모델이 없으면 건너뛴다.</summary>

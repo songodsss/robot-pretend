@@ -1824,6 +1824,107 @@ def add_stations():
 
 add_stations()
 
+# ------------------------------------------------------------------ 들어가 숨는 자리 (2026-12-22, 은률 님)
+# 경비가 오면 들어가 숨는 칸. 방에 어울리는 모양 + 문틈 불빛으로 "들어갈 수 있는 칸"을 알아본다.
+# 4명이 한곳에 다 숨지 않게 방마다 하나씩 흩어 놓는다. 들어가기 / 들키기 규칙은 코드 스레드 (HideSpot 컴포넌트).
+HIDE_SIZE = {"locker": (0.85, 0.6, 2.0), "closet": (1.1, 0.75, 2.15), "stall": (1.2, 1.0, 2.3), "hatch": (1.0, 0.9, 1.05)}
+HIDES = [
+    # 생산동
+    ("assembly", "W", 0.75, "locker"), ("pods", "S", 0.85, "stall"), ("catwalk", "N", 0.25, "closet"), ("storage", "E", 0.5, "locker"),
+    ("scrap", "S", 0.6, "hatch"), ("foundry", "W", 0.5, "hatch"), ("hall_prod_1f", "S", 0.4, "closet"), ("hall_prod_3f", "N", 0.3, "locker"),
+    # 물류동
+    ("warehouse", "N", 0.15, "locker"), ("control", "S", 0.8, "closet"), ("hall_logi_b1", "N", 0.3, "hatch"), ("tunnel_b2", "N", 0.45, "hatch"),
+    ("hall_logi_3f", "S", 0.6, "closet"),
+    # 관리동 (엄폐물이 적어 더 챙긴다)
+    ("lobby", "E", 0.75, "closet"), ("archive", "S", 0.35, "locker"), ("archive_b1", "E", 0.6, "hatch"), ("lab", "W", 0.7, "locker"),
+    ("pass_tram_admin", "E", 0.5, "closet"),
+    # 방송탑 가는 길
+    ("hangar", "S", 0.5, "locker"), ("tower", "W", 0.3, "closet"),
+]
+SKIP_OVERLAP = ("Wall_", "HallWall", "HallFloor", "Stripe", "Pilaster", "Floor", "Ceiling", "LampStrip", "BoundsBlock", "BoundsFence", "FenceNet")
+
+def _solid_items(r):
+    for it in r["items"]:
+        if it["t"] not in ("box", "cyl", "kit", "lift", "sphere", "hide"): continue
+        n = it.get("name") or ""
+        if n.startswith(SKIP_OVERLAP): continue
+        if it["t"] == "box" and it.get("nocol") and min(it["s"]) < 0.08: continue   # 얇은 판 (글자, 줄)
+        yield it
+
+def add_hides():
+    placed = []
+    for rid, side, frac, kind in HIDES:
+        r = _room(rid); w, d, h = r["size"]
+        bw, bd, bh = HIDE_SIZE[kind]
+        L = w if side in "NS" else d
+        # 바닥에 닿은 벽 조각 (문이 없는 곳)
+        segs = []
+        def side_of(it):
+            n = it.get("name") or ""
+            if n.startswith("Wall_"): return n[5:]
+            if n != "HallWall": return None
+            (px, _, pz), (sx, _, sz) = it["p"], it["s"]
+            if sx >= sz: return "S" if pz < d / 2 else "N"
+            return "W" if px < w / 2 else "E"
+        for it in r["items"]:
+            if side_of(it) == side and abs(it["p"][1] - it["s"][1] / 2) < 0.05:
+                c = it["p"][0] if side in "NS" else it["p"][2]; ln = it["s"][0] if side in "NS" else it["s"][2]
+                segs.append((c - ln / 2, c + ln / 2))
+        best = None
+        for k in range(0, 80):
+            q = frac * L + (k // 2 + 1) * 0.5 * (1 if k % 2 else -1) * (1 if k else 0)
+            if not any(a + bw / 2 + 0.5 <= q <= b - bw / 2 - 0.5 for a, b in segs): continue
+            inset = bd / 2 + 0.3   # 기둥 장식 앞
+            if side == "S": x, z, yaw = q, inset, 0
+            elif side == "N": x, z, yaw = q, d - inset, 180
+            elif side == "W": x, z, yaw = inset, q, 90
+            else: x, z, yaw = w - inset, q, 270
+            fx, fz = (bw, bd) if side in "NS" else (bd, bw)
+            hit = False
+            for it in _solid_items(r):
+                p, sz = it["p"], it.get("s", [1, 1, 1])
+                if it["t"] == "lift": sz = [sz[0], 3, sz[2]]
+                if p[1] - sz[1] / 2 > bh + 0.2 or p[1] + sz[1] / 2 < 0.05: continue
+                if abs(p[0] - x) < (sz[0] + fx) / 2 + 0.35 and abs(p[2] - z) < (sz[2] + fz) / 2 + 0.35: hit = True; break
+            if not hit: best = (x, z, yaw); break
+        if best is None: print("hide: no room for", rid, side, kind); continue
+        x, z, yaw = best
+        e = {"t": "hide", "kind": kind, "p": [round(x, 2), 0, round(z, 2)], "r": [0, yaw, 0], "s": [bw, bh, bd], "name": "HideSpot_%s_%d" % (rid, len(placed) + 1)}
+        r["items"].append(e); placed.append((rid, kind, e["p"]))
+    print("hide spots:", len(placed))
+    return placed
+
+HIDE_PLACED = add_hides()
+
+# ------------------------------------------------------------------ 숨은 기지 ↔ B2 정비 터널 지름길 (2026-12-22)
+# 챕터 8~10은 숨은 기지에서 쉬며 쫓기는 구간이라 연구실(u01 승강기) · 격납고/탑(물류동 계단) 쪽에서 돌아오는 길이 멀었다.
+# 기지 동쪽 바닥 승강기가 바로 아래 B2 정비 터널(월드 x 70.2, z 10.8)로 내려간다.
+def hideout_tunnel_lift():
+    hid, tun = _room("hideout"), _room("tunnel_b2")
+    hx, hz = 16.2, 8.8                                   # 기지 안 자리
+    tx, tz = hid["origin"][0] + hx - tun["origin"][0], hid["origin"][2] + hz - tun["origin"][2]
+    def cut(room, name, hole):
+        for i, it in enumerate(room["items"]):
+            if it.get("name") == name and it["t"] == "box" and it["s"][0] > 5:
+                (cx, cy, cz), (sx, sy, sz) = it["p"], it["s"]
+                room["items"][i:i + 1] = slab(cx, cy, cz, sx, sy, sz, it["mat"], hole, name)
+                return True
+        raise SystemExit("no %s in %s" % (name, room["id"]))
+    cut(hid, "Floor", (hx, hz, 2.0, 2.0))
+    cut(tun, "Ceiling", (tx, tz, 2.0, 2.0))
+    gap_top, gap_bot = -0.3, -7 + 3.2 + 0.3               # 기지 바닥 밑 ~ 터널 천장 위 (흙 속 통로 벽)
+    gh = gap_top - gap_bot; gy = (gap_top + gap_bot) / 2
+    it = [{"t": "lift", "p": [hx, -7, hz], "s": [1.6, 2.2, 1.6], "stops": [0, 7], "speed": 1.6, "dwell": 5.0, "label": "[지름길] 기지 바닥 승강기 ↔ B2 정비 터널"}]
+    it += [box((hx, gy, hz + sg * 1.15), (2.6, gh, 0.3), "Concrete", name="LiftShaft") for sg in (-1, 1)]
+    it += [box((hx + sg * 1.15, gy, hz), (0.3, gh, 2.0), "Concrete", name="LiftShaft") for sg in (-1, 1)]
+    # 난간 세 면 (서쪽이 타는 쪽) + 경고 줄
+    it += [box((hx, 0.55, hz + sg * 1.08), (2.2, 1.1, 0.06), "DarkSteel", name="LiftRail") for sg in (-1, 1)] + [box((hx + 1.08, 0.55, hz), (0.06, 1.1, 2.2), "DarkSteel", name="LiftRail")]
+    it += [box((hx - 1.05, 0.01, hz), (0.12, 0.02, 2.0), "Hazard", col=False)]
+    it += [sign("B2 정비 터널 ↓ 연구실 · 탑 쪽으로", (hx - 1.2, 1.9, hz + 1.2), 270, 0.035, (1, 0.8, 0.5))]
+    hid["items"] += it
+    tun["items"] += [box((tx, 0.01, tz), (2.0, 0.02, 2.0), "Hazard", col=False)]
+hideout_tunnel_lift()
+
 # ---------------------------------------------------------------- 검사 + 출력
 def check():
     # 같은 층에서 방이 겹치지 않는지 (crane은 warehouse 위라 제외)
