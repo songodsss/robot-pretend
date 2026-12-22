@@ -348,6 +348,7 @@ namespace RobotPretend
             UpdateBrainwashedHabit();
             if (!IsOwner) return;
             if (!IsBot && Local != this) return; // 방금 나간 사람의 로봇 (곧 AI가 이어받는다): 내 키로 움직이지 않는다
+            if (UpdatePinned()) return; // 붙잡혀 끌려가는 중: 몸이 잠겨 있다
             CheckFellOutOfWorld();
 
             bool bot = IsBot && m_Brain != null;
@@ -529,6 +530,8 @@ namespace RobotPretend
                         else part.ToggleHoldRpc();
                         return;
                     }
+                var held = FreeableCaptiveNear();
+                if (held != null) { m_PressUntil = Time.time + 0.9f; held.Suspicion.ServerBotFree(this); return; }
                 var cage = HoldingCell.Instance;
                 if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained() && ChapterDirector.Instance != null)
                 {
@@ -630,6 +633,10 @@ namespace RobotPretend
             // 여기부터는 장치를 만지는 일: 다른 사람에게 버튼 누르는 동작이 보인다
             if (!string.IsNullOrEmpty(GetInteractHint())) m_PressUntil = Time.time + 0.9f;
 
+            // 2-b) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기)
+            var captive = FreeableCaptiveNear();
+            if (captive != null) { captive.Suspicion.FreeRpc(); return; }
+
             // 3) 수용 케이지에 갇힌 동료 구출
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained() && ChapterDirector.Instance != null)
@@ -709,6 +716,8 @@ namespace RobotPretend
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)
                     return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 (둘이 들어야 함)" : $"[F] {part.DisplayName} 줍기";
+
+            if (FreeableCaptiveNear() != null) return "[F] 잠긴 동료 풀어 주기 (누르고 3초 곁에 있기)";
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
@@ -934,6 +943,62 @@ namespace RobotPretend
             Debug.LogWarning($"[RobotPretend] 바닥 아래로 떨어짐: 위치 {transform.position}, 기지={lobby}, 시작 자리={(spawn != null ? spawn.name + " " + spawn.position : "없음")}");
             if (spawn != null) TeleportLocal(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
             else TeleportLocal(new Vector3(0f, 2f, 0f), 0f);
+        }
+
+        /// <summary>곁에 있는, 지금 풀어 줄 수 있는 붙잡힌 동료.</summary>
+        public RobotPlayer FreeableCaptiveNear()
+        {
+            foreach (var p in All)
+            {
+                if (p == null || p == this || p.Suspicion == null || !p.Suspicion.CanBeFreed) continue;
+                if (Vector3.Distance(p.transform.position, transform.position) < 2.2f) return p;
+            }
+            return null;
+        }
+
+        bool m_WasPinned;
+
+        /// <summary>
+        /// 소유자: 경비에게 붙잡혀 끌려가는 동안 내 몸을 경비 앞에 (뒷걸음으로) 붙이거나, 비행 운반 로봇의 경로를 따라 옮긴다.
+        /// 위치는 내 NetworkTransform으로 모두에게 보인다.
+        /// </summary>
+        bool UpdatePinned()
+        {
+            var sus = Suspicion;
+            var st = sus != null ? sus.EscortStage : SuspicionMeter.Escort.None;
+            if (st == SuspicionMeter.Escort.None)
+            {
+                if (m_WasPinned) { m_WasPinned = false; m_Controller.enabled = true; m_VerticalVelocity = 0f; }
+                return false;
+            }
+            m_WasPinned = true;
+            m_Controller.enabled = false;
+            m_Flags.Value = 0;
+            Vector3 pos = transform.position;
+            float yaw = transform.eulerAngles.y;
+            if (st == SuspicionMeter.Escort.Dragged)
+            {
+                var g = sus.Captor;
+                if (g != null)
+                {
+                    Vector3 target = g.transform.position + g.transform.forward * 0.85f;
+                    target.y = Mathf.Lerp(pos.y, g.transform.position.y, 8f * Time.deltaTime);
+                    pos = Vector3.Lerp(pos, target, 10f * Time.deltaTime);
+                    yaw = g.transform.eulerAngles.y + 180f; // 경비를 마주 본 채 뒷걸음으로 끌려간다
+                }
+            }
+            else if (st == SuspicionMeter.Escort.Fly)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, sus.StageT);
+                Vector3 a = sus.FlyFrom, c = sus.FlyTo;
+                Vector3 b = (a + c) * 0.5f + Vector3.up * (18f + Vector3.Distance(a, c) * 0.1f);
+                pos = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+                Vector3 dir = c - a; dir.y = 0f;
+                if (dir.sqrMagnitude > 0.01f) yaw = Quaternion.LookRotation(dir).eulerAngles.y;
+            }
+            transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            if (!IsBot && PlayerCamera.Instance != null && (st == SuspicionMeter.Escort.Dragged || st == SuspicionMeter.Escort.Fly)) PlayerCamera.Instance.SnapBehind(yaw);
+            return true;
         }
 
         void TeleportLocal(Vector3 position, float yaw)

@@ -146,9 +146,253 @@ namespace RobotPretend
             }
         }
 
+        // ================= 붙잡혀 끌려가기 =================
+        // 경비가 붙잡으면 몸이 잠기고 걸어서 끌려간다. 하늘이 열린 곳이면 비행 운반 로봇이 매달고 생산동 쪽 마당에 내려놓는다.
+        // 동료는 소리로 경비를 떼어 놓은 틈에, 펌웨어 업데이트 중에, 또는 비행 로봇이 뜨기 전에 F를 누르고 3초 곁에 있으면 풀어 준다.
+        // 통신 방해(G)는 뜨기 전이나 낮게 날 때 비행 로봇이 놓치게 한다.
+        public enum Escort : byte { None, Dragged, Dropped, Lift, Fly, Transfer }
+        readonly NetworkVariable<byte> m_Escort = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<ulong> m_Captor = new NetworkVariable<ulong>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<Vector3> m_FlyFrom = new NetworkVariable<Vector3>(Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<Vector3> m_FlyTo = new NetworkVariable<Vector3>(Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<double> m_StageStart = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        readonly NetworkVariable<float> m_StageLen = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        ulong m_FreeBy = ulong.MaxValue; float m_FreeSince;
+        GameObject m_DroneVis;
+        static float s_DetainFadeUntil;
+
+        public Escort EscortStage => (Escort)m_Escort.Value;
+        public bool IsCaptured => m_Escort.Value != 0;
+        /// <summary>이 컴퓨터의 플레이어가 끌려가는 중인가 (지도 끄기, 방 기록 안 하기).</summary>
+        public static bool LocalCaptured => RobotPlayer.Local != null && RobotPlayer.Local.Suspicion != null && RobotPlayer.Local.Suspicion.IsCaptured;
+        public float StageT => m_StageLen.Value <= 0f ? 1f : Mathf.Clamp01((float)(GameClock.Now - m_StageStart.Value) / m_StageLen.Value);
+        public Vector3 FlyFrom => m_FlyFrom.Value;
+        public Vector3 FlyTo => m_FlyTo.Value;
+
+        /// <summary>나를 끌고 가는 경비 (없으면 null).</summary>
+        public GuardRobot Captor
+        {
+            get
+            {
+                if (m_Captor.Value == 0) return null;
+                foreach (var g in GuardRobot.All) if (g != null && g.IsSpawned && g.NetworkObjectId + 1 == m_Captor.Value) return g;
+                return null;
+            }
+        }
+
+        static bool FirmwareFrozen => FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+
+        /// <summary>동료가 지금 풀어 줄 수 있는 상태인가 (경비가 내려놓았거나, 펌웨어로 멈췄거나, 비행 로봇이 아직 안 떴다).</summary>
+        public bool CanBeFreed => EscortStage == Escort.Dropped || EscortStage == Escort.Lift || (EscortStage == Escort.Dragged && FirmwareFrozen);
+
+        void SetStage(Escort e, float len)
+        {
+            m_Escort.Value = (byte)e;
+            m_StageStart.Value = GameClock.Now;
+            m_StageLen.Value = len;
+        }
+
+        /// <summary>서버: 경비에게 붙잡혔다. 몸이 잠기고 끌려간다.</summary>
+        public void ServerCapture(GuardRobot guard)
+        {
+            if (!IsServer || m_Detained.Value || IsCaptured) return;
+            Part.ServerDropAllHeldBy(m_Player.PlayerId);
+            m_Value.Value = Max;
+            m_Captor.Value = guard != null ? guard.NetworkObjectId + 1 : 0;
+            m_FreeBy = ulong.MaxValue;
+            SetStage(Escort.Dragged, 0f);
+        }
+
+        /// <summary>서버: 경비가 소리를 확인하러 가며 잠깐 내려놓았다 / 다시 끌고 간다.</summary>
+        public void ServerSetDown(bool down)
+        {
+            if (!IsServer) return;
+            if (down && EscortStage == Escort.Dragged) SetStage(Escort.Dropped, 0f);
+            else if (!down && EscortStage == Escort.Dropped) SetStage(Escort.Dragged, 0f);
+        }
+
+        /// <summary>서버: 경비가 걸어서 갈 수 있는 데까지 끌고 왔다. 하늘이 열려 있으면 비행 로봇, 아니면 어두운 화면으로 넘긴다.</summary>
+        public void ServerEndWalk()
+        {
+            if (!IsServer || !IsCaptured) return;
+            m_Captor.Value = 0;
+            bool openSky = !Physics.Raycast(transform.position + Vector3.up * 2.2f, Vector3.up, 40f, ~0, QueryTriggerInteraction.Ignore);
+            var yard = RoomAnchor.Get("yard");
+            if (openSky && yard != null) SetStage(Escort.Lift, 3.5f);
+            else SetStage(Escort.Transfer, 2.5f);
+        }
+
+        /// <summary>서버: 풀려났다. 게이지는 가득 찬 채가 아니라 조금 아래에서 다시 시작한다.</summary>
+        public void ServerReleaseCapture(string why)
+        {
+            if (!IsServer || !IsCaptured) return;
+            var g = Captor;
+            m_Escort.Value = 0;
+            m_Captor.Value = 0;
+            m_FreeBy = ulong.MaxValue;
+            m_Value.Value = Mathf.Max(m_Record.Value, Max * 0.75f);
+            if (g != null) g.ServerLostCaptive(m_Player);
+            ReleasedRpc(why);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ReleasedRpc(string why)
+        {
+            if (RobotPlayer.Local == m_Player) s_Toast = "풀려났어요! " + why;
+            else s_Toast = $"{m_Player.UnitName} 풀려남 · {why}";
+            s_ToastUntil = Time.time + 4f;
+        }
+        static string s_Toast; static float s_ToastUntil;
+
+        /// <summary>동료가 F를 눌렀다: 3초 곁에 있으면 풀린다.</summary>
+        [Rpc(SendTo.Server)]
+        public void FreeRpc(RpcParams rpcParams = default)
+        {
+            if (!CanBeFreed) return;
+            m_FreeBy = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
+            m_FreeSince = Time.time;
+        }
+
+        /// <summary>서버: AI 동료가 풀어 주기 시작한다.</summary>
+        public void ServerBotFree(RobotPlayer bot)
+        {
+            if (!IsServer || !CanBeFreed || bot == null) return;
+            if (m_FreeBy != bot.PlayerId) { m_FreeBy = bot.PlayerId; m_FreeSince = Time.time; }
+        }
+
+        void ServerEscortTick()
+        {
+            // 동료가 풀어 주는 중
+            if (m_FreeBy != ulong.MaxValue)
+            {
+                RobotPlayer freer = null;
+                foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == m_FreeBy) { freer = p; break; }
+                bool ok = freer != null && freer != m_Player && freer.Suspicion != null && !freer.Suspicion.IsCaptured && !freer.Suspicion.IsDetained
+                          && Vector3.Distance(freer.transform.position, transform.position) < 2.4f && CanBeFreed;
+                if (!ok) m_FreeBy = ulong.MaxValue;
+                else if (Time.time - m_FreeSince >= 3f) { ServerReleaseCapture("동료가 잠긴 몸을 풀었어요"); return; }
+            }
+
+            var stage = EscortStage;
+            float t = StageT;
+            switch (stage)
+            {
+                case Escort.Dragged:
+                case Escort.Dropped:
+                    if (Captor == null) SetStage(Escort.Transfer, 2.5f); // 경비가 사라졌다 (챕터가 바뀌었거나): 멈추지 않게
+                    break;
+                case Escort.Lift:
+                    if (JamField.Covers(transform.position)) { ServerReleaseCapture("통신 방해로 비행 로봇이 놓쳤어요"); return; }
+                    if (t >= 1f)
+                    {
+                        var yard = RoomAnchor.Get("yard");
+                        Vector3 to = yard != null ? yard.transform.position + Vector3.up * 0.3f : transform.position;
+                        m_FlyFrom.Value = transform.position;
+                        m_FlyTo.Value = to;
+                        SetStage(Escort.Fly, Mathf.Clamp(Vector3.Distance(transform.position, to) / 16f, 5f, 10f));
+                    }
+                    break;
+                case Escort.Fly:
+                    if (t < 0.2f && JamField.Covers(transform.position)) { ServerReleaseCapture("통신 방해로 비행 로봇이 놓쳤어요"); return; }
+                    if (t >= 1f) SetStage(Escort.Transfer, 2f); // 마당에 내려놓고, 거기서부터는 수용 구역 경비가 데려간다
+                    break;
+                case Escort.Transfer:
+                    if (t >= 1f) ServerDetain();
+                    break;
+            }
+        }
+
+        /// <summary>모든 컴퓨터: 비행 운반 로봇 모습. 끌려가는 본인에게는 안내와 어두운 화면.</summary>
+        void UpdateEscortVisual()
+        {
+            var st = EscortStage;
+            bool drone = st == Escort.Lift || st == Escort.Fly;
+            if (drone && m_DroneVis == null) m_DroneVis = MakeCarrierDrone();
+            if (!drone && m_DroneVis != null) { Destroy(m_DroneVis); m_DroneVis = null; }
+            if (m_DroneVis != null)
+            {
+                float h = st == Escort.Lift ? Mathf.Lerp(14f, 2.3f, Mathf.SmoothStep(0f, 1f, StageT)) : 2.3f;
+                m_DroneVis.transform.position = transform.position + Vector3.up * h;
+                m_DroneVis.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                foreach (Transform r in m_DroneVis.transform) if (r.name == "Rotor") r.Rotate(0f, 1400f * Time.deltaTime, 0f, Space.Self);
+            }
+        }
+
+        static GameObject MakeCarrierDrone()
+        {
+            var root = new GameObject("CarrierDrone");
+            GameObject P(PrimitiveType t, Vector3 lp, Vector3 sc, Color c, string name = "Part")
+            {
+                var g = GameObject.CreatePrimitive(t);
+                g.name = name;
+                Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(root.transform, false);
+                g.transform.localPosition = lp; g.transform.localScale = sc;
+                var r = g.GetComponent<Renderer>();
+                r.material = new Material(r.sharedMaterial) { color = c };
+                return g;
+            }
+            var body = new Color(0.22f, 0.23f, 0.25f);
+            P(PrimitiveType.Cube, Vector3.zero, new Vector3(1.4f, 0.4f, 1.4f), body);
+            P(PrimitiveType.Cube, new Vector3(0, -0.25f, 0.72f), new Vector3(0.3f, 0.12f, 0.06f), new Color(1f, 0.15f, 0.1f));
+            foreach (var d in new[] { new Vector3(1, 0, 1), new Vector3(-1, 0, 1), new Vector3(1, 0, -1), new Vector3(-1, 0, -1) })
+            {
+                P(PrimitiveType.Cube, d * 0.55f, new Vector3(0.9f, 0.08f, 0.12f), body).transform.localRotation = Quaternion.LookRotation(d);
+                P(PrimitiveType.Cylinder, d * 0.95f + Vector3.up * 0.12f, new Vector3(0.9f, 0.02f, 0.9f), new Color(0.6f, 0.62f, 0.65f), "Rotor");
+            }
+            // 매다는 줄과 집게
+            P(PrimitiveType.Cylinder, new Vector3(0, -0.6f, 0), new Vector3(0.04f, 0.45f, 0.04f), Color.black);
+            P(PrimitiveType.Cube, new Vector3(0, -1.05f, 0), new Vector3(0.7f, 0.1f, 0.25f), body);
+            return root;
+        }
+
+        void OnGUI()
+        {
+            if (m_Player == null || RobotPlayer.Local != m_Player) return;
+            float w = Screen.width, h = Screen.height;
+            var st = EscortStage;
+            float black = 0f;
+            string line = null;
+            if (st == Escort.Transfer) { black = Mathf.Clamp01(StageT * 4f); line = "수용 구역으로 끌려가는 중..."; }
+            else if (st == Escort.Fly && StageT > 0.85f) { black = (StageT - 0.85f) / 0.15f; }
+            else if (Time.time < s_DetainFadeUntil) { black = Mathf.Clamp01((s_DetainFadeUntil - Time.time) / 0.8f); line = "수용 구역으로 끌려가는 중..."; }
+            // 붙잡힌 동안: 눈 덮개가 내려온 듯 거의 까맣고 지직거린다. 몇 초에 한 번 아주 잠깐 흐릿하게 보인다.
+            // (재세뇌 때의 완전한 검은 화면과 구별되게, 지직거림과 깜빡 보이는 틈이 있다. 소리와 목소리는 그대로.)
+            if (st != Escort.None && black < 1f)
+            {
+                float cycle = Mathf.Repeat(Time.time + m_Player.Slot * 0.7f, 4.2f);
+                float glimpse = cycle < 0.45f ? Mathf.Sin(cycle / 0.45f * Mathf.PI) : 0f;
+                GUI.color = new Color(0.02f, 0.03f, 0.03f, Mathf.Lerp(0.94f, 0.55f, glimpse));
+                GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+                // 지직거리는 줄
+                for (int i = 0; i < 14; i++)
+                {
+                    float y = Mathf.Repeat(Mathf.PerlinNoise(i * 3.1f, Time.time * 6f) * h * 1.3f, h);
+                    GUI.color = new Color(0.6f, 0.75f, 0.75f, 0.05f + 0.07f * Mathf.PerlinNoise(Time.time * 20f, i));
+                    GUI.DrawTexture(new Rect(0, y, w, 1f + (i % 3)), Texture2D.whiteTexture);
+                }
+                GUI.color = Color.white;
+            }
+            if (black > 0f)
+            {
+                GUI.color = new Color(0, 0, 0, black);
+                GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+            var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, richText = true };
+            if (line != null) GUI.Label(new Rect(0, h * 0.45f, w, 40), line, style);
+            else if (st == Escort.Dragged) GUI.Label(new Rect(0, h - 170, w, 60), "경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>", style);
+            else if (st == Escort.Dropped) GUI.Label(new Rect(0, h - 170, w, 60), "경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>", style);
+            else if (st == Escort.Lift) GUI.Label(new Rect(0, h - 170, w, 60), "비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>", style);
+            if (s_Toast != null && Time.time < s_ToastUntil) GUI.Label(new Rect(0, h * 0.3f, w, 40), s_Toast, style);
+        }
+
         void Update()
         {
-            if (!IsSpawned || !IsServer) return;
+            if (!IsSpawned) return;
+            UpdateEscortVisual();
+            if (!IsServer) return;
+            if (IsCaptured) { ServerEscortTick(); return; }
 
             if (m_Detained.Value || m_Brainwashed.Value) return; // 케이지 안이거나 재세뇌된 몸: 판정하지 않는다
 
@@ -335,6 +579,8 @@ namespace RobotPretend
             m_Plate.Value = 0;
             m_KeyCharged.Value = true;
             m_Detained.Value = false;
+            m_Escort.Value = 0;
+            m_Captor.Value = 0;
             m_Value.Value = m_Record.Value;
             m_Seen.Value = false;
         }
@@ -351,12 +597,18 @@ namespace RobotPretend
         {
             if (!IsServer || m_Detained.Value) return;
             Part.ServerDropAllHeldBy(m_Player.PlayerId);
+            m_Escort.Value = 0;
+            m_Captor.Value = 0;
+            DetainFadeRpc();
             m_Detained.Value = true;
             m_DetainedAt.Value = GameClock.Now;
             m_Value.Value = Max;
             var cell = HoldingCell.Instance;
             if (cell != null) m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);
         }
+
+        [Rpc(SendTo.Owner)]
+        void DetainFadeRpc() { if (RobotPlayer.Local == m_Player) s_DetainFadeUntil = Time.time + 2.2f; }
 
         /// <summary>서버 전용: 동료가 구출했다. 케이지 앞으로 내보낸다.</summary>
         public void ServerRescue()
