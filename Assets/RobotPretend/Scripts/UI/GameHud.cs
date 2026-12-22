@@ -191,7 +191,7 @@ namespace RobotPretend
                 if (rescue >= 0f)
                     Banner(w, 0, $"동료가 제어판을 조작하고 있어요... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
                 else if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 0, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.reformatSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
+                    Banner(w, 0, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.LimitSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
                 else
                     Banner(w, 0, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
             }
@@ -208,7 +208,7 @@ namespace RobotPretend
                 {
                     float worst = 0f;
                     foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.reformatSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.LimitSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
                 }
                 else
                     Banner(w, 0, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)", new Color(1f, 0.6f, 0.3f));

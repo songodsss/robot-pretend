@@ -189,6 +189,7 @@ namespace RobotPretend
                 p.Suspicion.Add(amount);
             }
             ResultRpc(id, kind);
+            if (kind == 0) CoopControl.ServerTrain(id, CoopControl.TrainTalk);
         }
 
         [Rpc(SendTo.Everyone)]

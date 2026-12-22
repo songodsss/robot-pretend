@@ -26,7 +26,7 @@ namespace RobotPretend
         [Tooltip("챕터 5 관제실 콘솔로 카메라를 멈춰도 이 카메라는 안 멈춘다 (관제실 안 카메라)")]
         public bool ignoreFreeze;
 
-        public override bool IsActive => base.IsActive && (ignoreFreeze || !Ch5Control.CamerasFrozen);
+        public override bool IsActive => base.IsActive && (ignoreFreeze || (!Ch5Control.CamerasFrozen && !CoopControl.CamerasOff));
 
         [Header("보이는 효과")]
         public Light spotLight;

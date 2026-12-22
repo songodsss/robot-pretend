@@ -748,6 +748,7 @@ namespace RobotPretend
         {
             if (m_Suspicion != null && m_Suspicion.IsSeen) m_Suspicion.Add(8f);
             KnockHeardRpc(transform.position);
+            CoopControl.ServerKnock(this);
             GuardRobot.ServerNoise(transform.position); // 경비 로봇이 들으면 확인하러 온다
             if (Ch10Control.Instance != null) Ch10Control.Instance.ServerHeardKnock(transform.position); // 엔딩: U-01에게 톡톡톡
         }

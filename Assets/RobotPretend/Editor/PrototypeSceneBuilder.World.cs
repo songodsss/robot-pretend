@@ -45,6 +45,7 @@ namespace RobotPretend.EditorTools
             BuildWorldHideout();
             BuildWorldFloorSigns();
             BuildPackingStations();
+            BuildCoopDevices(worldRoot); // 챕터 3~10 협동 장치
             worldRoot.gameObject.AddComponent<WorldCulling>(); // 멀리 있는 방의 렌더러와 불빛을 끈다
         }
 
@@ -258,6 +259,168 @@ namespace RobotPretend.EditorTools
                     if (done) break;
                 }
                 if (!done) Debug.LogWarning($"[RobotPretend] 포장대 자리를 못 찾음: {part.name}");
+            }
+        }
+
+        // ---------------- 챕터 3~10 협동 장치 ----------------
+        // 4명 기준으로 장치를 놓는다 (2~3명이면 CoopControl이 필요한 개수를 인원수로 줄인다).
+        class CoopSpec
+        {
+            public int ch; public string name; public CoopDevice.Kind kind; public string group = ""; public string label; public string info = "";
+            public RoomAnchor room; public float x, z; public string[] parts; public RoomAnchor targetRoom; public float tx, tz;
+            public float seconds = 10f, soloDelay = 5f, window = 3f; public CoopDevice.Effect effect; public bool nearExit; public string station;
+        }
+
+        static CoopSpec Spec(int ch, string name, CoopDevice.Kind kind, string room, float x, float z, string label)
+            => new CoopSpec { ch = ch, name = name, kind = kind, room = R(room), x = x, z = z, label = label };
+
+        static CoopSpec At(int ch, string station, CoopDevice.Kind kind, string label)
+            => new CoopSpec { ch = ch, station = station, kind = kind, label = label };
+
+        // 장치 자리: 지도 쪽이 rooms.json에 놓은 이름 붙은 자리(C3_LightPanel 등)를 먼저 쓰고, 없는 것만 콘솔을 새로 세운다.
+        static System.Collections.Generic.List<CoopSpec> CoopSpecs()
+        {
+            var L = new System.Collections.Generic.List<CoopSpec>();
+            CoopSpec A(CoopSpec s) { L.Add(s); return s; }
+            CoopSpec Rd(int ch, string station, string label, string group, string info) { var s = A(At(ch, station, CoopDevice.Kind.Read, label)); s.group = group; s.info = info; return s; }
+            CoopSpec Dx(CoopSpec s, string room, float tx, float tz, float sec) { s.targetRoom = R(room); s.tx = tx; s.tz = tz; s.seconds = sec; return s; }
+            var LK = CoopDevice.Kind.Lock; var D = CoopDevice.Kind.Distract; var H = CoopDevice.Kind.Hold; var SW = CoopDevice.Kind.Switch;
+
+            // 챕터 3 · 감독관 캣워크: 감독 모니터와 조명 분전반을 나눠 읽어야 열쇠 사물함이 열린다. 안개 밸브로 경비를 끈다.
+            Rd(3, "C3_DeckMonitor", "감독 모니터", "c3key", "열쇠 사물함 · 앞 두 자리 3-8 (임시 문구)");
+            Rd(3, "C3_LightPanel", "조명 분전반", "c3key", "열쇠 사물함 · 뒤 두 자리 1-5 (임시 문구)");
+            var c3l = A(At(3, "C3_KeyLocker", LK, "열쇠 사물함")); c3l.group = "c3key"; c3l.parts = new[] { "C3_Part_Key" };
+            Dx(A(At(3, "C3_BoothValve", D, "안개 차단 밸브")), "paint", 18f, 2f, 10f);
+            var c3h = A(Spec(3, "C3_LiftRail", H, "catwalk", 0f, 0f, "화물 레일 잠금")); c3h.nearExit = true; c3h.seconds = 15f;
+
+            // 챕터 4 · 물류동: 감시 발판과 크레인 조종석에서 본 운송표를 맞춰야 축전지 거치대가 풀린다.
+            Rd(4, "C4_SpotterPost", "감시 발판", "c4cell", "대형 축전지 · 거치대 R-7, 해제 순서 1 (임시 문구)");
+            Rd(4, "C4_CraneCab", "크레인 조종석", "c4cell", "대형 축전지 · 거치대 R-7, 해제 순서 2 (임시 문구)");
+            var c4l = A(Spec(4, "C4_CellRack", LK, "warehouse", 16f, 8.4f, "축전지 거치대 R-7")); c4l.group = "c4cell"; c4l.parts = new[] { "C4_Part_Cell" };
+            Dx(A(At(4, "C4_SearchlightBox", D, "탐조등 배전함")), "yard", 28f, 2f, 12f);
+            var c4h = A(At(4, "C4_DockConsole", H, "출고 문 제어")); c4h.seconds = 15f;
+
+            // 챕터 5 · 관제실: 카메라 시간표 A와 B를 3초 안에 함께 바꾸면 카메라가 20초 꺼진다.
+            // 카메라 퓨즈와 구출 신호 중계기를 읽어야 관제 중계기 고정대가 풀린다.
+            foreach (var n in new[] { "C5_ScheduleA", "C5_ScheduleB" })
+            {
+                var s = A(At(5, n, SW, n.EndsWith("A") ? "카메라 시간표 A" : "카메라 시간표 B"));
+                s.group = "c5cam"; s.effect = CoopDevice.Effect.CamerasOff; s.seconds = 20f; s.window = 3f;
+            }
+            Rd(5, "C5_CameraFuse", "카메라 퓨즈", "c5relay", "관제 중계기 · 해제 키 앞 4-1 (임시 문구)");
+            Rd(5, "C5_SignalRelay", "구출 신호 중계기", "c5relay", "관제 중계기 · 해제 키 뒤 3-2 (임시 문구)");
+            var c5l = A(Spec(5, "C5_RelayMount", LK, "control", 2.2f, 13f, "중계기 고정대")); c5l.group = "c5relay"; c5l.parts = new[] { "C5_Part_Relay" };
+
+            // 챕터 6 · 기록 보관소: 직원 파일 4개가 금고 번호 한 자리씩. 4명이면 4개 다, 2~3명이면 인원수만큼.
+            for (int k = 1; k <= 4; k++) Rd(6, "C6_StaffFile_" + k, "직원 파일", "c6reel", $"릴 보관함 번호 {k}번째 자리: {new[] { 0, 7, 2, 9, 4 }[k]} (임시 문구)");
+            var c6l = A(Spec(6, "C6_ReelCase", LK, "archive", 17f, 4.8f, "릴 보관함")); c6l.group = "c6reel"; c6l.parts = new[] { "C6_Part_Reel" };
+            Dx(A(At(6, "C6_GateOverride", D, "스캔 게이트 수동")), "lobby", 2f, 2f, 12f);
+
+            // 챕터 7 · 연구실: 봉인문 전원 A와 B의 기록을 둘 다 봐야 설계도 금고가 열린다. 복도 감시 화면으로 경비를 끈다.
+            Rd(7, "C7_BreakerA", "봉인문 전원 A", "c7bp", "설계도 금고 · 앞 두 자리 07 (임시 문구)");
+            Rd(7, "C7_BreakerB", "봉인문 전원 B", "c7bp", "설계도 금고 · 뒤 두 자리 01 (임시 문구)");
+            var c7l = A(Spec(7, "C7_BlueprintSafe", LK, "lab", 13.6f, 7.5f, "설계도 금고")); c7l.group = "c7bp"; c7l.parts = new[] { "C7_Part_Blueprint" };
+            Dx(A(At(7, "C7_CorridorMonitor", D, "복도 감시 화면")), "lab", 2f, 14f, 12f);
+            var c7h = A(Spec(7, "C7_LiftDoor", H, "lab", 0f, 0f, "승강기 문 붙잡기")); c7h.nearExit = true; c7h.seconds = 15f;
+
+            // 챕터 8 · 서버실: 냉각수 밸브 A(냉각수 처리장)와 B(주조실), 서버실 밸브 둘을 4초 안에 함께 잠그면 랙이 10초 더 식는다.
+            foreach (var (st, room, x, z) in new[] { ("C8_ValveA", "", 0f, 0f), ("C8_ValveB", "", 0f, 0f), ("C8_ValveC", "server", 0.4f, 3f), ("C8_ValveD", "server", 23.6f, 15f) })
+            {
+                var s = room == "" ? A(At(8, st, SW, "냉각수 밸브")) : A(Spec(8, st, SW, room, x, z, "냉각수 밸브"));
+                s.group = "c8cool"; s.effect = CoopDevice.Effect.RackCoolBonus; s.seconds = 10f; s.window = 4f;
+            }
+            Dx(A(At(8, "C8_RackPanel", D, "랙 잠금 해제")), "server", 2f, 16f, 12f);
+
+            // 챕터 9 · 드론 격납고: 격납 잠금 1과 2를 읽어야 깨움 장치 클램프가 풀린다. 출격 순서 콘솔로 경비를 끈다.
+            Rd(9, "C9_BayLock_1", "격납 잠금 1", "c9dev", "깨움 장치 클램프 · 왼쪽부터 (임시 문구)");
+            Rd(9, "C9_BayLock_2", "격납 잠금 2", "c9dev", "깨움 장치 클램프 · 3초 누르기 (임시 문구)");
+            var c9l = A(Spec(9, "C9_DeviceClamp", LK, "hangar", 13f, 6.8f, "장치 고정 클램프")); c9l.group = "c9dev"; c9l.parts = new[] { "C9_AwakeningDevice" };
+            Dx(A(At(9, "C9_LaunchConsole", D, "드론 출격 순서")), "hangar", 18f, 14f, 12f);
+            var c9h = A(At(9, "C9_TowerFuse", H, "승강기 퓨즈")); c9h.seconds = 15f;
+
+            // 챕터 10: 수용소 잠금 3곳과 방송 마이크를 모두 켜야 방송이 나간다 (순서와 시간 제한 없음).
+            foreach (var st in new[] { "C10_CampLock_1", "C10_CampLock_2", "C10_CampLock_3", "C10_TowerMic" })
+            {
+                var s = A(At(10, st, SW, st == "C10_TowerMic" ? "방송 마이크" : "수용소 잠금"));
+                s.group = "c10lock"; s.effect = CoopDevice.Effect.Ch10Ready; s.window = 0f;
+            }
+            Dx(A(Spec(10, "C10_Decoy", D, "tower_top", 7f, 0.4f, "가짜 고장 신호")), "tower_top", 7f, 13f, 12f);
+            return L;
+        }
+
+        static void BuildCoopDevices(Transform worldRoot)
+        {
+            Physics.SyncTransforms();
+            var root = new GameObject("CoopDevices").transform;
+            root.SetParent(worldRoot, false);
+            var none = new Collider[0];
+            var named = new System.Collections.Generic.Dictionary<string, Transform>();
+            foreach (var t0 in worldRoot.GetComponentsInChildren<Transform>(true))
+                if (t0.name.Length > 2 && t0.name[0] == 'C' && char.IsDigit(t0.name[1]) && !named.ContainsKey(t0.name)) named[t0.name] = t0;
+            foreach (var s in CoopSpecs())
+            {
+                if (s.station != null)
+                {
+                    if (named.TryGetValue(s.station, out var st)) { SetupDevice(st.gameObject.AddComponent<CoopDevice>(), s, root); continue; }
+                    if (s.room == null) { Debug.LogWarning($"[RobotPretend] 협동 장치 자리를 못 찾음: {s.station}"); continue; }
+                }
+                if (s.room == null) continue;
+                Vector3 want = s.room.FromCorner(s.x, s.z);
+                Vector3 face = s.room.Center;
+                if (s.nearExit)
+                {
+                    ExitZone ex = null;
+                    foreach (var e in Object.FindObjectsByType<ExitZone>(FindObjectsSortMode.None)) if (e.chapter == s.ch) ex = e;
+                    if (ex == null) { Debug.LogWarning($"[RobotPretend] 협동 장치 {s.name}: 챕터 {s.ch} 싣는 곳이 없음"); continue; }
+                    face = ex.transform.position;
+                    want = ex.transform.position + Vector3.right * 2.5f;
+                }
+                float baseY = FloorBelow(new Vector3(want.x, s.room.Center.y + 1.5f, want.z), none);
+                if (float.IsNaN(baseY)) baseY = s.room.Center.y;
+                bool done = false;
+                foreach (float r in new[] { 0f, 1.2f, 2.0f, 3.0f, 4.5f })
+                {
+                    for (int k = 0; k < (r == 0f ? 1 : 8) && !done; k++)
+                    {
+                        float a = k * 45f * Mathf.Deg2Rad;
+                        var c = new Vector3(want.x + Mathf.Cos(a) * r, baseY, want.z + Mathf.Sin(a) * r);
+                        if (!s.room.Contains(c, 0.1f) && !s.nearExit) continue;
+                        float fy = FloorBelow(c + Vector3.up * 1.2f, none);
+                        if (float.IsNaN(fy) || Mathf.Abs(fy - baseY) > 0.3f) continue;
+                        if (Blocked(new Vector3(c.x, fy + 0.65f, c.z), new Vector3(0.4f, 0.55f, 0.3f), none)) continue;
+                        if (Blocked(new Vector3(c.x, fy + 1.0f, c.z), new Vector3(0.9f, 0.9f, 0.9f), none)) continue;
+                        float yaw = Mathf.Atan2(face.x - c.x, face.z - c.z) * Mathf.Rad2Deg + 180f;
+                        string mat = s.kind == CoopDevice.Kind.Distract ? "RedGlow" : s.kind == CoopDevice.Kind.Switch ? "WarmGlow" : "CyanGlow";
+                        var t = MakeConsole(s.name, new Vector3(c.x, fy, c.z), yaw, s.label, mat, root);
+                        SetupDevice(t.gameObject.AddComponent<CoopDevice>(), s, root);
+                        done = true;
+                    }
+                    if (done) break;
+                }
+                if (!done) Debug.LogWarning($"[RobotPretend] 협동 장치 자리를 못 찾음: {s.name}");
+            }
+        }
+
+        static void SetupDevice(CoopDevice d, CoopSpec s, Transform root)
+        {
+            string nm = s.station ?? s.name;
+            d.kind = s.kind; d.chapter = s.ch; d.group = s.group; d.label = s.label; d.info = s.info;
+            d.seconds = s.seconds; d.soloDelay = s.soloDelay; d.window = s.window; d.effect = s.effect;
+            if (s.station != null) d.range = 2.2f;
+            if (s.parts != null)
+            {
+                var list = new System.Collections.Generic.List<Part>();
+                foreach (var p in Object.FindObjectsByType<Part>(FindObjectsSortMode.None))
+                    if (System.Array.IndexOf(s.parts, p.name) >= 0) { p.rackLocked = true; list.Add(p); }
+                d.parts = list.ToArray();
+                if (list.Count == 0) Debug.LogWarning($"[RobotPretend] 협동 장치 {nm}: 부품을 못 찾음");
+            }
+            if (s.targetRoom != null)
+            {
+                var tg = new GameObject(nm + "_Target").transform;
+                tg.SetParent(root, false);
+                tg.position = s.targetRoom.FromCorner(s.tx, s.tz);
+                d.guardTarget = tg;
             }
         }
 

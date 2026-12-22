@@ -156,7 +156,7 @@ namespace RobotPretend
             bool guarded = false;
             foreach (var p in RobotPlayer.All)
                 if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && InRoom(p.transform.position)) { guarded = true; break; }
-            if (!guarded) return;
+            if (!guarded || !CoopControl.Ch10Ready) return;
             m_Progress.Value = Mathf.Min(1f, m_Progress.Value + Time.deltaTime / Mathf.Max(10f, broadcastSeconds));
             if (BroadcastDone) { m_Down.Value = 0; DoneRpc(); }
         }
