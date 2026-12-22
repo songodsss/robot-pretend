@@ -30,6 +30,8 @@ namespace RobotPretend
         public float packedMultiplier = 0.5f;
         [Tooltip("두 명이 2 m 안에 붙어 있을 때")]
         public float huddlingPerSecond = 6f;
+        [Tooltip("카메라에 보이는데 달리는 트램 안에서 걸어 다니면 초당")]
+        public float movingOnTramPerSecond = 8f;
         [Tooltip("작업대도 아닌데 어슬렁거릴 때 (작업대 이탈)")]
         public float loiteringPerSecond = 3f;
         [Tooltip("작업대에서 Q→E→Q 동작을 제대로 하고 있으면 오히려 내려간다")]
@@ -112,7 +114,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -133,6 +135,7 @@ namespace RobotPretend
                 case Reason.Carrying: return "포장 안 한 부품을 들고 다니는 모습이 보임";
                 case Reason.Sliding: return "바닥을 미끄러지는 모습이 보임!";
                 case Reason.CarryingBox: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
+                case Reason.MovingOnTram: return "트램 안에서 걸어 다니는 모습이 보임 (로봇은 가만히 타요)";
                 case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
                 case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
                 case Reason.AwayAtClosing: return "마감 시간인데 작업대를 비움";
@@ -169,8 +172,9 @@ namespace RobotPretend
             float rate = 0f;
             float dt = Time.deltaTime;
             var block = director != null ? director.CurrentBlock : WorkSchedule.Block.Assembly1;
+            bool onTram = TramCar.Riding(transform.position);
             bool walkingAllowed = block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
-                                  || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall;
+                                  || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall || onTram;
 
             if (seen)
             {
@@ -188,7 +192,9 @@ namespace RobotPretend
                 var heldPart = carry != CarryKind.None ? Part.HeldBy(OwnerClientId) : null;
                 bool packed = heldPart != null && heldPart.IsPacked;
                 float carryMul = 1f;
-                if (packed) carryMul = block == WorkSchedule.Block.Delivery ? 0f : packedMultiplier; // 운반 교대에 상자 나르기 = 평범한 일
+                if (packed) carryMul = block == WorkSchedule.Block.Delivery || onTram ? 0f : packedMultiplier; // 운반 교대나 트램에서 상자 나르기 = 평범한 일
+                else if (onTram) carryMul = packedMultiplier; // 트램 위 맨 부품도 덜 수상하다
+                if (onTram && TramCar.Instance.Moving && m_Player.Has(RobotPlayer.Flag.Moving)) { rate += movingOnTramPerSecond; Consider(Reason.MovingOnTram, movingOnTramPerSecond); }
                 var carryReason = packed ? Reason.CarryingBox : Reason.Carrying;
                 if (carry == CarryKind.Small && carryMul > 0f) { rate += carryingSmallPerSecond * carryMul; Consider(carryReason, carryingSmallPerSecond * carryMul); }
                 else if ((carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) && carryMul > 0f) { rate += carryingHeavyPerSecond * carryMul; Consider(carryReason, carryingHeavyPerSecond * carryMul); }
@@ -218,8 +224,7 @@ namespace RobotPretend
             // 점호: 통로에 한 줄로 서 있어야 한다 (오르도가 인원을 센다)
             if (block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
             {
-                var zone = RollCallZone.Instance;
-                if (zone != null && !zone.Contains(transform.position)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
+                if (RollCallZone.AnyActive && !RollCallZone.AnyContains(transform.position)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
             }
 
             // 펌웨어 업데이트: 모두 멈춰야 한다

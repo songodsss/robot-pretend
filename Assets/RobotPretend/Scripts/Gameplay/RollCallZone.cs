@@ -19,6 +19,28 @@ namespace RobotPretend
             }
         }
         public Vector3 size = new Vector3(22f, 3f, 3.2f);
+        [Tooltip("0이 아니면: 이 챕터부터 계속 쓰는 추가 점호 자리 (트램 정류장 옆 작업 구역)")]
+        public int fromChapter;
+
+        /// <summary>지금 챕터에서 점호로 인정되는 자리 어디든 안에 있는가.</summary>
+        public static bool AnyContains(Vector3 p)
+        {
+            int ch = ChapterDirector.Current;
+            foreach (var x in s_List)
+                if ((x.chapter == ch || (x.fromChapter > 0 && ch >= x.fromChapter)) && x.Contains(p)) return true;
+            return false;
+        }
+
+        /// <summary>지금 챕터에 점호 자리가 하나라도 있는가.</summary>
+        public static bool AnyActive
+        {
+            get
+            {
+                int ch = ChapterDirector.Current;
+                foreach (var x in s_List) if (x.chapter == ch || (x.fromChapter > 0 && ch >= x.fromChapter)) return true;
+                return false;
+            }
+        }
 
         void OnEnable() { s_List.Add(this); }
         void OnDisable() { s_List.Remove(this); }
