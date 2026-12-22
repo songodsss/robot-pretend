@@ -762,7 +762,7 @@ room("bridge", "유리 연결 다리", 2, "2F", (42, 3.4), (46, 3.2, 3.3), bridg
 def hideout():
     w, d, h = 18, 14, 4.5
     it = shell(w, d, h, doors={"W": [(6, 1.6, 2.2)]}, wall="Concrete", lc=WARM, li=0.9, ceil_hole=(7, 12.5, 2.0, 2.0))
-    it += [{"t": "lift", "p": [7, 0, 12.5], "s": [1.6, 2.2, 1.6], "stops": [0, 7], "speed": 1.5, "dwell": 5.0, "label": "[지름길] 맨홀 승강기 ↔ 마당"}]
+    it += [{"t": "lift", "kind": "hoist", "p": [7, 0, 12.5], "s": [1.5, 2.2, 1.5], "stops": [0, 7], "speed": 1.0, "dwell": 6.0, "label": "[지름길] 맨홀 줄 도르래 ↔ 마당"}]
     it += [box((7, 5.75, 12.5 + sg * 1.15), (2.6, 2.5, 0.3), "Concrete", name="ManholeShaft") for sg in (-1, 1)] + [box((7 + sg * 1.15, 5.75, 12.5), (0.3, 2.5, 2.0), "Concrete", name="ManholeShaft") for sg in (-1, 1)]
     # 깨움 장치 (가운데) — 누운 원통 + 링 + 파란 코어
     it += [box((9, 0.5, 7), (4.4, 1.0, 2.4), "DarkSteel", name="DeviceBase"),
@@ -1900,12 +1900,13 @@ def add_hides():
 
 HIDE_PLACED = add_hides()
 
-# ------------------------------------------------------------------ 숨은 기지 ↔ B2 정비 터널 지름길 (2026-12-22)
-# 챕터 8~10은 숨은 기지에서 쉬며 쫓기는 구간이라 연구실(u01 승강기) · 격납고/탑(물류동 계단) 쪽에서 돌아오는 길이 멀었다.
-# 기지 동쪽 바닥 승강기가 바로 아래 B2 정비 터널(월드 x 70.2, z 10.8)로 내려간다.
+# ------------------------------------------------------------------ 숨은 기지 ↔ B2 정비 터널 개구멍 (2026-12-22)
+# 처음엔 기지 가운데 기계 승강기였는데 은률 님: "기지에 승강기를 놓으면 너무 비밀기지가 아닌 것 같다".
+# 그래서 서쪽 천막 칸 옆, 세운 배관과 천막 뒤 좁은 바닥 구멍 + 손으로 만든 줄 도르래 판(hoist)으로 바꿨다.
+# 바로 아래가 B2 정비 터널(월드 x 55.4, z 10.8) → 챕터 8 서버실 · u01 승강기(연구실) · 물류동 계단(탑)으로 이어진다.
 def hideout_tunnel_lift():
     hid, tun = _room("hideout"), _room("tunnel_b2")
-    hx, hz = 16.2, 8.8                                   # 기지 안 자리
+    hx, hz = 1.4, 8.8                                    # 기지 안 자리 (서쪽 벽 옆, 천막 칸 앞)
     tx, tz = hid["origin"][0] + hx - tun["origin"][0], hid["origin"][2] + hz - tun["origin"][2]
     def cut(room, name, hole):
         for i, it in enumerate(room["items"]):
@@ -1914,19 +1915,24 @@ def hideout_tunnel_lift():
                 room["items"][i:i + 1] = slab(cx, cy, cz, sx, sy, sz, it["mat"], hole, name)
                 return True
         raise SystemExit("no %s in %s" % (name, room["id"]))
-    cut(hid, "Floor", (hx, hz, 2.0, 2.0))
-    cut(tun, "Ceiling", (tx, tz, 2.0, 2.0))
+    cut(hid, "Floor", (hx, hz, 1.6, 1.6))
+    cut(tun, "Ceiling", (tx, tz, 1.6, 1.6))
     gap_top, gap_bot = -0.3, -7 + 3.2 + 0.3               # 기지 바닥 밑 ~ 터널 천장 위 (흙 속 통로 벽)
     gh = gap_top - gap_bot; gy = (gap_top + gap_bot) / 2
-    it = [{"t": "lift", "p": [hx, -7, hz], "s": [1.6, 2.2, 1.6], "stops": [0, 7], "speed": 1.6, "dwell": 5.0, "label": "[지름길] 기지 바닥 승강기 ↔ B2 정비 터널"}]
-    it += [box((hx, gy, hz + sg * 1.15), (2.6, gh, 0.3), "Concrete", name="LiftShaft") for sg in (-1, 1)]
-    it += [box((hx + sg * 1.15, gy, hz), (0.3, gh, 2.0), "Concrete", name="LiftShaft") for sg in (-1, 1)]
-    # 난간 세 면 (서쪽이 타는 쪽) + 경고 줄
-    it += [box((hx, 0.55, hz + sg * 1.08), (2.2, 1.1, 0.06), "DarkSteel", name="LiftRail") for sg in (-1, 1)] + [box((hx + 1.08, 0.55, hz), (0.06, 1.1, 2.2), "DarkSteel", name="LiftRail")]
-    it += [box((hx - 1.05, 0.01, hz), (0.12, 0.02, 2.0), "Hazard", col=False)]
-    it += [sign("B2 정비 터널 ↓ 연구실 · 탑 쪽으로", (hx - 1.2, 1.9, hz + 1.2), 270, 0.035, (1, 0.8, 0.5))]
+    it = [{"t": "lift", "kind": "hoist", "p": [hx, -7, hz], "s": [1.3, 2.2, 1.3], "stops": [0, 7], "speed": 1.0, "dwell": 6.0, "label": "줄 도르래 판 ↔ B2 정비 터널"}]
+    it += [box((hx, gy, hz + sg * 0.95), (2.2, gh, 0.3), "Concrete", name="HoleShaft") for sg in (-1, 1)]
+    it += [box((hx + sg * 0.95, gy, hz), (0.3, gh, 1.6), "Concrete", name="HoleShaft") for sg in (-1, 1)]
+    # 가림막: 동쪽에 세운 배관 세 줄 + 늘어진 천막 (남쪽으로만 비집고 들어간다)
+    it += [cyl((2.35, 2.2, hz - 0.5 + 0.45 * k), 0.09, 4.4, ("PipeGray", "Rust", "PipeGray")[k], col=True, name="RiserPipe") for k in range(3)]
+    it += [box((2.5, 1.3, hz + 0.2), (0.04, 2.6, 1.5), "TarpBeige", r=(0, 4, 0), col=False, name="Tarp"),
+           box((hx, 2.5, hz + 0.9), (1.6, 0.06, 0.06), "Rust", col=False)]
+    # 구멍 테두리: 낡은 나무 판 몇 장을 옆에 치워 둔 모습 + 위에 매단 도르래
+    it += [box((hx - 0.2 + 0.25 * k, 0.03, hz - 1.05), (0.2, 0.04, 0.9), "Wood", r=(0, 8 * k - 6, 0), col=False, name="Plank") for k in range(3)]
+    it += [cyl((hx, 4.2, hz), 0.16, 0.12, "Rust", axis="z", col=False, name="Pulley"), box((hx, 4.38, hz), (0.08, 0.25, 0.08), "DarkSteel", col=False)]
     hid["items"] += it
-    tun["items"] += [box((tx, 0.01, tz), (2.0, 0.02, 2.0), "Hazard", col=False)]
+    # 터널 쪽: 천장 구멍 둘레의 녹슨 테두리 (점검구처럼 보인다)
+    tun["items"] += [box((tx, 3.15, tz + sg * 0.86), (1.9, 0.12, 0.12), "Rust", col=False) for sg in (-1, 1)] + \
+                    [box((tx + sg * 0.86, 3.15, tz), (0.12, 0.12, 1.9), "Rust", col=False) for sg in (-1, 1)]
 hideout_tunnel_lift()
 
 # ---------------------------------------------------------------- 검사 + 출력
