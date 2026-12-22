@@ -221,6 +221,9 @@ namespace RobotPretend
             }
             y += 64;
             TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 50), "혼자 시험: 게임을 두 개 켜서 하나는 여기, 하나는 '동료 호출'", 17, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            y += 52;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"보조 유닛 배치: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "빈자리를 AI 동료로 채워 4인으로"))
+                CoopBots.Enabled = !CoopBots.Enabled;
             if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { m_Status = ""; m_Page = Page.Main; }
         }
 
