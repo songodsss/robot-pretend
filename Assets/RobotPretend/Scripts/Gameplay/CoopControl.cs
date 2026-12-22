@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -59,12 +60,91 @@ namespace RobotPretend
         public const float LeverSeconds = 10f, MistSeconds = 8f, DockCloseDelay = 20f;
         static bool Solo => RobotPlayer.All.Count <= 1;
 
+        // ---------------- 챕터 3~10 공통 장치 (CoopDevice) ----------------
+        NetworkList<double> m_Times;   // 장치마다: Read=읽은 때, Lock=연 때, Distract=켜질 때, Hold=닫힐 때, Switch=누른 때
+        NetworkList<ulong> m_Holders;  // Hold 장치를 붙잡은 사람
+        NetworkList<double> m_GroupAt; // group마다 풀린 때 (-1 = 아직)
+        readonly List<string> m_Groups = new List<string>();
+        bool[] m_Fired;                // 서버: Distract가 경비 로봇을 이미 보냈는가
+        readonly HashSet<int> m_ReadLocal = new HashSet<int>(); // 이 컴퓨터의 플레이어가 읽은 Read 장치
+
+        static int Players => Mathf.Max(1, RobotPlayer.All.Count);
+
         void Awake()
         {
+            m_Times = new NetworkList<double>();
+            m_Holders = new NetworkList<ulong>();
+            m_GroupAt = new NetworkList<double>();
             Instance = this;
             if (dockShutter != null) m_ShutterClosed = dockShutter.localPosition;
         }
         public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
+
+        void BuildGroups()
+        {
+            m_Groups.Clear();
+            foreach (var d in CoopDevice.All)
+                if (!string.IsNullOrEmpty(d.group) && !m_Groups.Contains(d.group)) m_Groups.Add(d.group);
+            m_Groups.Sort(string.CompareOrdinal);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            BuildGroups();
+            var devs = CoopDevice.All;
+            m_Fired = new bool[devs.Count];
+            if (!IsServer) return;
+            m_Times.Clear(); m_Holders.Clear(); m_GroupAt.Clear();
+            for (int i = 0; i < devs.Count; i++) { m_Times.Add(-999); m_Holders.Add(ulong.MaxValue); }
+            for (int i = 0; i < m_Groups.Count; i++) m_GroupAt.Add(-1);
+        }
+
+        int Index(CoopDevice d) => CoopDevice.All.IndexOf(d);
+        bool Ready(int i) => IsSpawned && i >= 0 && i < m_Times.Count;
+        int GroupIndex(string g) => string.IsNullOrEmpty(g) ? -1 : m_Groups.IndexOf(g);
+        bool GroupDone(string g)
+        {
+            int gi = GroupIndex(g);
+            return gi >= 0 && gi < m_GroupAt.Count && m_GroupAt[gi] >= 0;
+        }
+        double GroupAt(string g)
+        {
+            int gi = GroupIndex(g);
+            return gi >= 0 && gi < m_GroupAt.Count ? m_GroupAt[gi] : -1;
+        }
+
+        /// <summary>그룹을 풀려면 몇 개가 필요한가: 4명 기준 전부, 2~3명이면 인원수만큼, 혼자면 전부(대신 시간 제한 없음).</summary>
+        static int Needed(int count) => Solo ? count : Mathf.Min(count, Players);
+
+        static bool EffectOn(CoopDevice.Effect e)
+        {
+            var c = Instance;
+            if (c == null || !c.IsSpawned) return false;
+            foreach (var d in CoopDevice.All)
+            {
+                if (d.kind != CoopDevice.Kind.Switch || d.effect != e || d.chapter != ChapterDirector.Current) continue;
+                double at = c.GroupAt(d.group);
+                if (at < 0) continue;
+                if (e == CoopDevice.Effect.Ch10Ready) return true;
+                if (GameClock.Now < at + d.seconds) return true;
+            }
+            return false;
+        }
+
+        /// <summary>챕터 5: 콘솔을 함께 눌러 감시 카메라를 잠시 끈 상태.</summary>
+        public static bool CamerasOff => EffectOn(CoopDevice.Effect.CamerasOff);
+        /// <summary>챕터 8: 냉각수 밸브를 함께 잠가 랙이 더 식는 중.</summary>
+        public static bool RackCoolBonus => EffectOn(CoopDevice.Effect.RackCoolBonus);
+        /// <summary>챕터 10: 수용소 잠금을 다 풀었는가 (장치가 없으면 항상 참).</summary>
+        public static bool Ch10Ready
+        {
+            get
+            {
+                bool any = false;
+                foreach (var d in CoopDevice.All) if (d.effect == CoopDevice.Effect.Ch10Ready) { any = true; break; }
+                return !any || EffectOn(CoopDevice.Effect.Ch10Ready);
+            }
+        }
 
         // ---------------- 다른 스크립트가 묻는 것 ----------------
 
@@ -74,6 +154,13 @@ namespace RobotPretend
             if (c == null || p == null) return false;
             if (p == c.chipPart) return c.m_StallOpen.Value;
             if (p == c.shelfPart) return c.m_ShelfOpen.Value;
+            var devs = CoopDevice.All;
+            for (int i = 0; i < devs.Count; i++)
+            {
+                var d = devs[i];
+                if (d.kind != CoopDevice.Kind.Lock || d.parts == null || System.Array.IndexOf(d.parts, p) < 0) continue;
+                if (c.Ready(i) && c.m_Times[i] > 0) return true;
+            }
             return false;
         }
 
@@ -98,18 +185,164 @@ namespace RobotPretend
             }
         }
 
-        public static bool CanDeliver(int chapter) => chapter != 2 || DockOpen;
+        public static bool CanDeliver(int chapter)
+        {
+            if (chapter == 2) return DockOpen;
+            var c = Instance;
+            if (c == null || !c.IsSpawned) return true;
+            var devs = CoopDevice.All;
+            bool any = false;
+            for (int i = 0; i < devs.Count; i++)
+            {
+                var d = devs[i];
+                if (d.kind != CoopDevice.Kind.Hold || d.chapter != chapter || !c.Ready(i)) continue;
+                any = true;
+                if (c.m_Holders[i] != ulong.MaxValue || GameClock.Now < c.m_Times[i]) return true;
+            }
+            return !any;
+        }
 
         /// <summary>목표 칸에 덧붙일 줄 (이 컴퓨터 기준).</summary>
+        // ---------------- 챕터 1 훈련 (첫 점호까지 로봇인 척 버티기) ----------------
+        public const int TrainQuota = 0, TrainFirmware = 1, TrainTalk = 2, TrainHabit = 3, TrainKnock = 4, TrainRole = 5;
+        const int TrainAll = (1 << 6) - 1;
+        readonly Dictionary<ulong, int> m_Train = new Dictionary<ulong, int>();
+        readonly Dictionary<ulong, float> m_HabitWatch = new Dictionary<ulong, float>();
+        int m_MyTrain, m_MyRole;
+        bool m_SkippedEarly, m_WasFirmware;
+        NpcHabit[] m_Habits; float m_HabitsAt = -99f;
+        Transform m_BoardSpot;
+
+        static readonly string[] RoleText =
+        {
+            "정찰: 조립홀 북동쪽 상자 더미까지 걸어가 보기 (회로 기판 자리)",
+            "정찰: 보급실 서쪽 벽 오르도 재고 화면 찾기",
+            "정찰: 조립홀 서쪽 끝 비상 정지 레버 찾기 (경비 로봇 순찰길)",
+            "정찰: 충전 숙소 북동쪽 구석 사물함 찾기",
+        };
+
+        /// <summary>서버: 훈련 한 가지를 마쳤다.</summary>
+        public static void ServerTrain(ulong id, int bit)
+        {
+            var c = Instance;
+            if (c == null || !c.IsSpawned || !c.IsServer || ChapterDirector.Current != 1 || c.m_Prepared.Value) return;
+            c.m_Train.TryGetValue(id, out int bits);
+            if ((bits & (1 << bit)) != 0) return;
+            bits |= 1 << bit;
+            c.m_Train[id] = bits;
+            c.TrainRpc(id, bits);
+        }
+
+        /// <summary>서버: 누군가 두드렸다. 동료 곁(8 m)에서 두드리면 훈련 완료 (혼자면 아무 데서나).</summary>
+        public static void ServerKnock(RobotPlayer who)
+        {
+            if (who == null) return;
+            if (Solo) { ServerTrain(who.OwnerClientId, TrainKnock); return; }
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p != who && (p.transform.position - who.transform.position).sqrMagnitude < 64f)
+                { ServerTrain(who.OwnerClientId, TrainKnock); ServerTrain(p.OwnerClientId, TrainKnock); }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void TrainRpc(ulong target, int bits)
+        {
+            var me = RobotPlayer.Local;
+            if (me == null || me.OwnerClientId != target) return;
+            int newBits = bits & ~m_MyTrain;
+            m_MyTrain = bits;
+            if (newBits != 0 && s_Clank != null) AudioSource.PlayClipAtPoint(s_Clank, me.transform.position, 0.35f);
+        }
+
+        int RoleOf(RobotPlayer p)
+        {
+            var ids = new List<ulong>();
+            foreach (var q in RobotPlayer.All) if (q != null) ids.Add(q.OwnerClientId);
+            ids.Sort();
+            return Mathf.Max(0, ids.IndexOf(p.OwnerClientId)) % RoleText.Length;
+        }
+
+        Transform RoleSpot(int role) => role == 0 ? m_BoardSpot : role == 1 ? stallTerminal : role == 2 ? estopLever : stallLocker;
+
+        /// <summary>서버: 훈련 진행 (펌웨어, 할당량, 버릇 관찰, 정찰) 확인 + 다 끝내면 첫 점호를 앞당긴다.</summary>
+        void ServerTrainingUpdate(ChapterDirector d)
+        {
+            if (m_BoardSpot == null)
+                foreach (var part in Part.All) if (part != null && part.name == "Part_CircuitBoard") m_BoardSpot = part.transform;
+            bool fw = d.CurrentBlock == WorkSchedule.Block.Firmware1 || d.CurrentBlock == WorkSchedule.Block.Firmware2;
+            bool fwEnded = m_WasFirmware && !fw;
+            m_WasFirmware = fw;
+            if (Time.time - m_HabitsAt > 2f) { m_Habits = FindObjectsByType<NpcHabit>(FindObjectsSortMode.None); m_HabitsAt = Time.time; }
+
+            int done = 0, alive = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsBrainwashed) continue;
+                alive++;
+                ulong id = p.OwnerClientId;
+                Vector3 pos = p.transform.position;
+                if (p.Suspicion.QuotaMet) ServerTrain(id, TrainQuota);
+                if (fwEnded) ServerTrain(id, TrainFirmware);
+                // 버릇 있는 로봇을 3초 지켜보기
+                bool watching = false;
+                if (m_Habits != null)
+                    foreach (var h in m_Habits)
+                    {
+                        if (h == null || h.fake) continue;
+                        Vector3 to = h.transform.position - pos; to.y = 0f;
+                        if (to.magnitude < 6f && Vector3.Angle(p.transform.forward, to) < 30f) { watching = true; break; }
+                    }
+                m_HabitWatch.TryGetValue(id, out float wt);
+                wt = watching ? wt + Time.deltaTime : 0f;
+                m_HabitWatch[id] = wt;
+                if (wt > 3f) ServerTrain(id, TrainHabit);
+                var spot = RoleSpot(RoleOf(p));
+                if (spot != null && (spot.position - pos).sqrMagnitude < 16f && Mathf.Abs(spot.position.y - pos.y) < 2.5f) ServerTrain(id, TrainRole);
+                m_Train.TryGetValue(id, out int bits);
+                if ((bits & TrainAll) == TrainAll) done++;
+            }
+            // 모두 훈련을 끝냈는데 첫 점호까지 한참 남았으면: 충전 시간으로 앞당긴다 (첫 사이클만)
+            if (!m_SkippedEarly && alive > 0 && done == alive && d.CycleIndex == 0 && d.CycleElapsed < 7f * 60f - 10f)
+            {
+                m_SkippedEarly = true;
+                d.ServerSkipTo(7f * 60f);
+                if (RobotTalk.Instance != null) RobotTalk.Instance.ServerBroadcastLine("오르도", "작업 효율 우수. 충전 시간을 앞당깁니다.", 4f);
+            }
+        }
+
+        string TrainingText()
+        {
+            var me = RobotPlayer.Local;
+            int role = me != null ? RoleOf(me) : 0;
+            var items = new (int bit, string text)[]
+            {
+                (TrainQuota, "배정된 작업대에서 할당량 채우기 (작업대 앞에서 Q→E→Q를 6번)"),
+                (TrainFirmware, "펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)"),
+                (TrainTalk, "로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)"),
+                (TrainHabit, "버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)"),
+                (TrainKnock, Solo ? "K로 세 번 두드리기 (동료 확인 신호)" : "동료 곁에서 K로 세 번 두드리기 (동료 확인 신호)"),
+                (TrainRole, (Solo ? "" : "내 일 · ") + RoleText[role]),
+            };
+            var sb = new System.Text.StringBuilder("\n<color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요");
+            string next = null;
+            foreach (var (bit, text) in items)
+            {
+                bool ok = (m_MyTrain & (1 << bit)) != 0;
+                sb.Append(ok ? $"\n  <color=#88ff99>✓</color> <color=#aaaaaa>{text}</color>" : $"\n  ○ {text}");
+                if (!ok && next == null) next = text;
+            }
+            sb.Append(next != null ? $"\n<color=#9fe8ff>다음 할 일</color> · {next}" : "\n<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기");
+            return sb.ToString();
+        }
+
         public static string ObjectiveExtra(int chapter)
         {
             var c = Instance;
             if (c == null || !c.IsSpawned) return "";
             if (chapter == 1)
             {
-                string s = c.m_Prepared.Value
-                    ? "\n<color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기"
-                    : "\n준비: 첫 점호를 넘기고 작업 할당량을 채우면 부품 위치가 보여요";
+                if (!c.m_Prepared.Value) return c.TrainingText();
+                string s = "\n<color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기";
+                if (!Solo) s += "\n역할 예시 · 한 명은 레버로 경비를 끌고, 한 명은 기판을, 한 명은 단말기 번호를 읽어 사물함을, 한 명은 포장대에서 상자에 담아 옮겨요";
                 if (!c.m_StallOpen.Value)
                     s += c.m_KnowStall && Solo ? $"\n메모: 판독 칩은 충전 숙소 <b>{c.stallNumber}번 칸</b> 사물함" : "\n판독 칩 사물함 번호는 보급실 오르도 화면 단말기에서 볼 수 있어요";
                 s += "\n조립 라인 끝 비상 정지 레버를 당기면 경비 로봇이 그쪽을 보러 가요" + (Solo ? " (혼자면 5초 뒤)" : "");
@@ -124,7 +357,60 @@ namespace RobotPretend
                 s += DockOpen ? "\n적재대 문이 열려 있어요!" : "\n적재대 문이 닫혀 있어요. 보관실 남쪽 문 옆 콘솔 곁에 서 있으면 열려요";
                 return s;
             }
+            if (chapter >= 3) return c.GenericObjective(chapter);
             return "";
+        }
+
+        string GenericObjective(int chapter)
+        {
+            var sb = new System.Text.StringBuilder();
+            var devs = CoopDevice.All;
+            var shownGroups = new HashSet<string>();
+            for (int i = 0; i < devs.Count; i++)
+            {
+                var d = devs[i];
+                if (d.chapter != chapter || !Ready(i)) continue;
+                switch (d.kind)
+                {
+                    case CoopDevice.Kind.Read:
+                        if (Solo && m_ReadLocal.Contains(i)) sb.Append($"\n메모 · {d.label}: {d.info}");
+                        else if (!GroupDone(d.group) && shownGroups.Add(d.group))
+                        {
+                            int n = 0, read = 0;
+                            for (int j = 0; j < devs.Count; j++) if (devs[j].kind == CoopDevice.Kind.Read && devs[j].group == d.group) { n++; if (m_Times[j] > 0) read++; }
+                            sb.Append(n > 1 ? $"\n{d.label} 등 단말기 {Needed(n)}곳을 읽어야 잠금이 풀려요 ({read}/{Needed(n)})" : $"\n{d.label}에서 잠금 정보를 볼 수 있어요");
+                        }
+                        break;
+                    case CoopDevice.Kind.Lock:
+                        if (m_Times[i] <= 0) sb.Append(GroupDone(d.group) ? $"\n{d.label}: 이제 열 수 있어요" : $"\n{d.label}: 잠겨 있어요");
+                        break;
+                    case CoopDevice.Kind.Distract:
+                        sb.Append($"\n{d.label}로 경비 로봇을 {d.seconds:0}초 동안 끌 수 있어요" + (Solo ? $" (혼자면 {d.soloDelay:0}초 뒤)" : ""));
+                        break;
+                    case CoopDevice.Kind.Hold:
+                        bool open = m_Holders[i] != ulong.MaxValue || GameClock.Now < m_Times[i];
+                        sb.Append(open ? "\n부품 싣는 곳이 열려 있어요!" : $"\n부품 싣는 곳이 닫혀 있어요. {d.label} 곁에 누가 서 있어야 열려요");
+                        break;
+                    case CoopDevice.Kind.Switch:
+                        if (!shownGroups.Add(d.group)) break;
+                        int total = 0, on = 0;
+                        for (int j = 0; j < devs.Count; j++)
+                            if (devs[j].kind == CoopDevice.Kind.Switch && devs[j].group == d.group)
+                            {
+                                total++;
+                                if (Ready(j) && m_Times[j] > 0 && (d.window <= 0f || Solo || GameClock.Now - m_Times[j] < d.window)) on++;
+                            }
+                        int need = Needed(total);
+                        if (d.effect == CoopDevice.Effect.Ch10Ready)
+                            sb.Append(GroupDone(d.group) ? "\n수용소 잠금이 모두 풀렸어요" : $"\n{d.label} {need}곳을 모두 풀어야 방송이 나가요 ({Mathf.Min(on, need)}/{need})");
+                        else if (EffectOn(d.effect))
+                            sb.Append(d.effect == CoopDevice.Effect.CamerasOff ? "\n감시 카메라가 꺼져 있어요!" : "\n냉각수 밸브가 잠겨 랙이 식는 중!");
+                        else
+                            sb.Append($"\n{d.label} {need}곳을 " + (Solo || d.window <= 0f ? "모두" : $"{d.window:0}초 안에 함께") + $" 켜면 {(d.effect == CoopDevice.Effect.CamerasOff ? $"카메라가 {d.seconds:0}초 꺼져요" : $"랙이 {d.seconds:0}초 식어요")} ({on}/{need})");
+                        break;
+                }
+            }
+            return sb.ToString();
         }
 
         // ---------------- 상호작용 ----------------
@@ -136,6 +422,24 @@ namespace RobotPretend
         {
             if (me == null || !IsSpawned) return null;
             Vector3 p = me.transform.position;
+            if (Ch >= 3)
+            {
+                var devs = CoopDevice.All;
+                for (int i = 0; i < devs.Count; i++)
+                {
+                    var d = devs[i];
+                    if (d.chapter != Ch || !Ready(i) || !d.Near(p)) continue;
+                    switch (d.kind)
+                    {
+                        case CoopDevice.Kind.Read: return $"[F] {d.label} 보기";
+                        case CoopDevice.Kind.Lock: return m_Times[i] > 0 ? null : GroupDone(d.group) ? $"[F] {d.label} 열기" : $"{d.label} · 잠겨 있어요 (단말기에서 정보를 먼저)";
+                        case CoopDevice.Kind.Distract: return GameClock.Now - m_Times[i] < d.seconds + 5f ? $"{d.label} · 방금 썼어요" : $"[F] {d.label} (경비 로봇을 끌어요)";
+                        case CoopDevice.Kind.Hold: return m_Holders[i] == me.OwnerClientId ? $"{d.label}을 붙잡고 있어요 (떠나면 {d.seconds:0}초 뒤 닫힘)" : $"[F] {d.label} 붙잡기 (곁에 있는 동안 열림)";
+                        case CoopDevice.Kind.Switch: return GroupDone(d.group) && d.effect == CoopDevice.Effect.Ch10Ready ? $"{d.label} · 풀림" : $"[F] {d.label} 켜기";
+                    }
+                }
+                return null;
+            }
             if (Ch == 1)
             {
                 if (Near(stallTerminal, p)) return "[F] 오르도 화면 단말기 보기 (칩 보관 칸 번호)";
@@ -156,6 +460,28 @@ namespace RobotPretend
         {
             if (me == null || !IsSpawned) return false;
             Vector3 p = me.transform.position;
+            if (Ch >= 3)
+            {
+                var devs = CoopDevice.All;
+                for (int i = 0; i < devs.Count; i++)
+                {
+                    var d = devs[i];
+                    if (d.chapter != Ch || !Ready(i) || !d.Near(p)) continue;
+                    if (d.kind == CoopDevice.Kind.Read)
+                    {
+                        m_ReadLocal.Add(i);
+                        Show($"{d.label}\n{d.info}" + (Solo ? "\n(목표 칸에 메모해 뒀어요)" : "\n동료에게 알려 주세요"));
+                    }
+                    else if (d.kind == CoopDevice.Kind.Lock && m_Times[i] <= 0 && !GroupDone(d.group))
+                    {
+                        Show($"{d.label}\n잠겨 있어요. 단말기에서 정보를 먼저 찾아야 해요");
+                        return true;
+                    }
+                    DeviceRpc(i);
+                    return true;
+                }
+                return false;
+            }
             if (Ch == 1)
             {
                 if (Near(stallTerminal, p))
@@ -242,6 +568,106 @@ namespace RobotPretend
             ClankRpc(who.transform.position);
         }
 
+        [Rpc(SendTo.Server)]
+        void DeviceRpc(int i, RpcParams rp = default)
+        {
+            var who = Sender(rp);
+            var devs = CoopDevice.All;
+            if (who == null || !Ready(i) || i >= devs.Count) return;
+            var d = devs[i];
+            if (d.chapter != Ch || !d.Near(who.transform.position)) return;
+            double now = GameClock.Now;
+            switch (d.kind)
+            {
+                case CoopDevice.Kind.Read:
+                    if (m_Times[i] <= 0) m_Times[i] = now;
+                    CheckReadGroup(d.group);
+                    break;
+                case CoopDevice.Kind.Lock:
+                    if (GroupDone(d.group) && m_Times[i] <= 0) m_Times[i] = now;
+                    break;
+                case CoopDevice.Kind.Distract:
+                    if (now - m_Times[i] < d.seconds + 5f) return;
+                    m_Times[i] = now + (Solo ? d.soloDelay : 0f);
+                    m_Fired[i] = false;
+                    break;
+                case CoopDevice.Kind.Hold:
+                    m_Holders[i] = who.OwnerClientId;
+                    break;
+                case CoopDevice.Kind.Switch:
+                    m_Times[i] = now;
+                    CheckSwitchGroup(d);
+                    break;
+            }
+            ClankRpc(who.transform.position);
+        }
+
+        void CheckReadGroup(string g)
+        {
+            int gi = GroupIndex(g);
+            if (gi < 0 || m_GroupAt[gi] >= 0) return;
+            var devs = CoopDevice.All;
+            int n = 0, read = 0;
+            for (int j = 0; j < devs.Count; j++) if (devs[j].kind == CoopDevice.Kind.Read && devs[j].group == g) { n++; if (m_Times[j] > 0) read++; }
+            if (read >= Needed(n)) m_GroupAt[gi] = GameClock.Now;
+        }
+
+        void CheckSwitchGroup(CoopDevice d)
+        {
+            int gi = GroupIndex(d.group);
+            if (gi < 0) return;
+            if (m_GroupAt[gi] >= 0 && (d.effect == CoopDevice.Effect.Ch10Ready || GameClock.Now < m_GroupAt[gi] + d.seconds)) return;
+            var devs = CoopDevice.All;
+            int n = 0, on = 0;
+            for (int j = 0; j < devs.Count; j++)
+            {
+                if (devs[j].kind != CoopDevice.Kind.Switch || devs[j].group != d.group) continue;
+                n++;
+                if (m_Times[j] > 0 && (d.window <= 0f || Solo || GameClock.Now - m_Times[j] < d.window)) on++;
+            }
+            if (on >= Needed(n))
+            {
+                m_GroupAt[gi] = GameClock.Now;
+                for (int j = 0; j < devs.Count; j++) if (devs[j].group == d.group && d.effect != CoopDevice.Effect.Ch10Ready) m_Times[j] = -999; // 다음에 다시 쓸 수 있게
+            }
+        }
+
+        void ServerUpdateDevices()
+        {
+            var devs = CoopDevice.All;
+            int ch = ChapterDirector.Current;
+            for (int i = 0; i < devs.Count && i < m_Times.Count; i++)
+            {
+                var d = devs[i];
+                if (d.chapter != ch) continue;
+                if (d.kind == CoopDevice.Kind.Distract && !m_Fired[i] && GameClock.Now >= m_Times[i] && GameClock.Now - m_Times[i] < 1.0)
+                {
+                    m_Fired[i] = true;
+                    var g = GuardRobot.Instance;
+                    if (g != null) g.ServerInvestigate(d.guardTarget != null ? d.guardTarget.position : d.transform.position, d.seconds);
+                }
+                else if (d.kind == CoopDevice.Kind.Hold && m_Holders[i] != ulong.MaxValue)
+                {
+                    RobotPlayer holder = null;
+                    foreach (var p in RobotPlayer.All) if (p.OwnerClientId == m_Holders[i]) holder = p;
+                    if (holder == null || !d.Near(holder.transform.position) || (holder.Suspicion != null && holder.Suspicion.IsDetained))
+                    {
+                        m_Holders[i] = ulong.MaxValue;
+                        // 4명이면 더 빨리 닫힌다 (그만큼 손이 많다)
+                        m_Times[i] = GameClock.Now + d.seconds * (Solo ? 3f : Players >= 4 ? 0.6f : Players == 3 ? 0.8f : 1f); // 혼자면 직접 뛰어갈 시간
+                    }
+                }
+            }
+            // 효과가 끝난 그룹은 다시 쓸 수 있게 되돌린다 (카메라 끄기, 랙 냉각)
+            for (int gi = 0; gi < m_Groups.Count && gi < m_GroupAt.Count; gi++)
+            {
+                if (m_GroupAt[gi] < 0) continue;
+                foreach (var d in devs)
+                    if (d.group == m_Groups[gi] && d.kind == CoopDevice.Kind.Switch && d.effect != CoopDevice.Effect.Ch10Ready
+                        && GameClock.Now > m_GroupAt[gi] + d.seconds + 20f) { m_GroupAt[gi] = -1; break; }
+            }
+        }
+
         static AudioClip s_Clank;
         [Rpc(SendTo.Everyone)]
         void ClankRpc(Vector3 pos)
@@ -268,7 +694,14 @@ namespace RobotPretend
                 bool quota = false;
                 foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null && p.Suspicion.QuotaMet) quota = true;
                 bool rollDone = d.CycleIndex > 0 || d.CycleElapsed > 8.5f * 60f;
-                if (quota && rollDone) m_Prepared.Value = true;
+                ServerTrainingUpdate(d);
+                if (quota && rollDone)
+                {
+                    m_Prepared.Value = true;
+                    // 점호를 넘긴 유닛에게만 열리는 한서진의 신호 (임시 문구: 대사 스레드가 다시 씀)
+                    if (RobotTalk.Instance != null) RobotTalk.Instance.ServerBroadcastLine("한서진", "…점호를 넘겼네. 이제 들려. 천천히, 부품 자리를 보낼게.", 7f);
+                    SignalRpc();
+                }
             }
 
             // 비상 정지 레버: 시간이 되면 경비 로봇을 라인 끝으로
@@ -279,6 +712,8 @@ namespace RobotPretend
                 if (g != null) g.ServerInvestigate(estopTarget != null ? estopTarget.position : estopLever.position, LeverSeconds);
             }
 
+            ServerUpdateDevices();
+
             // 적재대 문: 붙잡은 사람이 떠나면 20초 뒤 닫힌다
             if (m_DockHolder.Value != ulong.MaxValue)
             {
@@ -287,7 +722,7 @@ namespace RobotPretend
                 if (holder == null || ch != 2 || !Near(dockConsole, holder.transform.position) || (holder.Suspicion != null && holder.Suspicion.IsDetained))
                 {
                     m_DockHolder.Value = ulong.MaxValue;
-                    m_DockCloseAt.Value = GameClock.Now + DockCloseDelay;
+                    m_DockCloseAt.Value = GameClock.Now + DockCloseDelay * (Players >= 4 ? 0.6f : Players == 3 ? 0.8f : 1f); // 4명 기준으로 짧게
                 }
             }
         }
@@ -296,6 +731,7 @@ namespace RobotPretend
         public void ServerReset()
         {
             if (!IsServer) return;
+            m_Train.Clear(); m_HabitWatch.Clear(); m_SkippedEarly = false;
             m_StallOpen.Value = false;
             m_ShelfOpen.Value = false;
             m_LeverAt.Value = -999;
@@ -303,11 +739,22 @@ namespace RobotPretend
             m_MistUntil.Value = -999;
             m_DockHolder.Value = ulong.MaxValue;
             m_DockCloseAt.Value = -999;
+            for (int i = 0; i < m_Times.Count; i++) { m_Times[i] = -999; m_Holders[i] = ulong.MaxValue; }
+            for (int i = 0; i < m_GroupAt.Count; i++) m_GroupAt[i] = -1;
+            if (m_Fired != null) for (int i = 0; i < m_Fired.Length; i++) m_Fired[i] = false;
             ResetLocalRpc();
         }
 
         [Rpc(SendTo.Everyone)]
-        void ResetLocalRpc() { m_KnowStall = false; m_KnowCode = false; }
+        void ResetLocalRpc() { m_KnowStall = false; m_KnowCode = false; m_ReadLocal.Clear(); m_MyTrain = 0; }
+
+        [Rpc(SendTo.Everyone)]
+        void SignalRpc()
+        {
+            Show("<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요");
+            var me = RobotPlayer.Local;
+            if (me != null) AudioSource.PlayClipAtPoint(ToneUtil.Sweep(300f, 900f, 0.8f), me.transform.position, 0.5f);
+        }
 
         void AnimateLocal()
         {

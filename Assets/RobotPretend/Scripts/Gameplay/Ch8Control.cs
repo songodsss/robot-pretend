@@ -39,7 +39,7 @@ namespace RobotPretend
             && ChapterDirector.Instance != null && ChapterDirector.Instance.IsPlaying;
 
         /// <summary>지금 랙이 식는 중인가 (부품을 꺼낼 수 있다).</summary>
-        public static bool RacksCooling => Active && Instance.CoolPhase < Instance.coolSeconds;
+        public static bool RacksCooling => Active && (Instance.CoolPhase < Instance.coolSeconds || CoopControl.RackCoolBonus);
 
         /// <summary>다음 냉각까지 남은 초.</summary>
         public float SecondsToCool => RacksCooling ? 0f : coolCycle - CoolPhase;

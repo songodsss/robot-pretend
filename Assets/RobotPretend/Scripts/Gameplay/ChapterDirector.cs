@@ -277,9 +277,11 @@ namespace RobotPretend
             var line = HoldingCell.Instance;
             if (line != null && line.IsReformatLine)
             {
+                // 멀리 떨어진 챕터에서도 걸어서 구하러 갈 수 있게: 수용실 ↔ 이 챕터 싣는 곳 거리로 시간을 늘린다
+                float limit = line.LimitSeconds;
                 foreach (var p in RobotPlayer.All)
                 {
-                    if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < line.reformatSeconds) continue;
+                    if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < limit) continue;
                     p.Suspicion.ServerBrainwash();
                     AnnounceRpc(3, 0);
                 }
@@ -435,6 +437,15 @@ namespace RobotPretend
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
             else if (code == 6) { m_Toast = $"작업 할당량 미달 유닛 {value}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요"; m_ToastUntil = Time.time + 5f; return; }
             m_ToastUntil = Time.time + 5f;
+        }
+
+        /// <summary>서버: 이번 사이클 시계를 elapsed초 지점으로 앞당긴다 (챕터 1 훈련을 일찍 끝냈을 때).</summary>
+        public void ServerSkipTo(float elapsed)
+        {
+            if (!IsServer) return;
+            float skip = elapsed - CycleElapsed;
+            if (skip < 3f) return;
+            m_CycleEnd.Value -= skip;
         }
 
         void ServerChargingFastForward()
@@ -812,6 +823,7 @@ namespace RobotPretend
                         if (!m_VoiceLogHeard.Value) s += $"\n{(world ? "보급실" : "정비실")} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)";
                         s += CoopControl.ObjectiveExtra(1);
                     }
+                    if (Chapter >= 3) s += CoopControl.ObjectiveExtra(Chapter);
                     var clues = ClueDirector.Instance;
                     if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";
                     return s;

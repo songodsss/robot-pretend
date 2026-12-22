@@ -38,6 +38,16 @@ namespace RobotPretend
         [Tooltip("0보다 크면 재세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
         public float reformatSeconds = 0f;
         public bool IsReformatLine => reformatSeconds > 0f;
+        /// <summary>재세뇌까지 실제 시간: 멀리 떨어진 챕터에서도 걸어서 구하러 올 수 있게 거리만큼 늘린다.</summary>
+        public float LimitSeconds
+        {
+            get
+            {
+                var ex = ExitZone.Instance;
+                if (ex == null) return reformatSeconds;
+                return Mathf.Max(reformatSeconds, Vector3.Distance(ex.transform.position, transform.position) * 1.8f / 2.2f * 1.4f);
+            }
+        }
 
         public Vector3 InsidePosition => inside != null ? inside.position : transform.position;
         public Vector3 ReleasePosition => releasePoint != null ? releasePoint.position : transform.position + transform.forward * 3f;
