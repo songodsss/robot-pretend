@@ -462,9 +462,20 @@ namespace RobotPretend
         }
 
         /// <summary>재시작용: 초소로 즉시 돌아간다.</summary>
+        /// <summary>서버: 보이지 않는 곳(통로 문)에서 나타나 그 사람을 쫓는다 (챕터 8 끝 기지 습격).</summary>
+        public void ServerWarpAndHunt(Vector3 pos, RobotPlayer target)
+        {
+            if (!IsServer) return;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && UnityEngine.AI.NavMesh.SamplePosition(pos, out var hit, 2f, ~0)) m_Agent.Warp(hit.position);
+            else { if (m_Agent != null) m_Agent.enabled = false; transform.position = pos; }
+            m_Battery.Value = 1f; m_WantCharge = false;
+            if (target != null) ServerAlert(target);
+        }
+
         public void ServerReset()
         {
             if (!IsServer) return;
+            if (m_Agent != null && !m_Agent.enabled) { m_Agent.enabled = true; } // 기지 습격 때 꺼 둔 길 찾기를 되살린다
             m_Target = null;
             m_IdleTimer = 0f; m_PauseLeft = 0f; m_WantCharge = false;
             m_Battery.Value = 1f;

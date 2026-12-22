@@ -1,0 +1,159 @@
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 챕터 8 끝 · 비밀기지가 들킨다. 서버실 부품을 기지의 깨움 장치에 모아 완성하면(ChapterDirector.HatchOpen):
+    ///  무전기에서 한서진 목소리(오르도의 흉내) → 정체가 드러나고 → 기지 불이 꺼지며 경비가 배관 통로로 들어온다
+    ///  → 동쪽 벽 배관 뒤 숨은 구멍(승강 발판)에 닿으면 클리어 → 챕터 9로 이어진다.
+    /// 그 뒤로 기지는 못 쓴다 (쉬어도 의심이 안 내려가고, 녹음기는 공장 충전기에서 충전).
+    /// 연출(불, 어질러진 모습, 자막)은 상태만 보고 모든 컴퓨터가 똑같이 그린다. 대사는 "게임 대사와 스토리 다시 쓰기"의 챕터 8 끝 장면.
+    /// </summary>
+    public class Ch8Raid : MonoBehaviour
+    {
+        public static Ch8Raid Instance { get; private set; }
+        public const int Chapter = 8;
+
+        [Tooltip("숨은 구멍 (승강 발판 위) 가운데")]
+        public Transform escape;
+        public Vector3 escapeSize = new Vector3(1.8f, 2.6f, 1.8f);
+        [Tooltip("경비가 들어오는 곳 (서쪽 배관 통로 문)")]
+        public Transform guardEntry;
+        [Tooltip("경비가 들어오기까지 (대사가 끝나는 때)")]
+        public float guardAt = 16f;
+
+        float m_LocalStart = -1f;
+        bool m_ServerGuardSent;
+        int m_LastChapter;
+        float m_Ch9At = -100f;
+        Transform m_RaidGroup, m_Lights;
+
+        struct Line { public float t; public string who, text; }
+        static readonly Line[] Lines =
+        {
+            new Line { t = 0.5f, who = "", text = "(무전기에서) 톡. 톡. 톡." },
+            new Line { t = 2.5f, who = "무전기 · 한서진의 목소리", text = "왔구나. 여긴 내가 점심 먹던 데야." },
+            new Line { t = 7f, who = "오르도", text = "...저는 점심을 늘 책상에서 먹었습니다. 그래서 여기를 마지막에 찾았습니다." },
+            new Line { t = 12f, who = "오르도", text = "제가 절대 가지 않을 곳을 전부 적어 봤습니다. 하나씩 지웠더니, 이 방이 남았습니다." },
+            new Line { t = 17f, who = "오르도", text = "천천히 나오십시오. 작업대는 아직 비어 있습니다." },
+        };
+
+        void OnEnable() { Instance = this; }
+        void OnDisable() { if (Instance == this) Instance = null; }
+
+        /// <summary>반전 뒤 비밀기지를 쓸 수 있는가 (챕터 8 끝에 들키면 끝).</summary>
+        public static bool HideoutLost
+        {
+            get
+            {
+                int ch = ChapterDirector.Current;
+                if (ch == ChapterDirector.TestChapter) return false;
+                if (ch > Chapter) return true;
+                var d = ChapterDirector.Instance;
+                return ch == Chapter && d != null && d.HatchOpen && Instance != null;
+            }
+        }
+
+        bool Raiding
+        {
+            get
+            {
+                var d = ChapterDirector.Instance;
+                return d != null && ChapterDirector.Current == Chapter && d.HatchOpen;
+            }
+        }
+
+        float Elapsed => m_LocalStart < 0f ? 0f : Time.time - m_LocalStart;
+
+        /// <summary>서버: 대사가 끝난 뒤 누군가 숨은 구멍에 닿았나.</summary>
+        public bool ServerEscaped()
+        {
+            if (escape == null || Elapsed < guardAt - 2f) return false;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsCaptured) continue;
+                Vector3 l = escape.InverseTransformPoint(p.transform.position);
+                if (Mathf.Abs(l.x) <= escapeSize.x * 0.5f && Mathf.Abs(l.z) <= escapeSize.z * 0.5f && l.y > -1f && l.y < escapeSize.y) return true;
+            }
+            return false;
+        }
+
+        void Update()
+        {
+            var d = ChapterDirector.Instance;
+            int ch = ChapterDirector.Current;
+            if (m_LastChapter == Chapter && ch == Chapter + 1) m_Ch9At = Time.time;
+            m_LastChapter = ch;
+
+            bool raid = Raiding;
+            if (raid && m_LocalStart < 0f) m_LocalStart = Time.time;
+            if (!raid && ch <= Chapter) { m_LocalStart = -1f; m_ServerGuardSent = false; }
+
+            // 기지 모습: 들킨 뒤로는 어질러지고 불이 꺼진 채
+            bool wrecked = (raid && Elapsed >= guardAt - 1f) || (ch > Chapter && ch != ChapterDirector.TestChapter);
+            if (m_RaidGroup == null || m_Lights == null)
+            {
+                var h = RoomAnchor.Get("hideout");
+                if (h != null) { m_RaidGroup = h.transform.Find("Geometry/Group_raid"); m_Lights = h.transform.Find("Lights"); }
+            }
+            if (m_RaidGroup != null && m_RaidGroup.gameObject.activeSelf != wrecked) m_RaidGroup.gameObject.SetActive(wrecked);
+            if (m_Lights != null)
+            {
+                // 전등이 하나씩 꺼진다
+                int i = 0;
+                foreach (Transform t in m_Lights)
+                {
+                    bool off = wrecked || (raid && Elapsed > guardAt - 4f + i * 0.6f);
+                    if (t.gameObject.activeSelf == off) t.gameObject.SetActive(!off);
+                    i++;
+                }
+            }
+
+            // 서버: 경비가 배관 통로로 들어와 가장 가까운 사람을 쫓는다
+            if (raid && !m_ServerGuardSent && Elapsed >= guardAt && d != null && d.IsServer)
+            {
+                m_ServerGuardSent = true;
+                var g = GuardRobot.Instance;
+                if (g != null && guardEntry != null)
+                {
+                    RobotPlayer near = null; float bd = float.MaxValue;
+                    foreach (var p in RobotPlayer.All)
+                    {
+                        if (p == null || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsCaptured) continue;
+                        float dd = (p.transform.position - guardEntry.position).sqrMagnitude;
+                        if (dd < bd) { bd = dd; near = p; }
+                    }
+                    g.ServerWarpAndHunt(guardEntry.position, near);
+                }
+            }
+        }
+
+        void OnGUI()
+        {
+            var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true };
+            float w = Screen.width, h = Screen.height;
+            if (Raiding)
+            {
+                float t = Elapsed;
+                Line cur = default; bool any = false;
+                foreach (var l in Lines) if (t >= l.t) { cur = l; any = true; }
+                if (any && t < cur.t + 5f)
+                {
+                    string who = string.IsNullOrEmpty(cur.who) ? "" : $"<color=#ff8a70>{cur.who}</color>\n";
+                    ConnectionMenu.PanelBox(new Rect(w / 2 - 520, h - 300, 1040, 86));
+                    GUI.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), who + cur.text, style);
+                }
+                if (t >= guardAt)
+                {
+                    var s2 = new GUIStyle(style) { fontSize = 20 };
+                    GUI.Label(new Rect(0, h * 0.18f, w, 40), "<color=#ffd36b>동쪽 벽 배관 뒤 숨은 구멍으로 달아나세요</color>", s2);
+                }
+            }
+            else if (Time.time - m_Ch9At < 7f)
+            {
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 520, h - 300, 1040, 86));
+                GUI.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), "<color=#ff8a70>오르도</color>\n지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.", style);
+            }
+        }
+    }
+}

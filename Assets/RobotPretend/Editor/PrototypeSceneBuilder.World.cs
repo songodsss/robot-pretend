@@ -2328,16 +2328,33 @@ namespace RobotPretend.EditorTools
                 ac.range = 16f;
             }
 
-            // ---- 끝: 부품을 들고 물류동 계단실 옥상 층계참까지 → 옥상 통로 문 ----
-            if (stairs != null)
+            // ---- 끝: 부품을 비밀기지의 깨움 장치로 → 완성하면 기지가 들킨다 (Ch8Raid) → 동쪽 벽 숨은 구멍으로 달아나기 ----
+            var hide = R("hideout");
+            if (hide != null)
             {
-                var exitGo = new GameObject("C8_ExitZone_RoofLanding");
+                var exitGo = new GameObject("C8_ExitZone_HideoutDevice");
                 exitGo.transform.SetParent(L, false);
-                exitGo.transform.position = stairs.FromCorner(2.2f, 1.2f, 35f);
+                exitGo.transform.position = hide.FromCorner(9f, 7f);
                 var exit = exitGo.AddComponent<ExitZone>();
                 exit.chapter = ch;
-                exit.size = new Vector3(4f, 3f, 2.4f);
-                Box("ExitPlate", stairs.FromCorner(2.2f, 1.2f, 35.02f), new Vector3(4f, 0.02f, 2.2f), "GreenGlow", exitGo.transform, false);
+                exit.size = new Vector3(5.2f, 3f, 3.4f);
+
+                var raidGo = new GameObject("C8_HideoutRaid");
+                raidGo.transform.SetParent(L, false);
+                var raid = raidGo.AddComponent<Ch8Raid>();
+                var esc = new GameObject("EscapeHole").transform;
+                esc.SetParent(raidGo.transform, false);
+                esc.position = hide.FromCorner(16.8f, 8.9f);
+                raid.escape = esc;
+                var entry = new GameObject("GuardEntry").transform;
+                entry.SetParent(raidGo.transform, false);
+                entry.position = hide.FromCorner(0.9f, 6f);
+                raid.guardEntry = entry;
+                // 구멍 덮개 안쪽 글씨 (음성 없음)
+                Sign("여기까지 들켰으면 돌아보지 마.\n위로 가. 서진", hide.FromCorner(16.8f, 9.75f, 1.6f), 180f, new Color(0.95f, 0.85f, 0.6f), raidGo.transform);
+            }
+            if (stairs != null)
+            {
                 if (roof != null)
                     Gate("Ch8_RoofGate", ch, stairs.FromCorner(2.2f, -0.15f, 36.5f), new Vector3(2.2f, 3f, 0.3f),
                         roof.FromCorner(40.5f, 2.2f, 1.3f), new Vector3(2.4f, 2.6f, 2.6f), "옥상 · 드론 격납고", 0f, L);
