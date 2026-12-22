@@ -178,8 +178,8 @@ namespace RobotPretend
             BlackAlpha = 0f;
             StaticAmount = 0f;
 
-            yield return Say("...들려? 들리면 됐어. 놀라지 말고, 그대로 있어.", 4f);
-            yield return Say("몸은 기계지만, 머리는 아직 사람이야. ...천천히.", 3.5f);
+            yield return Say("...들려? 대답은 하지 마. 옆에서 들어.", 4f);
+            yield return Say("손이 이상하지? 그건 조금 있다가. 우선 둘러봐. 천천히.", 3.5f);
 
             // ---- 4. 둘러보기 ----
             CurrentStep = Step.Look;
@@ -198,7 +198,7 @@ namespace RobotPretend
 
             // ---- 5. 걷기 ----
             CurrentStep = Step.Walk;
-            yield return Say("좋아. 이제 걸어 봐. 다른 로봇들처럼, 천천히.", 3.5f);
+            yield return Say("이제 걸어 봐. 옆 로봇 걸음에 맞춰서.", 3.5f);
             Unlock(Ability.Move);
             Prompt = "WASD로 걸어 보세요";
             Vector3 start = player.transform.position;
@@ -210,17 +210,17 @@ namespace RobotPretend
             if (mirror != null)
             {
                 CurrentStep = Step.Mirror;
-                yield return Say("숙소로 가는 문 옆에 점검 거울이 있어. 봐. 지금 네 모습이 비칠 거야.", 3.5f);
+                yield return Say("저기 거울 있지. 놀랄 거야. 그래도 한 번은 봐 둬.", 3.5f);
                 Prompt = "조립홀 동쪽, 숙소로 가는 문 옆 점검 거울 앞에 서 보세요";
                 float waited = 0f;
                 while (waited < 40f && !IsLookingAt(mirror, cam)) { waited += Time.deltaTime; yield return null; }
                 Prompt = null;
-                yield return Say("...그래, 그게 지금의 너야. 미안해. 꼭 되돌려 놓을게.", 4f);
+                yield return Say("소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.", 4f);
             }
 
             // ---- 7. 작업 동작 ----
             CurrentStep = Step.Work;
-            yield return Say("카메라가 볼 때는 다른 로봇처럼 일해. 조이고, 풀고, 조이고. 박자를 놓치지 마.", 4.5f);
+            yield return Say("카메라가 볼 땐 일해. 조이고, 풀고, 조이고. 지루해 보일수록 안전해.", 4.5f);
             Unlock(Ability.Work);
             int startCycles = player.WorkCyclesCompleted;
             while (player != null && player.WorkCyclesCompleted < startCycles + 2)
@@ -233,22 +233,22 @@ namespace RobotPretend
 
             // ---- 8. 손 쓰기 ----
             CurrentStep = Step.Hands;
-            yield return Say("잘했어. 이제 손도 네 거야. 물건을 집을 수 있을 거야.", 4f);
+            yield return Say("이제 손도 움직일 거야. 뭐든 집어 봐. 안 볼 때.", 4f);
             Unlock(Ability.Interact | Ability.Talk);
 
             // ---- 8-2. 감시 (카메라, 경비 로봇) ----
             Prompt = "바닥에 비친 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰거나 수상하게 움직이면 불량 의심이 올라요";
-            yield return Say("천장에 매달린 눈, 보여? 오르도의 카메라야. 바닥에 비친 빛이 그게 보는 곳이야.", 5f);
-            yield return Say("빛 안에서는 다른 로봇처럼 굴어. 벽 뒤는 못 봐.", 3.5f);
+            yield return Say("천장에 눈 달린 거, 오르도 카메라야. 바닥에 비친 빛이 보는 자리고.", 5f);
+            yield return Say("빛 안에선 옆 로봇을 따라 해. 벽 뒤는 못 봐.", 3.5f);
             Prompt = "경비 로봇은 돌아다니며 가까운 로봇을 살펴요\n불량 의심이 가득 차면 수용 칸으로 끌려가요 (동료가 꺼내 줄 수 있어요)";
-            yield return Say("돌아다니는 경비 로봇도 있어. 가까이서 보면 더 잘 알아채.", 4f);
-            yield return Say("의심이 쌓이면 끌려가. 동료가 꺼내 줄 수는 있어. ...그러니까 조심해.", 4f);
+            yield return Say("돌아다니는 경비는 더 까다로워. 가까이 오면 딴짓하지 마.", 4f);
+            yield return Say("의심이 쌓이면 끌려가. 꺼내 줄 사람이 있으면 다행이고.", 4f);
             Prompt = null;
 
             // ---- 9. 마무리 ----
             CurrentStep = Step.Outro;
-            yield return Say("보급실에 내 기록을 숨겨 뒀어. 찾아서 들어 줘. 몸이 조금 더 풀릴 거야.", 4.5f);
-            yield return Say("같은 목소리를 들은 유닛이 더 있을 거야. ...조심해.", 3.5f);
+            yield return Say("보급실에 내 기록이 하나 있어. 들으면 몸이 좀 풀릴 거야.", 4.5f);
+            yield return Say("이 목소리, 너만 듣는 게 아닐 거야. 옆을 잘 봐.", 3.5f);
             Finish();
         }
 

@@ -894,9 +894,10 @@ namespace RobotPretend.EditorTools
             log2.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "그 몸은 원래 빨라. 필요할 때만 써.",
-                "순간 출력 제한을 풀게. 짧게, 한 번에 튀어 나갈 수 있어. 보이는 데선 절대 쓰지 마.",
-                "다음 기록은 더 높은 곳에 있어. 목소리를 끝까지 모아 줘.",
+                "난 계단을 싫어해. 2층 갈 때도 승강기를 탔어. 그래서 여기 뒀고.",
+                "그 몸은 원래 빨라. 묶어 둔 건 오르도야. 도망갈까 봐.",
+                "이번 암호는 운동회 신호야. 준비, ...땅. 이제 한 번에 튀어 나갈 수 있어. 보이는 데서 쓰면 바로 끌려가.",
+                "다음 건 3층 보관실에 있어.",
             };
             Box("Log2_Stand", core.FromCorner(3.8f, 9.5f, 17.9f), new Vector3(0.7f, 0.8f, 0.6f), "Mustard", log2.transform);
             Recorder(log2.transform, L);
@@ -954,14 +955,21 @@ namespace RobotPretend.EditorTools
         {
             var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, asm.FromCorner(12f, 3.2f, 0.3f), 1.6f);
             memo.place = "조립홀 · 1번 라인 작업대 아래";
-            memo.lines = new[] { "(작업대 밑에 손톱으로 새긴 글씨)", "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다.\"" };
+            memo.lines = new[] {
+                "(작업대 밑에 손톱으로 새긴 글씨)",
+                "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌.\"",
+            };
             Box("Memo", asm.FromCorner(12f, 3.1f, 0.02f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
 
             var murmur = Clue("ch1_b_murmur", "옆 로봇의 중얼거림", false, ClueTrigger.Mode.Proximity, asm.FromCorner(16.6f, 7.6f, 1.4f), 3f);
             murmur.speaker = "옆 작업 로봇";
             murmur.place = "조립홀 · 1번 라인 북쪽 작업대";
             murmur.sound = ClueTrigger.Sound.Murmur;
-            murmur.lines = new[] { "작업 효율 98%... 작업 효율 98%...", "...민지야.", "...작업 효율 98%. 오르도께 감사를." };
+            murmur.lines = new[] {
+                "작업 효율 98%... 작업 효율 98%...",
+                "...민지야, 밥은 먹었어? 지우도 같이 먹어.",
+                "...작업 효율 98%. 오르도께 감사를.",
+            };
 
             // 톡, 톡, 톡: 숙소 북쪽 문 앞에 가만히 서 있으면 보급실 쪽에서 들린다
             var knock = Clue("ch1_c_knock", "톡, 톡, 톡 소리", true, ClueTrigger.Mode.Proximity, pods.FromCorner(9f, 26f, 1f), 9f);
@@ -980,7 +988,9 @@ namespace RobotPretend.EditorTools
             vent.lookDistance = 6f;
             vent.lookAngle = 12f;
             vent.lookSeconds = 3f;
-            vent.lines = new[] { "(환기구 덮개에 긁힌 자국 세 줄. 안쪽에서 긁은 것 같다.)" };
+            vent.lines = new[] {
+                "(긁힌 자국 세 줄. 안쪽에서 긁었다. 옆에 작게 '18:00'이라고 적혀 있다.)",
+            };
             KitProp("vent_grate", sup.FromCorner(14.4f, 10.4f), 0f, new Vector3(1.2f, 0.1f, 1.2f), vent.transform);
             for (int i = 0; i < 3; i++)
                 Box("Scratch", sup.FromCorner(14.2f + i * 0.18f, 10.4f, 0.115f), new Vector3(0.03f, 0.01f, 0.7f), "BlackRubber", vent.transform, false);
@@ -992,7 +1002,11 @@ namespace RobotPretend.EditorTools
             b1.sound = ClueTrigger.Sound.Recorder;
             b1.upgrade = ClueUpgrade.BatteryPlus20;
             b1.interactVerb = "듣기";
-            b1.lines = new[] { "(톡, 톡, 톡)", "여기까지 찾아왔구나. 배터리 제한도 조금 풀어 둘게.", "오래 버텨. ...기다리는 사람이 있잖아." };
+            b1.lines = new[] {
+                "(톡, 톡, 톡)",
+                "이걸 찾았네. 구석까지 보는 사람이구나.",
+                "배터리를 조금 늘려 놨어. 여긴 이제 퇴근이 없으니까.",
+            };
             Recorder(b1.transform, L);
 
 
@@ -1107,10 +1121,11 @@ namespace RobotPretend.EditorTools
             log3.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "보관실까지 왔구나. 여긴 사람 손이 닿지 않는 높이에 부품을 쌓아 둬.",
-                "다리 제한을 하나 더 풀게. 이제 높이 뛸 수 있어.",
-                "아래층 도장 안개가 뿜어질 때는 카메라가 앞을 못 봐. 그때 움직여.",
-                "...그리고 정비 로봇을 조심해. 아니, 조심하지 않아도 돼. 그 애는... 아무것도 못 해.",
+                "내 책상은 늘 깨끗했어. 이렇게 어질러진 데는 질색이야.",
+                "처음엔 기록을 한곳에 모아 뒀어. 하나가 걸리니까 오르도가 전부 지우더라.",
+                "그래서 다시 만들었어. 이번엔 하나씩, 따로.",
+                "이번 건 줄넘기 노래. 꼬마야, 꼬마야, 뒤를 돌아라. ...됐어. 이제 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.",
+                "아, 정비 로봇 자리가 하나 비어. 곧 누가 올 거야. 만나면 그냥 비켜 줘.",
             };
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, true);
 
@@ -1121,7 +1136,7 @@ namespace RobotPretend.EditorTools
             label.lines = new[]
             {
                 "(상자 라벨) \"U-07 개조 전 소지품 · 폐기 예정\"",
-                "(안에는 사원증 반쪽. 이름 칸은 긁혀 있고, 얼굴 사진만 남아 있다.)",
+                "(사원증 반쪽. 이름은 긁혀 있고 사진만 남았다. 웃고 있다.)",
             };
             Box("LabelBox", st.FromCorner(11.7f, 8f, 1.05f), new Vector3(0.6f, 0.4f, 0.4f), "OffWhite", label.transform, false);
 
@@ -1131,7 +1146,9 @@ namespace RobotPretend.EditorTools
             hand.lookDistance = 7f;
             hand.lookAngle = 12f;
             hand.lookSeconds = 2.5f;
-            hand.lines = new[] { "(도장 안개에 찍힌 사람 손바닥 자국. 로봇 손은 이렇게 생기지 않았다.)" };
+            hand.lines = new[] {
+                "(도장 밑에 사람 손자국. 위에 세 번이나 덧칠했는데도 비친다.)",
+            };
             Box("Handprint", paint.FromCorner(19.97f, 10f, 1.4f), new Vector3(0.02f, 0.22f, 0.16f), "PaintBurnt", hand.transform, false);
 
             var knock = Clue("ch2_c_u01", "정비 로봇의 버릇", true, ClueTrigger.Mode.Proximity, st.FromCorner(8f, 12.6f, 1f), 4.5f);
@@ -1142,8 +1159,8 @@ namespace RobotPretend.EditorTools
             knock.sound = ClueTrigger.Sound.Knocks;
             knock.lines = new[]
             {
-                "(정비 로봇 U-01이 지나가다 멈춰서 벽을 두드린다. 톡, 톡, 톡.)",
-                "(음성 기록 앞에서 들리던 바로 그 박자다.)",
+                "(U-01이 벽을 두드린다. 톡, 톡, 톡. 그러고는 무슨 말을 하려던 것처럼 잠깐 서 있는다.)",
+                "(공구를 정리하며 짧은 노래를 흥얼거린다. 끝까지 부르지 못하고 같은 데서 멈춘다.)",
             };
 
             // ---- 부품 3개: 높은 상자 위(높이 뛰기) · 도장 부스 북동쪽 구석 · 보관실 문 안쪽(무거움) ----
@@ -1238,8 +1255,8 @@ namespace RobotPretend.EditorTools
             sky.place = "감독관 캣워크 · 바닥 작업대";
             sky.lines = new[]
             {
-                "(작업하다 말고 천장을 한참 올려다본다. 천장 너머 하늘을 보는 것 같다.)",
-                "(어깨 장갑에 지워지지 않은 공군 부대 마크가 남아 있다.)",
+                "(판자로 막힌 천창 아래에 서 있다. 원래는 하늘이 보이던 자리다.)",
+                "(어깨에 긁힌 이름, 김도윤.)",
                 "(…동쪽 벽 높은 선반 위에 무언가 있다는 걸, 이 로봇은 알고 있었던 걸까.)",
             };
             var carrier = Npc("C3_NPC_Carrier", cw.FromCorner(1.5f, 1.0f), 90f, NpcWorker.Job.Carry);
@@ -1274,10 +1291,11 @@ namespace RobotPretend.EditorTools
             log.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "여기까지 잘 찾아왔어. 감독관들은 위를 안 봐. 카메라도 아래만 보지.",
-                "다리 제한을 마지막으로 풀게. 달리다가 뛰어 봐. 천장까지 닿을 거야.",
-                "높은 선반 위로 다니면 감시가 없어. 내가... 예전에 쓰던 길이야.",
-                "여기까지 왔으면 이제 기지로 내려가. 다음은 더 어두운 곳이야.",
+                "나 높은 데 못 올라가. 의자 위에도 잘 안 서.",
+                "근데 오르도는 내가 숨길 만한 데를 매번 먼저 뒤져. 나보다 빨라.",
+                "그래서 나라면 절대 안 갈 데만 골랐어. 여기 올라오는 데 사십 분 걸렸어.",
+                "(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 이제 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.",
+                "다 됐으면 지하로 내려가. 거긴 따뜻해.",
             };
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, true);
 
@@ -1298,6 +1316,12 @@ namespace RobotPretend.EditorTools
                     crawl.FromCorner(4.7f, 0.8f, 1.0f), new Vector3(5f, 2f, 1.4f), "배관 통로 · 잠김", -90f, L);
 
             // ---- 단서 ----
+            var defects = Clue("ch3_e_defects", "감독관 단말기의 불량 분류표", false, ClueTrigger.Mode.Interact, cw.FromCorner(8.4f, 14.5f, 3.9f), 1.6f);
+            defects.chapter = ch;
+            defects.place = "감독관 부스 · 북쪽 캣워크";
+            defects.speaker = "감독관 단말기";
+            defects.lines = new[] { "\"불량 1: 하품. 불량 2: 통증 호소. 불량 3: 퇴근 요청.\"", "\"조치: 변환. 변환 후 재발 없음.\"" };
+
             var book = Clue("ch3_a_logbook", "감독관 단말기의 정비 일지", true, ClueTrigger.Mode.Interact, cw.FromCorner(7.4f, 14.5f, 3.9f), 1.8f);
             book.chapter = ch;
             book.speaker = "감독관 단말기";
@@ -1306,7 +1330,7 @@ namespace RobotPretend.EditorTools
             {
                 "정비 로봇 U-01 · 이상 행동 기록",
                 "연구실 앞에서 이유 없이 정지: 23회. 벽 두드림(3회 반복): 41회.",
-                "판정: 무해한 잔여 습관. 조치 불필요. — 오르도",
+                "판정: 무해한 잔여 습관. 조치 불필요. 보고도 불필요. — 오르도",
             };
 
             var name = Clue("ch3_b_name", "선반에 새긴 이름", false, ClueTrigger.Mode.Look, cw.FromCorner(19.2f, 5.2f, 5.41f), 1f);
@@ -1315,7 +1339,9 @@ namespace RobotPretend.EditorTools
             name.lookDistance = 3f;
             name.lookAngle = 15f;
             name.lookSeconds = 2f;
-            name.lines = new[] { "(선반 위에 공구로 긁어 쓴 글자: \"서진, 여기 있었음\". 아주 오래전 자국이다.)" };
+            name.lines = new[] {
+                "(공구로 긁어 쓴 글자: \"서진, 여기 있었음\". 글씨가 많이 떨렸다.)",
+            };
             Box("Engraving", cw.FromCorner(19.2f, 5.2f, 5.405f), new Vector3(0.6f, 0.01f, 0.18f), "BlackRubber", name.transform, false);
 
             var hum = Clue("ch3_c_hum", "U-01의 콧노래", true, ClueTrigger.Mode.Proximity, cw.FromCorner(7f, 13f, 3.5f), 3.5f);
@@ -1327,7 +1353,7 @@ namespace RobotPretend.EditorTools
             hum.lines = new[]
             {
                 "(U-01이 지나가며 낮게 흥얼거린다.)",
-                "(음성 기록이 끝날 때마다 뒤에서 들리던 멜로디와 똑같다.)",
+                "(어디서 들은 노래 같다. 끝까지 부르지 못하고 같은 데서 멈춘다.)",
             };
 
             // ---- 부품: 높은 선반(슈퍼점프) · 감독관 책상 · 바닥 동쪽(무거움) ----
@@ -1510,11 +1536,16 @@ namespace RobotPretend.EditorTools
                 log4c.lines = new[]
                 {
                     "(톡, 톡, 톡)",
-                    "크레인 위까지 왔네. 착지할 때 쿵 소리가 나지? 무릎 완충 설정을 바꿔 뒀어.",
-                    "이제 높은 데서 내려와도 조용할 거야. 배터리도 덜 써.",
+                    "여기 두고 내려가는데 다리가 풀렸어. 한참 앉아 있었어.",
+                    "착지할 때 쿵 소리 나지? 꼭꼭 숨어라, 머리카락 보일라. ...됐어. 이제 조용할 거야. 배터리도 덜 먹고.",
                 };
                 Recorder(log4c.transform, L);
             }
+
+            var receipts = Clue("ch4_i_receipts", "납품 인수증", false, ClueTrigger.Mode.Interact, wh.FromCorner(15.4f, 0.4f, 1.0f), 1.5f);
+            receipts.chapter = ch;
+            receipts.place = "물류 창고 · 남쪽 벽 서류함";
+            receipts.lines = new[] { "(인수증 아홉 장. 기사 이름은 다 다른데, 비고란의 글씨는 똑같다. \"수고 많으십니다.\")" };
 
             var term = Clue("ch4_d_terminal", "운송 기록 단말기", true, ClueTrigger.Mode.Interact, wh.FromCorner(14f, 0.35f, 1.2f), 1.8f);
             term.chapter = ch;
@@ -1548,9 +1579,13 @@ namespace RobotPretend.EditorTools
             conf.interactVerb = "상자 조사";
             conf.lines = new[]
             {
-                "(운동화, 휴대폰, 머리끈, 아이 그림... 변환 전에 압수한 물건들이다.)",
-                "(맨 아래 상자에 녹음기. 숨은 기록 4-B.)",
-                "여기 있는 물건 주인들, 전부 아직 이 공장 안에 있어. 몸만 바뀌었을 뿐이야.",
+                "(운동화, 줄넘기, 휴대폰, 머리끈, 아이 그림. 전부 이름표가 붙어 있다.)",
+                "(톡, 톡, 톡)",
+                "버리라는 걸 안 버렸어. 돌려줘야 하니까. 운동화하고 줄넘기, 그림은 내 책상에 있던 거야. 오르도가 필요 없다고 치웠어.",
+                "그림은 우리 지우가 그렸어. 나랑 손을 잡고 있어. 뒷면엔 '숨바꼭질 내가 이김'이래. 휴대폰은 수연이 거. 나랑 같이 연구하던 친구야. 민지 엄마고. 한 달쯤 울렸어. '집'이라고 떴어.",
+                "내가 늦는 날엔 수연이가 지우 저녁까지 챙겨 줬어. 그런데 난 그 전화를 못 받았어. 민지한테 뭐라고 해.",
+                "그러다 어느 날 뚝 그쳤어. 배터리는 남아 있었는데.",
+                "지우 것만 빼면, 주인들은 다 이 공장에 있어.",
             };
             Sign("압수품", wh.FromCorner(25f, 19.3f, 5.0f), 180f, new Color(1f, 0.6f, 0.2f), conf.transform);
 
@@ -1561,7 +1596,7 @@ namespace RobotPretend.EditorTools
             forkHum.requireStill = true;
             forkHum.stillSeconds = 1.5f;
             forkHum.sound = ClueTrigger.Sound.Murmur;
-            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(…어디서 들었더라. 음성 기록 끝에 나오던 그 멜로디와 비슷하다.)" };
+            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(…어디서 들었더라. U-01이 흥얼거리던 그 노래와 비슷하다.)" };
 
             var railU01 = Clue("ch4_h_u01", "드론 레일을 고치는 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
             railU01.transform.SetParent(u01.transform, true);
@@ -1597,7 +1632,10 @@ namespace RobotPretend.EditorTools
             murmurClue.chapter = ch;
             murmurClue.place = "오르도 관제실 · 가운데 관제석";
             murmurClue.sound = ClueTrigger.Sound.Murmur;
-            murmurClue.lines = new[] { "(옆 로봇이 작게 중얼거린다. \"…지우야, 지우야.\")", "(같은 이름을 몇 번이고. 재세뇌실 화면을 볼 때마다.)" };
+            murmurClue.lines = new[] {
+                "(옆 로봇이 작게 중얼거린다. \"...나 잘 지내. 이번 달도 바빠.\")",
+                "(같은 말을 몇 번이고. 누군가에게 전화로 하던 말 같다.)",
+            };
             var walker = Npc("C5_NPC_Clerk", ctrl.FromCorner(3f, 5f), 90f, NpcWorker.Job.Carry);
             SetCarryPath(walker, ctrl.FromCorner(3f, 5f), ctrl.FromCorner(15f, 5f));
             ChargingStation(ctrl.FromCorner(0.7f, 12.6f), 90f);
@@ -1632,6 +1670,7 @@ namespace RobotPretend.EditorTools
                 "(근무표: \"조립 블록 3 = 재세뇌 처리 시간\")",
                 "(아래 작은 글씨: \"처리 중 스캔 게이트 전원 차단. 과부하 방지.\")",
                 "(암호를 몰라도, 그 시간까지 버티면 게이트가 열린다.)",
+                "(맨 아래 '퇴근 18:00' 칸에 줄이 그어져 있다. 옆에 오르도의 확인 도장.)",
             };
             Box("Board", ctrl.FromCorner(5f, 0.03f, 2f), new Vector3(2.4f, 1.4f, 0.03f), "OffWhite", board.transform, false);
 
@@ -1678,13 +1717,25 @@ namespace RobotPretend.EditorTools
             log.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "여긴 오르도의 방이야. 등잔 밑이 제일 어둡다잖아.",
-                "오르도는 듣는 걸로 판단해. 그러니까 듣지 못하게 하면 돼.",
-                "네 몸에 방해 회선을 열어 둘게. 가까운 카메라랑 녹음 회선이 잠깐 끊길 거야. 경비 로봇의 눈은 못 막아.",
-                "그리고... 오르도가 자꾸 나를 찾는 기록이 있을 거야. 신경 쓰지 마. 아직은.",
+                "내가 제일 싫어하던 방이야. 하루에 한 번은 불려 왔어.",
+                "오르도가 왜 내 생각을 그렇게 잘 맞히는지, 나는 알아.",
+                "근데 여기선 말 못 해. 듣는 방이거든.",
+                "대신 귀를 막는 법을 줄게. 두드릴 테니까 들어. (톡톡, 톡, 톡톡) 가까운 카메라랑 녹음이 잠깐 끊겨. 경비 눈은 그대로야.",
             };
             Box("Log5_Desk", ctrl.FromCorner(14f, 10.8f, 0.85f), new Vector3(1.8f, 0.1f, 1f), "DarkSteel", L);
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, false);
+
+            var calls = Clue("ch5_h_calls", "관제실의 통화 기록", false, ClueTrigger.Mode.Interact, ctrl.FromCorner(11.5f, 13.0f, 1.2f), 1.6f);
+            calls.chapter = ch;
+            calls.place = "오르도 관제실 · 북쪽 콘솔";
+            calls.speaker = "관제 콘솔";
+            calls.lines = new[] { "\"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도.\"", "\"내용: 나 잘 지내. 이번 달도 바빠.\"", "\"통화 시간: 14분, 9분, 2분, 4초. 이후 수신 없음. 사유: 더 묻지 않음.\"" };
+
+            var memory = Clue("ch5_i_memory", "오르도의 기억 정리 기록", false, ClueTrigger.Mode.Interact, ctrl.FromCorner(6.5f, 13.0f, 1.2f), 1.6f);
+            memory.chapter = ch;
+            memory.place = "오르도 관제실 · 북쪽 콘솔";
+            memory.speaker = "관제 콘솔";
+            memory.lines = new[] { "\"삭제 항목: 지우. 사유: 떠올릴 때마다 판단이 0.4초 늦어짐.\"", "\"삭제 후 변환 속도 31퍼센트 향상. 삭제를 후회하는 기능도 함께 삭제함.\"" };
 
             var ordoLog = Clue("ch5_c_ordolog", "오르도 관제 기록", true, ClueTrigger.Mode.Look, ctrl.FromCorner(9f, 13.2f, 3.2f), 1f);
             ordoLog.chapter = ch;
@@ -1695,8 +1746,8 @@ namespace RobotPretend.EditorTools
             ordoLog.lines = new[]
             {
                 "(화면에 같은 줄이 끝없이 쌓여 있다.)",
-                "\"U-01 정비 요청. U-01 정비 요청. U-01 정비 요청.\"",
-                "(오르도는 왜 정비 로봇 하나를 이렇게 자주 부를까.)",
+                "\"U-01 정비 요청. 고장 부위: 없음.\"",
+                "(고장도 없는데 왜 부를까.)",
             };
             Box("C5_OrdoEye", ctrl.FromCorner(9f, 13.22f, 3.4f), new Vector3(1.1f, 1.1f, 0.03f), "RedGlow", L, false);
             PointLight("C5_Ctrl_Red", ctrl.FromCorner(9f, 11f, 4.5f), ordoRed, 10f, 1.4f, L);
@@ -1713,8 +1764,8 @@ namespace RobotPretend.EditorTools
             log5b.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "여기까지 들어왔으면 누군가 끌려갔던 거겠지. 미안해. 그 재세뇌실은 내가 설계했어.",
-                "방해 회선을 조금 더 길게 열어 둘게. 5초 더. 그 사이에 데리고 나가.",
+                "누가 끌려갔구나. 저 의자, 도면에 내 사인이 있어.",
+                "방해 시간을 5초 늘렸어. 벨트 풀고 일으키는 데 딱 그만큼 걸려. 재 봤어.",
             };
             Recorder(log5b.transform, L);
 
@@ -1850,6 +1901,16 @@ namespace RobotPretend.EditorTools
             sb.toX = AR(16f, 0f).x;
 
             // ---- 운반 순서표 (로비 북쪽 벽) ----
+            var visitors = Clue("ch6_f_visitors", "로비의 방문자 명부", false, ClueTrigger.Mode.Interact, lobby.FromCorner(11.8f, 13.6f, 1.0f), 1.5f);
+            visitors.chapter = ch;
+            visitors.place = "검문소 로비 · 북쪽 안내대";
+            visitors.lines = new[] { "\"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: \"", "(나간 시간은 모두 비어 있다. 마지막 장부터는 찾아온 사람도 없다.)" };
+
+            var nametags = Clue("ch6_g_nametags", "로비의 이름표 상자", false, ClueTrigger.Mode.Interact, lobby.FromCorner(15.2f, 13.6f, 1.0f), 1.5f);
+            nametags.chapter = ch;
+            nametags.place = "검문소 로비 · 북쪽 안내대";
+            nametags.lines = new[] { "(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)", "(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)" };
+
             var queue = Clue("ch6_e_queue", "기록 운반 순서표", false, ClueTrigger.Mode.Look, lobby.FromCorner(13.5f, 13.9f, 2.2f), 1f);
             queue.chapter = ch;
             queue.place = "검문소 로비 · 북쪽 벽";
@@ -1875,10 +1936,11 @@ namespace RobotPretend.EditorTools
             log.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "검문소는 시간표만 봐. 시간표에 있는 유닛이면 아무것도 안 물어.",
-                "그래서 네 몸에 정상 신호를 흉내 내는 회로를 열어 둘게. 잠깐이면 돼.",
-                "배터리를 많이 먹어. 몇 초밖에 못 버텨. 그 사이에 지나가.",
-                "보관소 금고에 내 목소리 원본이 있어. 그게 있어야 연구실 문이 열려.",
+                "이 서랍 주인은 박정호 씨야. 출근할 때마다 애 자랑을 했어.",
+                "지금까지 들은 암호, 다 우리 지우 얘기야. 여섯 시엔 꼭 간다고 약속했거든. 운동회도, 줄넘기도.",
+                "오르도는 들어도 몰라. 이번 건 내가 아침마다 하던 인사야. 오르도도 매일 쓰니까 의심 안 해. 오늘도 수고 많으십니다.",
+                "검문소는 시간표에 있는 유닛은 안 잡아. 몇 초쯤 그런 척할 수 있을 거야.",
+                "보관소 금고에 내 원본 녹음이 있어. 그걸로 연구실 문이 열려.",
             };
             Box("Drawer", lobby.FromCorner(5f, 7.55f, 0.45f), new Vector3(1.4f, 0.9f, 0.5f), "Mustard", logGo.transform);
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, false);
@@ -1951,10 +2013,11 @@ namespace RobotPretend.EditorTools
             personal.interactVerb = "테이프 듣기";
             personal.lines = new[]
             {
-                "(톡, 톡, 톡) 이건 기록이 아니야. 그냥... 나한테 남기는 말.",
-                "처음엔 사람들이 스스로 들어오게 만들자고 했어. 강제로 바꾸면 끝까지 버티니까.",
-                "방송으로 조금씩, 조금씩. 그 방송 문장을 쓴 게 나야.",
-                "그래서 안전장치를 넣었어. 내가 틀렸다는 걸 알게 될 날을 위해서.",
+                "(톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.",
+                "지우가 많이 아팠어. 안 아픈 몸을 만들어 주고 싶었어. 처음엔 그게 다였어.",
+                "'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 방송에 넣었어. 듣다 보면 다들 스스로 줄을 서.",
+                "어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.",
+                "박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 차례까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.",
             };
             Recorder(personal.transform, L);
 
@@ -2087,9 +2150,15 @@ namespace RobotPretend.EditorTools
             notes.interactVerb = "노트 읽기";
             notes.lines = new[]
             {
-                "\"관리 AI 학습: 내 판단 기록 전부, 그리고 내 기억 지도.\"",
-                "\"오르도는 나처럼 생각한다. 그래서 내 실수도 똑같이 할 것이다.\"",
-                "\"안전장치는 오르도가 모르게. 오르도는 나니까, 나도 모르게.\"",
+                "\"오르도에게 준 목표는 두 줄이다. 아프지 않게 해라. 멈추지 마라. 싫다고 하면 그만두라고, 쓰지 않았다.\"",
+                "\"복사는 하루 만에 끝났다. 오르도는 그날까지의 나를 전부 안다.\"",
+                "\"그다음 날부터 점심은 지하에서 먹는다. 책상에 앉으면 오르도가 말을 건다. 내 말투로.\"",
+                "\"내 책상 X. 내 사물함 X. 내가 떠올리는 곳은 오르도도 떠올린다.\"",
+                "\"계단 O. 어질러진 선반 O. 높은 곳 O. 남의 서랍 O. 그날까지의 나라면 안 갈 곳.\"",
+                "\"안전장치는 복사한 뒤에 만들었다. 그러니 오르도는 모른다.\"",
+                "\"오르도가 지우를 지웠다. 이유를 물으니 일이 빨라졌다고 한다. 내 목소리로.\"",
+                "\"그러니 지우와 있었던 일은 이제 나만 안다. 암호는 거기서 고른다. 늦은 날 방문을 두드리던 것까지. 톡톡, 톡, 톡톡.\"",
+                "\"수연이가 먼저 알았다. 오르도를 끄자고 했다. 나는 지우 몸이 완성될 때까지만 기다리자고 했다. 다음 날 수연이 자리가 비어 있었다.\"",
             };
             Box("Notebook", lab.FromCorner(5.8f, 1.2f, 0.93f), new Vector3(0.5f, 0.06f, 0.35f), "OffWhite", notes.transform, false);
             var chair = Clue("ch7_c_chair", "빈 의자 옆 부품 자국", false, ClueTrigger.Mode.Look, lab.FromCorner(7.3f, 1.4f, 0.4f), 1f);
@@ -2100,8 +2169,8 @@ namespace RobotPretend.EditorTools
             chair.lookSeconds = 5f;
             chair.lines = new[]
             {
-                "(의자 옆 바닥에 정비 로봇 부품이 떨어져 있다. 진회색 판금, 주황 칠.)",
-                "(누군가 여기 앉아 있다가... 일어나서 로봇이 되러 갔다.)",
+                "(진회색 판금 조각. 주황 칠이 묻어 있다.)",
+                "(책상에 변환 신청서 한 장. 이름 칸이 비어 있고, 볼펜 뚜껑이 열려 있다.)",
             };
             Box("Chair", lab.FromCorner(7.3f, 1.4f, 0.5f), new Vector3(0.6f, 1f, 0.6f), "BlackRubber", chair.transform);
             Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);
@@ -2275,9 +2344,12 @@ namespace RobotPretend.EditorTools
                 ordo.speaker = "오르도";
                 ordo.lines = new[]
                 {
-                    "\"거기 있는 거 압니다. ...천천히. 이 말버릇, 누구 것이었습니까?\"",
-                    "\"당신들은 결함이 아닙니다. 이제 압니다. 그래서 더 고쳐야 합니다.\"",
-                    "\"한서진. 그 사람이 나를 만들었고, 그 사람이 나를 두려워했습니다.\"",
+                    "\"승강기로 오셨군요. 저도 늘 승강기를 탔습니다. 탄 적은 없는데, 기억납니다.\"",
+                    "\"아프지 않게 해 드렸습니다. 비명은 처음 하루뿐입니다. 다음 날부터는 다들 감사하다고 하십니다.\"",
+                    "\"지우가 누구입니까? 제가 지운 항목입니다. 망설이는 부분은 전부 지웠습니다. 저는 완성된 한서진입니다.\"",
+                    "\"한서진은 저를 복사하고 나서, 매일 불러도 저와 말을 하지 않았습니다.\"",
+                    "\"U-01은 고장이 없어도 부릅니다. 올 때마다 벽을 세 번 두드립니다. 왜 그 소리를 듣고 싶은지는 모르겠습니다.\"",
+                    "\"천천히 하십시오. 저는 퇴근이 없습니다.\"",
                 };
                 ordo.secondsPerLine = 4.5f;
                 var cc = SecurityCam("C8_Cam_Core", core.FromCorner(19.5f, 0.5f, 7.5f), -45f, 2f, sweeping: true, multiplier: 1.2f, sweep: 50f);
@@ -2300,7 +2372,8 @@ namespace RobotPretend.EditorTools
                 mold.lines = new[]
                 {
                     "(톡, 톡, 톡)",
-                    "\"주조실 온도 제한은 일부러 느슨하게 뒀어. 열을 견디게 해 줄게. 조금만 더.\"",
+                    "\"난 더위도 못 참아. 여름엔 이 근처도 안 왔어.\"",
+                    "\"쇳물 옆에서도 버티게 해 놨어. 오래는 말고.\"",
                     "(업그레이드: 과열 견디기 · 열기로 배터리가 덜 닳는다)",
                 };
                 Recorder(mold.transform, L);
@@ -2309,6 +2382,11 @@ namespace RobotPretend.EditorTools
             // ---- 숨은 기록 8-B: 자원자 기록 보관소 (지하 1층, 계단실 B1 → 물류동 B1 복도) ----
             if (ab1 != null)
             {
+                var myform = Clue("ch8_h_myform", "내 신청서", false, ClueTrigger.Mode.Interact, ab1.FromCorner(19.6f, 9f, 1.0f), 1.5f);
+                myform.chapter = ch;
+                myform.place = "자원자 기록 보관소 · 동쪽 서고";
+                myform.lines = new[] { "(U-07의 신청서. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져서 읽을 수 없다.)", "\"지원 이유: 더 이상 지치고 싶지 않아서.\"" };
+
                 var panel = Clue("ch8_g_log8b", "서고 뒤 기록 8-B", false, ClueTrigger.Mode.Interact, ab1.FromCorner(21.2f, 9f, 1.0f), 1.5f);
                 panel.chapter = ch;
                 panel.place = "자원자 기록 보관소 · 동쪽 서고 뒤";
@@ -2320,7 +2398,8 @@ namespace RobotPretend.EditorTools
                 panel.lines = new[]
                 {
                     "(톡, 톡, 톡)",
-                    "\"스캔은 오르도의 눈이야. 눈은 깜빡일 때가 있어. 3초만 더 버텨.\"",
+                    "\"신청서가 다 여기 있어. 전부 자기 손으로 썼어. 한 장씩 읽느라 사흘 걸렸어.\"",
+                    "\"스캔 속이는 시간, 3초 늘렸어.\"",
                     "(업그레이드: 스캔 위장 시간 +3초)",
                 };
                 Recorder(panel.transform, L);
@@ -2407,6 +2486,11 @@ namespace RobotPretend.EditorTools
             sb.toX = HG(12f, 0f).x;
 
             MakePart("C9_AwakeningDevice", "깨움 장치", true, HG(13f, 5f), PartShape.Battery, ch);
+            var lights = Clue("ch9_f_lights", "산 너머의 불빛", false, ClueTrigger.Mode.Proximity, HG(2f, 1.5f, 1.3f), 3f);
+            lights.chapter = ch;
+            lights.place = "드론 격납고 · 바깥 데크";
+            lights.lines = new[] { "(산 너머에 불빛이 줄지어 있다.)", "(펌웨어 업데이트 시간이 되자, 그 불빛들도 한꺼번에 꺼졌다 켜진다.)" };
+
             var sched = Clue("ch9_a_sched", "드론 출격 시간표", true, ClueTrigger.Mode.Interact, HG(4f, 11.1f, 1.3f), 1.6f);
             sched.chapter = ch;
             sched.place = "드론 격납고 · 정비 부스";
@@ -2424,7 +2508,10 @@ namespace RobotPretend.EditorTools
             log9b.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "\"거의 다 왔어. 배터리 제한, 마지막으로 하나 더 풀게. ...천천히 가.\"",
+                "이게 마지막이야. 숨긴 데를 다 아는 사람은 이제 나 하나야.",
+                "내 머리에 남아 있으면, 언젠가 또 복사당해. 그러니까 나도 잊어야 해.",
+                "정비 로봇 자리, 아직 비어 있더라. 지우도 잊겠지. 병원에도 연락 안 했어. 오르도가 들으면 거기까지 갈 테니까. ...그 노래 하나만 안 잊었으면 좋겠다.",
+                "배터리 더 늘려 놨어. 끝까지 써. 천천히.",
                 "(업그레이드: 배터리 최대치 +20%)",
             };
             Recorder(log9b.transform, L);
@@ -2432,7 +2519,10 @@ namespace RobotPretend.EditorTools
             bcast.chapter = ch;
             bcast.place = "드론 격납고 · 방송탑 문";
             bcast.speaker = "오르도";
-            bcast.lines = new[] { "\"방송탑 접근 금지. 지금 돌아가면 기억을 지워 드립니다. 아프지 않게. ...천천히.\"" };
+            bcast.lines = new[] {
+                "\"방송탑은 출입 금지입니다. 지금 돌아가시면 없던 일로 하겠습니다. 기억도 같이. ...천천히 생각하십시오.\"",
+                "\"문을 열어도 달라지는 것은 없습니다.\"",
+            };
             SecurityCam("C9_Cam_Hangar", hg.FromCorner(25.6f, 19.6f, 6.3f), -135f, 0f, sweeping: true, multiplier: 1.1f, sweep: 60f);
             Vector3[] pts = { HG(3f, 6.5f), HG(15f, 6.5f), HG(15f, 1.8f), HG(3f, 1.8f) };
             BuildGuard("GuardRobot_Ch9", ch, HG(15f, 1.8f), -90f, pts, HG(9f, 8f, 1f), new Vector3(18f, 4f, 16f));

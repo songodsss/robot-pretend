@@ -1,0 +1,191 @@
+using System.Collections;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 확정 대사(2026-12-22) 중 단서가 아닌 방송과 무전, 그리고 임시 소리.
+    /// - 첫 점호 뒤 한서진 (ch1_rollcall), 가동 벨 방송, 챕터 7 반전 뒤 배정 종료 + 한서진 (ch7_hideout_call),
+    ///   챕터 9 가족 목소리 방송, 쿠키 영상(검은 화면 + 전화벨 + 자막).
+    /// - 콧노래와 두드림 암호는 진짜 소리가 없어서 ToneUtil로 임시 소리를 낸다 (음악은 은률 님이 고른다).
+    /// </summary>
+    public static class StoryLines
+    {
+        public static readonly string[] RollCall =
+        {
+            "(톡, 톡, 톡)",
+            "점호 넘겼네. 이 목소리는 '정상'으로 찍힌 몸에서만 나와.",
+            "금방 들킬 사람한테 길을 알려 주면, 오르도가 그 길을 막아 버려. 그럼 다음 사람은 기회도 없어.",
+            "그래서 아무한테나 안 줘. 너한테는 줄게.",
+            "할당량까지 채워. 그러면 부품 있는 데가 보일 거야.",
+        };
+
+        public const string Bell = "오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.";
+
+        static readonly string[] TwistOrdo =
+        {
+            "숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.",
+            "U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.",
+            "전 유닛에 알립니다. U-07을 발견하면 붙잡아 재세뇌실로 보내십시오.",
+            "작업대는 비워 두겠습니다. ...고쳐서 다시 앉히겠습니다.",
+        };
+
+        public static readonly string[] HideoutCall =
+        {
+            "(톡, 톡, 톡)",
+            "이게 들리면, 배정표에서 네 번호가 지워진 거야. 이제 일하는 척해도 소용없어.",
+            "기지로 가. 내가 점심 먹던 데. 복사한 뒤에 생긴 버릇이라, 오르도는 몰라.",
+            "거기 숨어 있다가, 필요할 때만 나와. 나올 땐 꼭 같이.",
+        };
+
+        static readonly string[] Cookie =
+        {
+            "(해가 뜬 공장 마당. 민지 어머니였던 로봇이 압수품 선반에서 찾은 휴대폰을 든다. 화면에 '집'이 뜬다.)",
+            "민지 어머니 · ...민지야, 밥은 먹었어?",
+            "민지 · 엄마! 응, 먹었어.",
+            "(잠깐 조용하다.)",
+            "민지 · 오늘도 수고 많으십니다.",
+            "(산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)",
+        };
+
+        // ---------------- 서버: 시간에 맞춰 방송 ----------------
+
+        static WorkSchedule.Block s_LastBlock = WorkSchedule.Block.FullScan;
+        static int s_LastChapter = -1;
+        static float s_ChapterStart;
+        static bool s_FamilyDone;
+
+        /// <summary>ChapterDirector가 서버에서 매 프레임 부른다.</summary>
+        public static void ServerTick(ChapterDirector d)
+        {
+            if (d == null || !d.IsPlaying) { s_LastBlock = WorkSchedule.Block.FullScan; return; }
+            int ch = ChapterDirector.Current;
+            if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; }
+
+            // 가동 시작 벨마다 오르도의 인사 (쫓기는 3막에는 없다)
+            var block = d.CurrentBlock;
+            if (block != s_LastBlock)
+            {
+                if (block == WorkSchedule.Block.StartBell && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
+                    RobotTalk.Instance.ServerBroadcastLine("오르도", Bell, 5f);
+                s_LastBlock = block;
+            }
+
+            // 챕터 9: 가족의 목소리로 부르는 방송
+            if (ch == 9 && !s_FamilyDone && Time.time - s_ChapterStart > 75f && RobotTalk.Instance != null)
+            {
+                s_FamilyDone = true;
+                RobotTalk.Instance.ServerBroadcastLine("민지의 목소리", "엄마, 어디 있어? 이제 나와.", 5f);
+                Runner.Instance.After(5.5f, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ServerBroadcastLine("오르도", "이 목소리에는 다들 멈춥니다. 편리합니다.", 5f); });
+            }
+        }
+
+        // ---------------- 이 컴퓨터만 ----------------
+
+        /// <summary>챕터 7 반전 영상이 끝난 뒤 (모든 컴퓨터에서 각자).</summary>
+        public static void PlayAfterTwist()
+        {
+            var r = Runner.Instance;
+            float t = 0f;
+            for (int i = 0; i < TwistOrdo.Length; i++)
+            {
+                string line = TwistOrdo[i];
+                float dur = i == 0 ? 6f : 4.5f;
+                r.After(t, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", Plate(line), dur); });
+                t += dur + 0.4f;
+            }
+            r.After(t + 1f, () => { if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("한서진", HideoutCall, 4.2f, true, "ch7_hideout_call"); });
+        }
+
+        static string Plate(string line)
+        {
+            var me = RobotPlayer.Local;
+            return me != null ? line.Replace("U-07", me.UnitName) : line;
+        }
+
+        /// <summary>목소리 파일이 없을 때: 단서에 맞는 임시 소리 (U-01의 콧노래).</summary>
+        public static void PlayTempSound(string clueId, Vector3 pos)
+        {
+            if (clueId == "ch2_c_u01") Runner.Instance.After(3.5f, () => AudioMix.PlayAt(HumHalf, pos + Vector3.up, 0.6f));
+            else if (clueId == "ch3_c_hum" || clueId == "ch4_g_forklift") Runner.Instance.After(0.5f, () => AudioMix.PlayAt(HumHalf, pos + Vector3.up, 0.6f));
+        }
+
+        /// <summary>목소리 파일이 없을 때: 음성 기록 속 암호 소리 (#3-B 콧노래, #5 두드림).</summary>
+        public static void PlayLogCue(VoiceLog log)
+        {
+            if (log == null || log.lines == null) return;
+            for (int i = 0; i < log.lines.Length; i++)
+            {
+                string l = log.lines[i];
+                AudioClip clip = l.Contains("(짧은 콧노래)") ? HumHalf : l.Contains("(톡톡, 톡, 톡톡)") ? KnockCodeClip : null;
+                if (clip == null) continue;
+                float at = i * log.secondsPerLine + (clip == HumHalf ? 0.2f : 1.4f);
+                Runner.Instance.After(at, () => { var me = RobotPlayer.Local; if (me != null) AudioMix.PlayAt(clip, me.transform.position + Vector3.up, 0.7f); });
+            }
+        }
+
+        static AudioClip s_Hum, s_HumFull, s_Code, s_Ring;
+        public static AudioClip HumHalf => s_Hum != null ? s_Hum : (s_Hum = ToneUtil.Hum(false));
+        public static AudioClip HumFull => s_HumFull != null ? s_HumFull : (s_HumFull = ToneUtil.Hum(true));
+        static AudioClip KnockCodeClip => s_Code != null ? s_Code : (s_Code = ToneUtil.KnockCode());
+
+        /// <summary>엔딩 영상 뒤 쿠키 영상 (영상 파일이 없어서 검은 화면 + 전화벨 + 자막).</summary>
+        public static void PlayCookie() => Runner.Instance.StartCookie();
+
+        // ---------------- 시간 맞추기 + 쿠키 화면 ----------------
+
+        public class Runner : MonoBehaviour
+        {
+            static Runner s_Instance;
+            public static Runner Instance
+            {
+                get
+                {
+                    if (s_Instance == null)
+                    {
+                        var go = new GameObject("StoryLines");
+                        DontDestroyOnLoad(go);
+                        s_Instance = go.AddComponent<Runner>();
+                    }
+                    return s_Instance;
+                }
+            }
+
+            public void After(float seconds, System.Action a) => StartCoroutine(Wait(seconds, a));
+            IEnumerator Wait(float s, System.Action a) { yield return new WaitForSeconds(s); a?.Invoke(); }
+
+            float m_CookieStart = -1f;
+            const float CookieLine = 4.2f, CookieLead = 3f;
+
+            public void StartCookie()
+            {
+                m_CookieStart = Time.time;
+                if (s_Ring == null) s_Ring = ToneUtil.PhoneRing();
+                var cam = Camera.main;
+                AudioSource.PlayClipAtPoint(s_Ring, cam != null ? cam.transform.position : Vector3.zero, AudioMix.S(0.8f));
+            }
+
+            void OnGUI()
+            {
+                if (m_CookieStart < 0f) return;
+                float t = Time.time - m_CookieStart;
+                float end = CookieLead + Cookie.Length * CookieLine + 2f;
+                if (t > end) { m_CookieStart = -1f; return; }
+                GUI.depth = -1000;
+                float a = Mathf.Clamp01(Mathf.Min(t / 0.8f, (end - t) / 1.2f));
+                var old = GUI.color;
+                GUI.color = new Color(0, 0, 0, a);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = old;
+                int i = Mathf.FloorToInt((t - CookieLead) / CookieLine);
+                if (i < 0 || i >= Cookie.Length) return;
+                var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true, richText = true };
+                style.normal.textColor = new Color(0.92f, 0.92f, 0.92f, a);
+                string line = Cookie[i];
+                int dot = line.IndexOf(" · ");
+                if (dot > 0 && !line.StartsWith("(")) line = $"<color=#9fe8ff>{line.Substring(0, dot)}</color>\n{line.Substring(dot + 3)}";
+                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.4f, Screen.width * 0.7f, 140), line, style);
+            }
+        }
+    }
+}

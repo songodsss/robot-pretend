@@ -69,6 +69,7 @@ namespace RobotPretend
         void Update()
         {
             UpdateMarker();
+            CheckU01Arrival();
             if (!IsSpawned || !IsServer) return;
             var d = ChapterDirector.Instance;
             if (d == null || !d.IsPlaying) return;
@@ -115,12 +116,37 @@ namespace RobotPretend
         {
             var me = RobotPlayer.Local;
             if (me == null || me.PlayerId != target) return;
+            string before = m_Mine;
             m_Mine = string.IsNullOrEmpty(room) ? null : room;
             m_ShowUntil = m_Mine != null ? Time.time + 6f : 0f;
+            if (m_Mine != null && m_Mine != before && RobotTalk.Instance != null)
+            {
+                int ch = ChapterDirector.Current;
+                string line = ch >= 4 ? $"{me.UnitName}. 관찰이 쉬운 자리로 이동하십시오. 이유는 묻지 않아도 됩니다."
+                    : m_Moves == 0 ? $"{me.UnitName}. 오차 원인 확인을 위해 작업 위치를 변경합니다."
+                    : $"{me.UnitName}. 작업대는 정상이었습니다. 위치를 다시 변경합니다.";
+                m_Moves++;
+                RobotTalk.Instance.ShowLine("오르도", line, 5f);
+                m_U01Pending = true;
+            }
             if (m_Marker != null) { Destroy(m_Marker); m_Marker = null; }
         }
 
         float m_ShowUntil;
+        int m_Moves, m_U01Seen;
+        bool m_U01Pending;
+
+        /// <summary>새 배정 구역에 처음 들어서면: U-01이 막 점검을 마치고 떠난 자리다 (이 컴퓨터만).</summary>
+        void CheckU01Arrival()
+        {
+            if (!m_U01Pending || m_Mine == null || RobotTalk.Instance == null) return;
+            var me = RobotPlayer.Local;
+            if (me == null || !InAssigned(m_Mine, me.transform.position)) return;
+            m_U01Pending = false;
+            RobotTalk.Instance.ShowLine("", m_U01Seen++ == 0
+                ? "(U-01이 공구함을 닫고 떠난다. 작업대에 '점검 완료' 딱지가 붙어 있다.)"
+                : "(또 U-01이다. 점검표의 고장 칸은 비어 있다.)", 5f);
+        }
         /// <summary>새 배정 알림 (HUD가 띄운다).</summary>
         public static string Banner => Instance != null && Instance.m_Mine != null && Time.time < Instance.m_ShowUntil
             ? $"새 작업 배정 · {NameOf(Instance.m_Mine)}\n그 구역 작업대(바닥의 파란 고리)에서 일하세요" : null;
