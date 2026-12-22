@@ -633,6 +633,10 @@ namespace RobotPretend
             // 여기부터는 장치를 만지는 일: 다른 사람에게 버튼 누르는 동작이 보인다
             if (!string.IsNullOrEmpty(GetInteractHint())) m_PressUntil = Time.time + 0.9f;
 
+            // 2-a) 숨는 칸 (챕터 2부터)
+            var locker = HideLocker.FreeNear(transform.position);
+            if (locker != null && Carry != CarryKind.HeavyAlone && Carry != CarryKind.HeavyPair && m_Suspicion != null) { m_Suspicion.HideRpc(locker.id); return; }
+
             // 2-b) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기)
             var captive = FreeableCaptiveNear();
             if (captive != null) { captive.Suspicion.FreeRpc(); return; }
@@ -718,6 +722,7 @@ namespace RobotPretend
                     return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 (둘이 들어야 함)" : $"[F] {part.DisplayName} 줍기";
 
             if (FreeableCaptiveNear() != null) return "[F] 잠긴 동료 풀어 주기 (누르고 3초 곁에 있기)";
+            if (HideLocker.FreeNear(transform.position) != null) return "[F] 숨는 칸에 들어가기";
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
@@ -956,7 +961,12 @@ namespace RobotPretend
             return null;
         }
 
-        bool m_WasPinned;
+        bool m_WasPinned, m_HideLooked;
+        HideLocker m_HideLocker;
+
+        /// <summary>서버: AI 동료가 숨는 칸에 들어가고 나온다.</summary>
+        public void BotHide(HideLocker l) { if (IsServer && IsBot && l != null && Suspicion != null) Suspicion.ServerHide(l.id); }
+        public void BotUnhide() { if (IsServer && IsBot && Suspicion != null) Suspicion.ServerUnhide(); }
 
         /// <summary>
         /// 소유자: 경비에게 붙잡혀 끌려가는 동안 내 몸을 경비 앞에 (뒷걸음으로) 붙이거나, 비행 운반 로봇의 경로를 따라 옮긴다.
@@ -966,11 +976,37 @@ namespace RobotPretend
         {
             var sus = Suspicion;
             var st = sus != null ? sus.EscortStage : SuspicionMeter.Escort.None;
+            // 숨는 칸 안: 칸 안에 서서 문 쪽을 본다. F로 나가고 K로 두드린다.
+            if (st == SuspicionMeter.Escort.None && sus != null && sus.IsHidden)
+            {
+                var l = HideLocker.ById(sus.HiddenIn);
+                if (l != null)
+                {
+                    m_HideLocker = l;
+                    m_WasPinned = true;
+                    m_Controller.enabled = false;
+                    m_Flags.Value = 0;
+                    transform.SetPositionAndRotation(l.InsidePosition, Quaternion.Euler(0f, l.Yaw, 0f));
+                    if (!IsBot && PlayerCamera.Instance != null && !m_HideLooked) { PlayerCamera.Instance.SnapBehind(l.Yaw); m_HideLooked = true; }
+                    if (!IsBot && GameInput.InteractPressed) sus.UnhideRpc();
+                    if (!IsBot && GameInput.KnockPressed && Time.time >= m_KnockReadyAt) { m_KnockReadyAt = Time.time + 3f; KnockRpc(); }
+                    return true;
+                }
+            }
+            m_HideLooked = false;
             if (st == SuspicionMeter.Escort.None)
             {
-                if (m_WasPinned) { m_WasPinned = false; m_Controller.enabled = true; m_VerticalVelocity = 0f; }
+                if (m_WasPinned)
+                {
+                    m_WasPinned = false;
+                    // 숨는 칸에서 나왔다: 문 앞으로
+                    if (m_HideLocker != null && (sus == null || !sus.IsDetained)) TeleportLocal(m_HideLocker.FrontPosition, m_HideLocker.Yaw);
+                    m_HideLocker = null;
+                    m_Controller.enabled = true; m_VerticalVelocity = 0f;
+                }
                 return false;
             }
+            m_HideLocker = null;
             m_WasPinned = true;
             m_Controller.enabled = false;
             m_Flags.Value = 0;
