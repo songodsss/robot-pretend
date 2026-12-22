@@ -47,6 +47,7 @@ namespace RobotPretend.EditorTools
             BuildWorldFloorSigns();
             BuildPackingStations();
             BuildCoopDevices(worldRoot); // 챕터 3~10 협동 장치
+            SignBoards.Finish(worldRoot, s_Rooms); // 글자판마다 실제 판 + 방 입구 이름 판 (떠 있거나 거꾸로 보이는 글자 없게)
             worldRoot.gameObject.AddComponent<WorldCulling>(); // 멀리 있는 방의 렌더러와 불빛을 끈다
         }
 
@@ -476,7 +477,6 @@ namespace RobotPretend.EditorTools
             var flat = Box("FlatBoxes", Vector3.zero, new Vector3(0.5f, 0.12f, 0.4f), "Mustard", t, false); flat.transform.localPosition = new Vector3(-0.25f, 0.92f, 0.05f); flat.transform.localRotation = Quaternion.identity;
             var open = Box("OpenBox", Vector3.zero, new Vector3(0.4f, 0.3f, 0.35f), "Mustard", t, false); open.transform.localPosition = new Vector3(0.28f, 1.01f, 0f); open.transform.localRotation = Quaternion.identity;
             var tape = Box("Tape", Vector3.zero, new Vector3(0.12f, 0.06f, 0.12f), "BlackRubber", t, false); tape.transform.localPosition = new Vector3(-0.42f, 0.89f, -0.22f); tape.transform.localRotation = Quaternion.identity;
-            Sign("포장대", floor + Vector3.up * 1.75f, yaw + 180f, new Color(1f, 0.78f, 0.25f), t);
         }
 
         static void BuildWorldTram()
@@ -837,7 +837,6 @@ namespace RobotPretend.EditorTools
                 bar.transform.localPosition = new Vector3(0, 0.25f, 0);
                 var knob = Box("Knob", Vector3.zero, new Vector3(0.12f, 0.12f, 0.12f), "RedGlow", handle, false);
                 knob.transform.localPosition = new Vector3(0, 0.5f, 0);
-                Sign("비상 정지", lever.TransformPoint(new Vector3(0, 1.5f, 0.1f)), 90f + 180f, new Color(1f, 0.4f, 0.3f), lever);
                 s_Coop.estopLever = lever;
                 s_Coop.estopHandle = handle;
                 var target = new GameObject("C1_EStopTarget").transform;
@@ -872,7 +871,6 @@ namespace RobotPretend.EditorTools
             inserted.SetActive(false);
             stairGate.keyReader = reader;
             stairGate.keyInsertedVisual = inserted;
-            Sign("카드 리더", reader.position + new Vector3(0.1f, 0.5f, 0f), 90f, new Color(0.9f, 0.9f, 0.9f), reader);
             Sign("← 계단실", hall != null ? hall.FromCorner(6f, 3.6f, 2.6f) : core.FromCorner(6f, 1.2f, 16f), 180f, new Color(0.15f, 0.15f, 0.15f), L);
 
             // ---- 음성 기록 #1 (질주): 보급실 기름 카운터 위 ----
