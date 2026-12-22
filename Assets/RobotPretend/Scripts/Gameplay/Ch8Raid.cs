@@ -21,9 +21,15 @@ namespace RobotPretend
         public Transform guardEntry;
         [Tooltip("경비가 들어오기까지 (대사가 끝나는 때)")]
         public float guardAt = 16f;
+        [Tooltip("완성된 깨움 장치 (raidOnly 부품): 한 명이 들고 숨은 구멍까지")]
+        public Part device;
+        [Tooltip("서쪽 배관 통로 문 막는 자리: 누가 서 있으면 경비가 못 들어온다 (최대 blockSeconds)")]
+        public Transform doorBlock;
+        public float blockSeconds = 20f;
+        float m_Blocked;
 
         float m_LocalStart = -1f;
-        bool m_ServerGuardSent;
+        bool m_ServerGuardSent, m_GuardIn;
         int m_LastChapter;
         float m_Ch9At = -100f;
         Transform m_RaidGroup, m_Lights;
@@ -63,19 +69,42 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>습격이 시작돼 장치를 들 수 있다.</summary>
+        public static bool DeviceFree => Instance != null && Instance.Raiding;
+
+        /// <summary>문 막는 자리에 누가 서 있나 (모든 컴퓨터에서 같은 판단).</summary>
+        public bool DoorHeld
+        {
+            get
+            {
+                if (doorBlock == null || m_Blocked >= blockSeconds) return false;
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && p.Suspicion != null && !p.Suspicion.IsCaptured && !p.Suspicion.IsDetained && Vector3.Distance(p.transform.position, doorBlock.position) < 1.6f) return true;
+                return false;
+            }
+        }
+
         float Elapsed => m_LocalStart < 0f ? 0f : Time.time - m_LocalStart;
 
         /// <summary>서버: 대사가 끝난 뒤 누군가 숨은 구멍에 닿았나.</summary>
         public bool ServerEscaped()
         {
             if (escape == null || Elapsed < guardAt - 2f) return false;
+            // 깨움 장치가 숨은 구멍에 닿아야 한다 (들고 있거나 내려놓았거나). 장치가 없으면 사람이 닿으면 된다.
+            if (device != null) return InEscape(device.transform.position);
             foreach (var p in RobotPlayer.All)
             {
                 if (p == null || p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsCaptured) continue;
-                Vector3 l = escape.InverseTransformPoint(p.transform.position);
-                if (Mathf.Abs(l.x) <= escapeSize.x * 0.5f && Mathf.Abs(l.z) <= escapeSize.z * 0.5f && l.y > -1f && l.y < escapeSize.y) return true;
+                if (InEscape(p.transform.position)) return true;
             }
             return false;
+        }
+
+        public bool InEscape(Vector3 pos)
+        {
+            if (escape == null) return false;
+            Vector3 l = escape.InverseTransformPoint(pos);
+            return Mathf.Abs(l.x) <= escapeSize.x * 0.5f && Mathf.Abs(l.z) <= escapeSize.z * 0.5f && l.y > -1f && l.y < escapeSize.y;
         }
 
         void Update()
@@ -87,7 +116,7 @@ namespace RobotPretend
 
             bool raid = Raiding;
             if (raid && m_LocalStart < 0f) m_LocalStart = Time.time;
-            if (!raid && ch <= Chapter) { m_LocalStart = -1f; m_ServerGuardSent = false; }
+            if (!raid && ch <= Chapter) { m_LocalStart = -1f; m_ServerGuardSent = false; m_GuardIn = false; }
 
             // 기지 모습: 들킨 뒤로는 어질러지고 불이 꺼진 채
             bool wrecked = (raid && Elapsed >= guardAt - 1f) || (ch > Chapter && ch != ChapterDirector.TestChapter);
@@ -109,8 +138,14 @@ namespace RobotPretend
                 }
             }
 
+            // 문 막기: 누가 서쪽 문에 붙어 있으면 경비가 들어오지 못한다 (최대 blockSeconds초)
+            if (!raid) m_Blocked = 0f;
+            bool held = raid && !m_GuardIn && Elapsed >= guardAt && DoorHeld;
+            if (held) m_Blocked += Time.deltaTime;
+            if (raid && !m_GuardIn && Elapsed >= guardAt && !held) m_GuardIn = true; // 모든 컴퓨터가 같은 판단 (위치는 맞춰져 있다)
+
             // 서버: 경비가 배관 통로로 들어와 가장 가까운 사람을 쫓는다
-            if (raid && !m_ServerGuardSent && Elapsed >= guardAt && d != null && d.IsServer)
+            if (raid && m_GuardIn && !m_ServerGuardSent && d != null && d.IsServer)
             {
                 m_ServerGuardSent = true;
                 var g = GuardRobot.Instance;
@@ -143,10 +178,11 @@ namespace RobotPretend
                     ConnectionMenu.PanelBox(new Rect(w / 2 - 520, h - 300, 1040, 86));
                     GUI.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), who + cur.text, style);
                 }
-                if (t >= guardAt)
+                if (t >= guardAt - 2f)
                 {
                     var s2 = new GUIStyle(style) { fontSize = 20 };
-                    GUI.Label(new Rect(0, h * 0.18f, w, 40), "<color=#ffd36b>동쪽 벽 배관 뒤 숨은 구멍으로 달아나세요</color>", s2);
+                    string doorLine = m_GuardIn ? "" : DoorHeld ? $"\n<color=#9fe8ff>서쪽 통로 문을 막는 중 · {Mathf.CeilToInt(blockSeconds - m_Blocked)}초</color>" : "\n<size=17><color=#aaaaaa>서쪽 통로 문 앞에 서 있으면 경비를 잠시 막을 수 있어요</color></size>";
+                    GUI.Label(new Rect(0, h * 0.16f, w, 70), "<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>" + doorLine, s2);
                 }
             }
             else if (Time.time - m_Ch9At < 7f)
