@@ -333,7 +333,7 @@ namespace RobotPretend.EditorTools
 
             // 챕터 6 · 기록 보관소: 직원 파일 4개가 금고 번호 한 자리씩. 4명이면 4개 다, 2~3명이면 인원수만큼.
             for (int k = 1; k <= 4; k++) Rd(6, "C6_StaffFile_" + k, "직원 파일", "c6reel", $"릴 보관함 번호 {k}번째 자리: {new[] { 0, 7, 2, 9, 4 }[k]} (임시 문구)");
-            var c6l = A(Spec(6, "C6_ReelCase", LK, "archive", 17f, 4.8f, "릴 보관함")); c6l.group = "c6reel"; c6l.parts = new[] { "C6_Part_Reel" };
+            var c6l = A(Spec(6, "C6_ReelCase", LK, "archive", 17f, 8.8f, "릴 보관함")); c6l.group = "c6reel"; c6l.parts = new[] { "C6_Part_Reel" };
             Dx(A(At(6, "C6_GateOverride", D, "스캔 게이트 수동")), "lobby", 2f, 2f, 12f);
 
             // 챕터 7 · 연구실: 봉인문 전원 A와 B의 기록을 둘 다 봐야 설계도 금고가 열린다. 복도 감시 화면으로 경비를 끈다.
@@ -354,8 +354,8 @@ namespace RobotPretend.EditorTools
             // 챕터 9 · 드론 격납고: 격납 잠금 1과 2를 읽어야 깨움 장치 클램프가 풀린다. 출격 순서 콘솔로 경비를 끈다.
             Rd(9, "C9_BayLock_1", "격납 잠금 1", "c9dev", "깨움 장치 클램프 · 왼쪽부터 (임시 문구)");
             Rd(9, "C9_BayLock_2", "격납 잠금 2", "c9dev", "깨움 장치 클램프 · 3초 누르기 (임시 문구)");
-            var c9l = A(Spec(9, "C9_DeviceClamp", LK, "hangar", 13f, 6.8f, "장치 고정 클램프")); c9l.group = "c9dev"; c9l.parts = new[] { "C9_AwakeningDevice" };
-            Dx(A(At(9, "C9_LaunchConsole", D, "드론 출격 순서")), "hangar", 18f, 14f, 12f);
+            var c9l = A(Spec(9, "C9_DeviceClamp", LK, "hangar", 19f, 10.8f, "장치 고정 클램프")); c9l.group = "c9dev"; c9l.parts = new[] { "C9_AwakeningDevice" };
+            Dx(A(At(9, "C9_LaunchConsole", D, "드론 출격 순서")), "hangar", 24f, 18f, 12f);
             var c9h = A(At(9, "C9_TowerFuse", H, "승강기 퓨즈")); c9h.seconds = 15f;
 
             // 챕터 10: 수용소 잠금 3곳과 방송 마이크를 모두 켜야 방송이 나간다 (순서와 시간 제한 없음).
@@ -1805,6 +1805,8 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 6;
             var lobby = R("lobby"); var arch = R("archive"); var h3 = R("hall_logi_3f");
+            // 보관소가 남쪽으로 4 m 넓어졌다 (PR 115): 예전 자리는 z + 4. 벽에 붙는 것만 새 벽에 맞춘다
+            Vector3 AR(float x, float z, float y = 0f) => arch.FromCorner(x, z + 4f, y);
             if (lobby == null || arch == null) return;
             var L = new GameObject("World_Ch6").transform;
             L.SetParent(s_Level, false);
@@ -1827,21 +1829,21 @@ namespace RobotPretend.EditorTools
             // ---- 점호 대기선 + 스캔 빔 (보관소 1층 통로) ----
             var roll = new GameObject("C6_RollCallZone");
             roll.transform.SetParent(L, false);
-            roll.transform.position = arch.FromCorner(11f, 3.2f);
+            roll.transform.position = AR(11f, 3.2f);
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(10f, 3f, 2.2f);
-            Box("C6_RollLine_N", arch.FromCorner(11f, 4.3f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
-            Box("C6_RollLine_S", arch.FromCorner(11f, 2.1f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C6_RollLine_N", AR(11f, 4.3f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C6_RollLine_S", AR(11f, 2.1f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C6_ScanBeam");
             beam.transform.SetParent(L, false);
-            beam.transform.position = arch.FromCorner(6f, 3.2f);
-            Box("Beam", arch.FromCorner(6f, 3.2f, 1.5f), new Vector3(0.08f, 3f, 2.4f), "RedGlow", beam.transform, false);
-            PointLight("BeamLight", arch.FromCorner(6f, 3.2f, 2f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
+            beam.transform.position = AR(6f, 3.2f);
+            Box("Beam", AR(6f, 3.2f, 1.5f), new Vector3(0.08f, 3f, 2.4f), "RedGlow", beam.transform, false);
+            PointLight("BeamLight", AR(6f, 3.2f, 2f), new Color(1f, 0.15f, 0.1f), 6f, 2.5f, beam.transform);
             var sb = beam.AddComponent<ScanBeam>();
             sb.chapter = ch;
-            sb.fromX = arch.FromCorner(6f, 0f).x;
-            sb.toX = arch.FromCorner(16f, 0f).x;
+            sb.fromX = AR(6f, 0f).x;
+            sb.toX = AR(16f, 0f).x;
 
             // ---- 운반 순서표 (로비 북쪽 벽) ----
             var queue = Clue("ch6_e_queue", "기록 운반 순서표", false, ClueTrigger.Mode.Look, lobby.FromCorner(13.5f, 13.9f, 2.2f), 1f);
@@ -1896,16 +1898,16 @@ namespace RobotPretend.EditorTools
             s_C6PushBack = push;
             var pushIn = new GameObject("C6_GatePushBackInside").transform;
             pushIn.SetParent(L, false);
-            pushIn.SetPositionAndRotation(arch.FromCorner(3.2f, 3.6f, 0.05f), Quaternion.Euler(0, -90f, 0));
+            pushIn.SetPositionAndRotation(AR(3.2f, 3.6f, 0.05f), Quaternion.Euler(0, -90f, 0));
             s_C6PushBackInside = pushIn;
             Sign("검문소 · 시간표 확인", lobby.FromCorner(15.4f, 4f, 4.2f), -90f, sodium, gateGo.transform);
-            var gateClue = Clue("ch6_a_checkpoint", "검문소 통과", true, ClueTrigger.Mode.Proximity, arch.FromCorner(2.6f, 3.6f, 1f), 2f);
+            var gateClue = Clue("ch6_a_checkpoint", "검문소 통과", true, ClueTrigger.Mode.Proximity, AR(2.6f, 3.6f, 1f), 2f);
             gateClue.chapter = ch;
             gateClue.place = "기록 보관소 · 입구";
             gateClue.lines = new[] { "(게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)", "(테이프 서랍 냄새. 먼지와 자석 냄새.)" };
 
             // ---- 색인 단말기 (보관소 입구 책상) ----
-            var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, arch.FromCorner(3f, 1.4f, 1.6f), 1.8f);
+            var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;
             index.place = "기록 보관소 · 1층 입구 책상";
             index.speaker = "색인 단말기";
@@ -1916,7 +1918,7 @@ namespace RobotPretend.EditorTools
                 "\"음성 원본 릴 · 중앙 금고 · 잠금 방식: 등록된 음성 기록을 번호순으로 재생\"",
                 "(지금까지 들은 기록 #1, #2, #3, #5. 금고 패널 앞에서 순서대로 틀면 된다.)",
             };
-            Box("Screen", arch.FromCorner(3f, 1.3f, 1.2f), new Vector3(0.7f, 0.45f, 0.05f), "CyanGlow", index.transform, false);
+            Box("Screen", AR(3f, 1.3f, 1.2f), new Vector3(0.7f, 0.45f, 0.05f), "CyanGlow", index.transform, false);
 
             // ---- 중앙 금고 (보관소 동쪽, 문은 방에 이미 있다) ----
             var archRoot = arch.transform;
@@ -1929,15 +1931,15 @@ namespace RobotPretend.EditorTools
                 s_C6VaultBlocker = vblock.GetComponent<Collider>();
             }
             else Debug.LogWarning("[하나의 맵] 기록 보관소 금고문(VaultDoorBlock)을 찾지 못했어요");
-            var panel = Box("C6_VaultPanel", arch.FromCorner(17.55f, 6.2f, 1.3f), new Vector3(0.2f, 0.6f, 0.5f), "CyanGlow", L);
+            var panel = Box("C6_VaultPanel", AR(17.55f, 6.2f, 1.3f), new Vector3(0.2f, 0.6f, 0.5f), "CyanGlow", L);
             s_C6VaultPanel = panel.transform;
-            Sign("중앙 금고", arch.FromCorner(17.5f, 4.8f, 3.9f), -90f, sodium, L);
-            MakePart("C6_Part_Reel", "음성 원본 릴", false, arch.FromCorner(18.9f, 4.8f, 1.2f), PartShape.Coil, ch);
-            foreach (var ap in new[] { arch.FromCorner(5f, 5f, 7.5f), arch.FromCorner(15f, 5f, 7.5f), lobby.FromCorner(8f, 7f, 6.3f) })
+            Sign("중앙 금고", AR(17.5f, 4.8f, 3.9f), -90f, sodium, L);
+            MakePart("C6_Part_Reel", "음성 원본 릴", false, AR(18.9f, 4.8f, 1.2f), PartShape.Coil, ch);
+            foreach (var ap in new[] { AR(5f, 5f, 7.5f), AR(15f, 5f, 7.5f), lobby.FromCorner(8f, 7f, 6.3f) })
                 s_C6AlarmLights.Add(PointLight("C6_Alarm", ap, new Color(1f, 0.1f, 0.05f), 16f, 0f, L));
 
             // ---- 한서진 개인 테이프: 2층 회랑 서가 위 (슈퍼점프) ----
-            var personal = Clue("ch6_d_personal", "\"한서진 개인\" 테이프", false, ClueTrigger.Mode.Interact, arch.FromCorner(12.4f, 9.1f, 7.9f), 1.8f);
+            var personal = Clue("ch6_d_personal", "\"한서진 개인\" 테이프", false, ClueTrigger.Mode.Interact, AR(12.4f, 9.1f, 7.9f), 1.8f);
             personal.chapter = ch;
             personal.place = "기록 보관소 · 2층 회랑 서가 위";
             personal.speaker = "한서진";
@@ -1966,11 +1968,11 @@ namespace RobotPretend.EditorTools
 
             // ---- 감시 (보관소) ----
             SecurityCam("C6_Cam_ArchSW", arch.FromCorner(0.5f, 0.4f, 6f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 60f);
-            SecurityCam("C6_Cam_ArchNE", arch.FromCorner(19.5f, 9.6f, 7f), -135f, 3f, sweeping: true, multiplier: 1f, sweep: 60f);
-            SecurityCam("C6_Cam_Vault", arch.FromCorner(15.5f, 9.6f, 4.2f), 160f, 1f, sweeping: true, multiplier: 1f, sweep: 40f);
-            Drone("C6_Drone", ch, new[] { arch.FromCorner(5f, 3.6f), arch.FromCorner(16f, 3.6f), arch.FromCorner(16f, 4.6f), arch.FromCorner(5f, 4.6f) }, 0f);
-            Vector3[] pts = { arch.FromCorner(4.5f, 3.6f), arch.FromCorner(10f, 4.4f), arch.FromCorner(16f, 3.4f), arch.FromCorner(10f, 2.6f) };
-            BuildGuard("GuardRobot_Ch6", ch, arch.FromCorner(16f, 3.4f), -90f, pts, arch.FromCorner(10f, 5f, 1f), new Vector3(20f, 6f, 10f));
+            SecurityCam("C6_Cam_ArchNE", arch.FromCorner(23.5f, 13.6f, 7f), -135f, 3f, sweeping: true, multiplier: 1f, sweep: 60f);
+            SecurityCam("C6_Cam_Vault", AR(15.5f, 9.6f, 4.2f), 160f, 1f, sweeping: true, multiplier: 1f, sweep: 40f);
+            Drone("C6_Drone", ch, new[] { AR(5f, 3.6f), AR(16f, 3.6f), AR(16f, 4.6f), AR(5f, 4.6f) }, 0f);
+            Vector3[] pts = { AR(4.5f, 3.6f), AR(10f, 4.4f), AR(16f, 3.4f), AR(10f, 2.6f) };
+            BuildGuard("GuardRobot_Ch6", ch, AR(16f, 3.4f), -90f, pts, AR(10f, 5f, 1f), new Vector3(20f, 6f, 10f));
 
             // ---- 끝: 3층 연구실 복도 차단문 (물류동 계단으로 올라간다) ----
             if (h3 != null)
@@ -2164,6 +2166,20 @@ namespace RobotPretend.EditorTools
             if (shaft == null || srv == null) return;
             var L = new GameObject("World_Ch8").transform;
             L.SetParent(s_Level, false);
+
+            // 수용소 관찰 복도 (지도 PR 115): 처음으로 유리 너머 인간 수용소를 보는 장면 (대사는 임시 문구)
+            var camp = R("pass_camp_view");
+            if (camp != null)
+            {
+                var view = Clue("ch8_x_campview", "유리 너머의 수용소", false, ClueTrigger.Mode.Proximity, camp.FromCorner(1.5f, 16f, 1f), 3.5f);
+                view.chapter = ch;
+                view.place = "지하 2층 · 수용소 관찰 복도";
+                view.lines = new[]
+                {
+                    "(긴 유리창 너머로 사람들이 줄지어 앉아 있다. 아무도 고개를 들지 않는다.)",
+                    "(우리도 저기 있었다. 기억은 안 나지만, 몸이 안다.)",
+                };
+            }
             var ordoRed = new Color(1f, 0.2f, 0.15f);
             s_C8RackLights.Clear(); s_C8RackLeds.Clear();
 
@@ -2331,6 +2347,8 @@ namespace RobotPretend.EditorTools
         {
             const int ch = 9;
             var hg = R("hangar"); var tw = R("tower"); var top = R("tower_top");
+            // 격납고가 서쪽 6 m, 남쪽 4 m 넓어졌다 (PR 115): 예전 자리는 (x + 6, z + 4). 벽에 붙는 것만 새 벽에 맞춘다
+            Vector3 HG(float x, float z, float y = 0f) => hg.FromCorner(x + 6f, z + 4f, y);
             if (hg == null || tw == null || top == null) return;
             var L = new GameObject("World_Ch9").transform;
             L.SetParent(s_Level, false);
@@ -2340,34 +2358,34 @@ namespace RobotPretend.EditorTools
 
             // ---- 격납고: 시작 자리, 작업 단말기, 점호 ----
             float[,] sp = { { 16.5f, 11.5f }, { 18f, 11.5f }, { 16.5f, 13f }, { 18f, 13f } };
-            for (int i = 0; i < 4; i++) Spawn(i, hg.FromCorner(sp[i, 0], sp[i, 1]), 180f, ch);
-            foreach (float z in new[] { 2f, 4.5f, 7f, 9.5f }) WallConsole(hg.FromCorner(0.35f, z), hg.FromCorner(1.1f, z), L);
-            ChargingStation(hg.FromCorner(12f, 0.6f), 0f);
+            for (int i = 0; i < 4; i++) Spawn(i, HG(sp[i, 0], sp[i, 1]), 180f, ch);
+            foreach (float z in new[] { 2f, 4.5f, 7f, 9.5f }) WallConsole(hg.FromCorner(0.35f, z + 4f), hg.FromCorner(1.1f, z + 4f), L);
+            ChargingStation(hg.FromCorner(18f, 0.6f), 0f);
             var roll = new GameObject("C9_RollCallZone");
             roll.transform.SetParent(L, false);
-            roll.transform.position = hg.FromCorner(8f, 1.6f);
+            roll.transform.position = HG(8f, 1.6f);
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(8f, 3f, 2f);
-            Box("C9_RollLine", hg.FromCorner(8f, 1.6f, 0.01f), new Vector3(8f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C9_RollLine", HG(8f, 1.6f, 0.01f), new Vector3(8f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C9_ScanBeam");
             beam.transform.SetParent(L, false);
-            beam.transform.position = hg.FromCorner(4f, 1.6f);
-            Box("Beam", hg.FromCorner(4f, 1.6f, 1.5f), new Vector3(0.08f, 3f, 2f), "RedGlow", beam.transform, false);
+            beam.transform.position = HG(4f, 1.6f);
+            Box("Beam", HG(4f, 1.6f, 1.5f), new Vector3(0.08f, 3f, 2f), "RedGlow", beam.transform, false);
             var sb = beam.AddComponent<ScanBeam>();
             sb.chapter = ch;
-            sb.fromX = hg.FromCorner(4f, 0f).x;
-            sb.toX = hg.FromCorner(12f, 0f).x;
+            sb.fromX = HG(4f, 0f).x;
+            sb.toX = HG(12f, 0f).x;
 
-            MakePart("C9_AwakeningDevice", "깨움 장치", true, hg.FromCorner(13f, 5f), PartShape.Battery, ch);
-            var sched = Clue("ch9_a_sched", "드론 출격 시간표", true, ClueTrigger.Mode.Interact, hg.FromCorner(4f, 11.1f, 1.3f), 1.6f);
+            MakePart("C9_AwakeningDevice", "깨움 장치", true, HG(13f, 5f), PartShape.Battery, ch);
+            var sched = Clue("ch9_a_sched", "드론 출격 시간표", true, ClueTrigger.Mode.Interact, HG(4f, 11.1f, 1.3f), 1.6f);
             sched.chapter = ch;
             sched.place = "드론 격납고 · 정비 부스";
             sched.interactVerb = "시간표 보기";
             sched.lines = new[] { "\"출격: 90초 주기. 전 기체 외곽 순찰 40초.\"", "(그 40초 동안 격납고와 탑 아래에는 드론이 한 대도 없다.)" };
-            Drone("C9_Drone_A", ch, new[] { hg.FromCorner(2f, 3f), hg.FromCorner(14f, 3f), hg.FromCorner(14f, 9.5f), hg.FromCorner(2f, 9.5f) }, 0f);
-            Drone("C9_Drone_B", ch, new[] { hg.FromCorner(3f, 7f), hg.FromCorner(13f, 7f) }, 0.5f);
-            var log9b = Clue("ch9_b_log9b", "냉각기 위 숨은 기록 9-B", false, ClueTrigger.Mode.Interact, hg.FromCorner(4f, 13.5f, 5.6f), 1.4f);
+            Drone("C9_Drone_A", ch, new[] { HG(2f, 3f), HG(14f, 3f), HG(14f, 9.5f), HG(2f, 9.5f) }, 0f);
+            Drone("C9_Drone_B", ch, new[] { HG(3f, 7f), HG(13f, 7f) }, 0.5f);
+            var log9b = Clue("ch9_b_log9b", "냉각기 위 숨은 기록 9-B", false, ClueTrigger.Mode.Interact, HG(4f, 13.5f, 5.6f), 1.4f);
             log9b.chapter = ch;
             log9b.place = "드론 격납고 · 정비 부스 지붕 냉각기 위";
             log9b.speaker = "한서진";
@@ -2381,14 +2399,14 @@ namespace RobotPretend.EditorTools
                 "(업그레이드: 배터리 최대치 +20%)",
             };
             Recorder(log9b.transform, L);
-            var bcast = Clue("ch9_e_broadcast", "오르도의 방송", false, ClueTrigger.Mode.Proximity, hg.FromCorner(18.5f, 10f, 1f), 3f);
+            var bcast = Clue("ch9_e_broadcast", "오르도의 방송", false, ClueTrigger.Mode.Proximity, HG(18.5f, 10f, 1f), 3f);
             bcast.chapter = ch;
             bcast.place = "드론 격납고 · 방송탑 문";
             bcast.speaker = "오르도";
             bcast.lines = new[] { "\"방송탑 접근 금지. 지금 돌아가면 기억을 지워 드립니다. 아프지 않게. ...천천히.\"" };
-            SecurityCam("C9_Cam_Hangar", hg.FromCorner(19.6f, 15.6f, 6.3f), -135f, 0f, sweeping: true, multiplier: 1.1f, sweep: 60f);
-            Vector3[] pts = { hg.FromCorner(3f, 6.5f), hg.FromCorner(15f, 6.5f), hg.FromCorner(15f, 1.8f), hg.FromCorner(3f, 1.8f) };
-            BuildGuard("GuardRobot_Ch9", ch, hg.FromCorner(15f, 1.8f), -90f, pts, hg.FromCorner(9f, 8f, 1f), new Vector3(18f, 4f, 16f));
+            SecurityCam("C9_Cam_Hangar", hg.FromCorner(25.6f, 19.6f, 6.3f), -135f, 0f, sweeping: true, multiplier: 1.1f, sweep: 60f);
+            Vector3[] pts = { HG(3f, 6.5f), HG(15f, 6.5f), HG(15f, 1.8f), HG(3f, 1.8f) };
+            BuildGuard("GuardRobot_Ch9", ch, HG(15f, 1.8f), -90f, pts, HG(9f, 8f, 1f), new Vector3(18f, 4f, 16f));
 
             // ---- 방송탑: 층 콘솔 3개 (6/12/18 m) ----
             var cons = new List<Transform>();
