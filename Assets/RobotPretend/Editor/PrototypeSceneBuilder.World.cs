@@ -59,6 +59,25 @@ namespace RobotPretend.EditorTools
         /// 계단을 막는 철망. 크기를 줄인 상자 밑에 글자를 달면 글자까지 늘어나서(전에 화면을 넘치던 큰 글자),
         /// 크기 1의 빈 뿌리 아래에 틀, 창살, 작은 표지판을 따로 둔다. 표지판은 문 폭 안에 들어오는 어두운 판 + 글자.
         /// </summary>
+        /// <summary>
+        /// 아직 갈 일이 없는 계단을 막는 "벽". 주변 계단실 벽과 같은 콘크리트라 길이 있는 줄 모른다 (표지 없음).
+        /// 해금되면 StairLock이 가까이 온 사람을 감지해 셔터처럼 위로 열고, 지나가면 닫는다.
+        /// </summary>
+        static Transform MakeHiddenWall(Transform parent, Vector3 center, float width, float height = 3.6f)
+        {
+            var root = new GameObject("HiddenWall").transform;
+            root.SetParent(parent, false);
+            root.position = center;
+            var g = Box("Wall", Vector3.zero, new Vector3(width + 0.1f, height, 0.22f), "Concrete", root, true);
+            g.transform.localPosition = new Vector3(0, height * 0.5f - 1.3f, 0); // 바닥(가운데 -1.3 m)부터 위로
+            var glow = new GameObject("OpenGlow").transform;
+            glow.SetParent(root, false);
+            glow.localPosition = new Vector3(0, -0.2f, 0);
+            var l = glow.gameObject.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(0.4f, 0.9f, 1f); l.range = 5f; l.intensity = 0f; l.enabled = false;
+            return root;
+        }
+
         static Transform MakeLockGrille(Transform parent, Vector3 center, float width, string text)
         {
             var root = new GameObject("Grille").transform;
@@ -882,7 +901,7 @@ namespace RobotPretend.EditorTools
             var lockGo = new GameObject("StairLock_ProdDown");
             lockGo.transform.SetParent(L, false);
             lockGo.transform.position = core.FromCorner(3.4f, 2.6f, 15.3f);
-            var grille = MakeLockGrille(lockGo.transform, core.FromCorner(3.4f, 2.6f, 15.3f), 2.2f, "지하 · 출입 금지");
+            var grille = MakeHiddenWall(lockGo.transform, core.FromCorner(3.4f, 2.6f, 15.3f), 2.2f);
             var sl = lockGo.AddComponent<StairLock>();
             sl.grille = grille;
             sl.openFromChapter = 4;
@@ -891,7 +910,7 @@ namespace RobotPretend.EditorTools
             var roofGo = new GameObject("StairLock_ProdRoof");
             roofGo.transform.SetParent(L, false);
             roofGo.transform.position = core.FromCorner(1.1f, 2.6f, 29.3f);
-            var roofGrille = MakeLockGrille(roofGo.transform, core.FromCorner(1.1f, 2.6f, 29.3f), 2.1f, "옥상 · 출입 금지");
+            var roofGrille = MakeHiddenWall(roofGo.transform, core.FromCorner(1.1f, 2.6f, 29.3f), 2.1f);
             var rl = roofGo.AddComponent<StairLock>();
             rl.grille = roofGrille;
             rl.openFromChapter = 9;
