@@ -73,7 +73,7 @@ namespace RobotPretend
 
         public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value && !IsStashed &&
             (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne) &&
-            (!rackLocked || IsHeld || Ch8Control.RacksCooling);
+            (!rackLocked || IsHeld || Ch8Control.RacksCooling || CoopControl.PartUnlocked(this));
 
         void Awake()
         {
@@ -319,6 +319,7 @@ namespace RobotPretend
         {
             var exit = ExitZone.Instance;
             if (exit == null || !exit.Contains(transform.position)) return;
+            if (!CoopControl.CanDeliver(chapter)) return; // 챕터 2: 적재대 문이 닫혀 있다
             m_Delivered.Value = true;
             Vector3 slot = heavy && exit.heavySlot != null ? exit.heavySlot.position : exit.GetSlotPosition(CountDelivered(chapter) - 1);
             transform.SetPositionAndRotation(slot + Vector3.up * m_HalfHeight, exit.transform.rotation);

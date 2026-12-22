@@ -491,6 +491,7 @@ namespace RobotPretend
             }
 
             // 3-1) 챕터 5 장치: 스캔 게이트 암호, 관제 콘솔, 비상 정지 레버
+            if (CoopControl.Instance != null && CoopControl.Instance.TryInteract(this)) return; // 챕터 1~2 협동 장치
             if (Ch5Control.Instance != null && Ch5Control.Instance.TryInteract(this)) return;
             if (Ch6Control.Instance != null && Ch6Control.Instance.TryInteract(this)) return;
             if (Ch7Control.Instance != null && Ch7Control.Instance.TryInteract(this)) return;
@@ -565,6 +566,11 @@ namespace RobotPretend
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
                 return cage.IsReformatLine ? "[F] 재세뇌실 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
 
+            if (CoopControl.Instance != null)
+            {
+                string hc = CoopControl.Instance.GetHint(this);
+                if (hc != null) return hc;
+            }
             if (Ch5Control.Instance != null)
             {
                 string h5 = Ch5Control.Instance.GetHint(this);

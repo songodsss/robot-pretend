@@ -31,7 +31,7 @@ namespace RobotPretend
         float Period => spraySeconds + clearSeconds;
         float T => Mathf.Repeat((float)GameClock.Now + phaseOffset, Period);
         /// <summary>지금 안개가 뿜어지고 있는가.</summary>
-        public bool IsOn => T < spraySeconds;
+        public bool IsOn => T < spraySeconds || CoopControl.MistForced;
         public bool IsWarning => !IsOn && T > Period - warnSeconds;
 
         void OnEnable() { s_All.Add(this); }
