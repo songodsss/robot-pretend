@@ -304,6 +304,7 @@ namespace RobotPretend
         }
 
         public void ServerResetQuota() { if (IsServer) m_QuotaDone.Value = 0; }
+        public void ServerSetQuota(int done) { if (IsServer) m_QuotaDone.Value = (byte)Mathf.Clamp(done, 0, 250); }
 
         public void ServerResetToRecord()
         {

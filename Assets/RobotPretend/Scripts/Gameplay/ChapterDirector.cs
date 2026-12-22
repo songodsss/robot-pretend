@@ -248,6 +248,9 @@ namespace RobotPretend
             else m_AutoNextAt = -1f;
             if (!IsPlaying) return;
 
+            // 챕터 1 튜토리얼: 기본 조작을 배우는 동안 공장 시계를 멈춘다 (로봇과 컨베이어는 그대로 움직인다)
+            if (ServerHoldTutorialClock()) m_CycleEnd.Value += Time.deltaTime;
+
             // 12:00 전수 검사: 작업대에 있고 의심이 절반 아래면 통과 (체크포인트)
             if (!m_ScanDone && CycleElapsed >= 12f * 60f)
             {
@@ -461,6 +464,33 @@ namespace RobotPretend
             AnnounceRpc(4, 0);
         }
 
+        /// <summary>챕터 1에서 깨어나는 시각 (사이클 시작 후 초). 첫 펌웨어 업데이트(4:00) 5초 전.</summary>
+        const float Ch1WakeAt = 4f * 60f - 5f;
+        /// <summary>한 사람이 튜토리얼을 끝낸 뒤 다른 사람을 기다려 주는 최대 시간 (초).</summary>
+        const float TutorialWaitMax = 90f;
+        float m_TutorialFirstDoneAt = -1f;
+
+        /// <summary>서버: 지금 챕터 1 튜토리얼 때문에 시계를 멈춰야 하는가.
+        /// 사람 중 누가 아직 기본 조작을 배우는 중이면 멈춘다. 먼저 끝낸 사람이 오래 기다리지 않게 90초까지만.</summary>
+        bool ServerHoldTutorialClock()
+        {
+            if (Chapter != 1 || m_CycleIndex.Value != 0 || m_SkipTutorial.Value) return false;
+            if (CycleElapsed > Ch1WakeAt + 1f) return false; // 이미 지나갔다
+            bool anyLearning = false, anyDone = false;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.IsBot) continue;
+                if (p.Has(RobotPlayer.Flag.InTutorial)) anyLearning = true; else anyDone = true;
+            }
+            if (!anyLearning) return false;
+            if (anyDone)
+            {
+                if (m_TutorialFirstDoneAt < 0f) m_TutorialFirstDoneAt = Time.time;
+                if (Time.time - m_TutorialFirstDoneAt > TutorialWaitMax) return false;
+            }
+            return true;
+        }
+
         // ---- 챕터 시작 기록 (모두 잡히면 여기로 돌아간다) ----
         struct StartSnap { public Vector3 pos; public float yaw; public float sus; public float record; }
         readonly Dictionary<ulong, StartSnap> m_StartSnap = new Dictionary<ulong, StartSnap>();
@@ -665,6 +695,15 @@ namespace RobotPretend
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
             m_SkipTutorial.Value = m_Chapter.Value > 1; // 튜토리얼은 챕터 1에만
+            // 챕터 1 (새로 시작): 처음부터가 아니라, 작업대에서 자동으로 일하던 중 첫 펌웨어 업데이트 직전에 깨어난다.
+            // 할당량은 깨어나기 전에 일한 만큼 이미 절반. 시계는 튜토리얼이 끝날 때까지 멈춰 있다가 곧 펌웨어 → 4분 뒤 점호
+            if (m_Chapter.Value == 1 && teleport && !keepRoutine && !SaveGame.ResumeRequested)
+            {
+                m_CycleEnd.Value = GameClock.Now + cycleSeconds - Ch1WakeAt;
+                m_ScanDone = false;
+                foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerSetQuota(p.Suspicion.workQuota / 2);
+                m_TutorialFirstDoneAt = -1f;
+            }
             if (SaveGame.ResumeRequested) ServerApplySave();
             m_State.Value = (byte)State.Playing;
             if (CoopBots.Instance != null) CoopBots.Instance.ServerSync(); // 빈자리를 AI 동료로
