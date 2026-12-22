@@ -603,7 +603,7 @@ namespace RobotPretend
                 case WorkSchedule.Block.FullScan: return "로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요";
                 case WorkSchedule.Block.Delivery: return "운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요";
                 case WorkSchedule.Block.Charging: return "충전 시간 · 경비도 충전하러 가요";
-                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지나 은신처에서 쉬면 의심이 내려가요)";
+                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)";
             }
         }
 

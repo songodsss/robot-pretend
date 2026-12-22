@@ -578,9 +578,7 @@ namespace RobotPretend
         public static bool InHideout(Vector3 pos)
         {
             if (s_Hideout == null) s_Hideout = RoomAnchor.Get("hideout");
-            if (s_Hideout != null && s_Hideout.Contains(pos)) return true;
-            foreach (var r in RefugeZone.All) if (r != null && r.Active && r.Contains(pos)) return true; // 챕터 9~10 임시 은신처
-            return false;
+            return s_Hideout != null && s_Hideout.Contains(pos);
         }
         bool InHideout() => InHideout(transform.position);
 
