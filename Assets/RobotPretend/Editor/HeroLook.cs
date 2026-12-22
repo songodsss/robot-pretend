@@ -115,33 +115,55 @@ namespace RobotPretend.EditorTools
         /// </summary>
         static int AddLamps(RoomAnchor a, Transform root, float floorY, float h)
         {
-            int have = 0;
-            foreach (var l in a.GetComponentsInChildren<Light>(true))
-                if (l.type == LightType.Point && l.transform.position.y - floorY > h * 0.6f && !(l.color.r > 0.8f && l.color.g < 0.4f)) have++;
-            int want = Mathf.Clamp(Mathf.RoundToInt(a.size.x * a.size.z / 55f), 2, 12);
-            if (have >= want) return 0;
-            int nx = Mathf.Max(1, Mathf.RoundToInt(a.size.x / 7f)), nz = Mathf.Max(1, Mathf.RoundToInt(a.size.z / 7f));
             var m = Saved("HL_Strip", () => MaterialUtil.CreateEmissive(new Color(0.95f, 0.97f, 1f), 3.5f));
+            // 층이 여러 개인 높은 공간(계단실 · 승강기 통로)은 7 m마다 한 층으로 보고 층마다 따로 센다
+            int levels = Mathf.Max(1, Mathf.FloorToInt((h + 1f) / 7f));
+            float levelH = h / levels;
             int n = 0;
-            for (int i = 0; i < nx; i++)
-                for (int j = 0; j < nz; j++)
+            for (int lv = 0; lv < levels; lv++)
+            {
+                float y0 = lv * levelH, y1 = y0 + Mathf.Min(levelH, 6.5f);
+                int have = 0;
+                foreach (var l in a.GetComponentsInChildren<Light>(true))
                 {
-                    Vector3 p = a.FromCorner((i + 0.5f) * a.size.x / nx, (j + 0.5f) * a.size.z / nz, h - 0.35f);
-                    var fix = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    Object.DestroyImmediate(fix.GetComponent<Collider>());
-                    fix.name = "HL_LampBar";
-                    fix.transform.SetParent(root, true);
-                    fix.transform.position = p + Vector3.up * 0.1f;
-                    fix.transform.localScale = new Vector3(1.6f, 0.06f, 0.22f);
-                    var r = fix.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
-                    var lg = new GameObject("HL_Lamp");
-                    lg.transform.SetParent(root, true);
-                    lg.transform.position = p;
-                    var l = lg.AddComponent<Light>();
-                    l.type = LightType.Point; l.color = new Color(0.95f, 0.96f, 1f); l.range = 9f; l.intensity = 1.6f; l.shadows = LightShadows.None;
-                    n++;
+                    float ly = l.transform.position.y - floorY;
+                    if (l.type == LightType.Point && ly > y0 + 2f && ly < y0 + levelH + 0.5f && !(l.color.r > 0.8f && l.color.g < 0.4f)) have++;
                 }
+                int want = Mathf.Clamp(Mathf.RoundToInt(a.size.x * a.size.z / 55f), 1, 12);
+                if (have >= want) continue;
+                int nx = Mathf.Max(1, Mathf.RoundToInt(a.size.x / 7f)), nz = Mathf.Max(1, Mathf.RoundToInt(a.size.z / 7f));
+                for (int i = 0; i < nx; i++)
+                    for (int j = 0; j < nz; j++)
+                    {
+                        Vector3 p = a.FromCorner((i + 0.5f) * a.size.x / nx, (j + 0.5f) * a.size.z / nz, y1 - 0.35f);
+                        var fix = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        Object.DestroyImmediate(fix.GetComponent<Collider>());
+                        fix.name = "HL_LampBar";
+                        fix.transform.SetParent(root, true);
+                        fix.transform.position = p + Vector3.up * 0.1f;
+                        fix.transform.localScale = new Vector3(Mathf.Min(1.6f, a.size.x * 0.4f), 0.06f, 0.22f);
+                        var r = fix.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+                        var lg = new GameObject("HL_Lamp");
+                        lg.transform.SetParent(root, true);
+                        lg.transform.position = p;
+                        var l = lg.AddComponent<Light>();
+                        l.type = LightType.Point; l.color = new Color(0.95f, 0.96f, 1f); l.range = 9f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+                        n++;
+                    }
+            }
             return n;
+        }
+
+        /// <summary>
+        /// 완성본이 아닌 방에도 최소한의 천장 등을 단다 (계단실이 거의 검게 보였다). 빛줄기 · 안개는 넣지 않는다.
+        /// </summary>
+        public static int FillLamps(RoomAnchor a)
+        {
+            if (a == null || a.size.y < 2f || a.transform.Find("Geometry/Ceiling") == null) return 0; // 지붕 없는 바깥은 건너뛴다
+            EnsureFolder(Dir);
+            var root = a.transform.Find("HL_Lamps") ?? new GameObject("HL_Lamps").transform;
+            root.SetParent(a.transform, false);
+            return AddLamps(a, root, a.transform.position.y, a.size.y);
         }
 
         // ------------------------------------------------------------ 먼지
@@ -378,7 +400,24 @@ namespace RobotPretend.EditorTools
             return new Color(v, v, v, 1f);
         }, false);
 
-        static Texture2D MakeTex(string name, int size, System.Func<float, float, Color> f, bool alpha)
+        /// <summary>낡은 경고 줄무늬: 채도를 낮춘 노랑과 검정 사선, 벗겨진 자국과 때.</summary>
+        public static Texture2D HazardStripes()
+        {
+            EnsureFolder(Dir);
+            return MakeTex("HL_Hazard", 256, (x, y) =>
+            {
+                bool yel = Mathf.Repeat((x + y) * 4f, 1f) < 0.5f;
+                Color c = yel ? new Color(0.70f, 0.58f, 0.24f) : new Color(0.10f, 0.10f, 0.11f);
+                float wear = Mathf.PerlinNoise(x * 14f + 3f, y * 14f + 9f);
+                if (yel && wear > 0.62f) c = Color.Lerp(c, new Color(0.32f, 0.32f, 0.33f), Mathf.InverseLerp(0.62f, 0.8f, wear)); // 벗겨져 금속이 드러남
+                float dirt = Mathf.PerlinNoise(x * 5f + 1f, y * 5f + 2f) * 0.25f + Mathf.PerlinNoise(x * 31f, y * 31f) * 0.1f;
+                c *= 1f - dirt * 0.6f;
+                c.a = 1f;
+                return c;
+            }, false, true);
+        }
+
+        static Texture2D MakeTex(string name, int size, System.Func<float, float, Color> f, bool alpha, bool srgb = false)
         {
             string path = $"{Dir}/{name}.png";
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -394,7 +433,7 @@ namespace RobotPretend.EditorTools
             var imp = AssetImporter.GetAtPath(path) as TextureImporter;
             if (imp != null)
             {
-                imp.sRGBTexture = alpha; // 디테일 맵은 선형 값
+                imp.sRGBTexture = alpha || srgb; // 디테일 맵은 선형 값, 색 텍스처는 sRGB
                 imp.alphaIsTransparency = alpha;
                 imp.wrapMode = alpha ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 imp.SaveAndReimport();
