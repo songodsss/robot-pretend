@@ -322,9 +322,11 @@ namespace RobotPretend.EditorTools
             // ---- 부품 3개: 조립홀 북동쪽 상자 뒤 · 보급실 기름통 옆 · 숙소 남쪽 충전기 옆(무거움) ----
             KitProp("crate_stack", asm.FromCorner(24.2f, 27.6f), 0f, new Vector3(1.8f, 1.8f, 1.8f), L);
             KitProp("crate_stack", asm.FromCorner(24.2f, 25.6f), 90f, new Vector3(1.8f, 1.8f, 1.8f), L);
-            MakePart("Part_GearBundle", "기어 뭉치", false, asm.FromCorner(26.4f, 27.4f), PartShape.Gear);
-            MakePart("Part_CopperCoil", "구리 코일", false, sup.FromCorner(1.2f, 2.0f), PartShape.Coil);
-            MakePart("Part_BigBattery", "대형 배터리", true, pods.FromCorner(19f, 2.2f), PartShape.Battery);
+            // 출입 해킹기 부품 4개: 회로 기판 · 신호 안테나 · 카드 판독 칩 · 전원 셀(무거움)
+            MakePart("Part_CircuitBoard", "회로 기판", false, asm.FromCorner(26.4f, 27.4f), PartShape.Board);
+            MakePart("Part_Antenna", "신호 안테나", false, sup.FromCorner(1.2f, 2.0f), PartShape.Antenna);
+            MakePart("Part_ReaderChip", "카드 판독 칩", false, pods.FromCorner(22.6f, 28.6f), PartShape.Chip);
+            MakePart("Part_PowerCell", "전원 셀", true, pods.FromCorner(19f, 2.2f), PartShape.Battery);
 
             // ---- 탈출 장치 조립대: 보급실 동쪽 ----
             var exitGo = new GameObject("ExitZone_AssemblyBay");
@@ -488,9 +490,9 @@ namespace RobotPretend.EditorTools
             stock.place = "보급실 · 서쪽 벽";
             stock.lines = new[]
             {
-                "구리 코일 12 · 기어 40 · 대형 배터리 3",
-                "대형 배터리 1개: '분실' 처리. 마지막 위치 = 충전 숙소 남쪽 충전기 옆.",
-                "기어 뭉치 1개: 조립홀 북동쪽 상자 더미로 반출.",
+                "신호 안테나 12 · 회로 기판 40 · 카드 판독 칩 6 · 전원 셀 3",
+                "전원 셀 1개: '분실' 처리. 마지막 위치 = 충전 숙소 남쪽 충전기 옆.",
+                "회로 기판 1개: 조립홀 북동쪽 상자 더미로 반출. 카드 판독 칩 1개: 충전 숙소 북동쪽 구석.",
             };
             Box("Terminal", sup.FromCorner(0.3f, 6.5f, 0.7f), new Vector3(0.35f, 1.4f, 0.7f), "DarkSteel", stock.transform);
             Box("TerminalScreen", sup.FromCorner(0.49f, 6.5f, 1.15f), new Vector3(0.02f, 0.35f, 0.55f), "CyanGlow", stock.transform, false);
