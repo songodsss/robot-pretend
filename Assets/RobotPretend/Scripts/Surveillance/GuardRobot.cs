@@ -211,7 +211,7 @@ namespace RobotPretend
             }
         }
 
-        bool IsActiveChapter
+        public bool IsActiveChapter
         {
             get
             {

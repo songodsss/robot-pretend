@@ -51,6 +51,7 @@ namespace RobotPretend
 
         // 이 컴퓨터의 플레이어가 읽은 번호 (다른 사람은 모른다)
         bool m_KnowStall, m_KnowCode;
+        bool m_SrvKnowStall, m_SrvKnowCode; // 서버: 누군가(사람이든 AI든) 번호를 봤다
         float m_ShowUntil;
         string m_ShowText;
         int m_LastChapter = -1;
@@ -538,6 +539,7 @@ namespace RobotPretend
                 if (Near(stallTerminal, p))
                 {
                     m_KnowStall = true;
+                    KnowRpc(0);
                     Show($"오르도 재고 화면\n카드 판독 칩 · 보관 위치: 충전 숙소 <b>{stallNumber}번 칸</b>" + (Solo ? "\n(목표 칸에 메모해 뒀어요)" : "\n동료에게 번호를 알려 주세요"));
                     return true;
                 }
@@ -554,6 +556,7 @@ namespace RobotPretend
                 if (Near(recordsTerminal, p))
                 {
                     m_KnowCode = true;
+                    KnowRpc(1);
                     Show($"보관실 재고 기록\n냉각 팬 · 위치: 선반 <b>{stockCode}</b>" + (Solo ? "\n(목표 칸에 메모해 뒀어요)" : "\n동료에게 선반 번호를 알려 주세요"));
                     return true;
                 }
@@ -590,24 +593,34 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         void LeverRpc(RpcParams rp = default)
         {
-            var who = Sender(rp);
-            if (who == null || Ch != 1 || !Near(estopLever, who.transform.position)) return;
-            if (GameClock.Now - m_LeverAt.Value < LeverSeconds + 5f) return;
+            ServerLever(Sender(rp));
+        }
+
+        bool ServerLever(RobotPlayer who)
+        {
+            if (who == null || Ch != 1 || !Near(estopLever, who.transform.position)) return false;
+            if (GameClock.Now - m_LeverAt.Value < LeverSeconds + 5f) return false;
             m_LeverAt.Value = GameClock.Now + (Solo ? 5f : 0f); // 혼자면 5초 뒤에 멈춘다
             m_LeverInvestigated = false;
             ClankRpc(who.transform.position);
+            return true;
         }
 
         [Rpc(SendTo.Server)]
         void MistRpc(RpcParams rp = default)
         {
-            var who = Sender(rp);
-            if (who == null || Ch != 2 || !Near(mistConsole, who.transform.position)) return;
-            if (GameClock.Now < m_MistUntil.Value) return;
+            ServerMist(Sender(rp));
+        }
+
+        bool ServerMist(RobotPlayer who)
+        {
+            if (who == null || Ch != 2 || !Near(mistConsole, who.transform.position)) return false;
+            if (GameClock.Now < m_MistUntil.Value) return false;
             double from = GameClock.Now + (Solo ? 4f : 0f);
             m_MistFrom.Value = from;
             m_MistUntil.Value = from + MistSeconds;
             ClankRpc(who.transform.position);
+            return true;
         }
 
         [Rpc(SendTo.Server)]
@@ -620,9 +633,10 @@ namespace RobotPretend
         }
 
         [Rpc(SendTo.Server)]
-        void DeviceRpc(int i, RpcParams rp = default)
+        void DeviceRpc(int i, RpcParams rp = default) => ServerDevice(i, Sender(rp));
+
+        void ServerDevice(int i, RobotPlayer who)
         {
-            var who = Sender(rp);
             var devs = CoopDevice.All;
             if (who == null || !Ready(i) || i >= devs.Count) return;
             var d = devs[i];
@@ -681,6 +695,108 @@ namespace RobotPretend
                 m_GroupAt[gi] = GameClock.Now;
                 for (int j = 0; j < devs.Count; j++) if (devs[j].group == d.group && d.effect != CoopDevice.Effect.Ch10Ready) m_Times[j] = -999; // 다음에 다시 쓸 수 있게
             }
+        }
+
+        // ---------------- AI 동료가 스스로 맡는 일 ----------------
+
+        public enum BotJobKind { Read, Lock, Distract, Hold, Switch }
+        public struct BotJob
+        {
+            public BotJobKind kind; public Vector3 pos; public string label, group;
+            public bool done;     // 이미 끝남 (번호를 봤다, 열었다)
+            public bool usable;   // 지금 할 수 있음 (잠금은 번호를 알아야, 시선 끌기는 다시 쓸 수 있어야)
+            public bool busy;     // 누가 붙잡고 있다 / 방금 썼다
+            public int dev;       // 3챕터부터: 장치 번호, 1~2챕터: -1 - 종류
+        }
+
+        [Rpc(SendTo.Server)]
+        void KnowRpc(int which) { if (which == 0) m_SrvKnowStall = true; else m_SrvKnowCode = true; }
+
+        [Rpc(SendTo.Everyone)]
+        void ShareKnowRpc(int which) { if (which == 0) m_KnowStall = true; else m_KnowCode = true; }
+
+        [Rpc(SendTo.Everyone)]
+        void ShareReadRpc(int i) { m_ReadLocal.Add(i); }
+
+        /// <summary>서버: 지금 챕터에서 AI가 맡을 수 있는 장치 일.</summary>
+        public static void BotJobs(List<BotJob> into)
+        {
+            into.Clear();
+            var c = Instance;
+            if (c == null || !c.IsSpawned) return;
+            double now = GameClock.Now;
+            if (Ch == 1)
+            {
+                if (c.stallTerminal != null) into.Add(new BotJob { kind = BotJobKind.Read, pos = c.stallTerminal.position, label = "보급실 단말기", done = c.m_SrvKnowStall, usable = true, dev = -1 });
+                if (c.stallLocker != null) into.Add(new BotJob { kind = BotJobKind.Lock, pos = c.stallLocker.position, label = "칩 사물함", done = c.m_StallOpen.Value, usable = c.m_SrvKnowStall, dev = -2 });
+                if (c.estopLever != null) into.Add(new BotJob { kind = BotJobKind.Distract, pos = c.estopLever.position, label = "비상 정지 레버", usable = now - c.m_LeverAt.Value >= LeverSeconds + 5f, busy = now - c.m_LeverAt.Value < LeverSeconds, dev = -3 });
+            }
+            else if (Ch == 2)
+            {
+                if (c.recordsTerminal != null) into.Add(new BotJob { kind = BotJobKind.Read, pos = c.recordsTerminal.position, label = "기록 단말기", done = c.m_SrvKnowCode, usable = true, dev = -4 });
+                if (c.shelfSlot != null) into.Add(new BotJob { kind = BotJobKind.Lock, pos = c.shelfSlot.position, label = "선반 칸", done = c.m_ShelfOpen.Value, usable = c.m_SrvKnowCode, dev = -5 });
+                if (c.mistConsole != null) into.Add(new BotJob { kind = BotJobKind.Distract, pos = c.mistConsole.position, label = "안개 콘솔", usable = now >= c.m_MistUntil.Value, busy = MistForced, dev = -6 });
+                if (c.dockConsole != null) into.Add(new BotJob { kind = BotJobKind.Hold, pos = c.dockConsole.position, label = "적재대 문", usable = true, busy = c.m_DockHolder.Value != ulong.MaxValue, dev = -7 });
+            }
+            else
+            {
+                var devs = CoopDevice.All;
+                for (int i = 0; i < devs.Count && i < c.m_Times.Count; i++)
+                {
+                    var d = devs[i];
+                    if (d.chapter != Ch) continue;
+                    var j = new BotJob { pos = d.transform.position, label = d.label, group = d.group, dev = i, usable = true };
+                    switch (d.kind)
+                    {
+                        case CoopDevice.Kind.Read: j.kind = BotJobKind.Read; j.done = c.m_Times[i] > 0; break;
+                        case CoopDevice.Kind.Lock: j.kind = BotJobKind.Lock; j.done = c.m_Times[i] > 0; j.usable = c.GroupDone(d.group); break;
+                        case CoopDevice.Kind.Distract: j.kind = BotJobKind.Distract; j.usable = now - c.m_Times[i] >= d.seconds + 5f; j.busy = now - c.m_Times[i] < d.seconds; break;
+                        case CoopDevice.Kind.Hold: j.kind = BotJobKind.Hold; j.busy = c.m_Holders[i] != ulong.MaxValue; break;
+                        case CoopDevice.Kind.Switch: j.kind = BotJobKind.Switch; j.done = c.GroupDone(d.group); j.busy = c.m_Times[i] > 0 && now - c.m_Times[i] < Mathf.Max(1f, d.window); break;
+                    }
+                    into.Add(j);
+                }
+            }
+        }
+
+        /// <summary>서버: AI가 그 장치 앞에서 일을 한다. 동료에게 할 말을 돌려준다 (없으면 null).</summary>
+        public static string ServerBotUse(RobotPlayer bot, BotJob job)
+        {
+            var c = Instance;
+            if (c == null || bot == null || !c.IsServer) return null;
+            Vector3 p = bot.transform.position;
+            if ((job.pos - p).sqrMagnitude > (c.range + 0.6f) * (c.range + 0.6f)) return null;
+            switch (job.dev)
+            {
+                case -1: if (c.m_SrvKnowStall) return null; c.m_SrvKnowStall = true; c.ShareKnowRpc(0); return $"칩 보관 칸은 {c.stallNumber}번이래";
+                case -2: if (!c.m_SrvKnowStall || c.m_StallOpen.Value) return null; c.m_StallOpen.Value = true; c.ClankRpc(p); return "사물함 열었어. 칩 꺼내 가자";
+                case -3: return c.ServerLever(bot) ? "레버 당겼어. 경비 저쪽으로 간다" : null;
+                case -4: if (c.m_SrvKnowCode) return null; c.m_SrvKnowCode = true; c.ShareKnowRpc(1); return $"냉각 팬은 선반 {c.stockCode}래";
+                case -5: if (!c.m_SrvKnowCode || c.m_ShelfOpen.Value) return null; c.m_ShelfOpen.Value = true; c.ClankRpc(p); return "선반 칸 열었어";
+                case -6: return c.ServerMist(bot) ? "안개 뿜었어. 카메라 잠깐 가려져" : null;
+                case -7: bool first = c.m_DockHolder.Value != bot.PlayerId; c.m_DockHolder.Value = bot.PlayerId; if (first) c.ClankRpc(p); return null;
+            }
+            if (job.dev < 0 || job.dev >= CoopDevice.All.Count) return null;
+            var d = CoopDevice.All[job.dev];
+            bool wasRead = d.kind == CoopDevice.Kind.Read && c.Ready(job.dev) && c.m_Times[job.dev] > 0;
+            c.ServerDevice(job.dev, bot);
+            if (d.kind == CoopDevice.Kind.Read && !wasRead)
+            {
+                c.ShareReadRpc(job.dev);
+                string info = (d.info ?? "").Split('\n')[0];
+                return $"{d.label}: {info}";
+            }
+            return null;
+        }
+
+        /// <summary>서버: 이 AI가 지금 무언가(적재대 문, 붙잡기 장치)를 붙잡고 있는가.</summary>
+        public static bool IsHolding(RobotPlayer bot)
+        {
+            var c = Instance;
+            if (c == null || bot == null) return false;
+            if (c.m_DockHolder.Value == bot.PlayerId) return true;
+            for (int i = 0; i < c.m_Holders.Count; i++) if (c.m_Holders[i] == bot.PlayerId) return true;
+            return false;
         }
 
         void ServerUpdateDevices()
@@ -785,6 +901,7 @@ namespace RobotPretend
             m_Train.Clear(); m_HabitWatch.Clear(); m_SkippedEarly = false;
             m_StallOpen.Value = false;
             m_ShelfOpen.Value = false;
+            m_SrvKnowStall = false; m_SrvKnowCode = false;
             m_LeverAt.Value = -999;
             m_MistFrom.Value = -999;
             m_MistUntil.Value = -999;

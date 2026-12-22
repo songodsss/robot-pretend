@@ -17,7 +17,7 @@ namespace RobotPretend
         // Q/E 작업 동작, V 말하기(음성채팅이 생기기 전 임시 버튼), Esc 마우스 풀기, Enter 튜토리얼 건너뛰기
 
         // ---- 바꿀 수 있는 조작 (설정 > 입력 배선 변경) ----
-        public enum Act { Forward, Back, Left, Right, Run, Dash, Jump, Interact, WorkQ, WorkE, Talk, Knock, Memo, Jam, Disguise, KeyVoice, Map, Journal, Help, Music, Invite, Command, Objective, Slot1, Slot2, Slot3, Slot4, Slot5 }
+        public enum Act { Forward, Back, Left, Right, Run, Dash, Jump, Interact, WorkQ, WorkE, Talk, Knock, Memo, Jam, Disguise, KeyVoice, Map, Journal, Help, Music, Invite, Objective, Slot1, Slot2, Slot3, Slot4, Slot5 }
 
         public struct ActInfo { public Act act; public KeyCode def; public string robot; public string plain; public string label; }
 
@@ -45,7 +45,6 @@ namespace RobotPretend
             A(Act.Help, KeyCode.H, "조작 안내", "도움말", "H"),
             A(Act.Music, KeyCode.M, "배경 신호", "배경음악 끄기/켜기", "M"),
             A(Act.Invite, KeyCode.I, "동료 호출", "Steam 친구 초대", "I"),
-            A(Act.Command, KeyCode.C, "지휘 신호", "AI 동료에게 명령 (짧게: 가리킨 것, 길게: 메뉴)", "C"),
             A(Act.Objective, KeyCode.O, "작업 지시서", "목표 목록 펴기 · 접기", "O"),
             A(Act.Slot1, KeyCode.Alpha1, "수납 칸 1", "소지품 1 · 대답 1", "1"),
             A(Act.Slot2, KeyCode.Alpha2, "수납 칸 2", "소지품 2 · 대답 2", "2"),
