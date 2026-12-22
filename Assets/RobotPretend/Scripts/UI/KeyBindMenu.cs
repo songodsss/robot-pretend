@@ -18,7 +18,7 @@ namespace RobotPretend
             {
                 if (IsOpen) return true;
                 var m = GameInput.MousePosition;
-                var r = new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y, s_ButtonRect.width, s_ButtonRect.height + 58);
+                var r = new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y, s_ButtonRect.width, s_ButtonRect.height + 116);
                 return r.Contains(new Vector2(m.x, Screen.height - m.y));
             }
         }
@@ -90,6 +90,8 @@ namespace RobotPretend
                 {
                     GUI.depth = 0;
                     if (TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y, s_ButtonRect.width, s_ButtonRect.height), "입력 배선 변경", true, "키 바꾸기")) Open();
+                    if (TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y + 116, s_ButtonRect.width, s_ButtonRect.height), $"화면 품질: {GraphicsQuality.Names[(int)GraphicsQuality.Current]}", true, "렉이면 낮춤"))
+                        GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 2) % 3);
                     var nm = Unity.Netcode.NetworkManager.Singleton;
                     if (nm != null && nm.IsHost
                         && TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y + 58, s_ButtonRect.width, s_ButtonRect.height), $"보조 유닛: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "AI 동료"))

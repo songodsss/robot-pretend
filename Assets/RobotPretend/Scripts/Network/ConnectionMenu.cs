@@ -287,6 +287,9 @@ namespace RobotPretend
 
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
             y += 62;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"화면 품질: {GraphicsQuality.Names[(int)GraphicsQuality.Current]}", true, "렉이 있으면 낮춤"))
+                GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 2) % 3);
+            y += 62;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"보조 유닛 배치: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "AI 동료로 빈자리 채우기 · 방장 설정"))
                 CoopBots.Enabled = !CoopBots.Enabled;
             y += 62;

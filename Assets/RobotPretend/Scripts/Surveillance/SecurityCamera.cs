@@ -102,7 +102,9 @@ namespace RobotPretend
 
             Color c = CurrentColor();
             if (spotLight != null) spotLight.color = c;
-            UpdateFloorMarker(c);
+            // 바닥 시야 표시는 광선을 28개 쏜다: 가까우면 매 프레임, 조금 멀면 3프레임에 한 번
+            bool close = view == null || (view.transform.position - transform.position).sqrMagnitude < 22f * 22f;
+            if (close || (Time.frameCount + (GetHashCode() & 3)) % 3 == 0) UpdateFloorMarker(c);
         }
 
         Color CurrentColor()
