@@ -380,6 +380,7 @@ namespace RobotPretend.EditorTools
                     rooms++;
                     if (a.passage && (a.id.StartsWith("hall_") || a.id.StartsWith("tunnel_") || a.id.StartsWith("pass_")))
                     { DressHall(a, act); halls++; }
+                    if (a.id == "assembly") HeroLook.Apply(a); // 영상 느낌 완성본 (은률 님 확인 뒤 다른 방에도)
                 }
             }
             finally { s_Quiet = false; }
