@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -417,12 +418,7 @@ namespace RobotPretend
                 else sus.ServerDetain();
             }
             foreach (var p in RobotPlayer.All) if (p.Suspicion != null) p.Suspicion.ServerResetQuota(); // 다음 사이클 할당량은 새로
-            if (passed > 0)
-            {
-                m_CheckpointCycle.Value = m_CycleIndex.Value + 1;
-                ServerSave(cleared: false);
-                AnnounceRpc(1, passed);
-            }
+            if (passed > 0) AnnounceRpc(1, passed); // 중간 저장 지점은 없다: 모두 잡히면 챕터 시작으로
             else AnnounceRpc(2, 0);
         }
 
@@ -430,7 +426,7 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void AnnounceRpc(byte code, int value)
         {
-            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명) · 체크포인트 저장\n걸린 동료는 수용 케이지에 있어요";
+            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 수용 케이지에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
             else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
@@ -464,17 +460,80 @@ namespace RobotPretend
             AnnounceRpc(4, 0);
         }
 
+        // ---- 챕터 시작 기록 (모두 잡히면 여기로 돌아간다) ----
+        struct StartSnap { public Vector3 pos; public float yaw; public float sus; public float record; }
+        readonly Dictionary<ulong, StartSnap> m_StartSnap = new Dictionary<ulong, StartSnap>();
+        float m_StartCycleLeft = -1f;
+        bool m_StartScanDone;
+
+        /// <summary>서버: 챕터를 시작한 순간의 위치, 의심, 시계를 적어 둔다.</summary>
+        void ServerSnapshotStart()
+        {
+            m_StartSnap.Clear();
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null) continue;
+                var s = p.Suspicion;
+                m_StartSnap[p.OwnerClientId] = new StartSnap
+                {
+                    pos = p.transform.position, yaw = p.transform.eulerAngles.y,
+                    sus = s != null ? s.Value : 0f, record = s != null ? s.RecordValue : 0f,
+                };
+            }
+            m_StartCycleLeft = (float)(m_CycleEnd.Value - GameClock.Now);
+            m_StartScanDone = m_ScanDone;
+        }
+
+        /// <summary>모두 잡혔다: 그 챕터를 시작한 순간으로 되돌린다 (단서 기록, 가 본 지도, 얻은 능력은 남는다).</summary>
         void ServerCheckpointRestart()
         {
             m_CheckpointAt.Value = -1;
-            // 마지막으로 통과한 전수 검사 직후(다음 사이클 시작)부터 다시
-            m_CycleIndex.Value = m_CheckpointCycle.Value;
-            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
-            m_ScanDone = false;
-            foreach (var part in Part.All) if (!part.IsDelivered) part.ServerResetToStart();
-            ResetPlayersAndGuards();
+            RestartFxRpc(Chapter);
+            ushort abilities = m_TeamAbilities.Value;   // 이 챕터에서 푼 능력도 남긴다 (음성 기록을 다시 못 들어 막히지 않게)
+            bool logHeard = m_VoiceLogHeard.Value;
+            ulong clues = ClueDirector.Instance != null ? ClueDirector.Instance.FoundMask : 0;
+            ushort ups = ClueDirector.Instance != null ? (ushort)ClueDirector.Instance.Upgrades : (ushort)0;
+            ServerResetChapterState();
+            m_TeamAbilities.Value = abilities;
+            m_VoiceLogHeard.Value = logHeard;
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(clues, ups);
+            m_CycleIndex.Value = 0;
+            m_CycleEnd.Value = GameClock.Now + (m_StartCycleLeft > 1f ? m_StartCycleLeft : cycleSeconds);
+            m_ScanDone = m_StartCycleLeft > 1f && m_StartScanDone;
+            foreach (var p in RobotPlayer.All) if (p.Suspicion != null) p.Suspicion.ServerResetQuota();
+            ResetPlayersAndGuards(teleport: false);
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null) continue;
+                if (m_StartSnap.TryGetValue(p.OwnerClientId, out var snap))
+                {
+                    if (p.Suspicion != null) p.Suspicion.ServerRestore(snap.sus, snap.record);
+                    p.TeleportRpc(snap.pos + Vector3.up * 0.3f, snap.yaw);
+                }
+                else
+                {
+                    var spawn = SpawnPoint.Get((int)p.OwnerClientId, false);
+                    if (spawn != null) p.TeleportRpc(spawn.position + Vector3.up * 0.3f, spawn.eulerAngles.y);
+                }
+            }
             if (Ch5Control.Instance != null) Ch5Control.Instance.ServerOnCheckpoint();
+            if (WorkAssignment.Instance != null) WorkAssignment.Instance.ServerRestart();
         }
+
+        /// <summary>되돌리기 연출: 화면이 잠깐 꺼졌다가 기록 복원 문구와 함께 켜진다.</summary>
+        [Rpc(SendTo.Everyone)]
+        void RestartFxRpc(int chapter)
+        {
+            RestartFxAt = Time.time;
+            RestartFxChapter = chapter;
+        }
+        static RobotPlayer FindPlayer(ulong id)
+        {
+            foreach (var p in RobotPlayer.All) if (p != null && p.OwnerClientId == id) return p;
+            return null;
+        }
+        public static float RestartFxAt = -100f;
+        public static int RestartFxChapter;
 
         void ResetPlayersAndGuards(bool toLobby = false, bool teleport = true, bool keepRoutine = false)
         {
@@ -605,6 +664,8 @@ namespace RobotPretend
             m_CheckpointCycle.Value = 0;
             m_SkipTutorial.Value = m_Chapter.Value > 1; // 튜토리얼은 챕터 1에만
             if (SaveGame.ResumeRequested) ServerApplySave();
+            ServerSnapshotStart();
+            ServerSave(cleared: false); // 이 챕터의 시작 = 저장 지점
             m_State.Value = (byte)State.Playing;
         }
 
@@ -618,11 +679,25 @@ namespace RobotPretend
             m_TeamAbilities.Value |= (ushort)d.abilities;
             m_VoiceLogHeard.Value = d.voiceLogHeard;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades);
-            int cycle = Mathf.Max(0, d.checkpointCycle);
-            m_CycleIndex.Value = cycle;
-            m_CheckpointCycle.Value = cycle;
+            m_CycleIndex.Value = 0;
+            m_CheckpointCycle.Value = 0;
             m_SkipTutorial.Value = true;
-            m_Toast = cycle > 0 ? $"작업 재개 · 사이클 {cycle + 1}부터" : "작업 재개";
+            // 챕터를 시작할 때의 의심 게이지 (사람 순서대로)
+            if (d.startSuspicion != null)
+            {
+                var ids = new List<ulong>();
+                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.OwnerClientId);
+                ids.Sort();
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    var p = FindPlayer(ids[i]);
+                    if (p == null || p.Suspicion == null) continue;
+                    float v = d.startSuspicion.Length == 0 ? 0f : d.startSuspicion[Mathf.Min(i, d.startSuspicion.Length - 1)];
+                    float rec = d.startRecord != null && d.startRecord.Length > 0 ? d.startRecord[Mathf.Min(i, d.startRecord.Length - 1)] : 0f;
+                    p.Suspicion.ServerRestore(v, rec);
+                }
+            }
+            m_Toast = $"작업 재개 · 챕터 {Chapter} 시작 지점";
             m_ToastUntil = Time.time + 4f;
         }
 
@@ -642,8 +717,21 @@ namespace RobotPretend
             else
             {
                 d.chapter = Chapter;
-                d.checkpointCycle = m_CheckpointCycle.Value;
+                d.checkpointCycle = 0;
                 d.voiceLogHeard |= m_VoiceLogHeard.Value;
+                // 챕터 시작 때의 의심 게이지 (사람 순서대로)
+                var ids = new List<ulong>();
+                foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.OwnerClientId);
+                ids.Sort();
+                d.startSuspicion = new float[ids.Count];
+                d.startRecord = new float[ids.Count];
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    var p = FindPlayer(ids[i]);
+                    if (p == null || p.Suspicion == null) continue;
+                    d.startSuspicion[i] = p.Suspicion.Value;
+                    d.startRecord[i] = p.Suspicion.RecordValue;
+                }
             }
             if (ClueDirector.Instance != null)
             {

@@ -392,6 +392,17 @@ namespace RobotPretend
         }
 
         /// <summary>서버 전용: 처음 상태로 (재시작).</summary>
+        /// <summary>챕터 시작 때 값으로 되돌린다 (모두 잡혀 챕터 처음으로 돌아갈 때, 이어 하기).</summary>
+        public void ServerRestore(float value, float record)
+        {
+            if (!IsServer) return;
+            ServerResetAll();
+            m_Record.Value = Mathf.Clamp(record, 0f, Max);
+            m_Value.Value = Mathf.Clamp(Mathf.Max(value, record), 0f, Max);
+        }
+
+        public float RecordValue => m_Record.Value;
+
         public void ServerResetAll()
         {
             if (!IsServer) return;

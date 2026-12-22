@@ -43,8 +43,27 @@ namespace RobotPretend
             }
         }
 
+        static Texture2D s_Black;
+        /// <summary>모두 잡혀 챕터 시작으로 돌아갈 때: 암전 → 기록 복원 문구 → 서서히 밝아짐 (3.5초).</summary>
+        static void DrawRestartFx()
+        {
+            float t = Time.time - ChapterDirector.RestartFxAt;
+            if (t < 0f || t > 3.5f) return;
+            if (s_Black == null) { s_Black = new Texture2D(1, 1); s_Black.SetPixel(0, 0, Color.black); s_Black.Apply(); }
+            float a = t < 2.2f ? 1f : 1f - (t - 2.2f) / 1.3f;
+            var prev = GUI.color;
+            GUI.depth = -20;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), s_Black);
+            int dots = Mathf.Min(3, (int)(t * 3f));
+            string line = $"<color=#ff6a5a>개체 기록 손상</color>\n챕터 {ChapterDirector.RestartFxChapter} 시작 지점 기록으로 복원 중" + new string('.', dots);
+            ConnectionMenu.Label(new Rect(0, Screen.height * 0.42f, Screen.width, 120), line, 30, TextAnchor.MiddleCenter, new Color(0.6f, 1f, 0.75f, a));
+            GUI.color = prev;
+        }
+
         void OnGUI()
         {
+            DrawRestartFx();
             if (CutscenePlayer.Playing)
             {
                 // 컷신 동안엔 챕터 완료 카드를 멈춰 두었다가 컷신이 끝나면 보여 준다
@@ -184,7 +203,7 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All) if (p != local && p.IsBrainwashed) someoneBrainwashed = true;
 
             if (director != null && director.IsCheckpointPending)
-                Banner(w, 0, "움직일 수 있는 동료가 없어요! 체크포인트에서 다시 시작해요...", new Color(1f, 0.4f, 0.4f));
+                Banner(w, 0, "움직일 수 있는 동료가 없어요! 이 챕터의 시작 지점으로 돌아가요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
             {
                 var cellLine = HoldingCell.Instance;

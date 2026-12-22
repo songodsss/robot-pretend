@@ -80,6 +80,14 @@ namespace RobotPretend
             else if (rollEnded) { m_Round++; ServerAssign(ch); }
         }
 
+        /// <summary>서버: 챕터 처음으로 돌아갔다 → 첫 배정부터 다시.</summary>
+        public void ServerRestart()
+        {
+            if (!IsServer) return;
+            m_Round = 0;
+            ServerAssign(ChapterDirector.Current);
+        }
+
         void ServerAssign(int ch)
         {
             m_Server.Clear();
