@@ -30,7 +30,7 @@ namespace RobotPretend.EditorTools
             s_Rooms = RoomLayoutBuilder.BuildInto(worldRoot);
             if (s_Rooms.Count == 0) { Debug.LogError("[하나의 맵] 방이 하나도 안 생겼어요. Data/Rooms/rooms.json을 확인하세요."); return; }
             var factory = worldRoot.Find("Factory");
-            if (factory != null) ArtPass.AutoDress(factory, null, ArtPass.ActStyle(1), Mat, "rooms"); // 팩 판 (Art/Packs가 있을 때만)
+            if (factory != null) ArtPass.AutoDressRooms(factory, Mat); // 방마다 건물 막 색으로 팩 판 + 복도 소품 (맵 스레드 담당, Art/Packs가 있을 때만)
 
             BuildWorldCh1();
             BuildWorldCh2();
