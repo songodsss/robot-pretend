@@ -15,6 +15,7 @@ namespace RobotPretend
         static Type s_DataType;
         static System.Reflection.PropertyInfo s_PostProp;
         static readonly HashSet<int> s_Done = new HashSet<int>();
+        static int s_Version = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Init()
@@ -30,10 +31,11 @@ namespace RobotPretend
         static void OnBegin(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam == null || cam.cameraType != CameraType.Game) return;
+            if (s_Version != GraphicsQuality.Version) { s_Version = GraphicsQuality.Version; s_Done.Clear(); } // 화면 품질이 바뀌면 다시
             if (!s_Done.Add(cam.GetHashCode())) return;
             var data = cam.GetComponent(s_DataType);
             if (data == null) data = cam.gameObject.AddComponent(s_DataType);
-            s_PostProp?.SetValue(data, true);
+            s_PostProp?.SetValue(data, GraphicsQuality.PostProcessing && cam.targetTexture == null); // 거울 같은 보조 카메라는 후처리 없이
         }
     }
 }

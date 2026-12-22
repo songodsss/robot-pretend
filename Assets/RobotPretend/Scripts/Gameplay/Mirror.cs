@@ -73,7 +73,9 @@ namespace RobotPretend
             if (m_Cam == null) return;
             var local = RobotPlayer.Local;
             bool on = local != null && Vector3.Distance(local.transform.position, transform.position) < activeDistance;
-            m_Cam.enabled = on;
+            // 화면 품질에 따라 몇 프레임마다 한 번만 그린다 (낮음 = 거울 끔)
+            int every = GraphicsQuality.MirrorEvery;
+            m_Cam.enabled = on && every > 0 && Time.frameCount % every == 0;
 
         }
 
