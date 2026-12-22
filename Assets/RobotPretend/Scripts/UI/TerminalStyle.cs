@@ -51,6 +51,13 @@ namespace RobotPretend
             Init();
             s_Text.fontSize = size;
             s_Text.alignment = anchor;
+            // 글자 그림자: 밝은 배경이나 지직거림 위에서도 잘 읽히게 (색 태그는 빼고 검게 한 번 먼저)
+            if (!string.IsNullOrEmpty(text))
+            {
+                s_Text.normal.textColor = new Color(0f, 0f, 0f, 0.75f * color.a);
+                string plain = System.Text.RegularExpressions.Regex.Replace(text, "</?color[^>]*>", "");
+                GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), plain, s_Text);
+            }
             s_Text.normal.textColor = color;
             GUI.Label(r, text, s_Text);
         }

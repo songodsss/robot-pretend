@@ -136,10 +136,10 @@ namespace RobotPretend
                     m_Arrow.SetPixel(x, y, inside ? Color.white : Color.clear);
                 }
             m_Arrow.Apply();
-            m_Label = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            m_Label = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             m_Label.normal.textColor = new Color(0.9f, 0.92f, 0.95f);
-            m_Small = new GUIStyle(m_Label) { fontSize = 10 };
-            m_Hint = new GUIStyle(m_Label) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            m_Small = new GUIStyle(m_Label) { fontSize = 13 };
+            m_Hint = new GUIStyle(m_Label) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
             m_Hint.normal.textColor = new Color(0.55f, 0.75f, 1f);
             m_Title = new GUIStyle(m_Label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
         }
