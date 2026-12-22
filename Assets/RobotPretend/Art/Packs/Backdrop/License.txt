@@ -1,0 +1,54 @@
+바깥 풍경용으로 줄인 모델 (Tools/Backdrop/bake_backdrop.py가 만듦).
+building-*, chimney-*, detail-tank-large, water-tower: Kenney City Kit (Industrial) 2.0, CC0 (www.kenney.nl)
+CommonTree_*, Pine_*, Bush_Common: Quaternius Stylized Nature MegaKit, CC0 (quaternius.com)
+
+	
+
+	City Kit Industrial (2.0)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 31-08-2026 12:22
+	
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You can use this content for personal, educational, and commercial purposes.
+
+	Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)
+
+			------------------------------
+
+	• Website : www.kenney.nl
+	• Donate  : www.kenney.nl/donate
+
+	• Patreon : patreon.com/kenney
+	
+	Follow on social media for updates:
+
+	• Twitter:	 twitter.com/KenneyNL
+	• BlueSky:	 kenney.bsky.social
+	• Instagram: instagram.com/kenney_nl
+This is the standard FREE version of the Stylized Nature MegaKit, which only contains 
+a portion of the models (68/116). You can buy the PRO version which has all the models,
+or the SOURCE version which has all the models and also includes Unity(URP), Unreal Engine and Godot projects
+with the stylized shader already set up.
+
+You can get the other versions from the website https://quaternius.com
+
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0) 
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+
+https://www.patreon.com/quaternius
+
+-------------------------------------------------------
+Join the Discord Server:
+https://discord.gg/vJqnRUYRfT

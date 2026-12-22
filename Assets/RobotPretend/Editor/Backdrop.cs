@@ -92,6 +92,22 @@ namespace RobotPretend.EditorTools
                 }
             }
 
+            /// <summary>팩에서 구운 메시(꼭짓점 색 있음)를 옮겨 붙인다. 빛은 노멀로 다시 굽는다.</summary>
+            public void Add(PackMesh pm, Vector3 bottom, float yaw, Vector3 scale, Color tint)
+            {
+                var q = Quaternion.Euler(0, yaw, 0);
+                int i0 = v.Count;
+                for (int k = 0; k < pm.v.Length; k++)
+                {
+                    Vector3 lp = Vector3.Scale(pm.v[k] - pm.pivot, scale);
+                    Vector3 p = bottom + q * lp;
+                    Vector3 n = (q * Vector3.Scale(pm.n[k], new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z))).normalized;
+                    Color col = pm.c[k] * tint;
+                    v.Add(p); c.Add(Lit(col, Shade(n), p));
+                }
+                for (int k = 0; k < pm.t.Length; k++) t.Add(i0 + pm.t[k]);
+            }
+
             public Mesh Build(string name)
             {
                 var m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
@@ -99,6 +115,46 @@ namespace RobotPretend.EditorTools
                 m.RecalculateNormals(); m.RecalculateBounds();
                 return m;
             }
+        }
+
+        /// <summary>팩 메시 한 개의 꼭짓점 · 색 · 노멀 (바닥 가운데가 원점이 되게 pivot을 잡아 둔다).</summary>
+        class PackMesh
+        {
+            public Vector3[] v, n; public Color[] c; public int[] t; public Vector3 pivot, size;
+        }
+
+        const string PackDir = "Assets/RobotPretend/Art/Packs/Backdrop/";
+
+        static PackMesh LoadPack(string name)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(PackDir + name + ".fbx");
+            if (go == null) return null;
+            var vs = new List<Vector3>(); var ns = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+            {
+                var m = mf.sharedMesh; if (m == null) continue;
+                var mtx = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                int b = vs.Count;
+                var mv = m.vertices; var mn = m.normals; var mc = m.colors;
+                for (int k = 0; k < mv.Length; k++)
+                {
+                    vs.Add(mtx.MultiplyPoint3x4(mv[k]));
+                    ns.Add(mn.Length == mv.Length ? mtx.MultiplyVector(mn[k]).normalized : Vector3.up);
+                    cs.Add(mc.Length == mv.Length ? mc[k] : new Color(0.7f, 0.7f, 0.7f));
+                }
+                foreach (var ti in m.triangles) ts.Add(b + ti);
+            }
+            if (vs.Count == 0) return null;
+            var bb = new Bounds(vs[0], Vector3.zero);
+            foreach (var p in vs) bb.Encapsulate(p);
+            return new PackMesh { v = vs.ToArray(), n = ns.ToArray(), c = cs.ToArray(), t = ts.ToArray(), pivot = new Vector3(bb.center.x, bb.min.y, bb.center.z), size = bb.size };
+        }
+
+        static List<PackMesh> LoadAll(params string[] names)
+        {
+            var l = new List<PackMesh>();
+            foreach (var n in names) { var pm = LoadPack(n); if (pm != null) l.Add(pm); }
+            return l;
         }
 
         static float Shade(Vector3 n) => 0.55f + 0.45f * Mathf.Clamp01(Vector3.Dot(n, SunDir)) + (n.y > 0.7f ? 0.05f : 0f);
@@ -148,7 +204,11 @@ namespace RobotPretend.EditorTools
             // ---- 공장 단지: 낮고 넓은 건물들 (베이지 · 회색 · 벽돌), 지붕 위 작은 설비
             Color[] walls = { new Color(0.78f, 0.74f, 0.66f), new Color(0.66f, 0.66f, 0.64f), new Color(0.62f, 0.48f, 0.38f), new Color(0.72f, 0.70f, 0.64f), new Color(0.55f, 0.56f, 0.57f) };
             var town = new MB();
-            int placed = 0;
+            var kBuild = LoadAll("building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g", "building-h", "building-i", "building-j",
+                                 "building-k", "building-l", "building-m", "building-n", "building-o", "building-p", "building-q", "building-r", "building-s", "building-t");
+            var kExtra = LoadAll("detail-tank-large", "water-tower");
+            const float PackRange = 820f; // 이 안쪽은 Kenney 공장 모델, 바깥은 단순 상자 (멀어서 차이가 안 보인다)
+            int placed = 0, packed = 0;
             for (int tries = 0; tries < 4000 && placed < 900; tries++)
             {
                 float ang = R(0f, Mathf.PI * 2f), rad = Mathf.Lerp(Inner + 15f, 1050f, Mathf.Pow(R(0f, 1f), 0.75f));
@@ -159,6 +219,20 @@ namespace RobotPretend.EditorTools
                 float sx = R(14f, 55f), sz = R(12f, 40f), sy = R(5f, 18f) * (R(0f, 1f) < 0.12f ? 1.8f : 1f);
                 float yaw = Mathf.Round(R(-1f, 1f)) * 90f + R(-3f, 3f) + ang * Mathf.Rad2Deg * 0f;
                 Color col = walls[rnd.Next(walls.Length)];
+                if (rad < PackRange && kBuild.Count > 0)
+                {
+                    // 영상처럼 낮고 넓은 공장: Kenney 건물을 키워서 (팩 1칸 ≈ 2 m → 약 10~14배)
+                    var pm = kBuild[rnd.Next(kBuild.Count)];
+                    float k = R(9f, 14f);
+                    town.Add(pm, p, Mathf.Round(R(0f, 3.99f)) * 90f, new Vector3(k, k * R(0.85f, 1.15f), k), Color.Lerp(Color.white, col, 0.25f));
+                    if (kExtra.Count > 0 && R(0f, 1f) < 0.18f)
+                    {
+                        var ex = kExtra[rnd.Next(kExtra.Count)];
+                        town.Add(ex, p + new Vector3(R(-1f, 1f), 0, R(-1f, 1f)).normalized * (pm.size.x * k * 0.7f + 8f), R(0f, 360f), Vector3.one * R(8f, 11f), Color.white);
+                    }
+                    placed++; packed++;
+                    continue;
+                }
                 town.Box(p, new Vector3(sx, sy, sz), yaw, col);
                 // 지붕 설비
                 int n = rnd.Next(0, 3);
@@ -174,6 +248,7 @@ namespace RobotPretend.EditorTools
 
             // ---- 굴뚝: 빨강·흰 줄무늬 + 연기
             var stacks = new MB();
+            var kChim = LoadAll("chimney-medium", "chimney-large");
             var smokeAt = new List<Vector3>();
             for (int k = 0; k < 26; k++)
             {
@@ -181,6 +256,14 @@ namespace RobotPretend.EditorTools
                 Vector3 p = Center + new Vector3(Mathf.Cos(ang) * rad, -0.5f, Mathf.Sin(ang) * rad);
                 float h = R(40f, 95f), r = R(2.2f, 4.2f);
                 bool striped = k % 3 != 2;
+                if (!striped && kChim.Count > 0)
+                {
+                    var cm = kChim[rnd.Next(kChim.Count)];
+                    float sxz = 9f, sy = h / Mathf.Max(0.5f, cm.size.y);
+                    stacks.Add(cm, p, R(0f, 360f), new Vector3(sxz, sy, sxz), Color.white);
+                    if (smokeAt.Count < 12) smokeAt.Add(p + Vector3.up * h);
+                    continue;
+                }
                 stacks.Cylinder(p, r, r * 0.75f, h, 10, f => striped ? ((int)(f * 8f) % 2 == 0 ? new Color(0.72f, 0.2f, 0.16f) : new Color(0.9f, 0.88f, 0.84f)) : new Color(0.52f, 0.5f, 0.48f), 8);
                 if (smokeAt.Count < 12) smokeAt.Add(p + Vector3.up * h);
             }
@@ -211,12 +294,25 @@ namespace RobotPretend.EditorTools
 
             // ---- 나무: 단지 사이사이와 바깥 숲
             var trees = new MB();
+            var nTrees = LoadAll("CommonTree_1", "CommonTree_2", "CommonTree_3", "Pine_1", "Pine_2", "Pine_3");
+            var nBush = LoadAll("Bush_Common");
+            int packedTrees = 0;
             for (int k = 0; k < 2200; k++)
             {
                 float ang = R(0f, Mathf.PI * 2f), rad = Mathf.Lerp(Inner + 30f, 1500f, Mathf.Sqrt(R(0f, 1f)));
                 Vector3 p = Center + new Vector3(Mathf.Cos(ang) * rad, -0.5f, Mathf.Sin(ang) * rad);
                 float s = R(4f, 8f) * (rad > 1000f ? 1.4f : 1f);
                 Color g = Color.Lerp(new Color(0.24f, 0.4f, 0.2f), new Color(0.38f, 0.5f, 0.26f), R(0f, 1f));
+                if (rad < 900f && nTrees.Count > 0)
+                {
+                    // Quaternius 나무 (약 7 m짜리 → 1.6~2.6배). 덤불을 곁들인다.
+                    var tm = nTrees[rnd.Next(nTrees.Count)];
+                    float ts = R(1.6f, 2.6f);
+                    trees.Add(tm, p, R(0f, 360f), Vector3.one * ts, Color.Lerp(Color.white, g * 1.6f, 0.3f));
+                    if (nBush.Count > 0 && R(0f, 1f) < 0.3f) trees.Add(nBush[0], p + new Vector3(R(-6f, 6f), 0, R(-6f, 6f)), R(0f, 360f), Vector3.one * R(2f, 3f), Color.white);
+                    packedTrees++;
+                    continue;
+                }
                 trees.Blob(p + Vector3.up * s * 1.1f, new Vector3(s, s * 1.2f, s), g);
             }
             Put(root, "BD_Trees", trees, mat);
@@ -247,7 +343,7 @@ namespace RobotPretend.EditorTools
             Put(root, "BD_Clouds", clouds, mat);
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Backdrop] 풍경: 건물 {placed}, 굴뚝 26 (연기 {smokeAt.Count}), 나무 2200");
+            Debug.Log($"[Backdrop] 풍경: 건물 {placed} (팩 모델 {packed}), 굴뚝 26 (연기 {smokeAt.Count}), 나무 2200 (팩 모델 {packedTrees})");
         }
 
         static void Put(Transform root, string name, MB mb, Material mat)
