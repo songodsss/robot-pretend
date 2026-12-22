@@ -1007,7 +1007,7 @@ namespace RobotPretend.EditorTools
             // 챕터 1의 점호 줄, 스캔 빔, 부품, 경비 로봇은 이어진 공장 안에 있다 (BuildWorldCh1)
         }
 
-        enum PartShape { Gear, Coil, Battery }
+        enum PartShape { Gear, Coil, Battery, Board, Antenna, Chip }
 
         static Part MakePart(string name, string display, bool heavy, Vector3 pos, PartShape shape, int chapter = 1)
         {
@@ -1037,6 +1037,35 @@ namespace RobotPretend.EditorTools
                     Cylinder("Coil", Vector3.zero, new Vector3(0.45f, 0.25f, 0.45f), "Copper", go.transform);
                     Cylinder("Cap", new Vector3(0, 0.26f, 0), new Vector3(0.5f, 0.02f, 0.5f), "DarkSteel", go.transform);
                     Cylinder("Cap2", new Vector3(0, -0.24f, 0), new Vector3(0.5f, 0.02f, 0.5f), "DarkSteel", go.transform);
+                    break;
+                }
+                case PartShape.Board:
+                {
+                    // 회로 기판: 초록 판 + 칩 몇 개 + 금색 단자
+                    size = new Vector3(0.6f, 0.12f, 0.42f);
+                    var pcb = Box("Pcb", Vector3.zero, new Vector3(0.6f, 0.04f, 0.42f), "GreenGlow", go.transform, false); pcb.transform.localPosition = Vector3.zero;
+                    var c1 = Box("Ic1", Vector3.zero, new Vector3(0.14f, 0.04f, 0.14f), "BlackRubber", go.transform, false); c1.transform.localPosition = new Vector3(-0.12f, 0.04f, 0.05f);
+                    var c2 = Box("Ic2", Vector3.zero, new Vector3(0.1f, 0.04f, 0.18f), "BlackRubber", go.transform, false); c2.transform.localPosition = new Vector3(0.13f, 0.04f, -0.04f);
+                    var pins = Box("Pins", Vector3.zero, new Vector3(0.5f, 0.02f, 0.04f), "Mustard", go.transform, false); pins.transform.localPosition = new Vector3(0f, 0.03f, -0.18f);
+                    break;
+                }
+                case PartShape.Antenna:
+                {
+                    // 신호 안테나: 받침 + 긴 막대 + 끝 불빛
+                    size = new Vector3(0.3f, 0.8f, 0.3f);
+                    Cylinder("Base", new Vector3(0, -0.34f, 0), new Vector3(0.28f, 0.06f, 0.28f), "DarkSteel", go.transform);
+                    Cylinder("Rod", new Vector3(0, 0.02f, 0), new Vector3(0.05f, 0.36f, 0.05f), "OffWhite", go.transform);
+                    Cylinder("Coil", new Vector3(0, -0.18f, 0), new Vector3(0.12f, 0.08f, 0.12f), "Copper", go.transform);
+                    var tip = Box("Tip", Vector3.zero, new Vector3(0.08f, 0.08f, 0.08f), "RedGlow", go.transform, false); tip.transform.localPosition = new Vector3(0, 0.39f, 0);
+                    break;
+                }
+                case PartShape.Chip:
+                {
+                    // 카드 판독 칩: 작은 검은 칩 + 금색 접점 + 파란 불
+                    size = new Vector3(0.28f, 0.1f, 0.2f);
+                    var body = Box("Chip", Vector3.zero, new Vector3(0.28f, 0.06f, 0.2f), "BlackRubber", go.transform, false); body.transform.localPosition = Vector3.zero;
+                    var pad = Box("Contacts", Vector3.zero, new Vector3(0.12f, 0.02f, 0.1f), "Mustard", go.transform, false); pad.transform.localPosition = new Vector3(-0.05f, 0.04f, 0f);
+                    var led = Box("Led", Vector3.zero, new Vector3(0.04f, 0.02f, 0.04f), "CyanGlow", go.transform, false); led.transform.localPosition = new Vector3(0.09f, 0.04f, 0.05f);
                     break;
                 }
                 default:
