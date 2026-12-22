@@ -41,7 +41,11 @@ namespace RobotPretend
         readonly NetworkVariable<double> m_RideStart = new NetworkVariable<double>(-1);
         readonly NetworkVariable<double> m_Travel = new NetworkVariable<double>(-1);     // 올라가는 중 (시작 시각)
         readonly NetworkVariable<double> m_Arrive = new NetworkVariable<double>(-1000);  // 꼭대기 도착 시각
-        bool Traveling => m_Travel.Value >= 0;
+        public bool Traveling => m_Travel.Value >= 0;
+        public Transform LiftZone => liftZone;
+        public Transform LiftTop => liftTop;
+        public bool IsLitPublic(int i) => IsLit(i);
+        public bool InLiftPublic(Vector3 p) => InLift(p);
         static Texture2D s_Black;
 
         bool m_WasPlaying;

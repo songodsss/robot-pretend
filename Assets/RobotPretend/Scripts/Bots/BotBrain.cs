@@ -157,7 +157,7 @@ namespace RobotPretend
             }
             // 6. 장치 일
             CoopControl.BotJobs(s_Jobs);
-            if (PickJob(out var job)) { m_Job = job; s_JobClaims[job.dev] = this; Set(Task.Job); SayJob(job); return; }
+            if (PickJob(out var job)) { m_Job = job; if (!job.shared) s_JobClaims[job.dev] = this; Set(Task.Job); SayJob(job); return; }
             // 7. 부품 가져오기 (사람 몫은 남긴다)
             var cb = CoopBots.Instance;
             if (cb != null && cb.MayTakePart() && PickPart(out var p))
@@ -196,12 +196,17 @@ namespace RobotPretend
             }
             foreach (var j in s_Jobs)
             {
-                if (s_JobClaims.TryGetValue(j.dev, out var who) && who != this && who != null) continue;
+                if (!j.shared && s_JobClaims.TryGetValue(j.dev, out var who) && who != this && who != null) continue;
                 if (j.done || !j.usable) continue;
-                if (AnyoneNear(j.pos, 2.2f)) continue; // 누가 이미 하고 있다
+                if (j.maxY != 0f && m_Me.transform.position.y > j.maxY) continue;
+                if (!j.shared && AnyoneNear(j.pos, 2.2f)) continue; // 누가 이미 하고 있다
                 float score;
                 switch (j.kind)
                 {
+                    case CoopControl.BotJobKind.Repeat: score = 0f; break;   // 같이 당기는 레버, 같이 켜는 콘솔
+                    case CoopControl.BotJobKind.Stand: score = 4f; break;    // 인증 자리, 금고, 제어실, 승강기
+                    case CoopControl.BotJobKind.Knock: score = 3f; break;
+                    case CoopControl.BotJobKind.Press: score = 6f; break;    // 소켓, 중계기, 콘솔, 번호판
                     case CoopControl.BotJobKind.Hold:
                         if (j.busy || !someoneCarrying) continue;
                         score = 0f; break;
@@ -242,6 +247,9 @@ namespace RobotPretend
                         foreach (var part in Part.All) if (part != null && part.IsHeld) return true;
                         return Time.time - m_TaskSince < 12f;
                     case CoopControl.BotJobKind.Switch: return !j.done && Time.time - m_TaskSince < 25f;
+                    case CoopControl.BotJobKind.Repeat:
+                    case CoopControl.BotJobKind.Stand:
+                        return j.usable && !j.done && (j.maxY == 0f || m_Me.transform.position.y <= j.maxY) && Time.time - m_TaskSince < 120f;
                     case CoopControl.BotJobKind.Distract: return j.usable && Time.time - m_TaskSince < 40f;
                     default: return !j.done && j.usable && Time.time - m_TaskSince < 60f;
                 }
@@ -258,6 +266,7 @@ namespace RobotPretend
                 case CoopControl.BotJobKind.Switch: CoopBots.Say(m_Me, Pick("반대쪽 스위치 내가 누를게", "같이 누르자. 내가 이쪽")); break;
                 case CoopControl.BotJobKind.Read: CoopBots.Say(m_Me, Pick($"{j.label} 내가 보고 올게", $"{j.label}에 뭐 있는지 볼게")); break;
                 case CoopControl.BotJobKind.Lock: CoopBots.Say(m_Me, Pick($"{j.label} 내가 열게", $"{j.label} 쪽 내가 갈게")); break;
+                default: CoopBots.Say(m_Me, ChapterJobs.SayFor(j)); break;
             }
         }
 
@@ -358,18 +367,27 @@ namespace RobotPretend
 
         void DoJob()
         {
-            if (!MoveTo(m_Job.pos, 1.0f)) return;
-            FaceToward(m_Job.pos);
+            float arrive = m_Job.kind == CoopControl.BotJobKind.Knock ? 2.5f : m_Job.kind == CoopControl.BotJobKind.Stand ? 0.7f : 1.0f;
+            if (!MoveTo(m_Job.pos, arrive)) return;
+            if (m_Job.kind != CoopControl.BotJobKind.Stand) FaceToward(m_Job.pos);
             if (Time.time < m_NextUse) return;
             switch (m_Job.kind)
             {
                 case CoopControl.BotJobKind.Hold: m_NextUse = Time.time + 1.4f; break;
-                case CoopControl.BotJobKind.Switch: m_NextUse = Time.time + 1.2f; break;
+                case CoopControl.BotJobKind.Switch:
+                case CoopControl.BotJobKind.Repeat: m_NextUse = Time.time + 1.2f; break;
+                case CoopControl.BotJobKind.Stand: m_NextUse = Time.time + 2f; break;
                 default: m_NextUse = Time.time + 3f; break;
+            }
+            if (m_Job.kind == CoopControl.BotJobKind.Knock)
+            {
+                m_Me.BotKnock();
+                Unclaim(); m_Task = Task.Routine; m_NextThink = Time.time + 2f;
+                return;
             }
             string say = CoopControl.ServerBotUse(m_Me, m_Job);
             if (!string.IsNullOrEmpty(say)) CoopBots.Say(m_Me, say, true);
-            if (m_Job.kind == CoopControl.BotJobKind.Read || m_Job.kind == CoopControl.BotJobKind.Lock || m_Job.kind == CoopControl.BotJobKind.Distract)
+            if (m_Job.kind == CoopControl.BotJobKind.Read || m_Job.kind == CoopControl.BotJobKind.Lock || m_Job.kind == CoopControl.BotJobKind.Distract || m_Job.kind == CoopControl.BotJobKind.Press)
             { Unclaim(); m_Task = Task.Routine; m_NextThink = Time.time + 0.5f; }
         }
 
@@ -447,6 +465,8 @@ namespace RobotPretend
             Vector3 to = Flat(target - me);
             if (to.magnitude <= arrive && Mathf.Abs(target.y - me.y) < 1.8f) { m_StuckFor = 0f; return true; }
             if (m_Me.Suspicion != null && m_Me.Suspicion.IsSeen) Run = false;
+            // 6챕터 검문소: 운반 교대가 아니면 앞에서 기다린다
+            if (Ch6Control.BotMustWait(me, target)) { m_StuckFor = 0f; FaceToward(target); return false; }
             Vector3 dir = to.normalized;
             Vector3 eyeLow = me + Vector3.up * 0.45f, eyeHigh = me + Vector3.up * 1.5f;
             bool lowBlocked = Physics.Raycast(eyeLow, dir, 0.9f, ~0, QueryTriggerInteraction.Ignore);

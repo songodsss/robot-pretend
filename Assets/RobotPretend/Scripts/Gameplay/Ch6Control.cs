@@ -65,6 +65,31 @@ namespace RobotPretend
             }
         }
 
+        public bool VaultOpen => m_VaultOpen.Value;
+        public Transform VaultPanel => vaultPanel;
+        public bool IndexFound => ClueDirector.IsFoundId(indexClueId);
+
+        /// <summary>서버: AI가 금고 패널에서 재생을 시작한다 (색인 단서를 팀이 찾은 뒤에만).</summary>
+        public bool ServerBotStartPlay(RobotPlayer bot)
+        {
+            if (!Active || bot == null || m_VaultOpen.Value || m_PlayStart.Value >= 0) return false;
+            if (!IndexFound || !NearPanel(bot.transform.position)) return false;
+            m_Player.Value = bot.PlayerId;
+            m_PlayStart.Value = GameClock.Now;
+            PlayRpc();
+            return true;
+        }
+
+        /// <summary>AI: 지금 검문소를 지나가면 안 되는가 (운반 교대가 아닐 때 반대쪽으로 가려 할 때).</summary>
+        public static bool BotMustWait(Vector3 pos, Vector3 target)
+        {
+            var c = Instance;
+            if (!Active || QueueTime || c.gateZone == null) return false;
+            Vector3 a = c.gateZone.InverseTransformPoint(pos), b = c.gateZone.InverseTransformPoint(target);
+            if (Mathf.Sign(a.x) == Mathf.Sign(b.x)) return false;
+            return Mathf.Abs(a.x) < c.gateSize.x / 2f + 2.5f && Mathf.Abs(a.z) < c.gateSize.z / 2f + 2f;
+        }
+
         void Awake() { Instance = this; }
         public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
 
