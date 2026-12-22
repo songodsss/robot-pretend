@@ -34,6 +34,75 @@ namespace RobotPretend
         readonly NetworkVariable<float> m_Progress = new NetworkVariable<float>(0f);
         readonly NetworkVariable<byte> m_Down = new NetworkVariable<byte>(0);
         readonly NetworkVariable<bool> m_Awake = new NetworkVariable<bool>(false);
+        readonly NetworkVariable<byte> m_Named = new NetworkVariable<byte>(0);     // 이름을 되찾은 자리 (비트)
+        readonly NetworkVariable<bool> m_NameAsk = new NetworkVariable<bool>(false); // "이름은 네가 직접 말해" 뒤
+        readonly NetworkVariable<bool> m_DoorOpen = new NetworkVariable<bool>(false); // 공장 문 (안에서 잠겨 있다)
+        float m_NameAskAt, m_AwakeAt;
+
+        /// <summary>그 자리가 챕터 10에서 이름을 되찾았나 (머리 위 번호 대신 이름).</summary>
+        public static bool NamedSlot(int slot) => Instance != null && Instance.IsSpawned && slot >= 0 && slot < 4 && (Instance.m_Named.Value & (1 << slot)) != 0;
+        /// <summary>공장 문이 열렸나 (챕터 10을 끝내려면 필요).</summary>
+        public static bool DoorOpen => Instance == null || !Instance.IsSpawned || Instance.m_DoorOpen.Value;
+
+        bool AllHumansNamed()
+        {
+            foreach (var p in RobotPlayer.All)
+                if (p != null && !p.IsBot && (m_Named.Value & (1 << p.Slot)) == 0) return false;
+            return true;
+        }
+
+        [Rpc(SendTo.Server)]
+        void SayNameRpc(RpcParams rpcParams = default)
+        {
+            if (!m_NameAsk.Value) return;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) ServerName(p.Slot);
+        }
+
+        void ServerName(int slot)
+        {
+            if (slot < 0 || slot > 3 || (m_Named.Value & (1 << slot)) != 0) return;
+            m_Named.Value |= (byte)(1 << slot);
+            NamedRpc(slot);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void NamedRpc(int slot)
+        {
+            if (RobotTalk.Instance == null) return;
+            RobotTalk.Instance.ShowLine(PlayerMemories.Units[slot], PlayerMemories.Names[slot] + ".", 3.5f);
+            if (slot == PlayerMemories.Doha) StartCoroutine(Later(3.8f, "김도윤", "...왔어? 차 시동 안 껐지.", 4.5f));
+        }
+
+        [Rpc(SendTo.Server)]
+        void OpenDoorRpc(RpcParams rpcParams = default)
+        {
+            if (!m_Awake.Value || m_DoorOpen.Value) return;
+            RobotPlayer who = null;
+            foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) who = p;
+            if (who == null || !CanOpenDoor(who) || !NearDoor(who.transform.position)) return;
+            ServerOpenDoor();
+        }
+
+        void ServerOpenDoor()
+        {
+            m_DoorOpen.Value = true;
+            DoorRpc();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void DoorRpc()
+        {
+            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("", "(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 아침이다.)", 5f);
+        }
+
+        /// <summary>그날 밤 문을 연 사람(U-19)이 이번에도 연다. 맡은 사람이 없으면 아무나.</summary>
+        static bool CanOpenDoor(RobotPlayer p) => p != null && !p.IsBot && (p.Slot == PlayerMemories.Haram || !PlayerMemories.HumanInSlot(PlayerMemories.Haram));
+        static bool NearDoor(Vector3 pos)
+        {
+            var exit = ExitZone.Instance;
+            return exit != null && (exit.Contains(pos) || Vector3.Distance(pos, exit.transform.position) < 5f);
+        }
 
         bool m_WasPlaying;
         bool m_U01Shown = true;
@@ -58,7 +127,7 @@ namespace RobotPretend
         public void ServerReset()
         {
             if (!IsServer) return;
-            m_Progress.Value = 0f; m_NamesSaid = 0;
+            m_Progress.Value = 0f; m_NamesSaid = 0; m_Named.Value = 0; m_NameAsk.Value = false; m_DoorOpen.Value = false;
             m_Down.Value = 0;
             m_Awake.Value = false;
             m_NextKnockout = GameClock.Now + 12f;
@@ -127,6 +196,7 @@ namespace RobotPretend
             Vector3 d = u01.transform.position - pos; d.y = 0f;
             if (d.magnitude > knockRange) return;
             m_Awake.Value = true;
+            m_AwakeAt = Time.time;
             AwakeRpc();
         }
 
@@ -144,6 +214,8 @@ namespace RobotPretend
             bool playing = Active;
             if (playing && !m_WasPlaying) ServerReset();
             m_WasPlaying = playing;
+            // 공장 문: 맡은 사람이 자리를 비워도 막히지 않게 20초 뒤에는 저절로 풀린다
+            if (playing && m_Awake.Value && !m_DoorOpen.Value && Time.time - m_AwakeAt > 20f) ServerOpenDoor();
             if (!playing || BroadcastDone) return;
 
             // 오르도가 중계기를 하나씩 끈다
@@ -161,7 +233,19 @@ namespace RobotPretend
             if (!guarded || !CoopControl.Ch10Ready) return;
             m_Progress.Value = Mathf.Min(1f, m_Progress.Value + Time.deltaTime / Mathf.Max(10f, broadcastSeconds));
             // 방송이 나오는 동안 한서진의 목소리가 이름을 하나씩 부른다
-            while (m_NamesSaid < Names.Length && m_Progress.Value >= (m_NamesSaid + 1f) / (Names.Length + 1.5f)) NameRpc(m_NamesSaid++);
+            while (m_NamesSaid < Names.Length && m_Progress.Value >= (m_NamesSaid + 1f) / (Names.Length + 1.5f))
+            {
+                NameRpc(m_NamesSaid++);
+                if (m_NamesSaid == Names.Length) { m_NameAsk.Value = true; m_NameAskAt = Time.time; }
+            }
+            // 이름은 네가 직접 말해: 사람은 각자 키를 누르고, 보조 유닛은 잠시 뒤 스스로. 네 명이 다 말해야 방송이 끝난다 (20초 뒤에는 넘어간다)
+            if (m_NameAsk.Value)
+            {
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && p.IsBot && Time.time - m_NameAskAt > 2.5f + p.Slot * 1.5f) ServerName(p.Slot);
+                bool waiting = !AllHumansNamed() && Time.time - m_NameAskAt < 20f;
+                if (waiting) m_Progress.Value = Mathf.Min(m_Progress.Value, 0.97f);
+            }
             if (BroadcastDone) { m_Down.Value = 0; DoneRpc(); }
         }
 
@@ -241,9 +325,30 @@ namespace RobotPretend
             }
         }
 
+        void LateUpdate()
+        {
+            if (!Active || CutscenePlayer.Playing) return;
+            var me = RobotPlayer.Local;
+            if (me == null || me.IsBot || !GameInput.InteractPressed) return;
+            if (m_NameAsk.Value && !NamedSlot(me.Slot)) SayNameRpc();
+            else if (m_Awake.Value && !m_DoorOpen.Value && CanOpenDoor(me) && NearDoor(me.transform.position)) OpenDoorRpc();
+        }
+
         void OnGUI()
         {
             if (!Active || CutscenePlayer.Playing) return;
+            var meP = RobotPlayer.Local;
+            if (meP != null && !meP.IsBot)
+            {
+                string ask = m_NameAsk.Value && !NamedSlot(meP.Slot) ? "[F] 내 이름 말하기"
+                    : m_Awake.Value && !m_DoorOpen.Value && CanOpenDoor(meP) && NearDoor(meP.transform.position) ? "[F] 공장 문 잠금쇠 풀기" : null;
+                if (ask != null)
+                {
+                    var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(22 * Screen.height / 1080f), richText = true };
+                    st.normal.textColor = new Color(1f, 0.9f, 0.6f);
+                    GUI.Label(new Rect(0, Screen.height * 0.6f, Screen.width, 40), GameInput.Localize(ask), st);
+                }
+            }
             if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };
             float ui = Screen.height / 1080f;
             m_Style.fontSize = Mathf.RoundToInt(24 * ui);

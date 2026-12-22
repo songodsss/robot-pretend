@@ -231,7 +231,7 @@ namespace RobotPretend
         public Vector3 HeadPoint => transform.position + Vector3.up * 1.65f;
 
         /// <summary>화면에 보일 유닛 번호. U-07, U-11, U-15 ...</summary>
-        public string UnitName => m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + Slot * 4:00}";
+        public string UnitName => Ch10Control.NamedSlot(Slot) ? PlayerMemories.Names[Slot] : m_Suspicion != null && m_Suspicion.Plate > 0 ? $"U-{m_Suspicion.Plate:00}" : $"U-{7 + Slot * 4:00}";
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>

@@ -310,7 +310,7 @@ namespace RobotPretend
 
             // 챕터 5: 납치된 동료를 구하기 전에는 출발 못 한다
             bool rescuePending = (Chapter == 5 && Ch5Control.Instance != null && Ch5Control.Instance.RescuePending)
-                || (Chapter == Ch10Control.Chapter && !Ch10Control.U01Awake); // 챕터 10: 방송을 끝내고 U-01을 깨워야 끝난다
+                || (Chapter == Ch10Control.Chapter && (!Ch10Control.U01Awake || !Ch10Control.DoorOpen)); // 챕터 10: 방송을 끝내고 U-01을 깨우고, 공장 문을 열어야 끝난다
             if (CurrentState == State.Playing && m_Delivered.Value >= RequiredParts && !rescuePending)
                 m_State.Value = (byte)State.Assembling;
 

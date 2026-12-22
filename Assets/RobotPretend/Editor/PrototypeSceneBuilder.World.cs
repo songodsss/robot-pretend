@@ -983,6 +983,13 @@ namespace RobotPretend.EditorTools
             knock.soundPoint = knockAt;
             knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 북쪽 보급실 쪽이다.)" };
 
+            var hideTrace = Clue("ch1_i_trace", "보급실 문의 잠금쇠", false, ClueTrigger.Mode.Look, sup.FromCorner(3f, 1.2f, 1.1f), 1f);
+            hideTrace.place = "보급실 · 문 안쪽과 선반 뒤";
+            hideTrace.lookDistance = 5f;
+            hideTrace.lookAngle = 15f;
+            hideTrace.lookSeconds = 2f;
+            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(선반 뒤 바닥에 누가 웅크렸던 자국이 네 개 남아 있다.)" };
+
             var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, sup.FromCorner(14.4f, 10.4f, 0.08f), 1f);
             vent.place = "보급실 · 바닥 환기구";
             vent.lookDistance = 6f;
@@ -1973,6 +1980,12 @@ namespace RobotPretend.EditorTools
             gateClue.lines = new[] { "(게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)", "(테이프 서랍 냄새. 먼지와 자석 냄새.)" };
 
             // ---- 색인 단말기 (보관소 입구 책상) ----
+            var convRec = Clue("ch6_h_conversion", "변환 기록", false, ClueTrigger.Mode.Interact, AR(4.6f, 1.4f, 1.2f), 1.6f);
+            convRec.chapter = ch;
+            convRec.speaker = "보관소 기록";
+            convRec.place = "기록 보관소 · 색인 단말기 옆";
+            convRec.lines = new[] { "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장." };
+
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;
             index.place = "기록 보관소 · 1층 입구 책상";
@@ -2382,10 +2395,10 @@ namespace RobotPretend.EditorTools
             // ---- 숨은 기록 8-B: 자원자 기록 보관소 (지하 1층, 계단실 B1 → 물류동 B1 복도) ----
             if (ab1 != null)
             {
-                var myform = Clue("ch8_h_myform", "내 신청서", false, ClueTrigger.Mode.Interact, ab1.FromCorner(19.6f, 9f, 1.0f), 1.5f);
+                var myform = Clue("ch8_h_myform", "신청서 네 장", false, ClueTrigger.Mode.Interact, ab1.FromCorner(19.6f, 9f, 1.0f), 1.5f);
                 myform.chapter = ch;
                 myform.place = "자원자 기록 보관소 · 동쪽 서고";
-                myform.lines = new[] { "(U-07의 신청서. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져서 읽을 수 없다.)", "\"지원 이유: 더 이상 지치고 싶지 않아서.\"" };
+                myform.lines = new[] { "(신청서 네 장. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)", "U-07 · 지원 이유: 더 이상 지치고 싶지 않아서.", "U-11 · 지원 이유: 동생 옆자리로 배정해 주십시오.", "U-15 · 지원 이유: 이름표 걷는 일을 그만하고 싶어서.", "U-19 · 지원 이유: 엄마가 걱정하지 않게." };
 
                 var panel = Clue("ch8_g_log8b", "서고 뒤 기록 8-B", false, ClueTrigger.Mode.Interact, ab1.FromCorner(21.2f, 9f, 1.0f), 1.5f);
                 panel.chapter = ch;
