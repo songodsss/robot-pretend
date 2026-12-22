@@ -46,6 +46,7 @@ namespace RobotPretend
         double m_KidnapAt = -1;
         bool m_WasPlaying;
         bool m_Entering;
+        public static bool Typing => Instance != null && Instance.m_Entering;
         string m_Typed = "";
         bool m_CodeRevealedHere;
         string m_Flash; float m_FlashUntil;

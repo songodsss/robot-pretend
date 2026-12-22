@@ -395,6 +395,15 @@ namespace RobotPretend
         /// </summary>
         void ServerFullScan()
         {
+            // 작업 할당량을 못 채운 유닛은 검사 전에 의심이 오른다
+            int lazy = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                var s = p.Suspicion;
+                if (s == null || s.IsDetained || s.IsBrainwashed || p.Has(RobotPlayer.Flag.InTutorial)) continue;
+                if (!s.QuotaMet) { s.Add(s.quotaMissPenalty); lazy++; }
+            }
+            if (lazy > 0) AnnounceRpc(6, lazy);
             int passed = 0;
             foreach (var p in RobotPlayer.All)
             {
@@ -404,6 +413,7 @@ namespace RobotPretend
                 if ((sus.Value < scanPassBelow || p.IsDisguised) && atBench) { passed++; sus.ServerScanPassed(); } // 스캔 위장 중이면 정상 유닛으로 찍힌다
                 else sus.ServerDetain();
             }
+            foreach (var p in RobotPlayer.All) if (p.Suspicion != null) p.Suspicion.ServerResetQuota(); // 다음 사이클 할당량은 새로
             if (passed > 0)
             {
                 m_CheckpointCycle.Value = m_CycleIndex.Value + 1;
@@ -422,6 +432,7 @@ namespace RobotPretend
             else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
+            else if (code == 6) { m_Toast = $"작업 할당량 미달 유닛 {value}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요"; m_ToastUntil = Time.time + 5f; return; }
             m_ToastUntil = Time.time + 5f;
         }
 

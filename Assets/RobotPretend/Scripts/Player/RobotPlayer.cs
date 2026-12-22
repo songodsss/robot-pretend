@@ -306,6 +306,7 @@ namespace RobotPretend
             {
                 if (Can(Ability.Work)) HandleWork();
                 if (Can(Ability.Interact) && GameInput.InteractPressed) HandleInteract();
+                if (Can(Ability.Interact)) HandleSlots();
                 if (Can(Ability.Interact) && GameInput.KnockPressed && Time.time >= m_KnockReadyAt)
                 {
                     m_KnockReadyAt = Time.time + 3f;
@@ -364,7 +365,11 @@ namespace RobotPretend
             {
                 m_WorkIndex = (m_WorkIndex + 1) % s_WorkPattern.Length;
                 m_WorkingUntil = Time.time + 1.6f;
-                if (m_WorkIndex == 0) WorkCyclesCompleted++;
+                if (m_WorkIndex == 0)
+                {
+                    WorkCyclesCompleted++;
+                    if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc();
+                }
             }
             else
             {
@@ -446,6 +451,24 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>숫자 키 1~5: 소지품 칸. 들고 있는 작은 부품은 넣고, 손이 비었으면 그 칸 것을 꺼낸다.</summary>
+        void HandleSlots()
+        {
+            // 숫자 키를 다른 데 쓰는 중이면 (로봇 질문 답, 관제실 암호, 시야 메모) 소지품을 건드리지 않는다
+            if ((RobotTalk.Instance != null && RobotTalk.Instance.IsAsking) || Ch5Control.Typing || VisionMemo.Picking) return;
+            int slot = GameInput.SlotPressed;
+            if (slot < 0) return;
+            Part held = null;
+            foreach (var part in Part.All) if (part.IsHeldBy(OwnerClientId)) { held = part; break; }
+            if (held != null)
+            {
+                if (!held.IsHeavy) held.StashRpc((byte)slot);
+                return;
+            }
+            var inSlot = Part.StashedIn(OwnerClientId, slot);
+            if (inSlot != null) inSlot.UnstashRpc();
+        }
+
         /// <summary>HUD에 띄울 "F: ..." 안내 문구.</summary>
         public string GetInteractHint()
         {
@@ -453,7 +476,7 @@ namespace RobotPretend
                 if (part.IsHeldBy(OwnerClientId))
                     return part.IsHeavy && Carry == CarryKind.HeavyAlone
                         ? $"[F] {part.DisplayName} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)"
-                        : $"[F] {part.DisplayName} 내려놓기";
+                        : $"[F] {part.DisplayName} 내려놓기   [1~5] 소지품에 넣기";
 
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)

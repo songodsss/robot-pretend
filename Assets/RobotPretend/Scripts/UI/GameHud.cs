@@ -104,6 +104,14 @@ namespace RobotPretend
             // ---- 왼쪽 아래: 내 상태 ----
             float bx = 30, by = H - 190;
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 182));
+            if (sus != null && director != null && director.IsPlaying && !inTutorial)
+            {
+                // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 Q→E→Q 한 번 = 1개)
+                ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
+                string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.workQuota} 완료</color>"
+                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 전수 검사 전까지 조립 블록에 작업대에서</color>";
+                Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
+            }
             Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
             var voice = local.GetComponent<VoiceChat>();
             if (voice != null)
@@ -215,7 +223,11 @@ namespace RobotPretend
                 hint = (hint != null ? hint + "\n" : "") + $"{work}: 다음 키 [{next}]  (Q → E → Q 순서로 나사 조이기)";
             }
             if (local.Has(RobotPlayer.Flag.Charging)) hint = (hint != null ? hint + "\n" : "") + "<color=#66eeff>충전 중...</color>";
-            if (hint != null) Label(new Rect(w / 2 - 500, H - 210, 1000, 80), hint, 22, TextAnchor.LowerCenter);
+            bool asking = RobotTalk.Instance != null && RobotTalk.Instance.IsAsking;
+            if (hint != null && !asking) DrawInteractPrompt(w, hint);
+
+            // ---- 맨 아래 가운데: 소지품 칸 1~5 ----
+            DrawHotbar(w, local, director);
 
             // ---- 자막 (음성 기록) ----
             string line = director != null ? director.GetVoiceLogLine() : null;
@@ -227,9 +239,9 @@ namespace RobotPretend
             }
             if (line != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 120, 1120, 70));
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 190, 1120, 70));
                 string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
-                Label(new Rect(w / 2 - 540, H - 116, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
+                Label(new Rect(w / 2 - 540, H - 186, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
             }
 
             // ---- 로봇 말투 시험 / 오르도 방송 ----
@@ -300,6 +312,54 @@ namespace RobotPretend
         float m_StackY = 150f;
 
         /// <summary>가운데 알림 한 줄. y는 무시하고 앞 알림 바로 아래에 쌓는다.</summary>
+        /// <summary>상호작용 안내: 화면 가운데 조준점 아래에 눈에 띄는 버튼 모양으로 (대화창과 안 겹치게).</summary>
+        void DrawInteractPrompt(float w, string hint)
+        {
+            string[] lines = hint.Split('\n');
+            float lineH = 34f;
+            float boxH = lines.Length * lineH + 20f;
+            float y = H * 0.58f;
+            var r = new Rect(w / 2 - 430, y, 860, boxH);
+            ConnectionMenu.PanelBox(r);
+            // 왼쪽 강조 띠 (살짝 깜빡인다)
+            var oc = GUI.color;
+            GUI.color = new Color(1f, 0.8f, 0.25f, 0.75f + 0.25f * Mathf.Sin(Time.time * 5f));
+            GUI.DrawTexture(new Rect(r.x, r.y, 6, r.height), m_White);
+            GUI.color = oc;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string t = lines[i];
+                // [F] 같은 키 표시를 크게, 금색으로
+                t = System.Text.RegularExpressions.Regex.Replace(t, @"\[([^\]]{1,6})\]", "<color=#ffd36b><b>[$1]</b></color>");
+                Label(new Rect(r.x + 20, r.y + 10 + i * lineH, r.width - 40, lineH), t, i == 0 ? 26 : 21, TextAnchor.MiddleCenter);
+            }
+        }
+
+        /// <summary>소지품 칸 1~5. 작은 부품을 넣어 두는 곳. 열쇠 물건(출입 해킹기)은 빈 칸에 금색으로 보인다.</summary>
+        void DrawHotbar(float w, RobotPlayer local, ChapterDirector director)
+        {
+            const float size = 72f, gap = 8f;
+            float total = Part.SlotCount * size + (Part.SlotCount - 1) * gap;
+            float x0 = w / 2 - total / 2, y = H - size - 16f;
+            string held = null;
+            foreach (var p in Part.All) if (p.IsHeldBy(local.OwnerClientId)) { held = p.DisplayName; break; }
+            bool keyItem = director != null && director.Chapter == 1 && director.HatchOpen && !director.GateKeyUsed && ChapterGate.For(1) != null && ChapterGate.For(1).NeedsKey;
+            bool keyShown = false;
+            for (int i = 0; i < Part.SlotCount; i++)
+            {
+                var r = new Rect(x0 + i * (size + gap), y, size, size);
+                ConnectionMenu.PanelBox(r);
+                Label(new Rect(r.x + 5, r.y + 2, 20, 20), (i + 1).ToString(), 15, TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.6f));
+                var part = Part.StashedIn(local.OwnerClientId, i);
+                string name = part != null ? part.DisplayName : null;
+                Color c = Color.white;
+                if (name == null && keyItem && !keyShown) { name = "출입\n해킹기"; c = new Color(1f, 0.83f, 0.35f); keyShown = true; }
+                if (name != null) Label(new Rect(r.x + 3, r.y + 18, size - 6, size - 22), name, 15, TextAnchor.MiddleCenter, c);
+            }
+            if (held != null)
+                Label(new Rect(x0, y - 30, total, 26), $"손: <color=#ffd36b>{held}</color>", 18, TextAnchor.MiddleCenter);
+        }
+
         void Banner(float w, float y, string text, Color color, float height = 70f)
         {
             y = m_StackY;
@@ -342,9 +402,9 @@ namespace RobotPretend
 
             if (tut.VoiceLine != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 200, 1120, 96));
-                Label(new Rect(w / 2 - 540, H - 196, 1080, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
-                Label(new Rect(w / 2 - 540, H - 166, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 206, 1120, 96));
+                Label(new Rect(w / 2 - 540, H - 202, 1080, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
+                Label(new Rect(w / 2 - 540, H - 172, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
             }
 
             if (tut.Prompt != null)

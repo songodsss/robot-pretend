@@ -260,9 +260,33 @@ namespace RobotPretend
         }
 
         /// <summary>서버 전용: 체크포인트에서 다시. 게이지는 기록선으로 돌아가고 기록은 남는다.</summary>
+        // ---- 작업 할당량: 사이클마다 조립 블록에 작업대에서 정해진 개수 이상 만들어야 한다 ----
+        [Tooltip("사이클마다 만들어야 하는 부품 수 (Q→E→Q 한 번 = 1개)")]
+        public int workQuota = 6;
+        [Tooltip("전수 검사 때 할당량을 못 채웠으면 오르는 의심")]
+        public float quotaMissPenalty = 20f;
+        readonly NetworkVariable<byte> m_QuotaDone = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public int QuotaDone => m_QuotaDone.Value;
+        public bool QuotaMet => m_QuotaDone.Value >= workQuota;
+
+        /// <summary>작업대에서 Q→E→Q를 한 번 끝냈다 (조립 블록 중에만 할당량에 센다).</summary>
+        [Rpc(SendTo.Server)]
+        public void ReportWorkCycleRpc()
+        {
+            var dir = ChapterDirector.Instance;
+            if (dir == null || !dir.IsPlaying || m_Detained.Value) return;
+            if (dir.CurrentSlot.kind != WorkSchedule.Kind.Work) return;
+            if (Workstation.FindNear(transform.position) == null) return;
+            if (m_QuotaDone.Value < 250) m_QuotaDone.Value++;
+        }
+
+        public void ServerResetQuota() { if (IsServer) m_QuotaDone.Value = 0; }
+
         public void ServerResetToRecord()
         {
             if (!IsServer) return;
+            m_QuotaDone.Value = 0;
             m_Brainwashed.Value = false;
             m_Plate.Value = 0;
             m_KeyCharged.Value = true;
@@ -349,6 +373,7 @@ namespace RobotPretend
         public void ServerResetAll()
         {
             if (!IsServer) return;
+            m_QuotaDone.Value = 0;
             m_Brainwashed.Value = false;
             m_Plate.Value = 0;
             m_KeyCharged.Value = true;
