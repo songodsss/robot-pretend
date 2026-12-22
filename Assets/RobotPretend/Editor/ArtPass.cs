@@ -380,7 +380,7 @@ namespace RobotPretend.EditorTools
                     rooms++;
                     if (a.passage && (a.id.StartsWith("hall_") || a.id.StartsWith("tunnel_") || a.id.StartsWith("pass_")))
                     { DressHall(a, act); halls++; }
-                    if (a.id == "assembly") HeroLook.Apply(a); // 영상 느낌 완성본 (은률 님 확인 뒤 다른 방에도)
+                    if (HeroLook.Rooms.Contains(a.id)) HeroLook.Apply(a); // 영상 느낌 완성본 (은률 님 확인 뒤 다른 방에도)
                 }
             }
             finally { s_Quiet = false; }
@@ -594,6 +594,50 @@ namespace RobotPretend.EditorTools
             Swap(model, new Vector3(b.center.x, b.min.y, b.center.z), yaw, fitSz, outRoot);
             r.enabled = false;
             return true;
+        }
+
+        /// <summary>
+        /// 방에 놓인 예전 키트 모델(직접 만든 단순한 선반 · 상자, 노란 보가 달림)을 팩 모델로 바꾼다.
+        /// 키트 물체의 충돌체는 그대로 두고 겉모습만 끈다.
+        /// </summary>
+        internal static int KitToPack(RoomAnchor a, Transform outRoot)
+        {
+            if (!PacksPresent || a == null) return 0;
+            int n = 0;
+            foreach (Transform t in a.GetComponentsInChildren<Transform>(true))
+            {
+                string m = t.name;
+                if (m != "shelf_full" && m != "shelf_empty" && m != "crate_single" && m != "crate_stack" && m != "pallet_boxes") continue;
+                var rends = t.GetComponentsInChildren<MeshRenderer>();
+                if (rends.Length == 0 || !rends[0].enabled) continue;
+                Bounds b = rends[0].bounds;
+                foreach (var r in rends) b.Encapsulate(r.bounds);
+                float yaw = t.eulerAngles.y;
+                Vector3 bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+                Vector3 fwd = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                switch (m)
+                {
+                    case "shelf_full":
+                        Swap("E/Prop_Shelves_WideTall", bottom, yaw, new Vector3(2.35f, 2.9f, 0.95f), outRoot);
+                        break;
+                    case "shelf_empty":
+                        Swap("E/Prop_Shelves_WideShort", bottom, yaw, new Vector3(2.35f, 1.6f, 0.95f), outRoot);
+                        break;
+                    case "crate_single":
+                        Swap("E/Prop_Crate", bottom, yaw, new Vector3(0.95f, 0.95f, 0.95f), outRoot);
+                        break;
+                    case "crate_stack":
+                        Swap("E/Prop_Crate_Large", bottom, yaw, new Vector3(1.9f, 1.15f, 1f), outRoot);
+                        Swap("E/Prop_Crate", bottom + Vector3.up * 1.15f - fwd * 0.4f, yaw + 12f, new Vector3(0.85f, 0.85f, 0.85f), outRoot);
+                        break;
+                    case "pallet_boxes":
+                        Swap("E/Prop_Crate_Tarp", bottom, yaw, new Vector3(1.2f, 1f, 1f), outRoot);
+                        break;
+                }
+                foreach (var r in rends) r.enabled = false;
+                n++;
+            }
+            return n;
         }
 
         static void Swap(string model, Vector3 bottom, float yaw, Vector3 fit, Transform parent)
