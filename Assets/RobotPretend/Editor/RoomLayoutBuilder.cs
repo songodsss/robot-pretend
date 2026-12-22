@@ -602,6 +602,21 @@ namespace RobotPretend.EditorTools
             cage.SetParent(parent, false);
             cage.localPosition = V(it.p);
             float hx = size.x / 2, hz = size.z / 2;
+            if (it.kind == "hoist")
+            {
+                // 손으로 만든 줄 도르래 판: 나무 판 + 네 귀퉁이 쇠줄 (기계 승강기로 안 보이게, 숨은 기지 출입구)
+                Child(PrimitiveType.Cube, "Floor", cage, new Vector3(0, -0.06f, 0), new Vector3(size.x, 0.12f, size.z), "Wood", null, true);
+                for (int k = 0; k < 4; k++)
+                    Child(PrimitiveType.Cube, "Plank", cage, new Vector3(-hx + (k + 0.5f) * size.x / 4f, 0.005f, 0), new Vector3(size.x / 4f - 0.03f, 0.01f, size.z), k % 2 == 0 ? "Wood" : "Rust");
+                foreach (var o in new[] { new Vector3(hx - 0.08f, 0, hz - 0.08f), new Vector3(-hx + 0.08f, 0, hz - 0.08f), new Vector3(hx - 0.08f, 0, -hz + 0.08f), new Vector3(-hx + 0.08f, 0, -hz + 0.08f) })
+                    Child(PrimitiveType.Cube, "Chain", cage, o + Vector3.up * 1.8f, new Vector3(0.03f, 3.6f, 0.03f), "DarkSteel");
+                var hp = cage.gameObject.AddComponent<TourPlatform>();
+                if (it.stops != null && it.stops.Length >= 2) hp.stops = it.stops;
+                hp.speed = it.speed > 0 ? it.speed : 1f;
+                hp.dwell = it.dwell > 0 ? it.dwell : 6f;
+                if (!s_Game && !string.IsNullOrEmpty(it.label)) Label(it.label, V(it.p) + new Vector3(0, 2.4f, -hz - 0.3f), new Color(1f, 0.8f, 0.3f), parent, 0.07f);
+                return;
+            }
             Child(PrimitiveType.Cube, "Floor", cage, new Vector3(0, -0.06f, 0), new Vector3(size.x, 0.12f, size.z), "Grate", null, true);
             Child(PrimitiveType.Cube, "Roof", cage, new Vector3(0, size.y, 0), new Vector3(size.x, 0.12f, size.z), "Mustard", null, true);
             foreach (var o in new[] { new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
