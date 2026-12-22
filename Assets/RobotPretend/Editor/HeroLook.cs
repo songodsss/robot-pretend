@@ -228,14 +228,15 @@ namespace RobotPretend.EditorTools
                 var b = mr.bounds;
                 bool floor = b.max.y - floorY < 0.35f && b.size.x > 1.5f && b.size.z > 1.5f;
                 bool wall = !floor && b.size.y > 2f && (b.size.x < 0.8f || b.size.z < 0.8f);
-                if (!floor && !wall) continue;
+                bool metal = !floor && !wall && IsTrimMetal(mr.sharedMaterial);
+                if (!floor && !wall && !metal) continue;
                 var mats = mr.sharedMaterials;
                 bool changed = false;
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var m = mats[i];
                     if (m == null || !m.HasProperty("_BaseColor")) continue;
-                    mats[i] = Variant(m, floor, grime);
+                    mats[i] = Variant(m, floor ? Kind.Floor : wall ? Kind.Wall : Kind.Metal, grime);
                     changed = true;
                 }
                 if (changed) { mr.sharedMaterials = mats; n++; }
@@ -243,10 +244,32 @@ namespace RobotPretend.EditorTools
             return n;
         }
 
-        static Material Variant(Material src, bool floor, Texture2D grime)
+        enum Kind { Floor, Wall, Metal }
+        const string Acg = "Assets/RobotPretend/Art/Textures/AmbientCG/";
+
+        /// <summary>난간 · 문틀 · 보처럼 어두운 금속으로 칠한 것 (PR 79 기준).</summary>
+        static bool IsTrimMetal(Material m) => m != null && (m.name.Contains("Mustard") || m.name.Contains("SafetyYellow") || m.name.Contains("DarkSteel") || m.name.Contains("Cage"));
+
+        /// <summary>
+        /// ambientCG(CC0) 사실 재질을 "약하게" 섞는다: 색은 빼고 대비를 낮춘 디테일 맵 + 약한 노멀.
+        /// 단순한 저폴리 그림체가 묻히지 않게 (바닥 Concrete031, 벽 PaintedMetal012, 금속 MetalPlates013).
+        /// </summary>
+        static (Texture2D albedo, Texture2D normal, float scale, float nScale, Vector2 tiling) DetailFor(Kind k, Texture2D grime)
         {
+            string n = k == Kind.Floor ? "Concrete031" : k == Kind.Wall ? "PaintedMetal012" : "MetalPlates013";
+            var a = AssetDatabase.LoadAssetAtPath<Texture2D>(Acg + n + "_Detail.png");
+            var nm = AssetDatabase.LoadAssetAtPath<Texture2D>(Acg + n + "_Normal.png");
+            if (a == null) return (grime, null, k == Kind.Floor ? 1f : 0.8f, 0f, k == Kind.Floor ? new Vector2(0.6f, 0.6f) : new Vector2(0.45f, 0.45f));
+            return k == Kind.Floor ? (a, nm, 0.8f, 0.35f, new Vector2(0.5f, 0.5f))
+                 : k == Kind.Wall ? (a, nm, 0.6f, 0.25f, new Vector2(0.4f, 0.4f))
+                 : (a, nm, 0.9f, 0.4f, new Vector2(1f, 1f));
+        }
+
+        static Material Variant(Material src, Kind kind, Texture2D grime)
+        {
+            bool floor = kind == Kind.Floor;
             if (s_Variants.TryGetValue(src, out var v)) return v;
-            string path = $"{Dir}/{src.name}_{(floor ? "Floor" : "Wall")}.mat";
+            string path = $"{Dir}/{src.name}_{kind}.mat";
             v = new Material(src) { name = Path.GetFileNameWithoutExtension(path) };
             if (floor)
             {
@@ -255,11 +278,17 @@ namespace RobotPretend.EditorTools
                 if (v.HasProperty("_Glossiness")) v.SetFloat("_Glossiness", 0.68f);
                 if (v.HasProperty("_Metallic")) v.SetFloat("_Metallic", 0.05f);
             }
-            if (grime != null && v.HasProperty("_DetailAlbedoMap"))
+            var det = DetailFor(kind, grime);
+            if (det.albedo != null && v.HasProperty("_DetailAlbedoMap"))
             {
-                v.SetTexture("_DetailAlbedoMap", grime);
-                v.SetTextureScale("_DetailAlbedoMap", floor ? new Vector2(0.6f, 0.6f) : new Vector2(0.45f, 0.45f));
-                if (v.HasProperty("_DetailAlbedoMapScale")) v.SetFloat("_DetailAlbedoMapScale", floor ? 1f : 0.8f);
+                v.SetTexture("_DetailAlbedoMap", det.albedo);
+                v.SetTextureScale("_DetailAlbedoMap", det.tiling);
+                if (v.HasProperty("_DetailAlbedoMapScale")) v.SetFloat("_DetailAlbedoMapScale", det.scale);
+                if (det.normal != null && v.HasProperty("_DetailNormalMap"))
+                {
+                    v.SetTexture("_DetailNormalMap", det.normal);
+                    if (v.HasProperty("_DetailNormalMapScale")) v.SetFloat("_DetailNormalMapScale", det.nScale);
+                }
                 v.EnableKeyword("_DETAIL_MULX2");
             }
             var old = AssetDatabase.LoadAssetAtPath<Material>(path);

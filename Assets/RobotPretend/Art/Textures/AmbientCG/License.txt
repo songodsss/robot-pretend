@@ -1,0 +1,2 @@
+ambientCG.com 재질 (CC0 1.0 Universal, 출처 표기 필요 없음): Concrete031, MetalPlates013, PaintedMetal012, PaintedMetal016, Rust009.
+_Detail.png = 색 맵을 회색으로 바꿔 대비를 낮춘 디테일 맵 (0.5가 '그대로'). _Normal.png = NormalGL 512px. PaintedMetal016_Hazard.png = 채도를 낮춘 경고 줄무늬.
