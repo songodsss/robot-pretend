@@ -73,7 +73,7 @@ namespace RobotPretend
             Wish = Vector3.zero; Run = false;
             var d = ChapterDirector.Instance;
             var sus = m_Me.Suspicion;
-            if (d == null || !d.IsPlaying || sus == null || sus.IsDetained || m_Me.IsBrainwashed) { Unclaim(); m_LastPos = m_Me.transform.position; return; }
+            if (d == null || !d.IsPlaying || sus == null || sus.IsDetained || sus.IsCaptured || m_Me.IsBrainwashed) { Unclaim(); m_LastPos = m_Me.transform.position; return; }
 
             // 펌웨어 업데이트: 멈춘다. 반응이 늦은 AI는 아주 잠깐 더 움직이기도 한다
             if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen)
@@ -90,6 +90,17 @@ namespace RobotPretend
                 m_KnockAt = -1f;
                 if (!sus.IsSeen) { m_Me.BotKnock(); CoopBots.Say(m_Me, Pick("똑똑똑. 나 여기 있어", "똑똑똑. 응, 나야", "들었어. 똑똑똑")); }
             }
+
+            // 붙잡혀 잠긴 동료가 가까이 있고 지금 풀 수 있으면: 달려가 F를 누르고 곁에 있는다
+            var captive = FreeableCaptive();
+            if (captive != null)
+            {
+                if (m_FreeTarget != captive) { m_FreeTarget = captive; CoopBots.Say(m_Me, Pick("지금이야, 내가 풀게!", "잠깐만, 풀어 줄게")); }
+                Run = !sus.IsSeen;
+                if (MoveTo(captive.transform.position, 1.4f)) { FaceToward(captive.transform.position); m_Me.BotInteract(); }
+                Finish(); return;
+            }
+            m_FreeTarget = null;
 
             if (Time.time >= m_NextThink) { m_NextThink = Time.time + Random.Range(1.2f, 2.4f) + m_Reaction; Decide(d); }
 
@@ -426,6 +437,18 @@ namespace RobotPretend
             var held = Part.HeldBy(m_Me.PlayerId);
             if (held != null) m_Me.BotInteract();
             Unclaim();
+        }
+
+        RobotPlayer m_FreeTarget;
+        RobotPlayer FreeableCaptive()
+        {
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p == m_Me || p.Suspicion == null || !p.Suspicion.CanBeFreed) continue;
+                if (Dist(p.transform.position) > 22f || Mathf.Abs(p.transform.position.y - m_Me.transform.position.y) > 2f) continue;
+                return p;
+            }
+            return null;
         }
 
         bool ShouldRescue()

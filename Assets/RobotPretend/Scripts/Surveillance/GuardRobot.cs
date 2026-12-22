@@ -28,7 +28,7 @@ namespace RobotPretend
             }
         }
 
-        public enum Mode : byte { Idle, Patrol, Chase, Return, Investigate, Charge }
+        public enum Mode : byte { Idle, Patrol, Chase, Return, Investigate, Charge, Escort }
 
         [Header("길")]
         public Transform home;
@@ -143,6 +143,7 @@ namespace RobotPretend
                     UpdatePatrol();
                     break;
                 case Mode.Investigate: UpdateInvestigate(); break;
+                case Mode.Escort: UpdateEscort(); break;
                 case Mode.Chase: UpdateChase(); break;
                 case Mode.Return:
                     if (Arrived())
@@ -166,6 +167,7 @@ namespace RobotPretend
         {
             if (!IsServer || player == null || player.Suspicion == null || player.Suspicion.IsDetained) return;
             if (CurrentMode == Mode.Chase && m_Target != null) return;
+            if (CurrentMode == Mode.Escort || player.Suspicion.IsCaptured) return; // 이미 누군가를 끌고 가는 중
             if (CurrentMode == Mode.Charge && m_Battery.Value < 0.35f) return; // 충전 중이라 쫓아갈 힘이 없다
             m_WantCharge = false;
             m_Target = player;
@@ -227,7 +229,9 @@ namespace RobotPretend
         /// </summary>
         public void ServerInvestigate(Vector3 pos, float seconds)
         {
-            if (!IsServer || CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
+            if (!IsServer) return;
+            if (CurrentMode == Mode.Escort && !TrySetDownForNoise(ref seconds)) return;
+            if (CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
             m_InvestigatePos = pos;
             m_InvestigateArrived = false;
             m_LookLeft = seconds;
@@ -264,6 +268,78 @@ namespace RobotPretend
             }
         }
 
+        // ================= 붙잡은 사람 끌고 가기 =================
+        [Header("끌고 가기")]
+        [Tooltip("붙잡은 사람을 끌고 걷는 속도")]
+        public float escortSpeed = 3.4f;
+        [Tooltip("걸어서 끌고 가는 최대 시간. 지나면 비행 운반 로봇(하늘이 열린 곳)이나 어두운 화면으로 넘긴다")]
+        public float escortWalkSeconds = 16f;
+        RobotPlayer m_Captive;           // 끌고 가는 사람
+        RobotPlayer m_SetDown;           // 소리 때문에 잠깐 내려놓은 사람 (확인하고 돌아온다)
+        float m_EscortLeft, m_EscortStuck, m_EscortBestDist;
+        int m_Fooled;                    // 이번 판에 소리에 속은 횟수: 두 번째부터 덜 속는다
+
+        void StartEscort(RobotPlayer p)
+        {
+            if (p == null || p.Suspicion == null) { ReturnHome(); return; }
+            m_Captive = p;
+            p.Suspicion.ServerCapture(this);
+            m_EscortLeft = escortWalkSeconds;
+            m_EscortStuck = 0f; m_EscortBestDist = float.MaxValue;
+            SetMode(Mode.Escort);
+            if (home != null) GoTo(home.position, escortSpeed);
+        }
+
+        /// <summary>소리가 났다: 끌고 가던 사람을 내려놓고 확인하러 갈까. 두 번째부터는 덜 속는다.</summary>
+        bool TrySetDownForNoise(ref float seconds)
+        {
+            if (m_Captive == null) return true;
+            float chance = m_Fooled == 0 ? 1f : m_Fooled == 1 ? 0.5f : 0.2f;
+            if (Random.value > chance) return false;
+            m_Fooled++;
+            seconds = Mathf.Max(2.5f, seconds * (m_Fooled == 1 ? 1.2f : 0.6f)); // 속을수록 빨리 돌아온다
+            m_SetDown = m_Captive;
+            m_Captive = null;
+            m_SetDown.Suspicion.ServerSetDown(true);
+            SetMode(Mode.Idle); // ServerInvestigate가 이어서 확인하러 가게
+            return true;
+        }
+
+        /// <summary>서버: 붙잡았던 사람이 풀려났다 (동료, 통신 방해).</summary>
+        public void ServerLostCaptive(RobotPlayer p)
+        {
+            if (m_Captive == p) { m_Captive = null; if (CurrentMode == Mode.Escort) ServerInvestigate(p.transform.position, investigateSeconds); }
+            if (m_SetDown == p) m_SetDown = null;
+        }
+
+        void UpdateEscort()
+        {
+            if (m_Captive == null || !m_Captive.IsSpawned || m_Captive.Suspicion == null || m_Captive.Suspicion.EscortStage != SuspicionMeter.Escort.Dragged)
+            {
+                m_Captive = null; ReturnHome(); return;
+            }
+            // 펌웨어 업데이트: 경비도 멈춘다 (그 틈에 동료가 풀어 줄 수 있다)
+            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh) m_Agent.isStopped = frozen;
+            if (frozen) return;
+
+            m_EscortLeft -= Time.deltaTime;
+            Vector3 dest = home != null ? home.position : transform.position;
+            if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh) MoveStraight(dest, escortSpeed);
+            float dist = Vector3.Distance(new Vector3(dest.x, 0, dest.z), new Vector3(transform.position.x, 0, transform.position.z));
+            if (dist < m_EscortBestDist - 0.3f) { m_EscortBestDist = dist; m_EscortStuck = 0f; }
+            else m_EscortStuck += Time.deltaTime;
+
+            // 다 왔거나, 오래 걸렸거나, 길에 끼었다: 걸어서는 여기까지 (멈추지 않게)
+            if (dist < 1.2f || m_EscortLeft <= 0f || m_EscortStuck > 5f)
+            {
+                var c = m_Captive;
+                m_Captive = null;
+                c.Suspicion.ServerEndWalk();
+                SetMode(Mode.Idle); FaceHome(); m_IdleTimer = 0f;
+            }
+        }
+
         void UpdateInvestigate()
         {
             if (!m_InvestigateArrived)
@@ -280,6 +356,31 @@ namespace RobotPretend
             m_LookLeft -= Time.deltaTime;
             LookAround(1.4f);
             if (m_LookLeft > 0f) return;
+            // 내려놓았던 사람이 아직 그 자리에 잠겨 있으면 돌아가서 다시 끌고 간다
+            if (m_SetDown != null)
+            {
+                var p = m_SetDown;
+                if (p.IsSpawned && p.Suspicion != null && p.Suspicion.EscortStage == SuspicionMeter.Escort.Dropped)
+                {
+                    m_InvestigatePos = p.transform.position;
+                    Vector3 to = p.transform.position - transform.position; to.y = 0f;
+                    if (to.magnitude < catchDistance + 0.4f)
+                    {
+                        m_SetDown = null;
+                        m_Captive = p;
+                        p.Suspicion.ServerSetDown(false);
+                        SetMode(Mode.Escort);
+                        m_EscortStuck = 0f; m_EscortBestDist = float.MaxValue;
+                        if (home != null) GoTo(home.position, escortSpeed);
+                        return;
+                    }
+                    GoTo(p.transform.position, patrolSpeed * 1.3f);
+                    if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh) MoveStraight(p.transform.position, patrolSpeed * 1.3f);
+                    m_LookLeft = 0.1f;
+                    return;
+                }
+                m_SetDown = null;
+            }
             // 가장 가까운 순찰 지점부터 다시 돈다
             if (patrolPoints == null || patrolPoints.Length == 0) { ReturnHome(); return; }
             int best = 0; float bd = float.MaxValue;
@@ -387,9 +488,8 @@ namespace RobotPretend
             Vector3 flat = targetPos - transform.position; flat.y = 0f;
             if (flat.magnitude < catchDistance)
             {
-                m_Target.Suspicion.ServerDetain();
+                StartEscort(m_Target);
                 m_Target = null;
-                ReturnHome();
                 return;
             }
 

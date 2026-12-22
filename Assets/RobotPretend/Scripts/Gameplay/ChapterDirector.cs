@@ -399,7 +399,7 @@ namespace RobotPretend
             // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
             if (RobotPlayer.HumanCount == 0) return false;
             foreach (var p in RobotPlayer.All)
-                if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed))) return false;
+                if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && !p.Suspicion.IsCaptured))) return false;
             return true;
         }
 
