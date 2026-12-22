@@ -83,7 +83,7 @@ namespace RobotPretend.EditorTools
             // 표지판: 어두운 판 + 앞뒤 글자 (판이 가려서 겹쳐 보이지 않는다)
             float pw = Mathf.Min(1.5f, width - 0.3f);
             L("SignPlate", new Vector3(0, 0.35f, 0), new Vector3(pw, 0.3f, 0.03f), "BlackRubber", false);
-            L("SignStripe", new Vector3(0, 0.215f, 0), new Vector3(pw, 0.03f, 0.04f), "SafetyYellow", false);
+            L("SignStripe", new Vector3(0, 0.215f, 0), new Vector3(pw, 0.03f, 0.04f), "LineYellow", false);
             var amber = new Color(1f, 0.78f, 0.3f);
             foreach (var side in new[] { -1f, 1f })
             {
@@ -156,10 +156,10 @@ namespace RobotPretend.EditorTools
             }
             // 바닥 테두리 (서 있을 자리)
             float hx = exit.size.x * 0.5f, hz = exit.size.z * 0.5f;
-            L("EdgeN", new Vector3(0, 0.012f, hz), new Vector3(exit.size.x, 0.01f, 0.08f), "SafetyYellow", false, t);
-            L("EdgeS", new Vector3(0, 0.012f, -hz), new Vector3(exit.size.x, 0.01f, 0.08f), "SafetyYellow", false, t);
-            L("EdgeE", new Vector3(hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "SafetyYellow", false, t);
-            L("EdgeW", new Vector3(-hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "SafetyYellow", false, t);
+            L("EdgeN", new Vector3(0, 0.012f, hz), new Vector3(exit.size.x, 0.01f, 0.08f), "LineYellow", false, t);
+            L("EdgeS", new Vector3(0, 0.012f, -hz), new Vector3(exit.size.x, 0.01f, 0.08f), "LineYellow", false, t);
+            L("EdgeE", new Vector3(hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "LineYellow", false, t);
+            L("EdgeW", new Vector3(-hx, 0.012f, 0), new Vector3(0.08f, 0.01f, exit.size.z), "LineYellow", false, t);
             bench.lamp = PointLight("BenchLamp", root.TransformPoint(new Vector3(0, 1.9f, 0.3f)), new Color(0.15f, 0.55f, 0.7f), 4f, 1.2f, root);
             Sign(title, root.TransformPoint(new Vector3(0, 2.35f, -0.3f)), t.eulerAngles.y + 180f, new Color(0.2f, 0.9f, 0.4f), root);
         }
@@ -499,8 +499,8 @@ namespace RobotPretend.EditorTools
             roll.transform.SetParent(L, false);
             roll.transform.position = asm.FromCorner(14f, 21.2f);
             roll.AddComponent<RollCallZone>();
-            Box("RollCallLine_N", asm.FromCorner(14f, 22.8f, 0.01f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Box("RollCallLine_S", asm.FromCorner(14f, 19.6f, 0.01f), new Vector3(22f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("RollCallLine_N", asm.FromCorner(14f, 22.8f, 0.01f), new Vector3(22f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("RollCallLine_S", asm.FromCorner(14f, 19.6f, 0.01f), new Vector3(22f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             Sign("점호 대기선", asm.FromCorner(2.4f, 21.2f, 1.6f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
             var beam = new GameObject("ScanBeam");
             beam.transform.SetParent(L, false);
@@ -825,8 +825,8 @@ namespace RobotPretend.EditorTools
                 var rz = roll.AddComponent<RollCallZone>();
                 rz.chapter = 2;
                 rz.size = new Vector3(16f, 3f, 2.4f);
-                Box("C2_RollLine_N", hall3.FromCorner(34f, 3.2f, 0.01f), new Vector3(16f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-                Box("C2_RollLine_S", hall3.FromCorner(34f, 0.8f, 0.01f), new Vector3(16f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+                Box("C2_RollLine_N", hall3.FromCorner(34f, 3.2f, 0.01f), new Vector3(16f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+                Box("C2_RollLine_S", hall3.FromCorner(34f, 0.8f, 0.01f), new Vector3(16f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
                 Sign("점호 대기선", hall3.FromCorner(26.2f, 2f, 1.6f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
                 var beam = new GameObject("C2_ScanBeam");
                 beam.transform.SetParent(L, false);
@@ -984,8 +984,8 @@ namespace RobotPretend.EditorTools
                 var rz = roll.AddComponent<RollCallZone>();
                 rz.chapter = ch;
                 rz.size = new Vector3(14f, 3f, 2.4f);
-                Box("C3_RollLine_N", hall2.FromCorner(24f, 3.2f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-                Box("C3_RollLine_S", hall2.FromCorner(24f, 0.8f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+                Box("C3_RollLine_N", hall2.FromCorner(24f, 3.2f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+                Box("C3_RollLine_S", hall2.FromCorner(24f, 0.8f, 0.01f), new Vector3(14f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
                 Sign("점호 대기선", hall2.FromCorner(17.2f, 2f, 1.6f), 90f, new Color(1f, 0.85f, 0.2f), roll.transform);
                 var beam = new GameObject("C3_ScanBeam");
                 beam.transform.SetParent(L, false);
@@ -1107,8 +1107,8 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(10f, 3f, 2.4f);
-            Box("C4_RollLine_N", yard.FromCorner(8f, 12.8f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Box("C4_RollLine_S", yard.FromCorner(8f, 10.4f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C4_RollLine_N", yard.FromCorner(8f, 12.8f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C4_RollLine_S", yard.FromCorner(8f, 10.4f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C4_ScanBeam");
             beam.transform.SetParent(L, false);
             beam.transform.position = yard.FromCorner(3.2f, 11.6f);
@@ -1249,8 +1249,8 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(10f, 3f, 2.4f);
-            Box("C5_RollLine_N", ctrl.FromCorner(8f, 3.8f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Box("C5_RollLine_S", ctrl.FromCorner(8f, 1.4f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C5_RollLine_N", ctrl.FromCorner(8f, 3.8f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C5_RollLine_S", ctrl.FromCorner(8f, 1.4f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C5_ScanBeam");
             beam.transform.SetParent(L, false);
             beam.transform.position = ctrl.FromCorner(3f, 2.6f);
@@ -1475,8 +1475,8 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(10f, 3f, 2.2f);
-            Box("C6_RollLine_N", arch.FromCorner(11f, 4.3f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
-            Box("C6_RollLine_S", arch.FromCorner(11f, 2.1f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C6_RollLine_N", arch.FromCorner(11f, 4.3f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C6_RollLine_S", arch.FromCorner(11f, 2.1f, 0.01f), new Vector3(10f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C6_ScanBeam");
             beam.transform.SetParent(L, false);
             beam.transform.position = arch.FromCorner(6f, 3.2f);
@@ -1659,7 +1659,7 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(2.6f, 3f, 2.4f);
-            Box("C7_RollLine", lab.FromCorner(2.4f, 14.4f, 0.01f), new Vector3(2.6f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C7_RollLine", lab.FromCorner(2.4f, 14.4f, 0.01f), new Vector3(2.6f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C7_ScanBeam");
             beam.transform.SetParent(L, false);
             beam.transform.position = lab.FromCorner(1.1f, 14.4f);
@@ -1993,7 +1993,7 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(8f, 3f, 2f);
-            Box("C9_RollLine", hg.FromCorner(8f, 1.6f, 0.01f), new Vector3(8f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C9_RollLine", hg.FromCorner(8f, 1.6f, 0.01f), new Vector3(8f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
             var beam = new GameObject("C9_ScanBeam");
             beam.transform.SetParent(L, false);
             beam.transform.position = hg.FromCorner(4f, 1.6f);
@@ -2134,7 +2134,7 @@ namespace RobotPretend.EditorTools
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(4f, 3f, 1.6f);
-            Box("C10_RollLine", top.FromCorner(3.2f, 9.2f, 0.01f), new Vector3(4f, 0.02f, 0.12f), "SafetyYellow", roll.transform, false);
+            Box("C10_RollLine", top.FromCorner(3.2f, 9.2f, 0.01f), new Vector3(4f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
 
             s_C10DeviceLight = PointLight("C10_DeviceLight", top.FromCorner(12.8f, 12.4f, 1.6f), gold, 12f, 1f, L);
             s_C10RoomCenter = top.FromCorner(7f, 11f, 1.5f);
