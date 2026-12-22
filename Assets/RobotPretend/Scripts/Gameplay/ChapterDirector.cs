@@ -196,7 +196,7 @@ namespace RobotPretend
         void OnVoiceLogStarted(double previous, double current)
         {
             var log = VoiceLog.First;
-            if (current >= 0 && log != null) VoiceFiles.Play(log.voiceFile); // 목소리 파일이 있으면 같이 재생
+            if (current >= 0 && log != null && !VoiceFiles.Play(log.voiceFile)) StoryLines.PlayLogCue(log); // 목소리 파일이 있으면 같이 재생, 없으면 암호 소리만 임시로
         }
 
         void OnStateChanged(byte previous, byte current)
@@ -218,7 +218,7 @@ namespace RobotPretend
             }
             // 챕터 3 (1막 마지막)을 깨면 숨은 기지 컷신
             if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint);
-            if ((State)current == State.Escaped && Chapter == Ch10Control.Chapter) CutscenePlayer.Play(CutscenePlayer.Ending);
+            if ((State)current == State.Escaped && Chapter == Ch10Control.Chapter) CutscenePlayer.Play(CutscenePlayer.Ending, StoryLines.PlayCookie);
         }
 
         void OnTeamAbilitiesChanged(ushort previous, ushort current)
@@ -236,6 +236,7 @@ namespace RobotPretend
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
+            StoryLines.ServerTick(this);
             if (m_PendingStart > 0 && Time.time >= m_PendingStartAt) ServerFinishPendingStart(); // 컷신이 안 끝나도 시간이 되면 출발
 
             // 챕터는 세이브 지점일 뿐: 출구를 지나면 저장하고, 잠시 뒤 바로 다음 구역에서 이어 간다 (숨은 기지로 돌아가지 않음)

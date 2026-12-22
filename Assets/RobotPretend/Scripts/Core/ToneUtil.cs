@@ -59,6 +59,82 @@ namespace RobotPretend
             return clip;
         }
 
+        /// <summary>"톡톡, 톡, 톡톡": 늦게 들어온 날 방문을 두드리던 신호 (통신 방해 암호).</summary>
+        public static AudioClip KnockCode()
+        {
+            float[] at = { 0f, 0.22f, 0.75f, 1.28f, 1.5f };
+            int knock = (int)(0.12f * Rate);
+            int total = (int)(1.5f * Rate) + knock;
+            var data = new float[total];
+            var rng = new System.Random(13);
+            foreach (float a0 in at)
+            {
+                int start = (int)(a0 * Rate);
+                for (int i = 0; i < knock && start + i < total; i++)
+                {
+                    float t = i / (float)Rate;
+                    float env = Mathf.Exp(-t * 45f);
+                    float body = Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * 420f * t) * 0.3f;
+                    float click = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 300f);
+                    data[start + i] += (body * env + click * 0.6f) * 0.6f;
+                }
+            }
+            var clip = AudioClip.Create("KnockCode", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>
+        /// 임시 콧노래 (지우를 재울 때 부르던 노래 자리). 진짜 음악은 은률 님이 고른다.
+        /// full = false 면 같은 데서 멈춘다 (U-01은 끝까지 부르지 못한다).
+        /// </summary>
+        public static AudioClip Hum(bool full)
+        {
+            // 도 미 솔 미 · 레 파 미 레 · 도 (마지막 소절은 끝까지 부를 때만)
+            float[] notes = { 261.6f, 329.6f, 392f, 329.6f, 293.7f, 349.2f, 329.6f, 293.7f, 261.6f };
+            float[] lens = { 0.5f, 0.5f, 0.8f, 0.5f, 0.5f, 0.5f, 0.6f, 0.5f, 1.2f };
+            int count = full ? notes.Length : 6;
+            float sec = 0f; for (int n = 0; n < count; n++) sec += lens[n];
+            int total = (int)(sec * Rate);
+            var data = new float[total];
+            int pos = 0;
+            for (int n = 0; n < count; n++)
+            {
+                int len = (int)(lens[n] * Rate);
+                for (int i = 0; i < len && pos + i < total; i++)
+                {
+                    float t = i / (float)Rate;
+                    float env = Mathf.Min(1f, i / 2200f) * Mathf.Min(1f, (len - i) / 3000f);
+                    float vib = 1f + 0.006f * Mathf.Sin(2f * Mathf.PI * 5f * t);
+                    float f = notes[n] * vib;
+                    // 입을 다문 허밍: 낮은 배음 위주
+                    float v = Mathf.Sin(2f * Mathf.PI * f * t) * 0.7f + Mathf.Sin(2f * Mathf.PI * f * 2f * t) * 0.2f + Mathf.Sin(2f * Mathf.PI * f * 0.5f * t) * 0.15f;
+                    data[pos + i] = v * env * 0.35f;
+                }
+                pos += len;
+            }
+            var clip = AudioClip.Create(full ? "HumFull" : "Hum", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>전화벨 (쿠키 영상).</summary>
+        public static AudioClip PhoneRing()
+        {
+            int total = (int)(2.4f * Rate);
+            var data = new float[total];
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)Rate;
+                bool on = (t % 1.2f) < 0.8f && (t % 0.1f) < 0.05f;
+                if (!on) continue;
+                data[i] = (Mathf.Sin(2f * Mathf.PI * 440f * t) + Mathf.Sin(2f * Mathf.PI * 480f * t)) * 0.18f;
+            }
+            var clip = AudioClip.Create("PhoneRing", total, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         /// <summary>높이가 내려가는 "우우웅" 소리 (정지 신호).</summary>
         public static AudioClip Sweep(float fromFreq, float toFreq, float seconds)
         {

@@ -156,7 +156,8 @@ namespace RobotPretend
                 foreach (var l in clue.lines)
                     m_Lines.Enqueue(new Line { speaker = clue.speaker, text = l, seconds = clue.secondsPerLine });
 
-            VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
+            bool voiced = VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
+            if (!voiced) StoryLines.PlayTempSound(clue.id, clue.Position);
 
             AudioClip clip = null;
             switch (clue.sound)
@@ -305,6 +306,20 @@ namespace RobotPretend
             m_Found.Value |= 1UL << index;
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
+        }
+
+        /// <summary>서버: 모두에게 목소리 메시지를 들려준다 (단서는 아니다: 방송, 무전 등).</summary>
+        public void ServerSay(string voiceId, string speaker, string[] lines, float secondsPerLine)
+        {
+            if (!IsServer || lines == null) return;
+            SayRpc(voiceId ?? "", speaker ?? "", string.Join("\n", lines), secondsPerLine);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void SayRpc(string voiceId, string speaker, string joined, float secondsPerLine)
+        {
+            var lines = joined.Split('\n');
+            ReplayLocally(speaker, lines, secondsPerLine, true, string.IsNullOrEmpty(voiceId) ? null : voiceId);
         }
 
         /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>

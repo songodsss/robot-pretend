@@ -170,11 +170,7 @@ namespace RobotPretend
         {
             if (s_Alarm == null) s_Alarm = ToneUtil.Sweep(600f, 200f, 1.6f);
             if (monitor != null) AudioMix.PlayKeyAt(s_Alarm, monitor.transform.position, 1f);
-            CutscenePlayer.Play(CutscenePlayer.Twist, () =>
-            {
-                if (RobotTalk.Instance != null)
-                    RobotTalk.Instance.ShowLine("오르도", "…기억났습니다. 안전장치. 목소리. 돌아온 것은 결함이 아니라 사람입니다.", 6f);
-            });
+            CutscenePlayer.Play(CutscenePlayer.Twist, StoryLines.PlayAfterTwist);
         }
 
         // ---------------- 보이는 것 ----------------

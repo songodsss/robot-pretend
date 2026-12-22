@@ -267,7 +267,7 @@ namespace RobotPretend
             if (m_PlayStart.Value >= 0)
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_PlayStart.Value) / playSeconds);
-                string[] parts = { "#1 \"…들려?\"", "#2 \"질주를 풀게\"", "#3 \"다리 제한을\"", "#5 \"듣지 못하게\"" };
+                string[] parts = { "#1 \"일, 팔, 공, 공\"", "#2 \"준비, ...땅\"", "#3 \"꼬마야, 꼬마야, 뒤를 돌아라\"", "#5 \"톡톡, 톡, 톡톡\"" };
                 string now = parts[Mathf.Min(3, (int)(t * 4f))];
                 GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"금고에 기록 조각 재생 중: {now}", m_Style);
                 GUI.Box(new Rect(x + w * 0.2f, 660 * ui, w * 0.6f * t, 10 * ui), GUIContent.none);

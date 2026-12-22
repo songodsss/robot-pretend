@@ -856,7 +856,7 @@ namespace RobotPretend
             if (d == null) return;
 
             int ch = ChapterDirector.Current;
-            if (ch != m_LastChapter) { m_LastChapter = ch; ServerReset(); }
+            if (ch != m_LastChapter) { m_LastChapter = ch; ServerReset(); m_RollVoice = false; }
 
             // 챕터 1 준비: 점호 시간이 지나갔고 누군가 할당량을 채웠다
             if (ch == 1 && !m_Prepared.Value)
@@ -865,11 +865,15 @@ namespace RobotPretend
                 foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null && p.Suspicion.QuotaMet) quota = true;
                 bool rollDone = d.CycleIndex > 0 || d.CycleElapsed > 8.5f * 60f;
                 ServerTrainingUpdate(d);
+                // 점호를 들키지 않고 넘긴 유닛에게만 들리는 한서진의 목소리
+                if (rollDone && !m_RollVoice)
+                {
+                    m_RollVoice = true;
+                    if (ClueDirector.Instance != null) ClueDirector.Instance.ServerSay("ch1_rollcall", "한서진", StoryLines.RollCall, 4.2f);
+                }
                 if (quota && rollDone)
                 {
                     m_Prepared.Value = true;
-                    // 점호를 넘긴 유닛에게만 열리는 한서진의 신호 (임시 문구: 대사 스레드가 다시 씀)
-                    if (RobotTalk.Instance != null) RobotTalk.Instance.ServerBroadcastLine("한서진", "…점호를 넘겼네. 이제 들려. 천천히, 부품 자리를 보낼게.", 7f);
                     SignalRpc();
                 }
             }
@@ -920,6 +924,8 @@ namespace RobotPretend
         void ResetLocalRpc() { m_KnowStall = false; m_KnowCode = false; m_ReadLocal.Clear(); m_MyTrain = 0; }
 
         [Rpc(SendTo.Everyone)]
+        bool m_RollVoice;
+
         void SignalRpc()
         {
             Show("<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요");
