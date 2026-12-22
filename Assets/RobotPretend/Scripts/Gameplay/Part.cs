@@ -320,7 +320,7 @@ namespace RobotPretend
             var exit = ExitZone.Instance;
             if (exit == null || !exit.Contains(transform.position)) return;
             m_Delivered.Value = true;
-            Vector3 slot = exit.GetSlotPosition(CountDelivered(chapter) - 1);
+            Vector3 slot = heavy && exit.heavySlot != null ? exit.heavySlot.position : exit.GetSlotPosition(CountDelivered(chapter) - 1);
             transform.SetPositionAndRotation(slot + Vector3.up * m_HalfHeight, exit.transform.rotation);
             if (ChapterDirector.Instance != null) ChapterDirector.Instance.ServerOnPartDelivered(this);
         }
