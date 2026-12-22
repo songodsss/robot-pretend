@@ -364,7 +364,7 @@ namespace RobotPretend.EditorTools
                 var s = A(At(10, st, SW, st == "C10_TowerMic" ? "방송 마이크" : "수용소 잠금"));
                 s.group = "c10lock"; s.effect = CoopDevice.Effect.Ch10Ready; s.window = 0f;
             }
-            Dx(A(Spec(10, "C10_Decoy", D, "tower_top", 7f, 0.4f, "가짜 고장 신호")), "tower_top", 7f, 13f, 12f);
+            Dx(A(Spec(10, "C10_Decoy", D, "tower_top", 34f, 24f, "가짜 고장 신호")), "tower_top", 34f, 31f, 12f); // 넓어진 갑판 동쪽 끝으로 경비를 끈다
             return L;
         }
 
@@ -2436,16 +2436,16 @@ namespace RobotPretend.EditorTools
             Box("C9_LiftPlate", tw.FromCorner(7f, 7f, 0.03f), new Vector3(2.8f, 0.02f, 2.8f), "CyanGlow", L, false);
             var topT = new GameObject("C9_LiftTop").transform;
             topT.SetParent(L, false);
-            topT.SetPositionAndRotation(top.FromCorner(7f, 10.2f), Quaternion.Euler(0, 0f, 0));
+            topT.SetPositionAndRotation(top.FromCorner(20f, 20f), Quaternion.Euler(0, 0f, 0)); // 꼭대기 한가운데 (유리 제어실 안)
             s_C9LiftTop = topT;
 
             // ---- 꼭대기 관제실: 깨움 장치 소켓 = 끝 (챕터 10은 이 방에서 그대로 이어진다) ----
-            var sock = Clue("ch9_d_socket", "장치 소켓", true, ClueTrigger.Mode.Proximity, top.FromCorner(11.2f, 10.5f, 1f), 3f);
+            var sock = Clue("ch9_d_socket", "장치 소켓", true, ClueTrigger.Mode.Proximity, top.FromCorner(24.2f, 23.5f, 1f), 3f);
             sock.chapter = ch;
             sock.place = "방송탑 · 꼭대기 관제실";
             sock.lines = new[] { "(공장 전체 방송 장치. 콘솔 옆 소켓이 깨움 장치 모양과 딱 맞는다.)", "(꽂으면 열쇠 목소리가 공장 구석구석까지 퍼질 것이다.)" };
-            Box("SocketPedestal", top.FromCorner(12.8f, 12.4f, 0.5f), new Vector3(1f, 1f, 0.8f), "Mustard", L);
-            Vector3 sc = top.FromCorner(11.2f, 10.5f);
+            Box("SocketPedestal", top.FromCorner(25.8f, 25.4f, 0.5f), new Vector3(1f, 1f, 0.8f), "Mustard", L);
+            Vector3 sc = top.FromCorner(24.2f, 23.5f);
             var exitGo = new GameObject("C9_ExitZone_Socket");
             exitGo.transform.SetParent(L, false);
             exitGo.transform.position = sc;
@@ -2471,6 +2471,8 @@ namespace RobotPretend.EditorTools
             const int ch = 10;
             var top = R("tower_top");
             if (top == null) return;
+            // 꼭대기가 40 x 40으로 넓어졌다. 예전 14 x 14 방의 물건은 가운데 유리 제어실(x 13~27, z 14~27)로 옮긴다
+            Vector3 H(float x, float z, float y = 0f) => top.FromCorner(x + 13f, z + 13f, y);
             var L = new GameObject("World_Ch10").transform;
             L.SetParent(s_Level, false);
             var gold = new Color(1f, 0.82f, 0.4f);
@@ -2478,24 +2480,24 @@ namespace RobotPretend.EditorTools
 
             float[,] sp = { { 2.5f, 3f }, { 2.5f, 10.5f }, { 11.5f, 3f }, { 11.5f, 9.5f } };
             float[] yaw = { 45f, 135f, -45f, -135f };
-            for (int i = 0; i < 4; i++) Spawn(i, top.FromCorner(sp[i, 0], sp[i, 1]), yaw[i], ch);
-            WallConsole(top.FromCorner(0.4f, 3f), top.FromCorner(1.1f, 3f), L);
-            WallConsole(top.FromCorner(0.4f, 11f), top.FromCorner(1.1f, 11f), L);
-            WallConsole(top.FromCorner(13.6f, 3f), top.FromCorner(12.9f, 3f), L);
-            WallConsole(top.FromCorner(13.6f, 11f), top.FromCorner(12.9f, 11f), L);
-            ChargingStation(top.FromCorner(1.2f, 13.3f), 180f);
+            for (int i = 0; i < 4; i++) Spawn(i, H(sp[i, 0], sp[i, 1]), yaw[i], ch);
+            WallConsole(H(0.4f, 3f), H(1.1f, 3f), L);
+            WallConsole(H(0.4f, 11f), H(1.1f, 11f), L);
+            WallConsole(H(13.6f, 3f), H(12.9f, 3f), L);
+            WallConsole(H(13.6f, 11f), H(12.9f, 11f), L);
+            ChargingStation(H(1.2f, 13.3f), 180f);
             var roll = new GameObject("C10_RollCallZone");
             roll.transform.SetParent(L, false);
-            roll.transform.position = top.FromCorner(3.2f, 9.2f);
+            roll.transform.position = top.FromCorner(20f, 11.5f); // 제어실 남쪽 갑판
             var rz = roll.AddComponent<RollCallZone>();
             rz.chapter = ch;
             rz.size = new Vector3(4f, 3f, 1.6f);
-            Box("C10_RollLine", top.FromCorner(3.2f, 9.2f, 0.01f), new Vector3(4f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
+            Box("C10_RollLine", top.FromCorner(20f, 11.5f, 0.01f), new Vector3(4f, 0.02f, 0.12f), "LineYellow", roll.transform, false);
 
-            s_C10DeviceLight = PointLight("C10_DeviceLight", top.FromCorner(12.8f, 12.4f, 1.6f), gold, 12f, 1f, L);
-            s_C10RoomCenter = top.FromCorner(7f, 11f, 1.5f);
+            s_C10DeviceLight = PointLight("C10_DeviceLight", H(12.8f, 12.4f, 1.6f), gold, 12f, 1f, L);
+            s_C10RoomCenter = H(7f, 11f, 1.5f);
             s_C10RoomSize = new Vector3(6f, 4f, 4f);
-            var start = Clue("ch10_a_broadcast", "방송 시작", true, ClueTrigger.Mode.Proximity, top.FromCorner(7f, 10.5f, 1f), 4f);
+            var start = Clue("ch10_a_broadcast", "방송 시작", true, ClueTrigger.Mode.Proximity, H(7f, 10.5f, 1f), 4f);
             start.chapter = ch;
             start.place = "방송탑 · 꼭대기 관제실";
             start.lines = new[]
@@ -2510,7 +2512,7 @@ namespace RobotPretend.EditorTools
             if (relays.Count < 3)
             {
                 relays.Clear();
-                foreach (var rp in new[] { top.FromCorner(1.4f, 7f, 1.1f), top.FromCorner(12.6f, 7f, 1.1f), top.FromCorner(7f, 1.4f, 1.1f) })
+                foreach (var rp in new[] { H(1.4f, 7f, 1.1f), H(12.6f, 7f, 1.1f), H(7f, 1.4f, 1.1f) })
                     relays.Add(Box("C10_Relay", rp, new Vector3(1f, 2.2f, 1f), "DarkSteel", L).transform);
             }
             string[] relayName = { "서", "동", "남" };
@@ -2521,7 +2523,7 @@ namespace RobotPretend.EditorTools
                 Sign($"중계기 · {relayName[i]}", relays[i].position + Vector3.up * 2.0f, 0f, gold, L);
             }
 
-            var u01 = Npc("C10_U01_Maintenance", top.FromCorner(3f, 11.8f), 90f, NpcWorker.Job.Work);
+            var u01 = Npc("C10_U01_Maintenance", H(3f, 11.8f), 90f, NpcWorker.Job.Work);
             var u01Visual = u01.GetComponent<RobotVisual>();
             u01Visual.applyTint = true;
             u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
@@ -2530,19 +2532,19 @@ namespace RobotPretend.EditorTools
             s_C10U01 = u01;
             var exitGo = new GameObject("C10_ExitZone_U01");
             exitGo.transform.SetParent(L, false);
-            exitGo.transform.position = top.FromCorner(3f, 11.8f);
+            exitGo.transform.position = H(3f, 11.8f);
             var exit = exitGo.AddComponent<ExitZone>();
             exit.chapter = ch;
             exit.size = new Vector3(2.6f, 3f, 2.6f);
 
-            Drone("C10_Drone_W", ch, new[] { top.FromCorner(2.5f, 2f), top.FromCorner(2.5f, 12f) }, 0f);
-            Drone("C10_Drone_E", ch, new[] { top.FromCorner(11.5f, 12f), top.FromCorner(11.5f, 2f) }, 0.5f);
-            var cam1 = SecurityCam("C10_Cam_SW", top.FromCorner(0.5f, 0.5f, 5.2f), 45f, 0f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            Drone("C10_Drone_W", ch, new[] { top.FromCorner(6f, 6f), top.FromCorner(34f, 6f), top.FromCorner(34f, 34f), top.FromCorner(6f, 34f) }, 0f);
+            Drone("C10_Drone_E", ch, new[] { top.FromCorner(34f, 34f), top.FromCorner(6f, 34f), top.FromCorner(6f, 6f), top.FromCorner(34f, 6f) }, 0.5f);
+            var cam1 = SecurityCam("C10_Cam_SW", top.FromCorner(3f, 3f, 4f), 45f, 0f, sweeping: true, multiplier: 1.3f, sweep: 70f);
             cam1.range = 16f;
-            var cam2 = SecurityCam("C10_Cam_NE", top.FromCorner(13.5f, 13.5f, 5.2f), -135f, 3f, sweeping: true, multiplier: 1.3f, sweep: 70f);
+            var cam2 = SecurityCam("C10_Cam_NE", top.FromCorner(37f, 37f, 4f), -135f, 3f, sweeping: true, multiplier: 1.3f, sweep: 70f);
             cam2.range = 16f;
-            Vector3[] pts = { top.FromCorner(3f, 3f), top.FromCorner(11.5f, 3f), top.FromCorner(11.5f, 9.5f), top.FromCorner(3f, 9.5f) };
-            BuildGuard("GuardRobot_Ch10", ch, top.FromCorner(11.5f, 3f), 180f, pts, top.FromCorner(7f, 7f, 1f), new Vector3(14f, 4f, 14f));
+            Vector3[] pts = { top.FromCorner(10f, 10f), top.FromCorner(30f, 10f), top.FromCorner(30f, 30f), top.FromCorner(10f, 30f) };
+            BuildGuard("GuardRobot_Ch10", ch, top.FromCorner(30f, 10f), 180f, pts, top.FromCorner(20f, 20f, 1f), new Vector3(40f, 4f, 40f));
         }
     }
 }
