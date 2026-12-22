@@ -21,6 +21,9 @@ namespace RobotPretend.EditorTools
         const string Dir = "Assets/RobotPretend/Generated/HeroLook";
         const int MaxShadowLights = 6; // 그림자 있는 등은 비싸서 개수를 묶는다
 
+        /// <summary>완성본을 입히는 방. 은률 님이 확인한 방만 늘린다.</summary>
+        public static readonly HashSet<string> Rooms = new HashSet<string> { "assembly", "storage" };
+
         public static void Apply(RoomAnchor a)
         {
             if (a == null) return;
@@ -30,6 +33,8 @@ namespace RobotPretend.EditorTools
             float floorY = a.transform.position.y, h = a.size.y;
 
             Atmosphere(a);
+            int kits = ArtPass.KitToPack(a, root);
+            int added = AddLamps(a, root, floorY, h);
             int shafts = LampShafts(a, root, floorY, h);
             Dust(a, root, floorY, h);
             Probe(a, root, floorY, h);
@@ -37,7 +42,7 @@ namespace RobotPretend.EditorTools
             int rings = OrdoGlow(a);
             int strips = BeamStrips(a, root, floorY, h);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[HeroLook] {a.id}: 빛줄기 {shafts}, 반짝이는 판 {glossy}, 고리 {rings}, 줄 조명 {strips}");
+            Debug.Log($"[HeroLook] {a.id}: 팩으로 바꾼 키트 {kits}, 더한 등 {added}, 빛줄기 {shafts}, 반짝이는 판 {glossy}, 고리 {rings}, 줄 조명 {strips}");
         }
 
         // ------------------------------------------------------------ 공기
@@ -59,7 +64,7 @@ namespace RobotPretend.EditorTools
             int n = 0, shadows = 0;
             foreach (var l in a.GetComponentsInChildren<Light>(true))
             {
-                if (l.type != LightType.Point || l.transform.IsChildOf(root)) continue;
+                if (l.type != LightType.Point) continue;
                 float y = l.transform.position.y - floorY;
                 if (y < h * 0.6f) continue; // 천장 근처 등만
                 Color c = l.color;
@@ -101,6 +106,41 @@ namespace RobotPretend.EditorTools
                 }
                 n++;
             }
+            return n;
+        }
+
+        /// <summary>
+        /// 천장 등이 모자란 방(부품 보관실처럼 채광창 빛 하나뿐인 곳)에 줄 조명 등을 격자로 단다.
+        /// 등마다 점광원을 두면 LampShafts가 그 아래에 스포트라이트와 빛줄기를 더한다.
+        /// </summary>
+        static int AddLamps(RoomAnchor a, Transform root, float floorY, float h)
+        {
+            int have = 0;
+            foreach (var l in a.GetComponentsInChildren<Light>(true))
+                if (l.type == LightType.Point && l.transform.position.y - floorY > h * 0.6f && !(l.color.r > 0.8f && l.color.g < 0.4f)) have++;
+            int want = Mathf.Clamp(Mathf.RoundToInt(a.size.x * a.size.z / 55f), 2, 12);
+            if (have >= want) return 0;
+            int nx = Mathf.Max(1, Mathf.RoundToInt(a.size.x / 7f)), nz = Mathf.Max(1, Mathf.RoundToInt(a.size.z / 7f));
+            var m = Saved("HL_Strip", () => MaterialUtil.CreateEmissive(new Color(0.95f, 0.97f, 1f), 3.5f));
+            int n = 0;
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                {
+                    Vector3 p = a.FromCorner((i + 0.5f) * a.size.x / nx, (j + 0.5f) * a.size.z / nz, h - 0.35f);
+                    var fix = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.DestroyImmediate(fix.GetComponent<Collider>());
+                    fix.name = "HL_LampBar";
+                    fix.transform.SetParent(root, true);
+                    fix.transform.position = p + Vector3.up * 0.1f;
+                    fix.transform.localScale = new Vector3(1.6f, 0.06f, 0.22f);
+                    var r = fix.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+                    var lg = new GameObject("HL_Lamp");
+                    lg.transform.SetParent(root, true);
+                    lg.transform.position = p;
+                    var l = lg.AddComponent<Light>();
+                    l.type = LightType.Point; l.color = new Color(0.95f, 0.96f, 1f); l.range = 9f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+                    n++;
+                }
             return n;
         }
 

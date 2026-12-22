@@ -739,25 +739,23 @@ namespace RobotPretend.EditorTools
             go.transform.SetParent(parent, false);
             go.transform.localPosition = V(it.p);
             go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-            for (int side = 0; side < 2; side++)
+            // 한 장만 둔다. 글자 재질이 뒷면도 그려서 앞뒤 두 장이면 글자가 겹쳐 보였다.
+            // 뒤에서 보면 SignFlip이 180도 돌려 어느 쪽에서든 바르게 읽힌다 (챕터 쪽 글자판과 같은 방식).
+            var face = new GameObject("Face");
+            face.transform.SetParent(go.transform, false);
+            var tm = face.AddComponent<TextMesh>();
+            tm.text = it.label;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.characterSize = size;
+            tm.fontSize = 48;
+            tm.color = color;
+            if (s_Font != null)
             {
-                var face = new GameObject(side == 0 ? "Front" : "Back");
-                face.transform.SetParent(go.transform, false);
-                face.transform.localPosition = new Vector3(0, 0, side == 0 ? -0.005f : 0.005f);
-                face.transform.localRotation = Quaternion.Euler(0, side * 180f, 0);
-                var tm = face.AddComponent<TextMesh>();
-                tm.text = it.label;
-                tm.anchor = TextAnchor.MiddleCenter;
-                tm.alignment = TextAlignment.Center;
-                tm.characterSize = size;
-                tm.fontSize = 48;
-                tm.color = color;
-                if (s_Font != null)
-                {
-                    tm.font = s_Font;
-                    face.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
-                }
+                tm.font = s_Font;
+                face.GetComponent<MeshRenderer>().sharedMaterial = s_Font.material;
             }
+            face.AddComponent<SignFlip>();
         }
 
         static void Label(string text, Vector3 localPos, Color color, Transform parent, float size)
