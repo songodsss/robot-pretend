@@ -184,7 +184,7 @@ namespace RobotPretend
                 GUI.color = TerminalStyle.Green;
                 m_Style.fontSize = Mathf.RoundToInt(22 * ui);
                 GUI.Label(new Rect(r.x, r.y + 8 * ui, r.width, 40 * ui), "시야 메모" + (m_PickNpc != null ? " (로봇)" : ""), m_Style);
-                GUI.Label(new Rect(r.x, r.y + 52 * ui, r.width, 40 * ui), "1 사람이었음?   2 기계   3 부품   4 위험      T 취소", m_Style);
+                GUI.Label(new Rect(r.x, r.y + 52 * ui, r.width, 40 * ui), GameInput.Localize("1 사람이었음?   2 기계   3 부품   4 위험      T 취소"), m_Style);
                 GUI.color = Color.white;
             }
             else if (Time.time < m_ToastUntil)

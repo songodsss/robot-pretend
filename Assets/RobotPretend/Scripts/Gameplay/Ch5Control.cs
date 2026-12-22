@@ -369,7 +369,7 @@ namespace RobotPretend
                 GUI.Label(new Rect(x, 150 * ui, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
                 GUI.Label(new Rect(x, 190 * ui, w, 60 * ui), CodeText, m_Big);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, 252 * ui, w, 60 * ui), "동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요", m_Style);
+                GUI.Label(new Rect(x, 252 * ui, w, 60 * ui), GameInput.Localize("동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요"), m_Style);
             }
             else if (m_CodeRevealedHere && !GateOpen && Near(console, me.transform.position))
             {
