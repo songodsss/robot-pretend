@@ -951,6 +951,13 @@ namespace RobotPretend.EditorTools
 
         void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith("Assets/RobotPretend/Art/Textures/AmbientCG/"))
+            {
+                var ti = (TextureImporter)assetImporter;
+                if (assetPath.Contains("_Normal")) ti.textureType = TextureImporterType.NormalMap;
+                if (assetPath.Contains("_Detail")) ti.sRGBTexture = false; // 0.5 = 그대로 (선형 값)
+                return;
+            }
             if (!assetPath.StartsWith(ArtPass.PackRoot)) return;
             var importer = (TextureImporter)assetImporter;
             if (assetPath.Contains("_Normal")) importer.textureType = TextureImporterType.NormalMap;

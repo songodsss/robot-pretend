@@ -241,7 +241,8 @@ namespace RobotPretend.EditorTools
             Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
             Clear("LabelBack", 0.05f, 0.06f, 0.08f, 0.6f);
             // 경고 줄무늬: 채도를 낮춘 노랑 · 검정 사선에 벗겨진 자국과 때
-            var hz = HeroLook.HazardStripes();
+            // ambientCG 경고 줄무늬(채도 낮춤)가 있으면 그것을, 없으면 직접 만든 줄무늬를 쓴다
+            var hz = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RobotPretend/Art/Textures/AmbientCG/PaintedMetal016_Hazard.png") ?? HeroLook.HazardStripes();
             if (hz != null && s_Mats.TryGetValue("Hazard", out var hm))
             {
                 if (hm.HasProperty("_BaseMap")) hm.SetTexture("_BaseMap", hz);
