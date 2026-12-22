@@ -1423,6 +1423,77 @@ for _id, _p, _label in [
 # 스캔 위장: 물류동 B1 복도 끝 (기록 보관소 앞). 검문소 로비에서 #6을 들은 뒤 통과.
 _room("hall_logi_b1")["items"] += [gate("scan", (43.0, 1.75, 2.0), (0.3, 3.5, 4.0), "[스캔 위장] 전신 스캔 문 → 자원자 기록 보관소")]
 
+# ---------------------------------------------------------------- 못 가는 곳 막기
+# 은률 님 (2026-12-22): 옥상에서 다른 건물 위로 점프하는 것처럼 원하지 않는 곳으로 가지 못하게.
+# 지붕이 없는 방(옥상 · 마당 · 격납고 · 옥상 통로 · 탑 꼭대기)의 둘레에
+#   - 보이는 철망: 낮은 난간 위로 바닥에서 3.4 m까지 (막힌 이유가 눈에 보이게)
+#   - 보이지 않는 벽: 바닥에서 12 m까지 (슈퍼점프 4.4 m + 소품 5 m 위에서도 못 넘게)
+# 다른 방이 붙은 면은 그 방 지붕 높이까지 비우고 그 위만 막는다 (문 · 통로는 그대로 열림).
+# 일부러 만든 길(채광창 ↔ 옥상 배관 지대, 맨홀)은 바닥 구멍이라 영향 없다.
+FENCE_TOP, BLOCK_TOP, T_WALL = 3.4, 12.0, 0.3
+LOW_SIDES = {"hangar": "S"}
+
+def _open_top(r):
+    return not any(it.get("name") in ("Ceiling", "HallCeiling") or (it.get("t") == "box" and it.get("name") == "Ceiling") for it in r["items"])
+
+def _wall_top(r, side):
+    if r["id"].startswith("hall_") or r["id"].startswith("pass_"): return 1.1
+    if side in LOW_SIDES.get(r["id"], ""): return 1.2
+    return r["size"][2]
+
+def add_bounds():
+    for r in ROOMS:
+        if not _open_top(r) or r["floor"] in ("B1", "B2"): continue
+        ox, oy, oz = r["origin"]; w, d, h = r["size"]
+        for side in "NSWE":
+            along_x = side in "NS"
+            L = w if along_x else d
+            # 이 면에 붙은 방들: (구간 시작, 끝, 그 방 꼭대기 높이 - 이 방 바닥)
+            cover = []
+            for b in ROOMS:
+                if b is r: continue
+                bx, by, bz = b["origin"]; bw, bd, bh = b["size"]
+                if by + bh <= oy + 0.05 or by >= oy + BLOCK_TOP: continue
+                if side == "S": touch = abs((bz + bd) - oz) < 0.75
+                elif side == "N": touch = abs(bz - (oz + d)) < 0.75
+                elif side == "W": touch = abs((bx + bw) - ox) < 0.75
+                else: touch = abs(bx - (ox + w)) < 0.75
+                if not touch: continue
+                a0, a1 = (bx - ox, bx + bw - ox) if along_x else (bz - oz, bz + bd - oz)
+                a0, a1 = max(0.0, a0 - T_WALL), min(L, a1 + T_WALL)
+                if a1 - a0 > 0.05: cover.append((a0, a1, by + bh - oy + 0.3))
+            cuts = sorted({0.0, L} | {c[0] for c in cover} | {c[1] for c in cover})
+            wt = _wall_top(r, side)
+            for a, b in zip(cuts, cuts[1:]):
+                if b - a < 0.05: continue
+                m = (a + b) / 2
+                tops = [c[2] for c in cover if c[0] <= m <= c[1]]
+                y0 = max(tops) if tops else 0.0
+                if y0 >= BLOCK_TOP: continue
+                seg = b - a
+                def at(y_mid, hgt, off=0.0):
+                    if side == "S": return (m, y_mid, -T_WALL / 2 - off), (seg, hgt, T_WALL)
+                    if side == "N": return (m, y_mid, d + T_WALL / 2 + off), (seg, hgt, T_WALL)
+                    if side == "W": return (-T_WALL / 2 - off, y_mid, m), (T_WALL, hgt, seg)
+                    return (w + T_WALL / 2 + off, y_mid, m), (T_WALL, hgt, seg)
+                pp, ss = at((y0 + BLOCK_TOP) / 2, BLOCK_TOP - y0)
+                r["items"].append(box(pp, ss, "Invisible", name="BoundsBlock"))
+                # 보이는 철망: 다른 방이 붙지 않은 곳, 난간이 낮은 곳만
+                if not tops and wt < FENCE_TOP - 0.2:
+                    fh = FENCE_TOP - wt
+                    pp, ss = at(wt + fh / 2, fh)
+                    thin = tuple(0.03 if v == T_WALL else v for v in ss)
+                    r["items"].append(box(pp, thin, "FenceNet", col=False, name="BoundsFence"))
+                    n = max(1, int(seg / 2.5))
+                    for k in range(n + 1):
+                        t = a + seg * k / n
+                        q = (t, FENCE_TOP / 2, pp[2]) if along_x else (pp[0], FENCE_TOP / 2, t)
+                        r["items"].append(box(q, (0.08, FENCE_TOP, 0.08), "DarkSteel", col=False, name="FencePost"))
+                    top = (m, FENCE_TOP, pp[2]) if along_x else (pp[0], FENCE_TOP, m)
+                    r["items"].append(box(top, (seg, 0.06, 0.06) if along_x else (0.06, 0.06, seg), "DarkSteel", col=False, name="FenceRail"))
+
+add_bounds()
+
 # ---------------------------------------------------------------- 검사 + 출력
 def check():
     # 같은 층에서 방이 겹치지 않는지 (crane은 warehouse 위라 제외)
