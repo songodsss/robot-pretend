@@ -130,7 +130,7 @@ namespace RobotPretend.EditorTools
         // ---------------------------------------------------------------- 게임 씬에 넣기
         /// <summary>
         /// 연결된 공장 전체(rooms.json의 모든 방, 복도, 계단실, 승강기)를 게임 씬의 parent 아래에 세운다.
-        /// 둘러보기 전용인 방 이름 글자, 표시(마커), 임시 NPC, 능력 문(TourGate), 둘러보기 플레이어는 넣지 않는다.
+        /// 둘러보기 전용인 방 이름 글자, 표시(마커), 임시 NPC, 둘러보기 플레이어는 넣지 않는다. 능력 문(TourGate)은 inGame으로 넣는다.
         /// 방마다 "Room_&lt;id&gt;" 물체가 방 바닥 한가운데에 생기고 RoomAnchor 가 붙는다.
         /// 돌려주는 값: id → RoomAnchor.
         /// </summary>
@@ -353,7 +353,7 @@ namespace RobotPretend.EditorTools
                 case "marker": if (!s_Game) Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
                 case "lift": Lift(it, marks); break;
-                case "gate": if (!s_Game) Gate(it, marks); break;
+                case "gate": Gate(it, s_Game ? geo : marks); break;
                 case "npc": if (!s_Game) Npc(it, marks); break;
                 case "sign": Sign(it, geo); break;
             }
@@ -633,6 +633,7 @@ namespace RobotPretend.EditorTools
             var g = root.AddComponent<TourGate>();
             g.blocker = col;
             g.height = size.y;
+            g.inGame = s_Game;
             bool alongZ = size.z >= size.x;
             Vector3 panel = alongZ ? new Vector3(0.08f, size.y, size.z) : new Vector3(size.x, size.y, 0.08f);
             switch (it.kind)
@@ -680,7 +681,7 @@ namespace RobotPretend.EditorTools
                     break;
                 }
             }
-            if (!string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
+            if (!s_Game && !string.IsNullOrEmpty(it.label)) Label(it.label, root.transform.localPosition + Vector3.up * (size.y + 0.4f), new Color(1f, 0.55f, 0.25f), parent, 0.08f);
         }
 
         /// <summary>작업 로봇 U-07 모델. kind: work(작업 동작) / stand / sleep(정지). 모델이 없으면 건너뛴다.</summary>
