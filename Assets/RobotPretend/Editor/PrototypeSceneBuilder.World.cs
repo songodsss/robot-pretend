@@ -45,6 +45,7 @@ namespace RobotPretend.EditorTools
             BuildWorldHideout();
             BuildWorldFloorSigns();
             BuildPackingStations();
+            worldRoot.gameObject.AddComponent<WorldCulling>(); // 멀리 있는 방의 렌더러와 불빛을 끈다
         }
 
         /// <summary>숨은 기지(로비)를 맵 안 지하 1층 hideout 방에 둔다. 깨움 장치 모양은 방에 이미 있다.</summary>
