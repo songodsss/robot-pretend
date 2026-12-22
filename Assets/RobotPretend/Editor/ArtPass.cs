@@ -348,8 +348,114 @@ namespace RobotPretend.EditorTools
             return new Style { wall = new Color(0.52f, 0.6f, 0.72f), floor = new Color(0.55f, 0.6f, 0.68f), ceiling = new Color(0.18f, 0.2f, 0.25f), band = "RedGlow", bandHeight = 0.06f };
         }
 
-        static readonly HashSet<string> WallMats = new HashSet<string> { "OffWhite", "DarkSteel", "Corrugated", "Concrete" };
-        static readonly HashSet<string> FloorMats = new HashSet<string> { "Concrete", "FloorDark", "DarkSteel", "Corrugated" };
+        static readonly HashSet<string> WallMats = new HashSet<string> { "OffWhite", "DarkSteel", "Corrugated", "Concrete", "ConcreteDark" };
+        static readonly HashSet<string> FloorMats = new HashSet<string> { "Concrete", "FloorDark", "DarkSteel", "Corrugated", "ConcreteDark" };
+
+        // ------------------------------------------------------------------
+        // 하나로 이어진 공장 (RoomLayoutBuilder.BuildInto): 방마다 그 건물 막의 색으로 꾸미고, 복도에는 소품을 놓는다.
+        // ------------------------------------------------------------------
+
+        /// <summary>방의 막: 방에 적힌 막, 통로(0)는 위치로 (생산동 x&lt;50 = 1막, 물류동 = 2막, 관리동 x&gt;125 = 3막). B2 는 3막.</summary>
+        static int ActOf(RoomAnchor a)
+        {
+            if (a.act > 0) return a.act;
+            if (a.floor == "B2") return 3;
+            float x = a.Center.x;
+            return x < 50f ? 1 : x < 125f ? 2 : 3;
+        }
+
+        static bool s_Quiet;
+
+        public static void AutoDressRooms(Transform factory, Func<string, Material> namedMat)
+        {
+            if (!PacksPresent || factory == null) return;
+            int rooms = 0, halls = 0;
+            s_Quiet = true;
+            try
+            {
+                foreach (var a in factory.GetComponentsInChildren<RoomAnchor>(true))
+                {
+                    int act = ActOf(a);
+                    AutoDress(a.transform, null, ActStyle(act == 1 ? 1 : act == 2 ? 4 : 7), namedMat, a.id);
+                    rooms++;
+                    if (a.passage && (a.id.StartsWith("hall_") || a.id.StartsWith("tunnel_") || a.id.StartsWith("pass_")))
+                    { DressHall(a, act); halls++; }
+                }
+            }
+            finally { s_Quiet = false; }
+            Debug.Log($"[ArtPass] 하나의 맵: 방 {rooms}곳 꾸밈, 복도 {halls}곳 소품");
+        }
+
+        /// <summary>복도 소품을 놓지 않는 구간 (월드 x): 게임 요소가 있는 곳.</summary>
+        static readonly (string id, float x0, float x1)[] HallKeepClear =
+        {
+            ("hall_prod_3f", 25f, 43f),   // 3F 점호 줄
+            ("hall_logi_3f", 128.5f, 134f) // 챕터 6 끝 셔터
+        };
+
+        /// <summary>
+        /// 복도가 휑하지 않게: 벽이 있는 구간에만 (방 문 앞은 비움) 벽에 붙는 소품을 번갈아 놓고,
+        /// 천장 아래에는 배관 받침을 이어 단다. 가운데 통로 폭은 2.4 m 이상 남긴다.
+        /// </summary>
+        static void DressHall(RoomAnchor a, int act)
+        {
+            var outRoot = new GameObject("ArtPass_Hall").transform;
+            outRoot.SetParent(a.transform, false);
+            bool alongX = a.size.x >= a.size.z;
+            float len = alongX ? a.size.x : a.size.z;
+            Vector3 c = a.Center, ax = alongX ? Vector3.right : Vector3.forward, side = alongX ? Vector3.forward : Vector3.right;
+            float half = (alongX ? a.size.z : a.size.x) / 2f;
+            bool outdoor = a.size.y < 2f || a.transform.Find("Geometry/Ceiling") == null;
+            // 천장 배관: 한쪽 벽을 따라 4 m 받침을 잇는다
+            if (!outdoor)
+                for (float t = -len / 2f + 2.2f; t <= len / 2f - 2.2f; t += 4.1f)
+                    Swap("Q/Props/Prop_PipeHolder", c + ax * t + side * (half - 0.55f) + Vector3.up * (a.size.y - 0.95f), alongX ? 0f : 90f, new Vector3(4.1f, 0.8f, 0.9f), outRoot);
+            // 벽에 붙는 소품: 벽 조각(HallWall) 중 긴 쪽 벽만
+            string[] cycle = act == 1
+                ? new[] { "E/Prop_Locker", "Q/Props/Prop_Crate4", "Q/Props/Prop_Computer", "E/Prop_Shelves_ThinShort", "Q/Props/Prop_Barrel_Large" }
+                : act == 2
+                    ? new[] { "E/Prop_Crate_Tarp", "Q/Props/Prop_Barrel_Large", "E/Prop_Shelves_ThinShort", "E/Prop_Crate", "E/Prop_Barrel2_Closed" }
+                    : new[] { "Q/Props/Prop_Computer", "E/Prop_Locker", "Q/Props/Prop_Chest", "E/Prop_Barrel2_Open", "E/Prop_Shelves_ThinTall" };
+            int k = 0;
+            var geo = a.transform.Find("Geometry");
+            if (geo == null) return;
+            foreach (Transform w in geo)
+            {
+                if (w.name != "HallWall") continue;
+                var mr = w.GetComponent<MeshRenderer>();
+                if (mr == null) continue;
+                var b = mr.bounds;
+                float wl = alongX ? b.size.x : b.size.z, thick = alongX ? b.size.z : b.size.x;
+                if (thick > 0.6f || wl < 2.6f) continue;            // 끝벽이나 짧은 조각은 건너뜀
+                float wallCoord = alongX ? b.center.z : b.center.x, centerCoord = alongX ? c.z : c.x;
+                float inward = wallCoord > centerCoord ? -1f : 1f;
+                float from = (alongX ? b.min.x : b.min.z) + 1.0f, to = (alongX ? b.max.x : b.max.z) - 1.0f;
+                for (float u = from; u <= to; u += 5.5f)
+                {
+                    float wx = alongX ? u : wallCoord + inward * 0.65f, wz = alongX ? wallCoord + inward * 0.65f : u; // 벽 판(0.2 m) 앞
+                    bool skip = false;
+                    foreach (var kc in HallKeepClear) if (kc.id == a.id && wx >= kc.x0 && wx <= kc.x1) skip = true;
+                    if (skip) continue;
+                    string m = cycle[k++ % cycle.Length];
+                    float yaw = alongX ? (inward > 0 ? 0f : 180f) : (inward > 0 ? 90f : 270f);
+                    Vector3 fit = m.Contains("Locker") ? new Vector3(0.8f, 1.9f, 0.5f)
+                        : m.Contains("Shelves") ? new Vector3(1.6f, m.Contains("Tall") ? 2.2f : 1.3f, 0.45f)
+                        : m.Contains("Computer") ? new Vector3(0.75f, 1.6f, 0.5f)
+                        : m.Contains("Barrel") ? new Vector3(0.55f, 1.0f, 0.55f)
+                        : m.Contains("Tarp") ? new Vector3(1.0f, 0.9f, 0.6f)
+                        : new Vector3(0.8f, 0.8f, 0.6f);
+                    Swap(m, new Vector3(wx, a.Center.y, wz), yaw, fit, outRoot);
+                    if (m.Contains("Barrel")) Swap(m, new Vector3(wx, a.Center.y, wz) + ax * 0.65f, yaw + 40f, fit, outRoot);
+                    // 소품 위 벽 환풍구 (실내만)
+                    if (!outdoor && k % 2 == 0)
+                    {
+                        float vx = alongX ? wx : wallCoord + inward * 0.42f, vz = alongX ? wallCoord + inward * 0.42f : wz;
+                        Swap("Q/Props/Prop_Vent_Wide", new Vector3(vx, a.Center.y + 2.2f, vz), yaw, new Vector3(1.2f, 0.5f, 0.12f), outRoot);
+                    }
+                }
+            }
+            foreach (var r in outRoot.GetComponentsInChildren<Renderer>()) r.gameObject.isStatic = true;
+        }
 
         /// <summary>챕터 뿌리(Chapter2 ...) 아래 상자들을 꾸민다.</summary>
         public static void AutoDressChapters(Transform level, Func<string, Material> namedMat)
@@ -453,7 +559,7 @@ namespace RobotPretend.EditorTools
                     if (go != null) { r.enabled = false; pillars++; }
                 }
             }
-            Debug.Log($"[ArtPass] {label}: 벽 {walls}, 바닥 {floors}, 천장 {ceils}, 기둥 {pillars}, 등 {lamps}, 소품 {props}");
+            if (!s_Quiet) Debug.Log($"[ArtPass] {label}: 벽 {walls}, 바닥 {floors}, 천장 {ceils}, 기둥 {pillars}, 등 {lamps}, 소품 {props}");
         }
 
         /// <summary>선반 · 책상 · 상자 · 캐비닛 상자를 소품 모델로 바꾼다 (상자 크기에 맞춤, 충돌체는 상자 그대로).</summary>
@@ -625,7 +731,8 @@ namespace RobotPretend.EditorTools
             for (var x = t; x != null && x != root; x = x.parent)
             {
                 foreach (var w in MovingWords) if (x.name.Contains(w)) return true;
-                foreach (var mb in x.GetComponents<MonoBehaviour>()) if (mb != null) return true;
+                foreach (var mb in x.GetComponents<MonoBehaviour>())
+                    if (mb != null && !(mb is RoomAnchor) && mb.GetType().Name != "RoomInfo") return true; // 방 기준점은 움직이지 않는다
             }
             return false;
         }
