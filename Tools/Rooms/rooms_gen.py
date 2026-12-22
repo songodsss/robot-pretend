@@ -785,7 +785,7 @@ room("hideout", "숨은 기지", 1, "B1", (54, 2), (18, 14, 4.5), hideout(), "�
 
 def warehouse():
     w, d, h = 28, 20, 13
-    it = shell(w, d, h, doors={"W": [(12, 4, 4.2), (5, 3.2, 3.3, 7)], "N": [(18, 4, 4.2), (23, 4, 4.2)]}, ceiling=False, wall="Concrete", lc=WARM, li=0.6, lights=False)
+    it = shell(w, d, h, doors={"W": [(12, 4, 4.2), (5, 3.2, 3.3, 7)], "N": [(18, 4, 4.2), (23, 4, 4.2)], "S": [(12, 3, 3.2)]}, ceiling=False, wall="Concrete", lc=WARM, li=0.6, lights=False)
     for row in range(4):                                     # 선반 4줄 x 5
         z = 4 + row * 3.2
         it += shelf_row(3.6, z, 5) + shelf_row(3.6, z + 1.05, 5, full=(row % 2 == 0))
@@ -966,7 +966,7 @@ room("hangar", "드론 격납고 · 방송탑", 3, "R", (90, 0), (20, 16, 7), ha
 
 def lobby():
     w, d, h = 16, 14, 7
-    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)], "E": [(4, 2.4, 3)]}, wall="OffWhite", lc=WARM, li=1.0)
+    it = shell(w, d, h, doors={"W": [(10.3, 2.4, 3)], "E": [(4, 2.4, 3)], "S": [(8, 2.4, 3)]}, wall="OffWhite", lc=WARM, li=1.0)
     it += door_frame("W", 10.3, w, d) + door_frame("E", 4, w, d) + [sign("기록 보관소 →", (w - 0.2, 3.4, 4), 270, 0.045, (0.95, 0.85, 0.4))]
     it += [box((4, 1.5, 0.1), (2.8, 3, 0.08), "Glass", col=False, name="EntranceGlass")]
     it += [box((1.5, 1.8, 0.1), (2.6, 2.2, 0.1), "Glass", col=False)]
@@ -1212,7 +1212,7 @@ def build_connections():
          ["B2 · 인간 수용소 / 사물함 복도 / 변환실", "B1 · 불량품 처리장 / 주조실 / 냉각수 처리장", "1F · 조립홀 / 충전 숙소 / 마당", "2F · 감독관 캣워크 / 도장 부스", "3F · 부품 보관실", "옥상 · 배관 지대"])
     hall("hall_prod_b2", "생산동 B2 복도", F["B2"], -4.0, 72.3, -4.3, -0.3, lc=(1, .6, .5))
     hall("hall_prod_b1", "생산동 B1 복도", F["B1"], -4.0, 44.3, -4.3, -0.3, lc=WARM)
-    hall("hall_prod_1f", "생산동 1F 복도", F["1F"], -4.0, 72.3, -4.3, -0.3)
+    hall("hall_prod_1f", "생산동 1F 복도", F["1F"], -4.0, 72.3, -4.3, -0.3, open_={"S": [(8.0, 12.0), (58.0, 62.0)]})
     hall("hall_prod_2f", "생산동 2F 복도", F["2F"], -4.0, 42.3, -4.3, -0.3)
     hall("hall_prod_3f", "생산동 3F 복도", F["3F"], -4.0, 46.3, -4.3, -0.3)
     hall("hall_prod_r", "생산동 옥상 통로", F["R"], -4.0, 46.3, -4.3, -0.3, outdoor=True)
@@ -1398,6 +1398,54 @@ room("tower_top", "방송탑 꼭대기 관제실", 3, "T", (110.3, 2), (14, 14, 
 
 
 build_connections()
+
+# ---------------------------------------------------------------- 직원 운반차 (챕터 4부터, 2026-12-22)
+# 1F 남쪽 선로 하나로 생산동 · 마당 · 물류동 · 관리동을 잇는다. 운반차는 코드 쪽이 레일 위로 움직인다.
+# 정류장 이름 TramStop_*, 레일 TramRail. 물류동 · 관리동 정류장 옆에 점호 자리(RollCallZone_*)와 작업대 4개.
+TRAM_Z0, TRAM_Z1 = -13.2, -9.2
+TRAM_STOPS = [("Prod", 10.0, "생산동 · 조립홀"), ("Yard", 60.0, "마당 · 하역장"), ("Logi", 100.0, "물류동 · 창고"), ("Admin", 142.0, "관리동 · 로비")]
+
+def tram():
+    F = FLOOR
+    hall("tram_1f", "직원 운반차 선로", F["1F"], -4.0, 152.0, TRAM_Z0, TRAM_Z1, h=4.0, wall="ConcreteDark", lc=WARM,
+         open_={"N": [(8.0, 12.0), (58.0, 62.0), (92.0, 108.0), (136.0, 148.0)]})
+    hall("pass_tram_prod", "운반차 승강장 (생산동)", F["1F"], 8.0, 12.0, TRAM_Z1 + 0.3, -4.6, h=3.5, open_={"N": [(8.0, 12.0)], "S": [(8.0, 12.0)]})
+    hall("pass_tram_yard", "운반차 승강장 (마당)", F["1F"], 58.0, 62.0, TRAM_Z1 + 0.3, -4.6, h=3.5, open_={"N": [(58.0, 62.0)], "S": [(58.0, 62.0)]})
+    hall("pass_tram_logi", "물류동 작업 구역", F["1F"], 92.0, 108.0, TRAM_Z1 + 0.3, -0.3, h=4.0, open_={"N": [(98.5, 101.5)], "S": [(92.0, 108.0)]}, lc=WARM)
+    hall("pass_tram_admin", "관리동 작업 구역", F["1F"], 136.0, 148.0, TRAM_Z1 + 0.3, 11.7, h=4.0, open_={"N": [(140.8, 143.2)], "S": [(136.0, 148.0)]}, lc=WARM)
+    by = {r["id"]: r for r in ROOMS}
+    t = by["tram_1f"]; L = t["size"][0]; D = TRAM_Z1 - TRAM_Z0
+    zr = D * 0.42                                            # 레일은 남쪽, 승강장은 북쪽
+    for dz in (-0.7, 0.7):
+        t["items"].append(box((L / 2, 0.08, zr + dz), (L - 0.4, 0.16, 0.12), "DarkSteel", name="TramRail"))
+    for k in range(int(L / 2)):
+        t["items"].append(box((1 + k * 2, 0.03, zr), (0.25, 0.06, 2.0), "Rust", col=False))
+    for key, x, label in TRAM_STOPS:
+        lx = x - t["origin"][0]
+        t["items"] += [box((lx, 0.15, D - 0.75), (8.0, 0.3, 1.5), "Concrete", name="TramStop_" + key),
+                       box((lx, 0.31, D - 1.45), (8.0, 0.02, 0.12), "Hazard", col=False),
+                       sign("운반차 · " + label, (lx, 3.2, D - 0.2), 0, 0.045, (0.95, 0.92, 0.85)),
+                       sign("탑승 중 정지 자세 유지", (lx + 3.2, 2.2, D - 0.2), 0, 0.03, (0.95, 0.8, 0.4))]
+    # 물류동 · 관리동 점호 자리 + 작업대 4개
+    for rid, key in (("pass_tram_logi", "Logi"), ("pass_tram_admin", "Admin")):
+        r = by[rid]; w, d = r["size"][0], r["size"][1]
+        zx, zz, zw, zd = (4.0, d - 3.0, 6.0, 3.2) if key == "Logi" else (w / 2, d - 5.0, 6.0, 3.2)
+        r["items"] += [box((zx, 0.006, zz), (zw, 0.012, zd), "ConcreteDark", col=False, name="RollCallZone_" + key)]
+        for (a, b, c) in ((zx, zz - zd / 2, zw), (zx, zz + zd / 2, zw)):
+            r["items"].append(box((a, 0.013, b), (c, 0.015, 0.12), "Hazard", col=False))
+        for a in (zx - zw / 2, zx + zw / 2):
+            r["items"].append(box((a, 0.013, zz), (0.12, 0.015, zd), "Hazard", col=False))
+        r["items"].append(sign("점호 자리", (zx, 2.6, zz + zd / 2 + 0.3), 0, 0.045, (0.95, 0.85, 0.4)))
+        bx = (w - 7.0) if key == "Logi" else 2.0
+        bz = (d - 2.5) if key == "Logi" else 4.0
+        for k in range(4):
+            if key == "Logi":
+                r["items"].append(kit("workbench", (bx + (k % 2) * 3.0, 0, bz - (k // 2) * 3.0), 180, (2, 1.8, 1)))
+            else:
+                r["items"].append(kit("workbench", (bx + (k // 2) * (w - 4.0), 0, bz + (k % 2) * 3.5), 90 if k < 2 else 270, (2, 1.8, 1)))
+        r["items"].append(sign("임시 작업대 · 할당량 인정", ((w - 5.5) if key == "Logi" else w / 2, 2.6, 1.0 if key == "Logi" else 2.0), 0, 0.035, (0.92, 0.92, 0.88)))
+
+tram()
 
 def _room(i): return next(r for r in ROOMS if r["id"] == i)
 
