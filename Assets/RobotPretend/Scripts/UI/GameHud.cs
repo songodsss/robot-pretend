@@ -217,6 +217,8 @@ namespace RobotPretend
                 Banner(w, 0, sus != null && sus.Value >= SuspicionMeter.Max
                     ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
                     : "경비 로봇이 누군가를 쫓고 있어요", new Color(1f, 0.55f, 0.3f));
+            else if (guard != null && guard.IsCharging)
+                Banner(w, 0, $"경비 로봇이 충전대에서 충전 중이에요 · 눈이 꺼져 있어요 (약 {Mathf.CeilToInt(guard.ChargeSecondsLeft)}초)", new Color(0.55f, 0.9f, 1f));
 
             // ---- 새 능력 알림 ----
             string toast = director != null ? director.Toast : null;
