@@ -89,6 +89,30 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<byte> m_Flags = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        /// <summary>행동 표시 두 번째 묶음 (Flag가 꽉 차서).</summary>
+        public enum Flag2 : byte { None = 0, Sliding = 1, Pressing = 2 }
+        readonly NetworkVariable<byte> m_Flags2 = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        public bool Has2(Flag2 f) => ((Flag2)m_Flags2.Value & f) != 0;
+
+        [Header("슬라이딩 (달리다가 대시)")]
+        public float slideSeconds = 0.8f;
+        public float slideStartSpeed = 8f;
+        public float slideEndSpeed = 3f;
+        public float slideHeight = 0.9f;
+        float m_SlideUntil, m_PressUntil;
+        Vector3 m_SlideDir;
+        float m_StandHeight;
+        Vector3 m_StandCenter;
+        public bool IsSliding => Time.time < m_SlideUntil;
+
+        /// <summary>근처에 미끄러지는 중인 사람이 있는가 (반쯤 닫힌 셔터 밑을 지나가게).</summary>
+        public static bool AnySlidingNear(Vector3 pos, float radius)
+        {
+            foreach (var p in All)
+                if (p != null && p.IsSpawned && p.Has2(Flag2.Sliding) && (p.transform.position - pos).sqrMagnitude < radius * radius) return true;
+            return false;
+        }
         readonly NetworkVariable<byte> m_Carry = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<double> m_DisguiseUntil = new NetworkVariable<double>(-1,
@@ -160,6 +184,7 @@ namespace RobotPretend
         void Awake()
         {
             m_Controller = GetComponent<CharacterController>();
+            if (m_Controller != null) { m_StandHeight = m_Controller.height; m_StandCenter = m_Controller.center; }
             m_NetTransform = GetComponent<NetworkTransform>();
             m_Suspicion = GetComponent<SuspicionMeter>();
         }
@@ -268,8 +293,20 @@ namespace RobotPretend
                 m_VerticalVelocity = Mathf.Sqrt(2f * hopHeight * -gravity);
             m_VerticalVelocity += gravity * Time.deltaTime;
 
+            // ---- 슬라이딩: 달리다가 대시 키 → 몸을 낮춰 미끄러진다. 낮은 틈이나 반쯤 닫힌 셔터 밑을 지나간다 ----
+            if (inputEnabled && running && grounded && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
+                && carry == CarryKind.None && m_Battery.Value >= dashCost * 0.7f)
+            {
+                m_SlideDir = transform.forward;
+                m_SlideUntil = Time.time + slideSeconds;
+                m_DashReadyAt = Time.time + slideSeconds + 0.4f;
+                m_Battery.Value = Mathf.Max(0f, m_Battery.Value - dashCost * 0.7f);
+            }
+            bool sliding = IsSliding;
+            UpdateSlideCapsule(sliding);
+
             // ---- 대시 (로봇 능력, 배터리 소모): 짧게 확 튀어 나간다 ----
-            if (inputEnabled && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
+            if (!sliding && inputEnabled && Can(Ability.Dash) && GameInput.DashPressed && Time.time >= m_DashReadyAt
                 && carry == CarryKind.None && m_Battery.Value >= dashCost)
             {
                 m_DashDir = moving ? wishDir.normalized : yawRot * Vector3.forward;
@@ -280,6 +317,11 @@ namespace RobotPretend
             bool dashing = IsDashing;
 
             Vector3 velocity = (dashing ? m_DashDir * dashSpeed : wishDir * speed) + Vector3.up * m_VerticalVelocity;
+            if (sliding)
+            {
+                float t = 1f - (m_SlideUntil - Time.time) / slideSeconds;
+                velocity = m_SlideDir * Mathf.Lerp(slideStartSpeed, slideEndSpeed, t) + Vector3.up * m_VerticalVelocity;
+            }
             m_Controller.Move(velocity * Time.deltaTime);
 
             // 1인칭: 몸은 항상 카메라가 보는 방향을 향한다
@@ -346,6 +388,10 @@ namespace RobotPretend
             if (moving) flags |= Flag.Moving;
             if (charging) flags |= Flag.Charging;
             if ((byte)flags != m_Flags.Value) m_Flags.Value = (byte)flags;
+            Flag2 flags2 = Flag2.None;
+            if (sliding || m_Controller.height < m_StandHeight - 0.05f) flags2 |= Flag2.Sliding;
+            if (Time.time < m_PressUntil) flags2 |= Flag2.Pressing;
+            if ((byte)flags2 != m_Flags2.Value) m_Flags2.Value = (byte)flags2;
         }
 
         void HandleWork()
@@ -380,6 +426,31 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>미끄러지는 동안 몸(충돌 캡슐)을 낮춘다. 끝나도 머리 위가 막혀 있으면 일어서지 않는다.</summary>
+        void UpdateSlideCapsule(bool sliding)
+        {
+            if (m_Controller == null || m_StandHeight <= 0f) return;
+            float want = sliding ? slideHeight : m_StandHeight;
+            if (!sliding && m_Controller.height < m_StandHeight - 0.01f)
+            {
+                float r = m_Controller.radius * 0.95f;
+                Vector3 bottom = transform.position + Vector3.up * (r + 0.05f);
+                Vector3 top = transform.position + Vector3.up * (m_StandHeight - r);
+                bool blocked = false;
+                foreach (var c in Physics.OverlapCapsule(bottom, top, r, ~0, QueryTriggerInteraction.Ignore))
+                    if (c != m_Controller && !c.transform.IsChildOf(transform)) { blocked = true; break; }
+                if (blocked)
+                {
+                    // 아직 낮은 틈 밑: 일어서지 말고 앞으로 살짝 밀어 준다
+                    m_Controller.Move(transform.forward * 1.5f * Time.deltaTime);
+                    return;
+                }
+            }
+            if (Mathf.Approximately(m_Controller.height, want)) return;
+            m_Controller.height = want;
+            m_Controller.center = new Vector3(m_StandCenter.x, m_StandCenter.y - (m_StandHeight - want) * 0.5f, m_StandCenter.z);
+        }
+
         void HandleInteract()
         {
             // 1) 들고 있으면: 포장대 앞이면 상자에 담고, 아니면 내려놓기
@@ -407,6 +478,9 @@ namespace RobotPretend
                 best.ToggleHoldRpc();
                 return;
             }
+
+            // 여기부터는 장치를 만지는 일: 다른 사람에게 버튼 누르는 동작이 보인다
+            if (!string.IsNullOrEmpty(GetInteractHint())) m_PressUntil = Time.time + 0.9f;
 
             // 3) 수용 케이지에 갇힌 동료 구출
             var cage = HoldingCell.Instance;

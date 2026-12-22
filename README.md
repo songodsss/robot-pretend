@@ -102,6 +102,7 @@ IP나 방화벽 설정 없이 Steam 친구를 초대해서 같이 한다. Steam�
 | Shift | **질주** (로봇 능력) · 음성 기록 #1을 들으면 풀림 · 배터리 소모 · 카메라 앞에선 불량 의심 급상승 |
 | Space | **높이 뛰기** (로봇 능력) · 챕터 2 음성 기록 #3에서 풀림 · Shift를 같이 누르면 **슈퍼점프** (챕터 3 기록 #3-B) |
 | Ctrl | **대시** (로봇 능력) · 음성 기록 #2를 들으면 풀림 · 짧게 확 튀어 나감 · 카메라 앞에선 불량 의심 폭등 |
+| Shift 누른 채 Ctrl | **슬라이딩** · 달리다가 대시하면 몸을 낮춰 미끄러짐 · 낮은 틈이나 반쯤 열린 셔터 밑을 지나감 · 카메라 앞에선 의심 크게 |
 | F | 부품 줍기 / 내려놓기 · 음성 기록 듣기 · 수용 케이지·재세뇌실 제어판 (3초 조작하면 동료 구출) |
 | Q, E | 작업대에서 나사 조이기 (Q → E → Q 순서) |
 | V | **누르고 말하기** (근접 음성채팅). 마이크가 없으면 "말하는 척"만 된다 |
@@ -476,3 +477,7 @@ steam_appid.txt   Steam 앱 번호 (지금은 480)
 ```
 
 기술 메모: Unity 6.3 LTS · Netcode for GameObjects 2.x (호스트-클라이언트, 위치는 각자 컴퓨터가 계산하고 규칙 판정은 호스트) · IP 접속은 Unity Transport, Steam 접속은 SteamNetworkingSockets(Steam 중계).
+
+## 로봇 애니메이션 (Mixamo)
+
+`Assets/RobotPretend/Art/Animations/U07/`의 idle, walk, run, jump, fall, slide, carry, pickup, typing, button, look 동작을 U-07에 연결한다. 씬 만들기 메뉴를 누르면 `Editor/U07Animation.cs`가 U-07과 동작 파일을 Humanoid로 가져오고, `Generated/U07_Anim.controller`를 만들어 플레이어와 로봇에 붙인다. 파일이 하나라도 없거나 아바타를 못 만들면 Console에 경고가 뜨고, 예전처럼 코드로 팔다리를 흔든다.

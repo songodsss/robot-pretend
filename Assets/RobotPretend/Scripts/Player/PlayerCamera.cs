@@ -111,6 +111,8 @@ namespace RobotPretend
             }
         }
 
+        float m_Crouch;
+
         void LateUpdate()
         {
             if (m_Target == null) return;
@@ -124,7 +126,10 @@ namespace RobotPretend
             float bob = Mathf.Round(Mathf.Sin(m_BobPhase) * 2f) / 2f * stepBob * Mathf.Clamp01(speed / 2f);
 
             Quaternion yawRot = Quaternion.Euler(0f, m_Yaw, 0f);
-            Vector3 eye = t.position + Vector3.up * (eyeHeight + bob) + yawRot * Vector3.forward * eyeForward;
+            // 슬라이딩 중엔 눈높이를 낮춘다
+            bool sliding = m_Target.IsSpawned && m_Target.Has2(RobotPlayer.Flag2.Sliding);
+            m_Crouch = Mathf.MoveTowards(m_Crouch, sliding ? 0.85f : 0f, Time.deltaTime * 5f);
+            Vector3 eye = t.position + Vector3.up * (eyeHeight - m_Crouch + bob) + yawRot * Vector3.forward * eyeForward;
             transform.SetPositionAndRotation(eye, Quaternion.Euler(m_Pitch, m_Yaw, 0f));
         }
     }
