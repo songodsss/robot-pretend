@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RobotPretend
+{
+    /// <summary>
+    /// 로봇 시야 표시: 방 안 거리(14 m)에서 눈에 들어오는, 쓸 수 있는 것들을 화면에 표시한다.
+    /// 가까이 가서 하나하나 눌러 보지 않아도 숨는 칸, 부품, 장치, 충전기, 작업대, 포장대, 챕터 문을 구분할 수 있게.
+    ///  - 지금 쓸 수 있음: 밝은 청록 모서리 괄호 (모양: 네 귀퉁이)
+    ///  - 지금 못 씀: 흐린 회색 점선 테두리 + 자물쇠 모양, 필요한 것 한 줄 ("번호 필요", "조립 후 열림", "사용 중")
+    ///  - 멀리(7 m 넘게)서는 작은 표시만, 가까우면 이름
+    /// 벽 너머는 안 보인다. 숨은 음성 기록, 단서, 비밀 길은 표시하지 않는다. 설정에서 끌 수 있다 (PlayerPrefs robot_vision).
+    /// </summary>
+    public class RobotVision : MonoBehaviour
+    {
+        const string Pref = "robot_vision";
+        public static bool Enabled { get => PlayerPrefs.GetInt(Pref, 1) == 1; set { PlayerPrefs.SetInt(Pref, value ? 1 : 0); PlayerPrefs.Save(); } }
+
+        const float Range = 14f, NameRange = 7f;
+        const int MaxShown = 7;
+
+        struct Mark { public Vector3 center; public Vector3 size; public string name; public string need; public bool usable; public float dist; }
+        readonly List<Mark> m_All = new List<Mark>();
+        readonly List<Mark> m_Shown = new List<Mark>();
+        readonly List<CoopControl.BotJob> m_Jobs = new List<CoopControl.BotJob>();
+        float m_NextScan;
+        GUIStyle m_Name, m_Need;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            var go = new GameObject("RobotVision");
+            DontDestroyOnLoad(go);
+            go.AddComponent<RobotVision>();
+        }
+
+        void Update()
+        {
+            if (Time.unscaledTime < m_NextScan) return;
+            m_NextScan = Time.unscaledTime + 0.2f;
+            m_Shown.Clear();
+            var me = RobotPlayer.Local;
+            var cam = Camera.main;
+            var d = ChapterDirector.Instance;
+            if (!Enabled || me == null || cam == null || d == null || !d.IsPlaying || CutscenePlayer.Playing) return;
+            var sus = me.Suspicion;
+            if (sus != null && (sus.IsCaptured || sus.IsDetained || sus.IsBrainwashed || sus.IsHidden)) return;
+
+            m_All.Clear();
+            Vector3 eye = cam.transform.position;
+
+            // 숨는 칸
+            if (ChapterDirector.Current >= HideLocker.FromChapter)
+            {
+                HideLocker.EnsureInit();
+                foreach (var l in HideLocker.All)
+                {
+                    if (l == null) continue;
+                    var size = l.spot != null ? l.spot.size : new Vector3(0.85f, 2f, 0.6f);
+                    bool used = l.Occupant != null;
+                    Add(l.transform.position + Vector3.up * size.y * 0.5f, size, "은신 가능", used ? "사용 중" : null, !used);
+                }
+            }
+            // 부품
+            foreach (var p in Part.All)
+            {
+                if (p == null || p.IsDelivered || p.IsHeld) continue;
+                if (p.CanBeGrabbed) Add(p.transform.position, Vector3.one * 0.6f, p.DisplayName, p.IsHeavy ? "둘이 들기" : null, true);
+            }
+            // 협동 장치 (단말기, 레버, 콘솔, 잠금, 붙잡기 ...): 이미 끝난 건 빼고
+            CoopControl.BotJobs(m_Jobs);
+            foreach (var j in m_Jobs)
+            {
+                if (j.done || string.IsNullOrEmpty(j.label)) continue;
+                string need = null;
+                if (!j.usable) need = j.kind == CoopControl.BotJobKind.Lock ? "번호 필요" : j.kind == CoopControl.BotJobKind.Distract ? "다시 쓸 때까지 대기" : "지금은 못 씀";
+                else if (j.busy) need = "사용 중";
+                Add(j.pos + Vector3.up * 0.9f, new Vector3(0.7f, 1.2f, 0.7f), j.label, need, need == null);
+            }
+            // 충전기, 포장대
+            foreach (var c in ChargingStation.All) if (c != null) Add(c.transform.position + Vector3.up * 1f, new Vector3(1f, 2f, 0.6f), "충전기", null, true);
+            if (!ChapterDirector.Fugitive)
+                foreach (var ps in PackingStation.All) if (ps != null) Add(ps.transform.position + Vector3.up * 0.6f, new Vector3(1.2f, 1.2f, 0.8f), "포장대", null, true);
+            // 작업대: 많아서 가까운 것만 (배정 구역 밖이면 흐리게)
+            if (!ChapterDirector.Fugitive)
+            {
+                string room = WorkAssignment.Mine;
+                foreach (var w in Workstation.All)
+                {
+                    if (w == null || (w.transform.position - eye).sqrMagnitude > 36f) continue;
+                    bool ok = room == null || WorkAssignment.InAssigned(room, w.transform.position);
+                    Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), "작업대", ok ? null : "배정 구역 아님", ok);
+                }
+            }
+            // 챕터 문
+            foreach (var g in FindGates())
+            {
+                if (g == null || g.door == null || g.chapter != ChapterDirector.Current) continue;
+                bool open = g.door.localPosition.y > 1.5f || g.door.position.y - g.transform.position.y > 1.5f;
+                if (open) continue;
+                Add(g.door.position, new Vector3(2.4f, 2.6f, 0.4f), "출구", g.NeedsKey ? "해킹기 필요" : "조립 후 열림", false);
+            }
+
+            // 보이는 것만, 가까운 순서로 몇 개
+            m_All.Sort((a, b) => a.dist.CompareTo(b.dist));
+            foreach (var m in m_All)
+            {
+                if (m_Shown.Count >= MaxShown) break;
+                Vector3 vp = cam.WorldToViewportPoint(m.center);
+                if (vp.z <= 0.2f || vp.x < -0.05f || vp.x > 1.05f || vp.y < -0.05f || vp.y > 1.05f) continue;
+                if (Blocked(eye, m)) continue;
+                m_Shown.Add(m);
+            }
+
+            void Add(Vector3 c, Vector3 s, string n, string need, bool usable)
+            {
+                float dist = Vector3.Distance(c, eye);
+                if (dist > Range) return;
+                m_All.Add(new Mark { center = c, size = s, name = n, need = need, usable = usable, dist = dist });
+            }
+        }
+
+        static ChapterGate[] s_Gates; static float s_GatesAt = -100f;
+        static ChapterGate[] FindGates()
+        {
+            if (s_Gates == null || Time.unscaledTime - s_GatesAt > 10f) { s_Gates = FindObjectsByType<ChapterGate>(FindObjectsSortMode.None); s_GatesAt = Time.unscaledTime; }
+            return s_Gates;
+        }
+
+        static bool Blocked(Vector3 eye, Mark m)
+        {
+            Vector3 to = m.center - eye;
+            float len = to.magnitude;
+            if (len < 0.5f) return false;
+            // 목표 앞 0.8 m까지만 본다 (목표 자체의 충돌체는 무시)
+            float reach = Mathf.Max(0f, len - Mathf.Max(0.8f, m.size.magnitude * 0.5f));
+            return Physics.Raycast(eye, to / len, reach, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        void OnGUI()
+        {
+            if (m_Shown.Count == 0) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (m_Name == null)
+            {
+                m_Name = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperCenter, richText = true };
+                m_Need = new GUIStyle(m_Name) { fontSize = 13 };
+            }
+            foreach (var m in m_Shown)
+            {
+                if (!ScreenRect(cam, m, out Rect r)) continue;
+                bool near = m.dist <= NameRange;
+                Color c = m.usable ? new Color(0.35f, 1f, 0.95f, near ? 0.95f : 0.7f) : new Color(0.62f, 0.62f, 0.66f, near ? 0.75f : 0.5f);
+                if (!near) { float s = 0.6f; r = new Rect(r.center.x - r.width * s * 0.5f, r.center.y - r.height * s * 0.5f, r.width * s, r.height * s); }
+                if (m.usable) Brackets(r, c, near ? 2f : 1.5f);
+                else { Dashed(r, c); Lock(new Vector2(r.xMax - 2f, r.y + 2f), c); }
+                if (!near) continue;
+                string txt = m.usable ? $"<color=#7ffff0>{m.name}</color>" : $"<color=#a8a8b0>{m.name}</color>";
+                GUI.color = Color.black; GUI.Label(new Rect(r.center.x - 120 + 1, r.yMax + 3 + 1, 240, 22), Strip(txt), m_Name);
+                GUI.color = Color.white; GUI.Label(new Rect(r.center.x - 120, r.yMax + 3, 240, 22), txt, m_Name);
+                if (!string.IsNullOrEmpty(m.need))
+                    GUI.Label(new Rect(r.center.x - 120, r.yMax + 21, 240, 20), m.usable ? $"<color=#ffd36b>{m.need}</color>" : $"<color=#ffb050>{m.need}</color>", m_Need);
+            }
+            GUI.color = Color.white;
+        }
+
+        static string Strip(string s) => System.Text.RegularExpressions.Regex.Replace(s, "<.*?>", "");
+
+        static bool ScreenRect(Camera cam, Mark m, out Rect r)
+        {
+            r = default;
+            Vector3 h = m.size * 0.5f;
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = m.center + new Vector3((i & 1) == 0 ? -h.x : h.x, (i & 2) == 0 ? -h.y : h.y, (i & 4) == 0 ? -h.z : h.z);
+                Vector3 s = cam.WorldToScreenPoint(p);
+                if (s.z <= 0.05f) return false;
+                minX = Mathf.Min(minX, s.x); maxX = Mathf.Max(maxX, s.x);
+                minY = Mathf.Min(minY, Screen.height - s.y); maxY = Mathf.Max(maxY, Screen.height - s.y);
+            }
+            float w = Mathf.Clamp(maxX - minX, 18f, Screen.width * 0.4f), hh = Mathf.Clamp(maxY - minY, 18f, Screen.height * 0.6f);
+            float cx = (minX + maxX) * 0.5f, cy = (minY + maxY) * 0.5f;
+            r = new Rect(cx - w * 0.5f, cy - hh * 0.5f, w, hh);
+            return true;
+        }
+
+        static void Fill(Rect r, Color c) { GUI.color = c; GUI.DrawTexture(r, Texture2D.whiteTexture); }
+
+        static void Brackets(Rect r, Color c, float t)
+        {
+            float l = Mathf.Min(r.width, r.height) * 0.28f;
+            Fill(new Rect(r.x, r.y, l, t), c); Fill(new Rect(r.x, r.y, t, l), c);
+            Fill(new Rect(r.xMax - l, r.y, l, t), c); Fill(new Rect(r.xMax - t, r.y, t, l), c);
+            Fill(new Rect(r.x, r.yMax - t, l, t), c); Fill(new Rect(r.x, r.yMax - l, t, l), c);
+            Fill(new Rect(r.xMax - l, r.yMax - t, l, t), c); Fill(new Rect(r.xMax - t, r.yMax - l, t, l), c);
+        }
+
+        static void Dashed(Rect r, Color c)
+        {
+            const float dash = 6f, gap = 5f;
+            for (float x = r.x; x < r.xMax; x += dash + gap) { float w = Mathf.Min(dash, r.xMax - x); Fill(new Rect(x, r.y, w, 1f), c); Fill(new Rect(x, r.yMax - 1f, w, 1f), c); }
+            for (float y = r.y; y < r.yMax; y += dash + gap) { float h = Mathf.Min(dash, r.yMax - y); Fill(new Rect(r.x, y, 1f, h), c); Fill(new Rect(r.xMax - 1f, y, 1f, h), c); }
+        }
+
+        /// <summary>작은 자물쇠 모양 (고리 + 몸통).</summary>
+        static void Lock(Vector2 p, Color c)
+        {
+            Fill(new Rect(p.x - 9, p.y + 5, 12, 9), c);
+            Fill(new Rect(p.x - 7, p.y, 2, 6), c); Fill(new Rect(p.x - 1, p.y, 2, 6), c); Fill(new Rect(p.x - 7, p.y - 1, 8, 2), c);
+            Fill(new Rect(p.x - 4, p.y + 8, 2, 3), new Color(0, 0, 0, 0.8f));
+        }
+    }
+}
