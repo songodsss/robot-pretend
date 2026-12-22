@@ -92,8 +92,9 @@ namespace RobotPretend
                 return;
             }
 
-            if (GameInput.EscapePressed) SetLocked(false);
-            else if (!m_Locked && GameInput.LeftClickPressed && GUIUtility.hotControl == 0) SetLocked(true);
+            if (KeyBindMenu.IsOpen) { if (m_Locked) SetLocked(false); }
+            else if (GameInput.EscapePressed) SetLocked(false);
+            else if (!m_Locked && GameInput.LeftClickPressed && GUIUtility.hotControl == 0 && !KeyBindMenu.BlocksClick) SetLocked(true);
 
             if (m_Autopilot)
             {

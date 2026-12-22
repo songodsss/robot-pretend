@@ -182,7 +182,7 @@ namespace RobotPretend
             y += 60;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
             y += 60;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "설정", true)) m_Page = Page.Settings;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "환경 설정", true, "소리 · 감도 · 키")) m_Page = Page.Settings;
             y += 60;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "기록 영상", true, "본 컷신 다시 보기")) m_Page = Page.Videos;
             y += 60;
@@ -267,26 +267,28 @@ namespace RobotPretend
 
         void DrawPageSettings(Rect r)
         {
-            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 설정", 22, TerminalStyle.Green);
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
             float y = r.y + 116;
 
             float vol = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
-            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"전체 소리  {Mathf.RoundToInt(vol * 100)}%", 22, TerminalStyle.Amber);
+            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"음성 출력  {Mathf.RoundToInt(vol * 100)}%  <size=15>(전체 소리)</size>", 22, TerminalStyle.Amber);
             float nv = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), vol, 0f, 1f);
             if (!Mathf.Approximately(nv, vol)) { PlayerPrefs.SetFloat(PrefVolume, nv); ApplySettings(); }
             y += 64;
 
             float sens = PlayerPrefs.GetFloat(PrefSensitivity, 2.2f);
-            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"마우스 감도  {sens:0.0}", 22, TerminalStyle.Amber);
+            TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"시선 회전  {sens:0.0}  <size=15>(마우스 감도)</size>", 22, TerminalStyle.Amber);
             float ns = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), sens, 0.5f, 6f);
             if (!Mathf.Approximately(ns, sens)) { PlayerPrefs.SetFloat(PrefSensitivity, ns); ApplySettings(); }
             y += 64;
 
-            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "배경음악은 게임 중 M 키로 끄고 켜요. 조작법은 게임 중 H 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
+            y += 62;
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), $"배경음악은 게임 중 {GameInput.Label(GameInput.Act.Music)} 키로 끄고 켜요. 조작법은 게임 중 {GameInput.Label(GameInput.Act.Help)} 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
             y += 60;
             if (SaveGame.Exists)
             {
-                string label = m_ConfirmDelete ? "정말 지울까요? 한 번 더 누르면 지워져요" : "저장 지우기";
+                string label = m_ConfirmDelete ? "정말 지울까요? 한 번 더 누르면 지워져요" : "기억 소거 (저장 지우기)";
                 if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), label, true, SaveGame.Summary()))
                 {
                     if (m_ConfirmDelete) { SaveGame.Delete(); m_ConfirmDelete = false; }
@@ -330,7 +332,7 @@ namespace RobotPretend
             s_Label.fontSize = size;
             s_Label.alignment = anchor;
             s_Label.normal.textColor = color ?? Color.white;
-            GUI.Label(r, text, s_Label);
+            GUI.Label(r, GameInput.Localize(text), s_Label); // 바꾼 키 이름으로
         }
 
         static GUIStyle FieldStyle()
