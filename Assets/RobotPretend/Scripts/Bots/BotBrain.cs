@@ -91,6 +91,25 @@ namespace RobotPretend
                 if (!sus.IsSeen) { m_Me.BotKnock(); CoopBots.Say(m_Me, Pick("똑똑똑. 나 여기 있어", "똑똑똑. 응, 나야", "들었어. 똑똑똑")); }
             }
 
+            // 챕터 8 끝 기지 습격: 장치를 든 사람이 없으면 내가 들고 구멍으로, 들고 있는 사람이 있으면 서쪽 문을 막는다
+            var raid = Ch8Raid.Instance;
+            if (Ch8Raid.DeviceFree && raid != null && raid.device != null)
+            {
+                var dev = raid.device;
+                if (dev.IsHeldBy(m_Me.PlayerId)) { Run = true; MoveTo(raid.escape.position, 0.4f); Finish(); return; }
+                if (!dev.IsHeld && NearestBotTo(dev.transform.position) == m_Me && NoHumanCloserThan(dev.transform.position, 4f))
+                {
+                    if (MoveTo(dev.transform.position, m_Me.interactRange * 0.7f) && Time.time >= m_NextUse) { m_NextUse = Time.time + 1f; m_Me.BotGrab(dev); CoopBots.Say(m_Me, "장치는 내가 들게. 가!"); }
+                    Finish(); return;
+                }
+                if (raid.doorBlock != null && NearestBotTo(raid.doorBlock.position) == m_Me)
+                {
+                    if (MoveTo(raid.doorBlock.position, 0.6f)) FaceToward(raid.guardEntry != null ? raid.guardEntry.position : raid.doorBlock.position);
+                    Finish(); return;
+                }
+                Run = true; MoveTo(raid.escape.position, 0.6f); Finish(); return;
+            }
+
             // 숨는 칸: 쫓기면 보이지 않을 때 가까운 칸에 숨었다가 잠시 뒤 나온다
             if (sus.IsHidden)
             {
@@ -465,6 +484,25 @@ namespace RobotPretend
             var held = Part.HeldBy(m_Me.PlayerId);
             if (held != null) m_Me.BotInteract();
             Unclaim();
+        }
+
+        RobotPlayer NearestBotTo(Vector3 pos)
+        {
+            RobotPlayer best = null; float bd = float.MaxValue;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || !p.IsBot || p.Suspicion == null || p.Suspicion.IsCaptured || p.Suspicion.IsDetained) continue;
+                float d = (p.transform.position - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best;
+        }
+
+        bool NoHumanCloserThan(Vector3 pos, float r)
+        {
+            foreach (var p in RobotPlayer.All)
+                if (p != null && !p.IsBot && (p.transform.position - pos).sqrMagnitude < r * r) return false;
+            return true;
         }
 
         RobotPlayer m_FreeTarget;

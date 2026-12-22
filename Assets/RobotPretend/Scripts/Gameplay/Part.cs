@@ -71,7 +71,10 @@ namespace RobotPretend
         public int HolderCount => (m_HolderA.Value != NoOne ? 1 : 0) + (m_HolderB.Value != NoOne ? 1 : 0);
         public bool IsHeldBy(ulong clientId) => m_HolderA.Value == clientId || m_HolderB.Value == clientId;
 
-        public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value && !IsStashed &&
+        [Tooltip("챕터 8 끝 기지 습격 때만 들 수 있는 완성된 깨움 장치 (납품 개수에 안 센다)")]
+        public bool raidOnly;
+
+        public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value && !IsStashed && (!raidOnly || Ch8Raid.DeviceFree) &&
             (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne) &&
             (!rackLocked || IsHeld || Ch8Control.RacksCooling || CoopControl.PartUnlocked(this));
 
@@ -318,7 +321,7 @@ namespace RobotPretend
         void ServerTryDeliver()
         {
             var exit = ExitZone.Instance;
-            if (exit == null || !exit.Contains(transform.position)) return;
+            if (raidOnly || exit == null || !exit.Contains(transform.position)) return;
             if (!CoopControl.CanDeliver(chapter)) return; // 챕터 2: 적재대 문이 닫혀 있다
             m_Delivered.Value = true;
             Vector3 slot = heavy && exit.heavySlot != null ? exit.heavySlot.position : exit.GetSlotPosition(CountDelivered(chapter) - 1);
@@ -357,7 +360,7 @@ namespace RobotPretend
         public static int CountFor(int chapter)
         {
             int n = 0;
-            foreach (var p in All) if (p.chapter == chapter) n++;
+            foreach (var p in All) if (p.chapter == chapter && !p.raidOnly) n++;
             return n;
         }
 

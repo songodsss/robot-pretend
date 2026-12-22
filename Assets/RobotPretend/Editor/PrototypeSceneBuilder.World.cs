@@ -2350,6 +2350,14 @@ namespace RobotPretend.EditorTools
                 entry.SetParent(raidGo.transform, false);
                 entry.position = hide.FromCorner(0.9f, 6f);
                 raid.guardEntry = entry;
+                var block = new GameObject("DoorBlock").transform;
+                block.SetParent(raidGo.transform, false);
+                block.position = hide.FromCorner(1.3f, 6f);
+                raid.doorBlock = block;
+                // 완성된 깨움 장치: 습격이 시작되면 한 명이 들고 달아난다 (혼자서도 들 수 있다)
+                var dev = MakePart("C8_RaidDevice", "깨움 장치", false, hide.FromCorner(10.6f, 7f, 1.1f), PartShape.Coil, ch);
+                dev.raidOnly = true;
+                raid.device = dev;
                 // 구멍 덮개 안쪽 글씨 (음성 없음)
                 Sign("여기까지 들켰으면 돌아보지 마.\n위로 가. 서진", hide.FromCorner(16.8f, 9.75f, 1.6f), 180f, new Color(0.95f, 0.85f, 0.6f), raidGo.transform);
             }
