@@ -39,7 +39,9 @@ namespace RobotPretend
 
         public static void Apply(TextMesh tm)
         {
-            if (tm == null || tm.font == null) return;
+            if (tm == null) return;
+            if (UiFont.Bold != null && tm.font != UiFont.Bold) tm.font = UiFont.Bold; // 벽 글자판도 또렷한 한글 글꼴로
+            if (tm.font == null) return;
             var mr = tm.GetComponent<MeshRenderer>();
             if (mr == null) return;
             var mat = Get(tm.font);

@@ -211,8 +211,8 @@ namespace RobotPretend
             if (cam == null) return;
             if (m_Name == null)
             {
-                m_Name = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperCenter, richText = true };
-                m_Need = new GUIStyle(m_Name) { fontSize = 13 };
+                m_Name = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.UpperCenter, richText = true };
+                m_Need = new GUIStyle(m_Name) { fontSize = 15 };
             }
             foreach (var m in m_Shown)
             {
