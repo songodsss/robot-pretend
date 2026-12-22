@@ -1191,12 +1191,21 @@ namespace RobotPretend.EditorTools
             guard.navBoundsCenter = navCenter;
             guard.navBoundsSize = navSize;
             // 순찰 성격: 챕터 1은 배우는 구간이라 느리고 오래 멈추고 귀가 어둡다. 뒤로 갈수록 빠르고 예민하다
-            if (chapter <= 1) { guard.patrolSpeed = 1.9f; guard.idleSeconds = 12f; guard.pauseAtPoint = 3.5f; guard.hearRadius = 7f; guard.investigateSeconds = 4f; }
-            else if (chapter <= 3) { guard.patrolSpeed = 2.2f; guard.idleSeconds = 6f; guard.pauseAtPoint = 2.5f; guard.hearRadius = 10f; guard.investigateSeconds = 5f; }
-            else { guard.patrolSpeed = 2.4f; guard.idleSeconds = 4f; guard.pauseAtPoint = 2f; guard.hearRadius = 12f; guard.investigateSeconds = 6f; }
+            if (chapter <= 1) { guard.batterySeconds = 300f; guard.chargeSeconds = 45f; guard.patrolSpeed = 1.9f; guard.idleSeconds = 12f; guard.pauseAtPoint = 3.5f; guard.hearRadius = 7f; guard.investigateSeconds = 4f; }
+            else if (chapter <= 3) { guard.batterySeconds = 260f; guard.chargeSeconds = 35f; guard.patrolSpeed = 2.2f; guard.idleSeconds = 6f; guard.pauseAtPoint = 2.5f; guard.hearRadius = 10f; guard.investigateSeconds = 5f; }
+            else { guard.batterySeconds = 220f; guard.chargeSeconds = 25f; guard.patrolSpeed = 2.4f; guard.idleSeconds = 4f; guard.pauseAtPoint = 2f; guard.hearRadius = 12f; guard.investigateSeconds = 6f; }
 
             // 경비 초소 표시
-            Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "SafetyYellow", s_Level, false);
+            Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "LineYellow", s_Level, false);
+            {
+                // 경비 로봇 충전대 (초소 뒤). 배터리가 닳거나 충전 시간이면 여기서 쉰다
+                Vector3 back = Quaternion.Euler(0, homeYaw, 0) * Vector3.back * 0.85f;
+                var dock = Box("GuardCharger", homePos + back + Vector3.up * 0.9f, new Vector3(0.6f, 1.8f, 0.6f), "DarkSteel", s_Level);
+                dock.transform.rotation = Quaternion.Euler(0, homeYaw, 0);
+                var strip = Box("GuardChargerLight", Vector3.zero, new Vector3(0.4f, 0.08f, 0.02f), "CyanGlow", dock.transform, false);
+                strip.transform.localPosition = new Vector3(0, 0.3f, 0.51f);
+                strip.transform.localRotation = Quaternion.identity;
+            }
         }
 
         // ---------------- NetworkManager, 카메라, UI ----------------

@@ -28,7 +28,7 @@ namespace RobotPretend
             }
         }
 
-        public enum Mode : byte { Idle, Patrol, Chase, Return, Investigate }
+        public enum Mode : byte { Idle, Patrol, Chase, Return, Investigate, Charge }
 
         [Header("길")]
         public Transform home;
@@ -50,6 +50,12 @@ namespace RobotPretend
         [Tooltip("소리 난 곳에 가서 둘러보는 시간 (초)")]
         public float investigateSeconds = 5f;
 
+        [Header("배터리 (닳으면 충전대로 돌아가 쉰다)")]
+        [Tooltip("가득 찬 배터리로 움직일 수 있는 시간 (초). 쫓을 때는 두 배로 닳는다")]
+        public float batterySeconds = 260f;
+        [Tooltip("빈 배터리를 가득 채우는 시간 (초)")]
+        public float chargeSeconds = 35f;
+
         [Header("추격")]
         public float catchDistance = 1.3f;
         [Tooltip("목표가 이 시간 동안 안 보이면 추격을 포기한다 (초)")]
@@ -63,6 +69,8 @@ namespace RobotPretend
         public Vector3 navBoundsCenter = new Vector3(4f, 0f, 0f);
         public Vector3 navBoundsSize = new Vector3(48f, 8f, 32f);
 
+        readonly NetworkVariable<float> m_Battery = new NetworkVariable<float>(1f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<byte> m_Mode = new NetworkVariable<byte>((byte)Mode.Idle,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -77,6 +85,12 @@ namespace RobotPretend
 
         public Mode CurrentMode => (Mode)m_Mode.Value;
         public bool IsChasing => CurrentMode == Mode.Chase;
+        /// <summary>충전대에서 충전 중 (눈이 꺼져 있다).</summary>
+        public bool IsCharging => CurrentMode == Mode.Charge;
+        public float Battery01 => m_Battery.Value;
+        /// <summary>충전이 끝날 때까지 남은 대략의 초.</summary>
+        public float ChargeSecondsLeft => (1f - m_Battery.Value) * chargeSeconds;
+        bool m_WantCharge;
 
         void Awake()
         {
@@ -113,7 +127,8 @@ namespace RobotPretend
             if (!IsSpawned || !IsServer) return;
 
             bool active = IsActiveChapter;
-            if (active && CurrentMode != Mode.Chase) ListenForNoise();
+            UpdateBattery(active);
+            if (active && CurrentMode != Mode.Chase && CurrentMode != Mode.Charge) ListenForNoise();
             switch (CurrentMode)
             {
                 case Mode.Idle:
@@ -130,7 +145,16 @@ namespace RobotPretend
                 case Mode.Investigate: UpdateInvestigate(); break;
                 case Mode.Chase: UpdateChase(); break;
                 case Mode.Return:
-                    if (Arrived()) { SetMode(Mode.Idle); FaceHome(); m_IdleTimer = 0f; }
+                    if (Arrived())
+                    {
+                        FaceHome(); m_IdleTimer = 0f;
+                        SetMode(m_WantCharge ? Mode.Charge : Mode.Idle);
+                        m_WantCharge = false;
+                    }
+                    break;
+                case Mode.Charge:
+                    // 가득 찼고 충전 시간대가 아니면 다시 일하러 나간다
+                    if (m_Battery.Value >= 0.999f && !InChargingBlock()) { SetMode(Mode.Idle); m_IdleTimer = idleSeconds * 0.5f; }
                     break;
             }
         }
@@ -142,6 +166,8 @@ namespace RobotPretend
         {
             if (!IsServer || player == null || player.Suspicion == null || player.Suspicion.IsDetained) return;
             if (CurrentMode == Mode.Chase && m_Target != null) return;
+            if (CurrentMode == Mode.Charge && m_Battery.Value < 0.35f) return; // 충전 중이라 쫓아갈 힘이 없다
+            m_WantCharge = false;
             m_Target = player;
             m_LastSeenTarget = Time.time;
             SetMode(Mode.Chase);
@@ -150,13 +176,39 @@ namespace RobotPretend
         /// <summary>펌웨어 업데이트 후 한 바퀴 순찰.</summary>
         public void ServerStartPatrolLap()
         {
-            if (!IsServer || CurrentMode == Mode.Chase) return;
+            if (!IsServer || CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
             if (CurrentMode == Mode.Patrol || CurrentMode == Mode.Investigate) return; // 이미 돌고 있다
             m_PatrolIndex = 0;
             m_PauseLeft = 0f;
             SetMode(Mode.Patrol);
             GoTo(patrolPoints[0].position, patrolSpeed);
+        }
+
+        static bool InChargingBlock()
+        {
+            var d = ChapterDirector.Instance;
+            return d != null && d.IsSpawned && d.CurrentSlot.block == WorkSchedule.Block.Charging;
+        }
+
+        void UpdateBattery(bool active)
+        {
+            float b = m_Battery.Value;
+            var mode = CurrentMode;
+            if (mode == Mode.Charge) b += Time.deltaTime / Mathf.Max(1f, chargeSeconds);
+            else if (mode == Mode.Patrol || mode == Mode.Investigate || mode == Mode.Return) b -= Time.deltaTime / Mathf.Max(1f, batterySeconds);
+            else if (mode == Mode.Chase) b -= 2f * Time.deltaTime / Mathf.Max(1f, batterySeconds);
+            b = Mathf.Clamp01(b);
+            if (Mathf.Abs(b - m_Battery.Value) > 0.002f || b >= 1f || b <= 0f) m_Battery.Value = b;
+
+            if (!active || mode == Mode.Chase || mode == Mode.Charge || m_WantCharge) return;
+            // 배터리가 낮거나, 공장 충전 시간이면 충전대로 돌아간다 (교대: 그동안 이 구역은 비어 있다)
+            if (b < 0.15f || (InChargingBlock() && b < 0.9f))
+            {
+                m_WantCharge = true;
+                if (mode == Mode.Idle) { SetMode(Mode.Charge); m_WantCharge = false; }
+                else ReturnHome();
+            }
         }
 
         bool IsActiveChapter
@@ -175,7 +227,7 @@ namespace RobotPretend
         /// </summary>
         public void ServerInvestigate(Vector3 pos, float seconds)
         {
-            if (!IsServer || CurrentMode == Mode.Chase) return;
+            if (!IsServer || CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
             m_InvestigatePos = pos;
             m_InvestigateArrived = false;
             m_LookLeft = seconds;
@@ -189,7 +241,7 @@ namespace RobotPretend
             foreach (var g in All)
             {
                 if (g == null || !g.IsServer || !g.IsActiveChapter || g.hearRadius <= 0f) continue;
-                if (Time.time < g.m_IgnoreNoiseUntil || g.CurrentMode == Mode.Chase) continue;
+                if (Time.time < g.m_IgnoreNoiseUntil || g.CurrentMode == Mode.Chase || g.CurrentMode == Mode.Charge) continue;
                 if (Mathf.Abs(pos.y - g.transform.position.y) > 4f) continue;
                 if ((pos - g.transform.position).sqrMagnitude > (g.hearRadius * loudness) * (g.hearRadius * loudness)) continue;
                 g.m_IgnoreNoiseUntil = Time.time + g.investigateSeconds + 6f;
@@ -254,7 +306,8 @@ namespace RobotPretend
         {
             if (!IsServer) return;
             m_Target = null;
-            m_IdleTimer = 0f; m_PauseLeft = 0f;
+            m_IdleTimer = 0f; m_PauseLeft = 0f; m_WantCharge = false;
+            m_Battery.Value = 1f;
             SetMode(Mode.Idle);
             if (home != null)
             {
