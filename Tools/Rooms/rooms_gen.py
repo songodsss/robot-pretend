@@ -1373,28 +1373,85 @@ room("tower", "방송탑", 3, "R", (110.3, 2), (14, 14, 24), tower(), "격납고
 
 # --- 방송탑 꼭대기 관제실 (ch10): 승강기 도착, 중계기 3대, 방송 콘솔, 사방 유리창.
 def tower_top():
-    w, d, h = 14, 14, 6
-    it = shell(w, d, h, doors={}, wall="DarkSteel", lc=(.6, .7, 1), li=0.8, floor_hole=(7, 7, 3.4, 3.4))
-    it = [e for e in it if not (e.get("name", "").startswith("Wall_") and e["p"][1] > 1.0 and e["s"][1] > 4)] + it[:0]
-    # 유리창 띠 (허리 위)
-    T = 0.3
-    it += [box((w / 2, 0.6, -T / 2), (w, 1.2, T), "DarkSteel", name="Wall_S"), box((w / 2, 0.6, d + T / 2), (w, 1.2, T), "DarkSteel", name="Wall_N"),
-           box((-T / 2, 0.6, d / 2), (T, 1.2, d), "DarkSteel", name="Wall_W"), box((w + T / 2, 0.6, d / 2), (T, 1.2, d), "DarkSteel", name="Wall_E")]
-    it += [box((w / 2, 3.1, -T / 2), (w, 3.8, 0.1), "Glass", name="Window"), box((w / 2, 3.1, d + T / 2), (w, 3.8, 0.1), "Glass", name="Window"),
-           box((-T / 2, 3.1, d / 2), (0.1, 3.8, d), "Glass", name="Window"), box((w + T / 2, 3.1, d / 2), (0.1, 3.8, d), "Glass", name="Window"),
-           box((w / 2, 5.5, -T / 2), (w, 1.0, T), "DarkSteel"), box((w / 2, 5.5, d + T / 2), (w, 1.0, T), "DarkSteel"),
-           box((-T / 2, 5.5, d / 2), (T, 1.0, d), "DarkSteel"), box((w + T / 2, 5.5, d / 2), (T, 1.0, d), "DarkSteel")]
-    it += rail((5.3, 5.3), (8.7, 5.3), 0) + rail((5.3, 8.7), (8.7, 8.7), 0) + rail((5.3, 5.3), (5.3, 8.7), 0)
-    # 방송 콘솔 (북쪽) + 중계기 3대 (서·동·남)
-    it += [box((7, 0.55, 12.2), (4.0, 1.1, 1.2), "DarkSteel", name="BroadcastConsole"), box((7, 1.5, 12.5), (3.6, 0.9, 0.05), "Screen", r=(-15, 0, 0), col=False),
-           box((7, 1.15, 11.8), (0.4, 0.06, 0.3), "RedGlow", col=False, name="BroadcastButton"), light((7, 2.5, 11.5), CYAN, 6, 0.8)]
-    for (x, z) in [(1.4, 7), (12.6, 7), (7, 1.4)]:
-        it += [box((x, 1.1, z), (1.0, 2.2, 1.0), "PipeGray", name="Relay"), box((x, 2.3, z), (0.4, 0.2, 0.4), "GreenGlow", col=False, name="RelayLamp"),
-               light((x, 2.6, z), (.4, 1, .5), 4, 0.6)]
-    it += [box((7, 6.3, 7), (0.2, 3, 0.2), "DarkSteel", col=False), {"t": "sphere", "p": [7, 7.9, 7], "s": [0.4] * 3, "mat": "RedGlow", "nocol": True}]
+    """방송탑 꼭대기 (ch10, 2026-12-22 넓힘): 40 x 40 m 격자 데크 + 가운데 유리 관제실(위는 철망 지붕 데크) + 모서리 중계기 3대.
+    엔딩 컷처럼 철골 트러스 난간, 격자 바닥, 가운데 안테나 철탑. 승강기는 데크 한가운데(20, 20)로 올라온다."""
+    w, d, h = 40, 40, 8
+    C = 20.0                                                 # 승강기 = 탑 중심
+    it = shell(w, d, h, doors={}, ceiling=False, wall="DarkSteel", floor="Grate", lights=False, pil=False, floor_hole=(C, C, 3.4, 3.4))
+    it = [e for e in it if not e.get("name", "").startswith("Wall")]
+    # ---- 가장자리: 트러스 난간(1.2 m) + 사선 버팀 + 보이지 않는 막이(7 m, 뛰어내리기 방지)
+    for side in "NSWE":
+        along_x = side in "NS"
+        fixed = (d if side == "N" else 0.0) if along_x else (w if side == "E" else 0.0)
+        L = w if along_x else d
+        def P(t, y):
+            return (t, y, fixed) if along_x else (fixed, y, t)
+        S = (lambda a, b, c: (a, b, c)) if along_x else (lambda a, b, c: (c, b, a))
+        it += [box(P(L / 2, 1.2), S(L, 0.12, 0.12), "DarkSteel", name="TrussRail"),
+               box(P(L / 2, 0.15), S(L, 0.3, 0.25), "DarkSteel", name="TrussBase"),
+               box(P(L / 2, 3.5), S(L, 7.0, 0.1), "Invisible", name="BoundsBlock")]
+        for k in range(9):
+            t = 2.5 + k * (L - 5) / 8
+            it.append(box(P(t, 0.65), (0.14, 1.1, 0.14), "DarkSteel", col=False, name="TrussPost"))
+            if k < 8:
+                seg = (L - 5) / 8
+                ang = math.degrees(math.atan2(1.0, seg))
+                it.append(box(P(t + seg / 2, 0.68), S(math.hypot(seg, 1.0), 0.07, 0.07), "DarkSteel",
+                              r=((0, 0, ang) if along_x else (ang, 0, 0)), col=False, name="TrussBrace"))
+    # 데크 아래로 보이는 철골 다리 (탑 몸통)
+    it += [box((x, -12, z), (0.6, 24, 0.6), "DarkSteel", col=False, name="TowerLeg") for x in (6, 34) for z in (6, 34)]
+    it += [box((C, -0.45, z), (w - 2, 0.5, 0.4), "DarkSteel", col=False, name="DeckBeam") for z in (6, 13, 27, 34)]
+    it += [box((x, -0.45, C), (0.4, 0.5, d - 2), "DarkSteel", col=False, name="DeckBeam") for x in (6, 13, 27, 34)]
+    # ---- 가운데 관제실 (x 13..27, z 14..27): 허리 벽 + 유리, 서·동에 문. 승강기 구멍은 안쪽 남쪽.
+    x0, x1, z0, z1, H = 13.0, 27.0, 14.0, 27.0, 4.2
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    for (px, pz, sx, sz) in [((x0 + x1) / 2, z0, x1 - x0, 0.2), ((x0 + x1) / 2, z1, x1 - x0, 0.2)]:
+        it += [box((px, 0.6, pz), (sx, 1.2, sz), "DarkSteel", name="CtrlWall"), box((px, 2.7, pz), (sx, 3.0, 0.08), "Glass", name="CtrlGlass")]
+    for x in (x0, x1):                                      # 서·동 벽: 가운데 문 2.4 m
+        for (za, zb) in ((z0, cz - 1.2), (cz + 1.2, z1)):
+            it += [box((x, 0.6, (za + zb) / 2), (0.2, 1.2, zb - za), "DarkSteel", name="CtrlWall"),
+                   box((x, 2.7, (za + zb) / 2), (0.08, 3.0, zb - za), "Glass", name="CtrlGlass")]
+        it += [box((x, 3.6, cz), (0.25, 1.2, 2.4), "DarkSteel", name="CtrlWall")]
+    it += [box((x, H / 2, z), (0.3, H, 0.3), "DarkSteel", col=False, name="CtrlPost") for x in (x0, x1) for z in (z0, z1)]
+    # 지붕 = 위층 철망 데크 (둘레 1 m 더 넓게) + 난간, 동·서 바깥 계단
+    it += deck(x0 - 1, z0 - 1, x1 + 1, z1 + 1, H + 0.12, rails="NSWE", gap={"W": (z0 + 1.0, z0 + 3.0), "E": (z1 - 3.0, z1 - 1.0)})
+    run = (H + 0.12) / math.tan(math.radians(38))
+    it += stair(x0 - 2.0, z0 + 2.0 - run, 0, H + 0.12, 0, 1.4)      # 서쪽: 남→북으로 올라 지붕 서남 모서리
+    it += stair(x1 + 2.0, z1 - 2.0 + run, 0, H + 0.12, 180, 1.4)    # 동쪽: 북→남으로 올라 지붕 동북 모서리
+    it += [box((x0 - 1.5, H + 0.06, z0 + 2.0), (1.2, 0.12, 2.4), "Grate", name="Deck"),
+           box((x1 + 1.5, H + 0.06, z1 - 2.0), (1.2, 0.12, 2.4), "Grate", name="Deck")]
+    # 안테나 철탑 (지붕 가운데, 꼭대기에 붉은 불)
+    for (ox, oz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        it.append(box((cx + ox * 0.9, H + 7, cz + oz * 0.9), (0.18, 14, 0.18), "DarkSteel", col=False, name="AntennaLeg"))
+    for k in range(7):
+        it.append(box((cx, H + 1.5 + k * 2, cz), (2.0, 0.08, 2.0), "DarkSteel", col=False, name="AntennaRing"))
+    it += [{"t": "sphere", "p": [cx, H + 14.6, cz], "s": [0.6] * 3, "mat": "RedGlow", "nocol": True}, light((cx, H + 14, cz), (1, .25, .2), 18, 1.2)]
+    # 관제실 안: 방송 콘솔(북쪽 창가) + 승강기 구멍 난간 + 조명
+    it += [box((cx, 0.55, z1 - 1.0), (6.0, 1.1, 1.2), "DarkSteel", name="BroadcastConsole"),
+           box((cx, 1.5, z1 - 0.7), (5.6, 0.9, 0.05), "Screen", r=(-15, 0, 0), col=False),
+           box((cx, 1.15, z1 - 1.4), (0.4, 0.06, 0.3), "RedGlow", col=False, name="BroadcastButton"),
+           sign("방송 콘솔", (cx, 2.4, z1 - 0.3), 180, 0.045, (0.95, 0.92, 0.85))]
+    it += rail((C - 2.0, C - 2.0), (C + 2.0, C - 2.0), 0) + rail((C - 2.0, C + 2.0), (C + 2.0, C + 2.0), 0) + rail((C - 2.0, C - 2.0), (C - 2.0, C + 2.0), 0)
+    it += [light((cx, H - 0.4, z0 + 3), (.6, .7, 1), 9, 0.9), light((cx, H - 0.4, z1 - 3), (.6, .7, 1), 9, 0.9),
+           box((cx, H - 0.05, z0 + 3), (3, 0.08, 0.3), "LightPanel", col=False), box((cx, H - 0.05, z1 - 3), (3, 0.08, 0.3), "LightPanel", col=False)]
+    # ---- 중계기 3대 (서북 · 동북 · 남): 낮은 받침 + 철골 기둥 + 접시. 관제실에서 18~20 m.
+    for (x, z, nm) in [(4.0, 33.0, "서"), (36.0, 33.0, "동"), (20.0, 4.0, "남")]:
+        it += [box((x, 0.2, z), (4.0, 0.4, 4.0), "Grate", name="RelayPad"),
+               box((x, 1.5, z), (1.0, 2.2, 1.0), "PipeGray", name="Relay"), box((x, 2.7, z), (0.4, 0.2, 0.4), "GreenGlow", col=False, name="RelayLamp"),
+               box((x, 4.2, z), (0.2, 3.0, 0.2), "DarkSteel", col=False), cyl((x, 5.8, z), 1.0, 0.12, "OffWhite", col=False, name="RelayDish"),
+               light((x, 3.0, z), (.4, 1, .5), 6, 0.8), sign("중계기 · " + nm, (x, 3.4, z - 2.1 if z > 20 else z + 2.1), 180 if z > 20 else 0, 0.04, (0.95, 0.92, 0.85))]
+        it += rail((x - 2, z - 2), (x + 2, z - 2), 0.4) + rail((x - 2, z + 2), (x + 2, z + 2), 0.4)
+    # ---- 데크 엄폐물: 케이블 드럼 · 배전함 · 장비 상자 (오르도 드론/노크에서 숨을 곳)
+    for (x, z) in [(8, 10), (32, 10), (8, 22), (32, 22), (12, 33), (28, 33), (20, 9)]:
+        it += [cyl((x, 0.7, z), 0.8, 1.4, "Rust", axis="z", name="CableDrum")]
+    for (x, z) in [(6, 16), (34, 16), (16, 6), (24, 6), (20, 36)]:
+        it += [box((x, 0.8, z), (1.6, 1.6, 0.9), "DarkSteel", name="GearBox")]
+    # 데크 조명 (기둥 위)
+    for (x, z) in [(3, 3), (37, 3), (3, 37), (37, 37), (20, 38), (3, 20), (37, 20)]:
+        it += [box((x, 2.0, z), (0.15, 4.0, 0.15), "DarkSteel", col=False), light((x, 3.8, z), (.55, .6, .9), 14, 0.9)]
     return it
-room("tower_top", "방송탑 꼭대기 관제실", 3, "T", (110.3, 2), (14, 14, 6), tower_top(),
-     "방송탑 승강기로 올라온다. 중계기 3대(서·동·남)를 지키며 방송 콘솔에서 열쇠 목소리를 내보낸다.", outdoor=True, ambient=(0.2, 0.22, 0.32))
+room("tower_top", "방송탑 꼭대기", 3, "T", (97.3, -11), (40, 40, 8), tower_top(),
+     "방송탑 승강기로 올라온다. 넓은 격자 데크, 가운데 유리 관제실과 위층 지붕 데크, 모서리 중계기 3대(서북·동북·남).", outdoor=True, ambient=(0.2, 0.22, 0.32))
 
 
 build_connections()
@@ -1465,7 +1522,7 @@ for _id, _p, _label in [
     ("server", (20.0, 1.6, 2.0), "냉각 제어판 경고: 코어 과열 시 방송 기능 정지"),
     ("ordo_core", (17.0, 5.0, 4.5), "코어 콘솔 로그: 원본 뇌 패턴 '한서진' 일치율 99.2%"),
     ("tower", (13.0, 6.8, 2.0), "6 m 층 콘솔: 송신 출력 시험 기록"),
-    ("tower_top", (7.0, 1.4, 11.6), "방송 콘솔 화면: 공장 전체 스피커 목록"),
+    ("tower_top", (20.0, 1.4, 25.6), "방송 콘솔 화면: 공장 전체 스피커 목록"),
 ]:
     _room(_id)["items"].append(marker("clue", _p, _label))
 # 스캔 위장: 물류동 B1 복도 끝 (기록 보관소 앞). 검문소 로비에서 #6을 들은 뒤 통과.
@@ -1589,7 +1646,7 @@ STATIONS = [
     ("cage", "C10_CampLock_1", (21.85, 1.3, 1.5), "panel", "수용소 잠금 1"),
     ("lockers", "C10_CampLock_2", (12.0, 1.3, 3.45), "panel", "수용소 잠금 2"),
     ("conversion", "C10_CampLock_3", (17.85, 1.3, 1.5), "panel", "수용소 잠금 3"),
-    ("tower_top", "C10_TowerMic", (7.0, 0, 13.2), "console", "방송 마이크"),
+    ("tower_top", "C10_TowerMic", (24.5, 4.32, 26.4), "console", "방송 마이크 (지붕)"),
 ]
 
 def _wall(x, z, w, d):
