@@ -1182,6 +1182,10 @@ namespace RobotPretend.EditorTools
             guard.patrolPoints = list.ToArray();
             guard.navBoundsCenter = navCenter;
             guard.navBoundsSize = navSize;
+            // 순찰 성격: 챕터 1은 배우는 구간이라 느리고 오래 멈추고 귀가 어둡다. 뒤로 갈수록 빠르고 예민하다
+            if (chapter <= 1) { guard.patrolSpeed = 1.9f; guard.idleSeconds = 12f; guard.pauseAtPoint = 3.5f; guard.hearRadius = 7f; guard.investigateSeconds = 4f; }
+            else if (chapter <= 3) { guard.patrolSpeed = 2.2f; guard.idleSeconds = 6f; guard.pauseAtPoint = 2.5f; guard.hearRadius = 10f; guard.investigateSeconds = 5f; }
+            else { guard.patrolSpeed = 2.4f; guard.idleSeconds = 4f; guard.pauseAtPoint = 2f; guard.hearRadius = 12f; guard.investigateSeconds = 6f; }
 
             // 경비 초소 표시
             Box("GuardPost", homePos + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.02f, 1.6f), "SafetyYellow", s_Level, false);
