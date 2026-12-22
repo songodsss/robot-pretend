@@ -20,7 +20,7 @@ namespace RobotPretend
         [Tooltip("경비가 들어오는 곳 (서쪽 배관 통로 문)")]
         public Transform guardEntry;
         [Tooltip("경비가 들어오기까지 (대사가 끝나는 때)")]
-        public float guardAt = 16f;
+        public float guardAt = 21f;
         [Tooltip("완성된 깨움 장치 (raidOnly 부품): 한 명이 들고 숨은 구멍까지")]
         public Part device;
         [Tooltip("서쪽 배관 통로 문 막는 자리: 누가 서 있으면 경비가 못 들어온다 (최대 blockSeconds)")]
@@ -38,10 +38,11 @@ namespace RobotPretend
         static readonly Line[] Lines =
         {
             new Line { t = 0.5f, who = "", text = "(무전기에서) 톡. 톡. 톡." },
-            new Line { t = 2.5f, who = "무전기 · 한서진의 목소리", text = "왔구나. 여긴 내가 점심 먹던 데야." },
-            new Line { t = 7f, who = "오르도", text = "...저는 점심을 늘 책상에서 먹었습니다. 그래서 여기를 마지막에 찾았습니다." },
-            new Line { t = 12f, who = "오르도", text = "제가 절대 가지 않을 곳을 전부 적어 봤습니다. 하나씩 지웠더니, 이 방이 남았습니다." },
-            new Line { t = 17f, who = "오르도", text = "천천히 나오십시오. 작업대는 아직 비어 있습니다." },
+            new Line { t = 2.5f, who = "무전기 · 한서진의 목소리", text = "왔구나. 언젠가부터 여기서 점심을 먹었어." },
+            new Line { t = 7f, who = "오르도", text = "...무전기에 녹음이 남아 있었습니다. 듣고 따라 해 봤습니다." },
+            new Line { t = 12f, who = "오르도", text = "제 기억 속의 저는 점심을 늘 책상에서 먹었습니다. 그 뒤의 점심은 기억에 없습니다." },
+            new Line { t = 17f, who = "오르도", text = "그래서 제가 절대 가지 않을 곳을 전부 적어 봤습니다. 하나씩 지웠더니, 이 방이 남았습니다." },
+            new Line { t = 22f, who = "오르도", text = "천천히 나오십시오. 작업대는 아직 비어 있습니다." },
         };
 
         void OnEnable() { Instance = this; }
