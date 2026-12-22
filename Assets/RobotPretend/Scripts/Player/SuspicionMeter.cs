@@ -114,7 +114,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone, HidingTooLong }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -142,6 +142,7 @@ namespace RobotPretend
                 case Reason.AwayAtClosing: return "마감 시간인데 작업대를 비움";
                 case Reason.RollCall: return "점호 줄에 없음";
                 case Reason.MovingInFreeze: return "업데이트 중에 움직임";
+                case Reason.HidingTooLong: return "자리에서 너무 오래 사라져 있음";
                 default: return null;
             }
         }
@@ -150,6 +151,51 @@ namespace RobotPretend
         // 경비가 붙잡으면 몸이 잠기고 걸어서 끌려간다. 하늘이 열린 곳이면 비행 운반 로봇이 매달고 생산동 쪽 마당에 내려놓는다.
         // 동료는 소리로 경비를 떼어 놓은 틈에, 펌웨어 업데이트 중에, 또는 비행 로봇이 뜨기 전에 F를 누르고 3초 곁에 있으면 풀어 준다.
         // 통신 방해(G)는 뜨기 전이나 낮게 날 때 비행 로봇이 놓치게 한다.
+        // ================= 숨는 칸 =================
+        readonly NetworkVariable<int> m_Hidden = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        float m_HiddenSince;
+        [Tooltip("숨는 칸에 이만큼 넘게 있으면 의심이 천천히 오른다 (오래 숨어 있기만 하는 걸 막는다)")]
+        public float hideFreeSeconds = 40f;
+        public float hideTooLongPerSecond = 2.5f;
+        /// <summary>들어가 있는 숨는 칸 번호 (-1 = 없음).</summary>
+        public int HiddenIn => m_Hidden.Value - 1;
+        public bool IsHidden => m_Hidden.Value != 0;
+        float m_HiddenLocalSince;
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            m_Hidden.OnValueChanged += (a, b) => { if (b != 0) m_HiddenLocalSince = Time.time; };
+        }
+        public static bool LocalHidden => RobotPlayer.Local != null && RobotPlayer.Local.Suspicion != null && RobotPlayer.Local.Suspicion.IsHidden;
+
+        [Rpc(SendTo.Server)]
+        public void HideRpc(int lockerId) => ServerHide(lockerId);
+
+        [Rpc(SendTo.Server)]
+        public void UnhideRpc() => ServerUnhide();
+
+        public void ServerHide(int lockerId)
+        {
+            if (!IsServer || IsHidden || IsCaptured || m_Detained.Value || m_Brainwashed.Value) return;
+            var l = HideLocker.ById(lockerId);
+            if (l == null || ChapterDirector.Current < HideLocker.FromChapter || l.Occupant != null) return;
+            if (Vector3.Distance(l.FrontPosition, transform.position) > 2.4f) return;
+            Part.ServerDropAllHeldBy(m_Player.PlayerId);
+            // 들어가는 모습을 들켰거나 쫓기던 중이면 경비가 바로 와서 연다
+            var g = GuardRobot.Instance;
+            bool spotted = m_Seen.Value || (g != null && g.IsChasingPlayer(m_Player));
+            m_Hidden.Value = lockerId + 1;
+            m_HiddenSince = Time.time;
+            m_Seen.Value = false;
+            if (spotted && g != null) g.ServerOpenLocker(l, true);
+        }
+
+        public void ServerUnhide()
+        {
+            if (!IsServer || !IsHidden) return;
+            m_Hidden.Value = 0;
+        }
+
         public enum Escort : byte { None, Dragged, Dropped, Lift, Fly, Transfer }
         readonly NetworkVariable<byte> m_Escort = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<ulong> m_Captor = new NetworkVariable<ulong>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -196,6 +242,7 @@ namespace RobotPretend
         public void ServerCapture(GuardRobot guard)
         {
             if (!IsServer || m_Detained.Value || IsCaptured) return;
+            m_Hidden.Value = 0;
             Part.ServerDropAllHeldBy(m_Player.PlayerId);
             m_Value.Value = Max;
             m_Captor.Value = guard != null ? guard.NetworkObjectId + 1 : 0;
@@ -351,6 +398,19 @@ namespace RobotPretend
             if (m_Player == null || RobotPlayer.Local != m_Player) return;
             float w = Screen.width, h = Screen.height;
             var st = EscortStage;
+            if (IsHidden && st == Escort.None)
+            {
+                // 문틈: 위아래는 막히고 가로 틈 사이로만 밖이 보인다
+                GUI.color = new Color(0.03f, 0.03f, 0.035f, 1f);
+                GUI.DrawTexture(new Rect(0, 0, w, h * 0.36f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, h * 0.64f, w, h * 0.36f), Texture2D.whiteTexture);
+                for (int i = 0; i < 4; i++) GUI.DrawTexture(new Rect(0, h * (0.36f + i * 0.07f) + h * 0.035f, w, h * 0.035f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                var hs = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, richText = true };
+                float left = hideFreeSeconds - (float)(Time.time - m_HiddenLocalSince);
+                GUI.Label(new Rect(0, h * 0.7f, w, 60), GameInput.Localize("숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)") +
+                    (left < 0f ? "\n<color=#ffb050>너무 오래 숨어 있어요. 의심이 조금씩 올라요</color>" : $"\n<size=15><color=#aaaaaa>펌웨어 업데이트 때 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
+            }
             float black = 0f;
             string line = null;
             if (st == Escort.Transfer) { black = Mathf.Clamp01(StageT * 4f); line = "수용 구역으로 끌려가는 중..."; }
@@ -393,6 +453,15 @@ namespace RobotPretend
             UpdateEscortVisual();
             if (!IsServer) return;
             if (IsCaptured) { ServerEscortTick(); return; }
+            if (IsHidden)
+            {
+                // 숨는 칸 안: 보이지 않고, 펌웨어 업데이트 때 멈추지 않아도 된다. 너무 오래 있으면 의심이 천천히 오른다.
+                SetSeen(false);
+                float over = Time.time - m_HiddenSince - hideFreeSeconds;
+                if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
+                else if (m_Reason.Value != 0) m_Reason.Value = 0;
+                return;
+            }
 
             if (m_Detained.Value || m_Brainwashed.Value) return; // 케이지 안이거나 재세뇌된 몸: 판정하지 않는다
 
@@ -581,6 +650,7 @@ namespace RobotPretend
             m_Detained.Value = false;
             m_Escort.Value = 0;
             m_Captor.Value = 0;
+            m_Hidden.Value = 0;
             m_Value.Value = m_Record.Value;
             m_Seen.Value = false;
         }
@@ -599,6 +669,7 @@ namespace RobotPretend
             Part.ServerDropAllHeldBy(m_Player.PlayerId);
             m_Escort.Value = 0;
             m_Captor.Value = 0;
+            m_Hidden.Value = 0;
             DetainFadeRpc();
             m_Detained.Value = true;
             m_DetainedAt.Value = GameClock.Now;

@@ -140,6 +140,8 @@ namespace RobotPretend
                     break;
                 case Mode.Patrol:
                     if (!active) { ReturnHome(); break; }
+                    MaybeSearchLocker();
+                    if (CurrentMode != Mode.Patrol) break;
                     UpdatePatrol();
                     break;
                 case Mode.Investigate: UpdateInvestigate(); break;
@@ -232,6 +234,7 @@ namespace RobotPretend
             if (!IsServer) return;
             if (CurrentMode == Mode.Escort && !TrySetDownForNoise(ref seconds)) return;
             if (CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
+            m_SearchLocker.Value = -1; m_OpenAt = -1f;
             m_InvestigatePos = pos;
             m_InvestigateArrived = false;
             m_LookLeft = seconds;
@@ -266,6 +269,54 @@ namespace RobotPretend
                 ServerNoise(p.transform.position);
                 return;
             }
+        }
+
+        // ================= 숨는 칸 열기 =================
+        readonly NetworkVariable<int> m_SearchLocker = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        /// <summary>지금 열러 가는 숨는 칸 번호 (-1 = 없음). 그 칸 위에 빨간 불이 깜빡인다.</summary>
+        public int SearchLockerId => m_SearchLocker.Value;
+        float m_OpenAt = -1f, m_NextLockerSearch;
+        public bool IsChasingPlayer(RobotPlayer p) => CurrentMode == Mode.Chase && m_Target == p;
+
+        /// <summary>서버: 그 칸을 열러 간다. urgent = 들어가는 걸 봤다 (달려간다).</summary>
+        public void ServerOpenLocker(HideLocker l, bool urgent)
+        {
+            if (!IsServer || l == null || CurrentMode == Mode.Escort || CurrentMode == Mode.Charge) return;
+            m_Target = null;
+            m_SearchLocker.Value = l.id;
+            m_OpenAt = -1f;
+            m_InvestigatePos = l.FrontPosition;
+            m_InvestigateArrived = false;
+            m_LookLeft = 1.5f;
+            SetMode(Mode.Investigate);
+            GoTo(l.FrontPosition, urgent ? chaseSpeed : patrolSpeed * 1.1f);
+        }
+
+        /// <summary>칸 앞에 왔다: 연다. 누가 있으면 끌어내 데려간다.</summary>
+        void OpenTargetLocker()
+        {
+            var l = HideLocker.ById(m_SearchLocker.Value);
+            m_SearchLocker.Value = -1;
+            if (l == null) return;
+            var who = l.Occupant;
+            if (who != null && who.Suspicion != null)
+            {
+                who.Suspicion.ServerUnhide();
+                StartEscort(who);
+            }
+        }
+
+        /// <summary>반전 뒤 수색 때: 가끔 가까운 칸 하나를 골라 열어 본다 (미리 빨간 불로 보인다).</summary>
+        void MaybeSearchLocker()
+        {
+            if (!Searching || Time.time < m_NextLockerSearch || m_SearchLocker.Value >= 0) return;
+            m_NextLockerSearch = Time.time + Random.Range(18f, 30f);
+            HideLocker.EnsureInit();
+            var near = new List<HideLocker>();
+            foreach (var l in HideLocker.All)
+                if (l != null && Mathf.Abs(l.transform.position.y - transform.position.y) < 4f && Vector3.Distance(l.transform.position, transform.position) < 35f) near.Add(l);
+            if (near.Count == 0) return;
+            ServerOpenLocker(near[Random.Range(0, near.Count)], false);
         }
 
         // ================= 붙잡은 사람 끌고 가기 =================
@@ -350,9 +401,17 @@ namespace RobotPretend
                 {
                     m_InvestigateArrived = true;
                     m_PauseYaw = transform.eulerAngles.y;
+                    // 소리가 난 곳 바로 옆 숨는 칸에 누가 있으면 연다 (안에서 두드렸다)
+                    if (m_SearchLocker.Value < 0)
+                    {
+                        foreach (var l in HideLocker.All)
+                            if (l != null && l.Occupant != null && Vector3.Distance(l.FrontPosition, m_InvestigatePos) < 2.6f) { m_SearchLocker.Value = l.id; break; }
+                    }
+                    if (m_SearchLocker.Value >= 0) m_OpenAt = Time.time + 0.8f;
                 }
                 return;
             }
+            if (m_OpenAt > 0f && Time.time >= m_OpenAt) { m_OpenAt = -1f; OpenTargetLocker(); if (CurrentMode == Mode.Escort) return; }
             m_LookLeft -= Time.deltaTime;
             LookAround(1.4f);
             if (m_LookLeft > 0f) return;
@@ -504,6 +563,7 @@ namespace RobotPretend
 
         void ReturnHome()
         {
+            m_SearchLocker.Value = -1; m_OpenAt = -1f;
             SetMode(Mode.Return);
             if (home != null) GoTo(home.position, patrolSpeed);
         }

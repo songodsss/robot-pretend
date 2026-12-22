@@ -91,6 +91,23 @@ namespace RobotPretend
                 if (!sus.IsSeen) { m_Me.BotKnock(); CoopBots.Say(m_Me, Pick("똑똑똑. 나 여기 있어", "똑똑똑. 응, 나야", "들었어. 똑똑똑")); }
             }
 
+            // 숨는 칸: 쫓기면 보이지 않을 때 가까운 칸에 숨었다가 잠시 뒤 나온다
+            if (sus.IsHidden)
+            {
+                if (Time.time >= m_HideUntil) { m_Me.BotUnhide(); CoopBots.Say(m_Me, Pick("이제 나가도 되겠지", "조용해졌다. 나갈게")); }
+                Finish(); return;
+            }
+            var guard = GuardRobot.Instance;
+            if (guard != null && guard.IsChasingPlayer(m_Me) && !sus.IsSeen)
+            {
+                var hide = HideLocker.FreeNear(m_Me.transform.position, 7f);
+                if (hide != null)
+                {
+                    if (MoveTo(hide.FrontPosition, 1.2f)) { m_Me.BotHide(hide); m_HideUntil = Time.time + Random.Range(10f, 20f); CoopBots.Say(m_Me, Pick("숨을게! 사물함", "잠깐 숨는다")); }
+                    Finish(); return;
+                }
+            }
+
             // 붙잡혀 잠긴 동료가 가까이 있고 지금 풀 수 있으면: 달려가 F를 누르고 곁에 있는다
             var captive = FreeableCaptive();
             if (captive != null)
@@ -440,6 +457,7 @@ namespace RobotPretend
         }
 
         RobotPlayer m_FreeTarget;
+        float m_HideUntil;
         RobotPlayer FreeableCaptive()
         {
             foreach (var p in RobotPlayer.All)
