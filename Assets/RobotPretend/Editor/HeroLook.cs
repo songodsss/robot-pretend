@@ -1,0 +1,373 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RobotPretend.EditorTools
+{
+    /// <summary>
+    /// 오프닝 영상 느낌을 방 하나에 입히는 "완성본" 꾸미기 (지금은 챕터 1 조립홀만).
+    /// 영상에서 뽑은 특징: 밝은 회백색 공간에 하얀 안개가 끼고, 천장 등 아래로 빛줄기가 떨어지고,
+    /// 오르도의 붉은 고리와 등이 번지듯 빛나며, 바닥은 은은하게 반사된다.
+    /// - 천장 등: 그림자 있는 스포트라이트 + 빛줄기(더하기 섞기 원뿔) + 떠다니는 먼지
+    /// - 공기: RoomAtmosphere (방에 들어가면 안개 · 주변광이 이 방 값으로 바뀐다)
+    /// - 재질: 바닥 판은 반짝이게, 벽 · 바닥에 때와 긁힘 무늬(디테일 맵)
+    /// - 눈에 띄는 것: 오르도 고리를 강하게 빛나게, 천장 보 아래 줄 조명
+    /// 게임 자리와 충돌체는 건드리지 않는다 (보이는 물체만 더한다).
+    /// </summary>
+    public static class HeroLook
+    {
+        const string Dir = "Assets/RobotPretend/Generated/HeroLook";
+        const int MaxShadowLights = 6; // 그림자 있는 등은 비싸서 개수를 묶는다
+
+        public static void Apply(RoomAnchor a)
+        {
+            if (a == null) return;
+            EnsureFolder(Dir);
+            var root = new GameObject("HeroLook").transform;
+            root.SetParent(a.transform, false);
+            float floorY = a.transform.position.y, h = a.size.y;
+
+            Atmosphere(a);
+            int shafts = LampShafts(a, root, floorY, h);
+            Dust(a, root, floorY, h);
+            Probe(a, root, floorY, h);
+            int glossy = Surfaces(a, floorY);
+            int rings = OrdoGlow(a);
+            int strips = BeamStrips(a, root, floorY, h);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[HeroLook] {a.id}: 빛줄기 {shafts}, 반짝이는 판 {glossy}, 고리 {rings}, 줄 조명 {strips}");
+        }
+
+        // ------------------------------------------------------------ 공기
+        static void Atmosphere(RoomAnchor a)
+        {
+            var at = a.GetComponent<RoomAtmosphere>() ?? a.gameObject.AddComponent<RoomAtmosphere>();
+            at.fogColor = new Color(0.84f, 0.86f, 0.89f);
+            at.fogStart = 3f; at.fogEnd = 42f;       // 영상처럼 멀리 있는 벽이 하얗게 흐려진다
+            at.ambientSky = new Color(0.86f, 0.88f, 0.92f);
+            at.ambientEquator = new Color(0.66f, 0.68f, 0.72f);
+            at.ambientGround = new Color(0.44f, 0.44f, 0.46f);
+        }
+
+        // ------------------------------------------------------------ 천장 등
+        static int LampShafts(RoomAnchor a, Transform root, float floorY, float h)
+        {
+            var shaftMat = AdditiveMat("HL_Shaft", null);
+            var mesh = ShaftMesh();
+            int n = 0, shadows = 0;
+            foreach (var l in a.GetComponentsInChildren<Light>(true))
+            {
+                if (l.type != LightType.Point || l.transform.IsChildOf(root)) continue;
+                float y = l.transform.position.y - floorY;
+                if (y < h * 0.6f) continue; // 천장 근처 등만
+                Color c = l.color;
+                bool red = c.r > 0.8f && c.g < 0.4f;
+                if (red) continue; // 오르도 화면 빛은 그대로
+
+                // 위에서 아래로 비추는 스포트라이트: 바닥에 빛 웅덩이와 그림자를 만든다
+                var sgo = new GameObject("HL_Spot");
+                sgo.transform.SetParent(root, false);
+                sgo.transform.position = l.transform.position + Vector3.down * 0.1f;
+                sgo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                var s = sgo.AddComponent<Light>();
+                s.type = LightType.Spot;
+                s.color = Color.Lerp(c, Color.white, 0.5f);
+                s.spotAngle = 75f; s.innerSpotAngle = 35f;
+                s.range = y + 2f;
+                s.intensity = Mathf.Max(2.5f, l.intensity * 1.8f);
+                if (shadows < MaxShadowLights) { s.shadows = LightShadows.Soft; s.shadowStrength = 0.75f; shadows++; }
+                else s.shadows = LightShadows.None;
+                l.intensity *= 0.55f; // 원래 점광원은 채우는 빛으로만 남긴다 (명암 차이를 키운다)
+
+                // 빛줄기: 등에서 바닥 쪽으로 넓어지는 원뿔 두 겹 (안쪽이 조금 진하다)
+                for (int k = 0; k < 2; k++)
+                {
+                    var cone = new GameObject("HL_Shaft");
+                    cone.transform.SetParent(root, false);
+                    cone.transform.position = l.transform.position + Vector3.down * 0.15f;
+                    float r = k == 0 ? 1.9f : 1.15f;
+                    cone.transform.localScale = new Vector3(r, y - 0.2f, r);
+                    cone.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = cone.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = shaftMat;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                    var mpb = new MaterialPropertyBlock();
+                    Color tint = Color.Lerp(c, Color.white, 0.6f) * (k == 0 ? 0.55f : 0.7f);
+                    mpb.SetColor("_BaseColor", tint); mpb.SetColor("_Color", tint);
+                    mr.SetPropertyBlock(mpb);
+                }
+                n++;
+            }
+            return n;
+        }
+
+        // ------------------------------------------------------------ 먼지
+        static void Dust(RoomAnchor a, Transform root, float floorY, float h)
+        {
+            var go = new GameObject("HL_Dust");
+            go.transform.SetParent(root, false);
+            go.transform.position = a.Center + Vector3.up * (h * 0.5f);
+            go.transform.rotation = Quaternion.identity;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = true; main.prewarm = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(10f, 16f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.02f, 0.08f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.05f);
+            main.startColor = new Color(1f, 0.98f, 0.94f, 0.55f);
+            main.maxParticles = 900;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = Mathf.Clamp(a.size.x * a.size.z * 0.08f, 20f, 70f);
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(a.size.x - 1f, h - 0.6f, a.size.z - 1f);
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.12f; noise.frequency = 0.2f; noise.scrollSpeed = 0.05f;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = AdditiveMat("HL_Dust", SoftDot());
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        // ------------------------------------------------------------ 반사
+        static void Probe(RoomAnchor a, Transform root, float floorY, float h)
+        {
+            var go = new GameObject("HL_Reflection");
+            go.transform.SetParent(root, false);
+            go.transform.position = a.Center + Vector3.up * 1.7f;
+            var p = go.AddComponent<ReflectionProbe>();
+            p.mode = ReflectionProbeMode.Realtime;
+            p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            p.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
+            p.boxProjection = true;
+            p.size = new Vector3(a.size.x, h, a.size.z);
+            p.center = new Vector3(0f, h * 0.5f - 1.7f, 0f);
+            p.resolution = 128;
+            p.importance = 2;
+        }
+
+        // ------------------------------------------------------------ 재질
+        static readonly Dictionary<Material, Material> s_Variants = new Dictionary<Material, Material>();
+
+        static int Surfaces(RoomAnchor a, float floorY)
+        {
+            s_Variants.Clear();
+            var grime = Grime();
+            int n = 0;
+            foreach (var mr in a.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!mr.enabled || mr.name.StartsWith("HL_")) continue;
+                var b = mr.bounds;
+                bool floor = b.max.y - floorY < 0.35f && b.size.x > 1.5f && b.size.z > 1.5f;
+                bool wall = !floor && b.size.y > 2f && (b.size.x < 0.8f || b.size.z < 0.8f);
+                if (!floor && !wall) continue;
+                var mats = mr.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    mats[i] = Variant(m, floor, grime);
+                    changed = true;
+                }
+                if (changed) { mr.sharedMaterials = mats; n++; }
+            }
+            return n;
+        }
+
+        static Material Variant(Material src, bool floor, Texture2D grime)
+        {
+            if (s_Variants.TryGetValue(src, out var v)) return v;
+            string path = $"{Dir}/{src.name}_{(floor ? "Floor" : "Wall")}.mat";
+            v = new Material(src) { name = Path.GetFileNameWithoutExtension(path) };
+            if (floor)
+            {
+                // 영상처럼 바닥에 등과 벽이 은은하게 비친다
+                if (v.HasProperty("_Smoothness")) v.SetFloat("_Smoothness", 0.68f);
+                if (v.HasProperty("_Glossiness")) v.SetFloat("_Glossiness", 0.68f);
+                if (v.HasProperty("_Metallic")) v.SetFloat("_Metallic", 0.05f);
+            }
+            if (grime != null && v.HasProperty("_DetailAlbedoMap"))
+            {
+                v.SetTexture("_DetailAlbedoMap", grime);
+                v.SetTextureScale("_DetailAlbedoMap", floor ? new Vector2(0.6f, 0.6f) : new Vector2(0.45f, 0.45f));
+                if (v.HasProperty("_DetailAlbedoMapScale")) v.SetFloat("_DetailAlbedoMapScale", floor ? 1f : 0.8f);
+                v.EnableKeyword("_DETAIL_MULX2");
+            }
+            var old = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (old != null) { old.shader = v.shader; old.CopyPropertiesFromMaterial(v); old.shaderKeywords = v.shaderKeywords; EditorUtility.SetDirty(old); v = old; }
+            else AssetDatabase.CreateAsset(v, path);
+            s_Variants[src] = v;
+            return v;
+        }
+
+        // ------------------------------------------------------------ 눈에 띄는 것
+        static int OrdoGlow(RoomAnchor a)
+        {
+            var m = Saved("HL_OrdoRing", () => MaterialUtil.CreateEmissive(new Color(1f, 0.16f, 0.12f), 9f));
+            int n = 0;
+            foreach (var mr in a.GetComponentsInChildren<MeshRenderer>(true))
+                if (mr.name == "OrdoRing") { mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.Off; n++; }
+            return n;
+        }
+
+        /// <summary>천장을 가로지르는 긴 보 아래에 얇은 줄 조명 (영상의 천장 등 줄).</summary>
+        static int BeamStrips(RoomAnchor a, Transform root, float floorY, float h)
+        {
+            var m = Saved("HL_Strip", () => MaterialUtil.CreateEmissive(new Color(0.95f, 0.97f, 1f), 3.5f));
+            int n = 0;
+            foreach (var mr in a.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr.name.StartsWith("HL_")) continue;
+                var b = mr.bounds;
+                float top = b.max.y - floorY;
+                bool beam = top > h - 1.2f && top < h + 0.05f && b.size.y < 0.6f && Mathf.Max(b.size.x, b.size.z) > a.size.x * 0.7f && Mathf.Min(b.size.x, b.size.z) < 0.6f;
+                if (!beam) continue;
+                var s = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(s.GetComponent<Collider>());
+                s.name = "HL_Strip";
+                s.transform.SetParent(root, true);
+                bool alongX = b.size.x > b.size.z;
+                s.transform.position = new Vector3(b.center.x, b.min.y - 0.03f, b.center.z);
+                s.transform.rotation = Quaternion.identity;
+                s.transform.localScale = alongX ? new Vector3(b.size.x * 0.9f, 0.05f, 0.12f) : new Vector3(0.12f, 0.05f, b.size.z * 0.9f);
+                var r = s.GetComponent<MeshRenderer>();
+                r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+                n++;
+            }
+            return n;
+        }
+
+        // ------------------------------------------------------------ 만들어 두는 자산
+        static Material Saved(string name, System.Func<Material> make)
+        {
+            string path = $"{Dir}/{name}.mat";
+            var m = make(); m.name = name;
+            var old = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (old != null) { old.shader = m.shader; old.CopyPropertiesFromMaterial(m); old.shaderKeywords = m.shaderKeywords; EditorUtility.SetDirty(old); return old; }
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        /// <summary>더하기로 섞이는 투명 재질 (빛줄기, 먼지). 꼭짓점 색을 곱한다.</summary>
+        static Material AdditiveMat(string name, Texture2D tex)
+        {
+            return Saved(name, () =>
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                bool urp = sh != null;
+                if (!urp) sh = Shader.Find("Legacy Shaders/Particles/Additive");
+                if (sh == null) return MaterialUtil.CreateTransparent(Color.white, 0.2f);
+                var m = new Material(sh);
+                if (urp)
+                {
+                    m.SetFloat("_Surface", 1f);
+                    m.SetFloat("_Blend", 2f); // 더하기
+                    m.SetOverrideTag("RenderType", "Transparent");
+                    m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                    m.SetInt("_DstBlend", (int)BlendMode.One);
+                    m.SetInt("_ZWrite", 0);
+                    if (m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);
+                    if (m.HasProperty("_SoftParticlesEnabled")) m.SetFloat("_SoftParticlesEnabled", 0f);
+                }
+                if (tex != null) { if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex); if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex); }
+                MaterialUtil.SetBaseColor(m, Color.white);
+                if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                m.renderQueue = (int)RenderQueue.Transparent;
+                return m;
+            });
+        }
+
+        /// <summary>위가 원점, 아래(-1)로 넓어지는 원뿔 옆면. 위쪽 꼭짓점 알파가 진하고 바닥 쪽은 0.</summary>
+        static Mesh ShaftMesh()
+        {
+            string path = $"{Dir}/HL_ShaftCone.asset";
+            var m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (m != null) return m;
+            const int seg = 24, rings = 4;
+            var v = new List<Vector3>(); var c = new List<Color>(); var uv = new List<Vector2>(); var t = new List<int>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float f = r / (float)rings;              // 0 = 위, 1 = 바닥
+                float rad = Mathf.Lerp(0.18f, 1f, f);
+                float alpha = Mathf.Pow(1f - f, 1.6f) * 0.32f;
+                for (int s = 0; s <= seg; s++)
+                {
+                    float ang = s / (float)seg * Mathf.PI * 2f;
+                    v.Add(new Vector3(Mathf.Cos(ang) * rad, -f, Mathf.Sin(ang) * rad));
+                    c.Add(new Color(1f, 1f, 1f, alpha));
+                    uv.Add(new Vector2(s / (float)seg, 1f - f));
+                }
+            }
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < seg; s++)
+                {
+                    int i0 = r * (seg + 1) + s, i1 = i0 + 1, i2 = i0 + seg + 1, i3 = i2 + 1;
+                    t.AddRange(new[] { i0, i2, i1, i1, i2, i3 });
+                }
+            m = new Mesh { name = "HL_ShaftCone" };
+            m.SetVertices(v); m.SetColors(c); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        static Texture2D SoftDot() => MakeTex("HL_SoftDot", 32, (x, y) =>
+        {
+            float dx = x - 0.5f, dy = y - 0.5f;
+            float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) * 2f);
+            return new Color(1f, 1f, 1f, d * d);
+        }, true);
+
+        /// <summary>때와 긁힘: 0.5가 "그대로", 어두운 얼룩과 가는 긁힘 선 (디테일 맵, x2 곱하기).</summary>
+        static Texture2D Grime() => MakeTex("HL_Grime", 256, (x, y) =>
+        {
+            float n = Mathf.PerlinNoise(x * 6f, y * 6f) * 0.6f + Mathf.PerlinNoise(x * 23f + 7f, y * 23f + 3f) * 0.4f;
+            float blot = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.8f, Mathf.PerlinNoise(x * 3f + 11f, y * 3f + 5f)));
+            float v = 0.5f + (n - 0.5f) * 0.08f - blot * 0.07f;
+            // 비스듬한 가는 긁힘
+            float sc = Mathf.Abs(Mathf.Sin((x * 0.8f + y * 0.35f) * 140f + Mathf.PerlinNoise(x * 4f, y * 4f) * 9f));
+            if (sc > 0.995f && Mathf.PerlinNoise(x * 9f + 2f, y * 9f) > 0.55f) v += 0.06f;
+            return new Color(v, v, v, 1f);
+        }, false);
+
+        static Texture2D MakeTex(string name, int size, System.Func<float, float, Color> f, bool alpha)
+        {
+            string path = $"{Dir}/{name}.png";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex != null) return tex;
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    t.SetPixel(x, y, f(x / (float)size, y / (float)size));
+            t.Apply();
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(path);
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp != null)
+            {
+                imp.sRGBTexture = alpha; // 디테일 맵은 선형 값
+                imp.alphaIsTransparency = alpha;
+                imp.wrapMode = alpha ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+    }
+}
