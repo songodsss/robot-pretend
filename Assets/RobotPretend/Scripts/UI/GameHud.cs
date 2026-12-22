@@ -45,7 +45,12 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (CutscenePlayer.Playing) return;
+            if (CutscenePlayer.Playing)
+            {
+                // 컷신 동안엔 챕터 완료 카드를 멈춰 두었다가 컷신이 끝나면 보여 준다
+                if (Time.time - m_ClearShownAt < 7f) m_ClearShownAt = Time.time;
+                return;
+            }
             var local = RobotPlayer.Local;
             if (local == null || !local.IsSpawned) return;
 
@@ -86,7 +91,11 @@ namespace RobotPretend
             // ---- 위: 챕터 / 목표 / 남은 시간 ----
             else if (director != null && director.IsSpawned && !inTutorial)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 104));
+                // 목표 글이 여러 줄이면 칸을 늘린다 (아래쪽이 잘리지 않게)
+                string objective = director.GetObjectiveText() ?? "";
+                int objLines = CountLines(objective, 52);
+                float objH = objLines * 25f + 6f;
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 70 + objH));
                 Label(new Rect(w / 2 - 500, 18, 600, 32), director.ChapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
                 int scan = Mathf.CeilToInt(director.SecondsToScan);
                 Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
@@ -95,10 +104,12 @@ namespace RobotPretend
                 int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
                 Label(new Rect(w / 2 - 500, 48, 1000, 28),
                     $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 19, TextAnchor.MiddleLeft);
-                Label(new Rect(w / 2 - 500, 76, 1000, 40), director.GetObjectiveText(), 18, TextAnchor.UpperLeft);
+                Label(new Rect(w / 2 - 500, 76, 1000, objH), objective, 18, TextAnchor.UpperLeft);
 
                 if (director.IsAssembling)
-                    Bar(new Rect(w / 2 - 300, 124, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
+                    Bar(new Rect(w / 2 - 300, 90 + objH, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
+
+                DrawChapterClear(w, director);
             }
 
             // ---- 왼쪽 아래: 내 상태 ----
@@ -426,6 +437,75 @@ namespace RobotPretend
             GUI.DrawTexture(r, m_White);
             GUI.color = c;
             GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(t), r.height), m_White);
+            GUI.color = old;
+        }
+
+        /// <summary>대충 몇 줄이 될지 센다 (줄바꿈 + 한 줄 글자 수). 색 태그는 빼고 센다.</summary>
+        static int CountLines(string text, int perLine)
+        {
+            if (string.IsNullOrEmpty(text)) return 1;
+            string plain = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", "");
+            int n = 0;
+            foreach (var line in plain.Split('\n')) n += Mathf.Max(1, Mathf.CeilToInt(line.Length / (float)perLine));
+            return n;
+        }
+
+        // ---------------- 챕터 전환 카드 ----------------
+        // 챕터를 끝내면 화면 가운데에 "저장됨 + 한 줄 이야기 + 다음 목표"가 몇 초 떴다가 사라진다.
+        // 순간이동 없이 그 자리에서 이어지니, 이 카드가 챕터가 바뀌었다는 표시다.
+        static readonly string[] ClearLine =
+        {
+            "",
+            "출입 해킹기가 계단실 문을 열었다. 오르도는 아직 아무것도 모른다.",
+            "부품이 화물 승강기에 실렸다. 한서진의 목소리가 위층 어딘가에 더 남아 있다.",
+            "감독관의 통로를 지났다. 첫 번째 막이 끝났다.",
+            "관제실 문이 열렸다. 오르도가 '이상 개체'를 찾기 시작했다.",
+            "관제실을 빠져나왔다. 오르도의 눈이 잠시 멀었다.",
+            "한서진의 목소리가 담긴 릴을 손에 넣었다.",
+            "오르도는 한서진의 머리를 복사한 것이었다. 이제 오르도도 알고 있다.",
+            "깨움 장치의 마지막 부품을 손에 넣었다.",
+            "방송탑에 깨움 장치가 올라갔다.",
+        };
+        static readonly string[] NextGoal =
+        {
+            "",
+            "",
+            "3층 부품 보관실에서 부품을 훔쳐 화물 적재대에 싣기",
+            "2층 감독관 캣워크에서 비상 통로 해제 장치 만들기",
+            "마당을 건너 물류 창고의 부품을 화물 적재대에 싣기",
+            "오르도 관제실에 숨어들기. 잡혀 간 동료를 꼭 구하기",
+            "관리동 기록 보관소 금고에서 음성 원본 릴 찾기",
+            "3층 연구실의 봉인을 풀고 안전장치 설계도 찾기",
+            "지하 서버실, 랙이 식을 때 깨움 장치 부품 꺼내기",
+            "옥상 방송탑 꼭대기까지 깨움 장치 올리기",
+            "방송탑 꼭대기에서 열쇠 목소리 방송 지키기",
+        };
+        float m_ClearShownAt = -100f;
+        int m_ClearChapter;
+        bool m_WasEscaped;
+
+        void DrawChapterClear(float w, ChapterDirector director)
+        {
+            bool escaped = director.CurrentState == ChapterDirector.State.Escaped;
+            if (escaped && !m_WasEscaped) { m_ClearShownAt = Time.time; m_ClearChapter = director.Chapter; }
+            m_WasEscaped = escaped;
+            int ch = m_ClearChapter;
+            if (ch < 1 || ch >= ChapterDirector.ChapterCount) return; // 마지막 챕터는 엔딩 컷신이 맡는다
+            float t = Time.time - m_ClearShownAt;
+            const float Show = 7f;
+            if (t < 0f || t > Show) return;
+            float a = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((Show - t) / 0.8f);
+
+            var old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            float y = H * 0.30f;
+            ConnectionMenu.PanelBox(new Rect(0, y, w, 210));
+            Label(new Rect(0, y + 14, w, 44), $"{director.TitleOf(ch)} · 완료", 34, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.35f, a));
+            Label(new Rect(0, y + 58, w, 24), "기록 저장됨", 16, TextAnchor.MiddleCenter, new Color(0.6f, 0.95f, 1f, a));
+            Label(new Rect(w / 2 - 560, y + 88, 1120, 34), ch < ClearLine.Length ? ClearLine[ch] : "", 22, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, a));
+            int next = ch + 1;
+            Label(new Rect(w / 2 - 560, y + 136, 1120, 30), $"다음 · {director.TitleOf(next)}", 22, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.35f, a));
+            Label(new Rect(w / 2 - 560, y + 168, 1120, 30), next < NextGoal.Length ? NextGoal[next] : "", 19, TextAnchor.MiddleCenter, new Color(0.85f, 0.85f, 0.85f, a));
             GUI.color = old;
         }
 

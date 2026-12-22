@@ -120,6 +120,7 @@ namespace RobotPretend
         public int Chapter => m_Chapter.Value;
         /// <summary>지금 챕터 번호. 접속 전이면 1.</summary>
         public static int Current => Instance != null ? Instance.m_Chapter.Value : 1;
+        public string TitleOf(int c) => c == 10 ? chapter10Title : c == 9 ? chapter9Title : c == 8 ? chapter8Title : c == 7 ? chapter7Title : c == 6 ? chapter6Title : c == 5 ? chapter5Title : c == 4 ? chapter4Title : c == 3 ? chapter3Title : c == 2 ? chapter2Title : chapterTitle;
         public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 10 ? chapter10Title : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { if (Chapter == Ch10Control.Chapter) return 0; int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
