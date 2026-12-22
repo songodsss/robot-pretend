@@ -540,7 +540,7 @@ namespace RobotPretend
             {
                 if (part.IsHeldBy(PlayerId))
                 {
-                    if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) part.PackRpc();
+                    if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) { part.PackRpc(); PlayerPrefs.SetInt("tip_pack", 1); }
                     else part.ToggleHoldRpc();
                     return;
                 }
@@ -637,8 +637,8 @@ namespace RobotPretend
                         : part.IsHeavy && Carry == CarryKind.HeavyAlone
                         ? $"[F] {part.DisplayName} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)"
                         : part.IsPacked
-                            ? $"[F] 운반 상자 내려놓기   [1~5] 소지품에 넣기"
-                            : $"[F] {part.DisplayName} 내려놓기   [1~5] 소지품에 넣기   (포장대에서 상자에 담으면 덜 수상해요)";
+                            ? "[F] 상자 내려놓기   [1~5] 소지품"
+                            : $"[F] 내려놓기   [1~5] 소지품" + (PlayerPrefs.GetInt("tip_pack", 0) == 0 ? "\n포장대에서 상자에 담으면 덜 수상해요" : "");
 
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)

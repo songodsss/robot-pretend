@@ -91,6 +91,13 @@ namespace RobotPretend
 
         void Bake()
         {
+            // Mixamo(Humanoid) 모델은 그대로 구우면 팔을 벌린 기본 자세(T자)로 나온다 → 서 있는 동작 첫 장면으로 맞춘 뒤 굽는다
+            foreach (var anim in template.GetComponentsInChildren<Animator>(true))
+            {
+                if (anim == null || anim.runtimeAnimatorController == null || !anim.isActiveAndEnabled) continue;
+                anim.Rebind();
+                anim.Update(0f);
+            }
             Matrix4x4 toRoot = template.worldToLocalMatrix;
             foreach (var mr in template.GetComponentsInChildren<MeshRenderer>(true))
             {

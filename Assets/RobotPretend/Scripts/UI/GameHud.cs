@@ -110,23 +110,33 @@ namespace RobotPretend
             // ---- 위: 챕터 / 목표 / 남은 시간 ----
             else if (director != null && director.IsSpawned && !inTutorial)
             {
-                // 목표 글이 여러 줄이면 칸을 늘린다 (아래쪽이 잘리지 않게)
-                string objective = director.GetObjectiveText() ?? "";
-                int objLines = CountLines(objective, 52);
-                float objH = objLines * 25f + 6f;
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 70 + objH));
-                Label(new Rect(w / 2 - 500, 18, 600, 32), director.ChapterTitle, 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
+                // 목표 칸: 평소엔 접혀서 한두 줄, 지시서 키(기본 O)로 펴고 접는다. 내용이 바뀌면 잠깐 펴서 보여 준다
+                string fullObjective = director.GetObjectiveText() ?? "";
+                if (GameInput.Pressed(GameInput.Act.Objective)) { m_ObjOpen = !m_ObjOpen; m_ObjPeekUntil = 0f; }
+                string key = System.Text.RegularExpressions.Regex.Replace(fullObjective, @"\d+:\d\d|\(\d+/\d+\)|\d+%", "");
+                if (key != m_ObjLastKey) { if (m_ObjLastKey != null) m_ObjPeekUntil = Time.time + 6f; m_ObjLastKey = key; }
+                bool open = m_ObjOpen || Time.time < m_ObjPeekUntil;
+                string objective = open ? ExpandedObjective(fullObjective) : CollapsedObjective(fullObjective);
+                const float panelW = 760f, fs = 16f, lh = 22f;
+                int objLines = CountLines(objective, 48);
+                float objH = objLines * lh + 4f;
+                float px = w / 2 - panelW / 2;
+                ConnectionMenu.PanelBox(new Rect(px, 10, panelW, 58 + objH + 22));
+                Label(new Rect(px + 16, 14, 440, 28), director.ChapterTitle, 20, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
                 int scan = Mathf.CeilToInt(director.SecondsToScan);
-                Label(new Rect(w / 2 + 100, 18, 400, 32), $"전수 검사까지 {scan / 60:0}:{scan % 60:00}", 22, TextAnchor.MiddleRight,
+                Label(new Rect(px + panelW - 316, 14, 300, 28), $"전수 검사까지 {scan / 60:0}:{scan % 60:00}", 18, TextAnchor.MiddleRight,
                     scan < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
                 var slot = director.CurrentSlot;
                 int nxt = Mathf.CeilToInt(director.SecondsToNextBlock);
-                Label(new Rect(w / 2 - 500, 48, 1000, 28),
-                    $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 19, TextAnchor.MiddleLeft);
-                Label(new Rect(w / 2 - 500, 76, 1000, objH), objective, 18, TextAnchor.UpperLeft);
+                Label(new Rect(px + 16, 40, panelW - 32, 24),
+                    $"<color=#7FE8FF>[{slot.name}]</color> {slot.task}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 16, TextAnchor.MiddleLeft);
+                Label(new Rect(px + 16, 64, panelW - 32, objH), objective, (int)fs, TextAnchor.UpperLeft);
+                Label(new Rect(px + 16, 64 + objH, panelW - 32, 20),
+                    open ? $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 접기</color>" : $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 전체 목표 펴기</color>", 13, TextAnchor.MiddleRight);
+                float objBottom = 64 + objH + 24;
 
                 if (director.IsAssembling)
-                    Bar(new Rect(w / 2 - 300, 90 + objH, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
+                    Bar(new Rect(w / 2 - 300, objBottom + 4, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
 
                 DrawChapterClear(w, director);
             }
@@ -328,7 +338,7 @@ namespace RobotPretend
 
         void DrawLobby(float w, ChapterDirector director)
         {
-            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 120));
+            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 150));
             Label(new Rect(w / 2 - 500, 18, 600, 34), "숨은 기지", 26, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.45f));
             int count = RobotPlayer.All.Count;
             Label(new Rect(w / 2 + 100, 18, 400, 34), $"모인 동료 {count}/4", 24, TextAnchor.MiddleRight);
@@ -340,32 +350,47 @@ namespace RobotPretend
                 ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
                 : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
             if (host && SaveGame.ResumeRequested) text += "\n<color=#7FE8FF>작업 재개: " + SaveGame.Summary() + "</color>";
-            Label(new Rect(w / 2 - 500, 56, 1000, 70), text, 20, TextAnchor.UpperLeft);
+            text += $"\n<color=#7fd8ff>보조 유닛 배치 (AI 동료로 빈자리 채우기): {(CoopBots.Enabled ? "켜짐" : "꺼짐")}</color>" + (host ? "  <color=#888888>· Esc → 오른쪽 위에서 바꾸기</color>" : "");
+            Label(new Rect(w / 2 - 500, 56, 1000, 96), text, 20, TextAnchor.UpperLeft);
         }
 
         float m_StackY = 150f;
 
         /// <summary>가운데 알림 한 줄. y는 무시하고 앞 알림 바로 아래에 쌓는다.</summary>
         /// <summary>상호작용 안내: 화면 가운데 조준점 아래에 눈에 띄는 버튼 모양으로 (대화창과 안 겹치게).</summary>
+        static GUIStyle s_Measure;
         void DrawInteractPrompt(float w, string hint)
         {
             string[] lines = hint.Split('\n');
-            float lineH = 34f;
-            float boxH = lines.Length * lineH + 20f;
+            // 글 길이에 맞춰 칸 높이를 잰다 (두 줄로 넘어가도 잘리지 않게)
+            if (s_Measure == null) s_Measure = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
+            float boxW = 860f, innerW = boxW - 40f;
+            var heights = new float[lines.Length];
+            float boxH = 20f;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                s_Measure.fontSize = i == 0 ? 26 : 19;
+                string plain = System.Text.RegularExpressions.Regex.Replace(GameInput.Localize(lines[i]), "<[^>]+>", "");
+                heights[i] = Mathf.Max(i == 0 ? 34f : 26f, s_Measure.CalcHeight(new GUIContent(plain), innerW) + 4f);
+                boxH += heights[i];
+            }
             float y = H * 0.58f;
-            var r = new Rect(w / 2 - 430, y, 860, boxH);
+            var r = new Rect(w / 2 - boxW / 2, y, boxW, boxH);
             ConnectionMenu.PanelBox(r);
             // 왼쪽 강조 띠 (살짝 깜빡인다)
             var oc = GUI.color;
             GUI.color = new Color(1f, 0.8f, 0.25f, 0.75f + 0.25f * Mathf.Sin(Time.time * 5f));
             GUI.DrawTexture(new Rect(r.x, r.y, 6, r.height), m_White);
             GUI.color = oc;
+            float ly = r.y + 10f;
             for (int i = 0; i < lines.Length; i++)
             {
                 string t = lines[i];
                 // [F] 같은 키 표시를 크게, 금색으로
                 t = System.Text.RegularExpressions.Regex.Replace(t, @"\[([^\]]{1,6})\]", "<color=#ffd36b><b>[$1]</b></color>");
-                Label(new Rect(r.x + 20, r.y + 10 + i * lineH, r.width - 40, lineH), t, i == 0 ? 26 : 21, TextAnchor.MiddleCenter);
+                if (i > 0) t = "<color=#bbbbbb>" + t + "</color>";
+                Label(new Rect(r.x + 20, ly, innerW, heights[i]), t, i == 0 ? 26 : 19, TextAnchor.MiddleCenter);
+                ly += heights[i];
             }
         }
 
@@ -464,6 +489,40 @@ namespace RobotPretend
         }
 
         /// <summary>대충 몇 줄이 될지 센다 (줄바꿈 + 한 줄 글자 수). 색 태그는 빼고 센다.</summary>
+        bool m_ObjOpen;
+        float m_ObjPeekUntil;
+        string m_ObjLastKey;
+
+        /// <summary>펼친 목표: 끝낸 일(✓)은 빼고 보여 준다.</summary>
+        static string ExpandedObjective(string full)
+        {
+            var sb = new System.Text.StringBuilder();
+            int done = 0;
+            foreach (var line in full.Split('\n'))
+            {
+                if (line.Contains("✓")) { done++; continue; }
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(line);
+            }
+            if (done > 0) sb.Append($"\n<color=#777777>끝낸 일 {done}개</color>");
+            return sb.ToString();
+        }
+
+        /// <summary>접은 목표: 첫 줄(지금 큰 목표) + "다음 할 일" 한 줄.</summary>
+        static string CollapsedObjective(string full)
+        {
+            string first = null, next = null;
+            foreach (var raw in full.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                if (first == null && !line.Contains("✓")) first = line;
+                if (line.Contains("다음 할 일")) next = line;
+            }
+            if (first == null) return "";
+            return next != null && next != first ? first + "\n" + next : first;
+        }
+
         static int CountLines(string text, int perLine)
         {
             if (string.IsNullOrEmpty(text)) return 1;
