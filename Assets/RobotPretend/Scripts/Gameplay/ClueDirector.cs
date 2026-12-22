@@ -168,9 +168,9 @@ namespace RobotPretend
             if (clip != null)
             {
                 Vector3 at = clue.soundPoint != null ? clue.soundPoint.position : clue.Position;
-                AudioSource.PlayClipAtPoint(clip, at, 1f);
+                AudioMix.PlayAt(clip, at, 1f);
             }
-            m_Audio.PlayOneShot(m_FoundClip, 0.4f);
+            m_Audio.PlayOneShot(m_FoundClip, AudioMix.S(0.4f));
         }
 
         void Update()
@@ -316,7 +316,7 @@ namespace RobotPretend
             if (lines != null)
                 foreach (var l in lines)
                     m_Lines.Enqueue(new Line { speaker = speaker, text = l, seconds = secondsPerLine });
-            if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, 0.6f);
+            if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, AudioMix.S(0.6f));
         }
 
         bool m_Restoring;

@@ -153,7 +153,7 @@ namespace RobotPretend
         void GateStopRpc()
         {
             if (s_Stop == null) s_Stop = ToneUtil.Beeps(220f, 3, 0.15f, 0.07f);
-            if (gateZone != null) AudioSource.PlayClipAtPoint(s_Stop, gateZone.position + Vector3.up, 0.9f);
+            if (gateZone != null) AudioMix.PlayAt(s_Stop, gateZone.position + Vector3.up, 0.9f);
         }
 
         // ---------------- 금고 ----------------
@@ -205,14 +205,14 @@ namespace RobotPretend
         void PlayRpc()
         {
             if (s_Play == null) s_Play = ToneUtil.Static(1.2f, 41);
-            if (vaultPanel != null) AudioSource.PlayClipAtPoint(s_Play, vaultPanel.position, 0.7f);
+            if (vaultPanel != null) AudioMix.PlayAt(s_Play, vaultPanel.position, 0.7f);
         }
 
         [Rpc(SendTo.Everyone)]
         void AlarmRpc()
         {
             if (s_Alarm == null) s_Alarm = ToneUtil.Sweep(500f, 1100f, 1.2f);
-            if (vaultPanel != null) AudioSource.PlayClipAtPoint(s_Alarm, vaultPanel.position, 1f);
+            if (vaultPanel != null) AudioMix.PlayKeyAt(s_Alarm, vaultPanel.position, 1f);
         }
 
         public string GetHint(RobotPlayer me)

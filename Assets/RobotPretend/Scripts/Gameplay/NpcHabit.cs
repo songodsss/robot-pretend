@@ -91,7 +91,7 @@ namespace RobotPretend
             {
                 m_KnockReplyAt = -1f;
                 m_Audio.pitch = 1f;
-                m_Audio.PlayOneShot(s_Knock, 0.7f);
+                m_Audio.PlayOneShot(s_Knock, AudioMix.S(0.7f));
             }
 
             if (fake) ServerBaitCheck();
@@ -103,9 +103,9 @@ namespace RobotPretend
             m_Audio.pitch = fake ? 1f : Random.Range(0.93f, 1.07f);
             switch (kind)
             {
-                case Kind.Hum: m_Audio.PlayOneShot(s_Hum, 0.5f); break;
-                case Kind.Tap: m_Audio.PlayOneShot(s_Tap, 0.45f); break;
-                case Kind.NameMurmur: m_Audio.PlayOneShot(s_Murmur, 0.4f); break;
+                case Kind.Hum: m_Audio.PlayOneShot(s_Hum, AudioMix.S(0.35f)); break;
+                case Kind.Tap: m_Audio.PlayOneShot(s_Tap, AudioMix.S(0.22f)); break;
+                case Kind.NameMurmur: m_Audio.PlayOneShot(s_Murmur, AudioMix.S(0.4f)); break;
             }
         }
 

@@ -46,7 +46,7 @@ namespace RobotPretend
         [Header("소리")]
         public bool footsteps = true;
         [Tooltip("발소리 크기. 경비 로봇은 더 크고 낮게")]
-        public float footstepVolume = 0.35f;
+        public float footstepVolume = 0.2f;
 
         static AudioClip[] s_Clanks;
         static AudioClip s_Thud, s_JumpServo, s_DashServo;
@@ -128,7 +128,7 @@ namespace RobotPretend
                 m_Audio.spatialBlend = 1f;
                 m_Audio.rolloffMode = AudioRolloffMode.Linear;
                 m_Audio.minDistance = 1.5f;
-                m_Audio.maxDistance = 16f;
+                m_Audio.maxDistance = m_Player != null ? 14f : 9f; // 일하는 로봇들의 발소리는 가까이서만
                 float scale = transform.lossyScale.y * (model != null ? model.localScale.y : 1f);
                 m_Audio.pitch = scale > 1.05f ? 0.75f : 1f; // 큰 로봇은 낮은 소리
             }
@@ -221,13 +221,13 @@ namespace RobotPretend
                 int step = Mathf.FloorToInt(m_Phase / Mathf.PI);
                 if (step != m_LastStep && !airborne && m_Speed > 0.4f && !frozen)
                 {
-                    float v = footstepVolume * Mathf.Lerp(0.6f, 1.3f, Mathf.Clamp01(m_Speed / 6f));
-                    m_Audio.PlayOneShot(s_Clanks[Mathf.Abs(step) % s_Clanks.Length], v);
+                    float v = footstepVolume * Mathf.Lerp(0.6f, 1.3f, Mathf.Clamp01(m_Speed / 6f)) * (m_Player != null ? 1f : 0.35f); // 공장 로봇(작업 소리)은 훨씬 작게
+                    m_Audio.PlayOneShot(s_Clanks[Mathf.Abs(step) % s_Clanks.Length], AudioMix.S(v));
                 }
                 m_LastStep = step;
-                if (airborne && !m_WasAirborne) m_Audio.PlayOneShot(s_JumpServo, 0.5f);
-                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, ClueDirector.SuperJumpQuiet ? 0.2f : 0.6f); m_Land = 1f; }
-                if (dashing && !m_WasDashing) m_Audio.PlayOneShot(s_DashServo, 0.55f);
+                if (airborne && !m_WasAirborne) m_Audio.PlayOneShot(s_JumpServo, AudioMix.S(0.16f));
+                if (!airborne && m_WasAirborne) { m_Audio.PlayOneShot(s_Thud, AudioMix.S(ClueDirector.SuperJumpQuiet ? 0.08f : 0.25f)); m_Land = 1f; }
+                if (dashing && !m_WasDashing) m_Audio.PlayOneShot(s_DashServo, AudioMix.S(0.28f));
             }
             m_WasAirborne = airborne;
             m_WasDashing = dashing;

@@ -373,7 +373,7 @@ namespace RobotPretend
             while (cut.cues != null && m_NextCue < cut.cues.Length && t >= cut.cues[m_NextCue].t)
             {
                 var c = cut.cues[m_NextCue++];
-                if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, c.volume);
+                if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, AudioMix.S(c.volume));
             }
 
             // 카메라 (영상을 틀 때는 안 움직인다)

@@ -42,7 +42,7 @@ namespace RobotPretend
             m_Hum.spatialBlend = 1f;
             m_Hum.rolloffMode = AudioRolloffMode.Linear;
             m_Hum.maxDistance = 14f;
-            m_Hum.volume = 0.25f;
+            m_Hum.volume = AudioMix.S(0.15f);
             m_Hum.Play();
         }
 

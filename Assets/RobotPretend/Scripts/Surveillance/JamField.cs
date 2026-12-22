@@ -20,7 +20,7 @@ namespace RobotPretend
         {
             s_Zones.Add(new Zone { pos = pos, radius = Radius, until = GameClock.Now + seconds });
             if (s_Clip == null) s_Clip = ToneUtil.Static(0.9f, 31);
-            AudioSource.PlayClipAtPoint(s_Clip, pos + Vector3.up * 1.2f, 0.7f);
+            AudioMix.PlayAt(s_Clip, pos + Vector3.up * 1.2f, 0.7f);
             JamPulse.Spawn(pos, Radius, seconds);
         }
 

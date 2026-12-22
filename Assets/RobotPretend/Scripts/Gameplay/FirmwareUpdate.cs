@@ -70,8 +70,8 @@ namespace RobotPretend
         void OnPhaseChanged(byte previous, byte current)
         {
             if (m_Audio == null) return;
-            if (current == (byte)Phase.Warning) m_Audio.PlayOneShot(m_WarningClip, 0.6f);
-            else if (current == (byte)Phase.Frozen) m_Audio.PlayOneShot(m_FreezeClip, 0.7f);
+            if (current == (byte)Phase.Warning) m_Audio.PlayOneShot(m_WarningClip, AudioMix.Key(0.6f));
+            else if (current == (byte)Phase.Frozen) m_Audio.PlayOneShot(m_FreezeClip, AudioMix.Key(0.7f));
         }
 
         void Update()

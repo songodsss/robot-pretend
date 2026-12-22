@@ -83,7 +83,7 @@ namespace RobotPretend
             {
                 if (s_Hiss == null) s_Hiss = ToneUtil.Sweep(cooling ? 900f : 400f, cooling ? 300f : 200f, 0.9f);
                 if (rackLights != null && rackLights.Length > 0 && rackLights[0] != null)
-                    AudioSource.PlayClipAtPoint(s_Hiss, rackLights[0].transform.position, 0.7f);
+                    AudioMix.PlayAt(s_Hiss, rackLights[0].transform.position, 0.7f);
             }
             m_WasCooling = cooling;
 

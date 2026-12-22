@@ -97,7 +97,7 @@ namespace RobotPretend
             var clip = Get(name);
             if (clip == null) return;
             var s = SourceFor(clip, false);
-            s.volume = m_Muted ? 0f : volume;
+            s.volume = m_Muted ? 0f : volume * AudioMix.Music;
             s.Play();
         }
 
@@ -124,7 +124,7 @@ namespace RobotPretend
                         || (fw != null && fw.IsFrozen);
             m_Duck = Mathf.MoveTowards(m_Duck, duck ? duckVolume : 1f, Time.deltaTime * 1.5f);
 
-            float master = m_Muted ? 0f : volume * m_Duck;
+            float master = m_Muted ? 0f : volume * AudioMix.Music * m_Duck;
             float step = Time.deltaTime / Mathf.Max(0.1f, crossfadeSeconds);
             foreach (var kv in m_Sources)
             {
@@ -167,7 +167,7 @@ namespace RobotPretend
             }
             float length = clip.length * Mathf.Max(1, sirenRepeats);
             m_Siren.clip = clip;
-            m_Siren.volume = m_Muted ? 0f : sirenVolume * volume;
+            m_Siren.volume = m_Muted ? 0f : sirenVolume * volume * Mathf.Lerp(0.6f, 1f, AudioMix.Music); // 사이렌은 너무 작아지지 않게
             m_Siren.Play();
             m_SirenStopAt = Time.time + length;
             m_ChaseStartsAt = Time.time + length;

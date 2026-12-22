@@ -156,7 +156,7 @@ namespace RobotPretend
             m_AskText = string.Format(q.ask, me.UnitName);
             m_AskUntil = Time.time + seconds;
             m_AskActive = true;
-            m_Audio.PlayOneShot(m_Beep, 0.6f);
+            m_Audio.PlayOneShot(m_Beep, AudioMix.S(0.6f));
         }
 
         void UpdateAnswering()
@@ -206,7 +206,7 @@ namespace RobotPretend
                 default: m_ResultText = "<color=#ffb050>응답 없음. 기록되었습니다.</color>"; break;
             }
             m_ResultUntil = Time.time + 3f;
-            m_Audio.PlayOneShot(kind == 0 ? m_Beep : m_Buzz, 0.6f);
+            m_Audio.PlayOneShot(kind == 0 ? m_Beep : m_Buzz, AudioMix.S(0.6f));
         }
 
         /// <summary>서버: 모든 사람 화면에 한 줄을 띄운다 (오르도 방송).</summary>

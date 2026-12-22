@@ -104,7 +104,7 @@ namespace RobotPretend
         void AuthRpc()
         {
             if (s_Auth == null) s_Auth = ToneUtil.Sweep(300f, 700f, 0.8f);
-            if (authZone != null) AudioSource.PlayClipAtPoint(s_Auth, authZone.position + Vector3.up, 0.9f);
+            if (authZone != null) AudioMix.PlayAt(s_Auth, authZone.position + Vector3.up, 0.9f);
             if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("봉인 문", "음성 인증: 한서진 · 책임 연구원. 출입을 허가합니다.", 4f);
         }
 
@@ -156,7 +156,7 @@ namespace RobotPretend
         {
             if (s_Plug == null) s_Plug = ToneUtil.Clank(9);
             if (sockets != null && index < sockets.Length && sockets[index] != null)
-                AudioSource.PlayClipAtPoint(s_Plug, sockets[index].position, 0.8f);
+                AudioMix.PlayAt(s_Plug, sockets[index].position, 0.8f);
         }
 
         void ServerTwist()
@@ -169,7 +169,7 @@ namespace RobotPretend
         void TwistRpc()
         {
             if (s_Alarm == null) s_Alarm = ToneUtil.Sweep(600f, 200f, 1.6f);
-            if (monitor != null) AudioSource.PlayClipAtPoint(s_Alarm, monitor.transform.position, 1f);
+            if (monitor != null) AudioMix.PlayKeyAt(s_Alarm, monitor.transform.position, 1f);
             CutscenePlayer.Play(CutscenePlayer.Twist, () =>
             {
                 if (RobotTalk.Instance != null)

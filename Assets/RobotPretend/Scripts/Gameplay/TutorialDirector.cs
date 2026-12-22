@@ -152,7 +152,7 @@ namespace RobotPretend
             // ---- 2. 지직지직: 잡음과 함께 화면이 깜빡이며 열린다 ----
             CurrentStep = Step.Glitch;
             SystemText = "펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신";
-            m_Audio.PlayOneShot(m_StaticClip, 0.8f);
+            m_Audio.PlayOneShot(m_StaticClip, AudioMix.S(0.8f));
             t = 0f;
             while (t < glitchSeconds)
             {
@@ -255,7 +255,7 @@ namespace RobotPretend
         IEnumerator Say(string line, float seconds)
         {
             VoiceLine = line;
-            m_Audio.PlayOneShot(m_BlipClip, 0.5f);
+            m_Audio.PlayOneShot(m_BlipClip, AudioMix.S(0.5f));
             float t = 0f;
             while (t < seconds) { t += Time.deltaTime; yield return null; }
             VoiceLine = null;
@@ -271,7 +271,7 @@ namespace RobotPretend
                 if ((a & one) != 0) names.Add(AbilityNames.Korean(one));
             UnlockToast = "조작 해제: " + string.Join(", ", names);
             m_ToastUntil = Time.time + 3f;
-            m_Audio.PlayOneShot(m_UnlockClip, 0.4f);
+            m_Audio.PlayOneShot(m_UnlockClip, AudioMix.S(0.4f));
         }
 
         void Finish()

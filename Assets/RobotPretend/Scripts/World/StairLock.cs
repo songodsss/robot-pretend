@@ -47,13 +47,13 @@ namespace RobotPretend
             if (someoneNear && wasClosed)
             {
                 if (s_Open == null) s_Open = ToneUtil.Sweep(180f, 90f, 0.7f);
-                AudioSource.PlayClipAtPoint(s_Open, grille.position, 0.6f);
+                AudioMix.PlayAt(s_Open, grille.position, 0.6f);
                 if (!m_EverOpened)
                 {
                     m_EverOpened = true;
                     m_FlashUntil = Time.time + 2.5f;
                     if (s_Reveal == null) s_Reveal = ToneUtil.Sweep(300f, 900f, 0.8f);
-                    AudioSource.PlayClipAtPoint(s_Reveal, grille.position, 0.7f);
+                    AudioMix.PlayAt(s_Reveal, grille.position, 0.7f);
                 }
             }
             if (m_Glow != null)

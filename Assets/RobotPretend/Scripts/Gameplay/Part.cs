@@ -121,7 +121,7 @@ namespace RobotPretend
             if (next && !prev)
             {
                 if (s_PackClip == null) s_PackClip = ToneUtil.Clank(3);
-                AudioSource.PlayClipAtPoint(s_PackClip, transform.position, 0.6f);
+                AudioMix.PlayAt(s_PackClip, transform.position, 0.35f);
             }
         }
 
