@@ -51,7 +51,7 @@ namespace RobotPretend
                 if (f is AudioHighPassFilter || f is AudioLowPassFilter || f is AudioDistortionFilter) f.enabled = radioFilter;
             s_Source.Stop();
             s_Source.clip = clip;
-            s_Source.volume = 1f;
+            s_Source.volume = AudioMix.Voice;
             s_Source.Play();
             return true;
         }

@@ -76,7 +76,7 @@ namespace RobotPretend
             {
                 m_GlitchUntil = Time.time + Random.Range(0.15f, 0.45f);
                 m_NextGlitch = Time.time + Random.Range(glitchMinGap, glitchMaxGap);
-                m_Audio.PlayOneShot(m_Static);
+                m_Audio.PlayOneShot(m_Static, AudioMix.S(1f));
             }
         }
 

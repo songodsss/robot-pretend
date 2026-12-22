@@ -247,7 +247,7 @@ namespace RobotPretend
             else if (GameInput.Answer4Pressed) digit = 4;
             if (digit == 0) return;
             if (s_Beep == null) s_Beep = ToneUtil.Beeps(1200f, 1, 0.06f, 0.01f);
-            AudioSource.PlayClipAtPoint(s_Beep, keypad.position, 0.5f);
+            AudioMix.PlayAt(s_Beep, keypad.position, 0.5f);
             m_Typed += digit;
             if (m_Typed.Length < 4) return;
             int packed = 0;
@@ -282,13 +282,13 @@ namespace RobotPretend
             if (ok)
             {
                 if (s_Open == null) s_Open = ToneUtil.Sweep(300f, 900f, 0.5f);
-                if (keypad != null) AudioSource.PlayClipAtPoint(s_Open, keypad.position, 0.8f);
+                if (keypad != null) AudioMix.PlayAt(s_Open, keypad.position, 0.8f);
                 Flash("스캔 게이트 열림");
             }
             else
             {
                 if (s_Buzz == null) s_Buzz = ToneUtil.Beeps(180f, 2, 0.18f, 0.08f);
-                if (keypad != null) AudioSource.PlayClipAtPoint(s_Buzz, keypad.position, 0.9f);
+                if (keypad != null) AudioMix.PlayAt(s_Buzz, keypad.position, 0.9f);
                 var me = RobotPlayer.Local;
                 if (me != null && keypad != null && Near(keypad, me.transform.position)) Flash("암호 오류. 오르도에게 기록됐어요 (불량 의심 +15)");
             }
@@ -314,7 +314,7 @@ namespace RobotPretend
         void FrozenRpc()
         {
             if (s_Buzz == null) s_Buzz = ToneUtil.Beeps(180f, 2, 0.18f, 0.08f);
-            if (console != null) AudioSource.PlayClipAtPoint(s_Buzz, console.position, 0.6f);
+            if (console != null) AudioMix.PlayAt(s_Buzz, console.position, 0.6f);
             Flash($"관제 콘솔: 카메라 {Mathf.RoundToInt(freezeSeconds)}초 정지 (관제실 안 카메라는 그대로)");
         }
 
@@ -351,7 +351,7 @@ namespace RobotPretend
         {
             if (s_Clunk == null) s_Clunk = ToneUtil.Clank(5);
             var t = which == 0 ? leverA : leverB;
-            if (t != null) AudioSource.PlayClipAtPoint(s_Clunk, t.position, 0.9f);
+            if (t != null) AudioMix.PlayAt(s_Clunk, t.position, 0.55f);
         }
 
         // ---------------- 보이는 것 ----------------

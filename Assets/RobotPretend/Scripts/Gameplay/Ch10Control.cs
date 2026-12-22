@@ -116,7 +116,7 @@ namespace RobotPretend
             if (s_Down == null) s_Down = ToneUtil.Sweep(500f, 120f, 0.8f);
             if (s_Up == null) s_Up = ToneUtil.Sweep(200f, 700f, 0.5f);
             if (relays != null && index < relays.Length && relays[index] != null)
-                AudioSource.PlayClipAtPoint(up ? s_Up : s_Down, relays[index].position + Vector3.up * 2f, 0.9f);
+                AudioMix.PlayAt(up ? s_Up : s_Down, relays[index].position + Vector3.up * 2f, 0.9f);
             if (!up && RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", "그 목소리, 끄겠습니다. 하나씩.", 3f);
         }
 
@@ -167,7 +167,7 @@ namespace RobotPretend
         void DoneRpc()
         {
             if (s_Done == null) s_Done = ToneUtil.Sweep(300f, 900f, 1.5f);
-            AudioSource.PlayClipAtPoint(s_Done, roomCenter, 1f);
+            AudioMix.PlayAt(s_Done, roomCenter, 1f);
             if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("방송탑", "열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.", 5f);
         }
 

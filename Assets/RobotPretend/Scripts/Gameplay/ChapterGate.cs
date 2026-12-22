@@ -77,7 +77,7 @@ namespace RobotPretend
             if (open && !m_WasOpen && Time.timeSinceLevelLoad > 1f)
             {
                 if (s_Open == null) s_Open = ToneUtil.Sweep(70f, 140f, 1.2f);
-                AudioSource.PlayClipAtPoint(s_Open, transform.position, 0.9f);
+                AudioMix.PlayAt(s_Open, transform.position, 0.6f);
             }
             m_WasOpen = open;
         }

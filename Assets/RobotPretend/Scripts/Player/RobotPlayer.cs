@@ -334,7 +334,7 @@ namespace RobotPretend
                 if (Time.time - m_HabitPlayedAt > dur + 1f)
                 {
                     m_HabitPlayedAt = Time.time;
-                    AudioSource.PlayClipAtPoint(NpcHabit.HumClip, transform.position + Vector3.up * 1.5f, 0.45f);
+                    AudioMix.PlayAt(NpcHabit.HumClip, transform.position + Vector3.up * 1.5f, 0.45f);
                 }
                 float t = (float)phase, w = Mathf.Sin(Mathf.PI * t / dur);
                 visual.habitHeadTilt = Mathf.Sin(t * 2.4f) * 9f * w;
@@ -847,12 +847,12 @@ namespace RobotPretend
             if (woke)
             {
                 if (s_KeyClip == null) s_KeyClip = ToneUtil.Beeps(660f, 3, 0.22f, 0.1f);
-                AudioSource.PlayClipAtPoint(s_KeyClip, pos + Vector3.up * 1.4f, 0.8f);
+                AudioMix.PlayAt(s_KeyClip, pos + Vector3.up * 1.4f, 0.8f);
             }
             else
             {
                 if (s_WrongClip == null) s_WrongClip = ToneUtil.Static(1.4f, 77);
-                AudioSource.PlayClipAtPoint(s_WrongClip, pos + Vector3.up * 1.4f, 1f);
+                AudioMix.PlayAt(s_WrongClip, pos + Vector3.up * 1.4f, 1f);
             }
             if (RobotTalk.Instance != null)
                 RobotTalk.Instance.ShowLine("열쇠 목소리", woke ? "(…들려? 일어나. 여기서 나가야 해.) 동료가 깨어났다!" : "(지직— 엉뚱한 로봇이다. 큰 소리가 공장에 울렸다.)", 3.5f);
@@ -870,7 +870,7 @@ namespace RobotPretend
         void DisguiseOnRpc(Vector3 pos)
         {
             if (s_DisguiseClip == null) s_DisguiseClip = ToneUtil.Sweep(900f, 1400f, 0.35f);
-            AudioSource.PlayClipAtPoint(s_DisguiseClip, pos + Vector3.up * 1.2f, 0.5f);
+            AudioMix.PlayAt(s_DisguiseClip, pos + Vector3.up * 1.2f, 0.5f);
         }
         static AudioClip s_DisguiseClip;
 
@@ -906,7 +906,7 @@ namespace RobotPretend
         void KnockHeardRpc(Vector3 pos)
         {
             if (s_KnockClip == null) s_KnockClip = ToneUtil.Knocks();
-            AudioSource.PlayClipAtPoint(s_KnockClip, pos + Vector3.up * 1.2f, 0.8f);
+            AudioMix.PlayAt(s_KnockClip, pos + Vector3.up * 1.2f, 0.5f); // 경비가 듣는 거리는 GuardRobot.ServerNoise가 따로 정한다
             NpcHabit.HeardKnock(pos); // 원래 사람이었던 로봇만 똑같이 두드려 대답한다
         }
 

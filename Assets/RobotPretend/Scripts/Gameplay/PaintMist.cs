@@ -83,7 +83,7 @@ namespace RobotPretend
                 }
             }
             if (warnLight != null) warnLight.enabled = IsWarning || on;
-            if (on && !m_WasOn) m_Audio.PlayOneShot(m_Hiss, 0.7f);
+            if (on && !m_WasOn) m_Audio.PlayOneShot(m_Hiss, AudioMix.S(0.7f));
             m_WasOn = on;
         }
 

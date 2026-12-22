@@ -220,7 +220,7 @@ namespace RobotPretend
             m_Source.minDistance = hearMinDistance;
             m_Source.maxDistance = hearMaxDistance;
             m_Source.dopplerLevel = 0f;
-            m_Source.volume = voiceVolume;
+            m_Source.volume = voiceVolume * AudioMix.Voice;
             m_Source.loop = true;
             m_Source.clip = AudioClip.Create($"Voice_{OwnerClientId}", Rate, 1, Rate, true, OnPcmRead);
             m_Source.Play();

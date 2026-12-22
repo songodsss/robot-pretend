@@ -111,7 +111,7 @@ namespace RobotPretend
             src.rolloffMode = AudioRolloffMode.Linear;
             src.minDistance = 1.5f;
             src.maxDistance = 16f;
-            src.volume = playVolume;
+            src.volume = playVolume * AudioMix.Voice;
             src.clip = clip;
             src.Play();
             Destroy(go, clip.length + 0.5f);

@@ -251,7 +251,7 @@ namespace RobotPretend
             if (me == null || me.PlayerId != target) return;
             int newBits = bits & ~m_MyTrain;
             m_MyTrain = bits;
-            if (newBits != 0 && s_Clank != null) AudioSource.PlayClipAtPoint(s_Clank, me.transform.position, 0.35f);
+            if (newBits != 0 && s_Clank != null) AudioMix.PlayAt(s_Clank, me.transform.position, 0.35f);
         }
 
         int RoleOf(RobotPlayer p)
@@ -844,7 +844,7 @@ namespace RobotPretend
         void ClankRpc(Vector3 pos)
         {
             if (s_Clank == null) s_Clank = ToneUtil.Beeps(330f, 1, 0.12f, 0f);
-            AudioSource.PlayClipAtPoint(s_Clank, pos + Vector3.up, 0.8f);
+            AudioMix.PlayAt(s_Clank, pos + Vector3.up, 0.45f);
         }
 
         // ---------------- 매 프레임 ----------------
@@ -925,7 +925,7 @@ namespace RobotPretend
         {
             Show("<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요");
             var me = RobotPlayer.Local;
-            if (me != null) AudioSource.PlayClipAtPoint(ToneUtil.Sweep(300f, 900f, 0.8f), me.transform.position, 0.5f);
+            if (me != null) AudioMix.PlayAt(ToneUtil.Sweep(300f, 900f, 0.8f), me.transform.position, 0.5f);
         }
 
         void AnimateLocal()

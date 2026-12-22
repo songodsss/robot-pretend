@@ -128,7 +128,7 @@ namespace RobotPretend
             Label(new Rect(70, 70, 900, 90), "로봇인 척하기", 72, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
             Label(new Rect(74, 150, 900, 40), "(가제) · 2~4인 협동 · 챕터 1 프로토타입", 22, TextAnchor.MiddleLeft, new Color(0.85f, 0.85f, 0.8f));
 
-            var r = new Rect(70, 260, 620, 560);
+            var r = new Rect(70, 260, 620, m_Page == Page.Settings ? 790 : 560); // 설정은 항목이 많아 길게
             TerminalStyle.Panel(r);
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 14, r.width - 48, 30), "ORDO 작업 단말기 v0.1  ::  UNIT U-07", 20, TerminalStyle.Dim);
             float blink = Mathf.Repeat(Time.time, 1f) < 0.5f ? 1f : 0f;
@@ -279,6 +279,17 @@ namespace RobotPretend
             if (!Mathf.Approximately(nv, vol)) { PlayerPrefs.SetFloat(PrefVolume, nv); ApplySettings(); }
             y += 64;
 
+            // 음악 / 효과음 / 목소리 크기 따로
+            foreach (int k in new[] { 0, 1, 2 })
+            {
+                string name = k == 0 ? "음악 크기" : k == 1 ? "효과음 크기" : "목소리 크기";
+                float cur = k == 0 ? AudioMix.Music : k == 1 ? AudioMix.Sfx : AudioMix.Voice;
+                TerminalStyle.Text(new Rect(r.x + 48, y, 220, 30), $"{name}  {Mathf.RoundToInt(cur * 100)}%", 18, TerminalStyle.Amber);
+                float nk = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), cur, 0f, 1f);
+                if (!Mathf.Approximately(nk, cur)) { if (k == 0) AudioMix.Music = nk; else if (k == 1) AudioMix.Sfx = nk; else AudioMix.Voice = nk; PlayerPrefs.Save(); }
+                y += 40;
+            }
+            y += 8;
             float sens = PlayerPrefs.GetFloat(PrefSensitivity, 2.2f);
             TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"시선 회전  {sens:0.0}  <size=15>(마우스 감도)</size>", 22, TerminalStyle.Amber);
             float ns = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), sens, 0.5f, 6f);
@@ -304,7 +315,7 @@ namespace RobotPretend
                     else m_ConfirmDelete = true;
                 }
             }
-            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) { PlayerPrefs.Save(); m_ConfirmDelete = false; m_Page = Page.Main; }
+            if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 62, 200, 50), "← 뒤로", true)) { PlayerPrefs.Save(); m_ConfirmDelete = false; m_Page = Page.Main; }
         }
 
         void SetConnection(NetworkManager nm, bool listenAll)

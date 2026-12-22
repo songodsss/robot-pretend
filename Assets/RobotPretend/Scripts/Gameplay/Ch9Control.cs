@@ -136,7 +136,7 @@ namespace RobotPretend
         {
             if (s_Beep == null) s_Beep = ToneUtil.Sweep(500f, 800f, 0.25f);
             if (consoles != null && index < consoles.Length && consoles[index] != null)
-                AudioSource.PlayClipAtPoint(s_Beep, consoles[index].position, 0.8f);
+                AudioMix.PlayAt(s_Beep, consoles[index].position, 0.8f);
         }
 
         [Rpc(SendTo.Everyone)]
@@ -194,7 +194,7 @@ namespace RobotPretend
         {
             // 모터가 점점 높아지는 소리 (올라가는 시간 내내)
             if (s_Lift == null) s_Lift = ToneUtil.Sweep(70f, 220f, travelSeconds);
-            if (liftZone != null) AudioSource.PlayClipAtPoint(s_Lift, liftZone.position + Vector3.up * 1.5f, 1f);
+            if (liftZone != null) AudioMix.PlayAt(s_Lift, liftZone.position + Vector3.up * 1.5f, 1f);
         }
 
         void UpdateVisuals()
