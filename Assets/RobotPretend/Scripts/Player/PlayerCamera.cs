@@ -104,7 +104,7 @@ namespace RobotPretend
                 return;
             }
 
-            if (m_Locked && !ClueJournal.IsOpen && m_Target.Can(Ability.Look))
+            if (m_Locked && !ClueJournal.IsOpen && !PlayerMemories.Runner.NamingOpen && m_Target.Can(Ability.Look))
             {
                 Vector2 look = GameInput.LookDelta * mouseSensitivity;
                 m_Yaw += look.x;

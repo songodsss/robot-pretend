@@ -152,7 +152,7 @@ namespace RobotPretend
                                         : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 전수 검사 전까지 조립 블록에 작업대에서</color>";
                 Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
             }
-            Label(new Rect(bx, by, 400, 30), $"나: {local.UnitName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
+            Label(new Rect(bx, by, 400, 30), $"나: {local.TeamName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
             var voice = local.GetComponent<VoiceChat>();
             if (voice != null)
             {
@@ -193,7 +193,7 @@ namespace RobotPretend
             {
                 if (p == local || p.Suspicion == null) continue;
                 ConnectionMenu.PanelBox(new Rect(w - 300, py, 280, 50));
-                Label(new Rect(w - 290, py + 4, 120, 22), p.UnitName, 18, TextAnchor.MiddleLeft);
+                Label(new Rect(w - 290, py + 4, 120, 22), p.TeamName, 18, TextAnchor.MiddleLeft);
                 Bar(new Rect(w - 170, py + 10, 140, 10), p.Suspicion.Value01, new Color(1f, 0.5f, 0.2f));
                 string state = p.Suspicion.IsDetained ? "잡힘" : p.Suspicion.IsSeen ? "감시 중" : "";
                 Label(new Rect(w - 290, py + 26, 260, 22), state, 16, TextAnchor.MiddleLeft, new Color(1f, 0.5f, 0.4f));

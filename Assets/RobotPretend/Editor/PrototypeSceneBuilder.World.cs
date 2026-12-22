@@ -956,6 +956,7 @@ namespace RobotPretend.EditorTools
             memo.lines = new[] {
                 "(작업대 밑에 손톱으로 새긴 글씨)",
                 "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌.\"",
+                "(그 아래 더 작은 글씨. '밤에 무전 옴. 밥 먹었냐고.')",
             };
             Box("Memo", asm.FromCorner(12f, 3.1f, 0.02f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
 
@@ -967,6 +968,7 @@ namespace RobotPretend.EditorTools
                 "작업 효율 98%... 작업 효율 98%...",
                 "...민지야, 밥은 먹었어? 지우도 같이 먹어.",
                 "...작업 효율 98%. 오르도께 감사를.",
+                "(작업대 끝에 빈 컵이 두 개 있다. 하나는 늘 빈 옆자리 쪽으로 밀어 둔다.)",
             };
 
             // 톡, 톡, 톡: 숙소 북쪽 문 앞에 가만히 서 있으면 보급실 쪽에서 들린다
@@ -986,7 +988,7 @@ namespace RobotPretend.EditorTools
             hideTrace.lookDistance = 5f;
             hideTrace.lookAngle = 15f;
             hideTrace.lookSeconds = 2f;
-            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(선반 뒤 바닥에 누가 웅크렸던 자국이 네 개 남아 있다.)" };
+            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(문 안쪽에 손톱으로 그은 글씨. '두 번.')", "(선반 뒤 바닥에 누가 웅크렸던 자국이 네 개 남아 있다.)" };
 
             var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, sup.FromCorner(14.4f, 10.4f, 0.08f), 1f);
             vent.place = "보급실 · 바닥 환기구";
@@ -1153,6 +1155,7 @@ namespace RobotPretend.EditorTools
             hand.lookSeconds = 2.5f;
             hand.lines = new[] {
                 "(도장 밑에 사람 손자국. 위에 세 번이나 덧칠했는데도 비친다.)",
+                "(손자국 옆에 덧칠 밑으로 비치는 글씨. '나 기억나.')",
             };
             Box("Handprint", paint.FromCorner(19.97f, 10f, 1.4f), new Vector3(0.02f, 0.22f, 0.16f), "PaintBurnt", hand.transform, false);
 
@@ -1325,7 +1328,7 @@ namespace RobotPretend.EditorTools
             defects.chapter = ch;
             defects.place = "감독관 부스 · 북쪽 캣워크";
             defects.speaker = "감독관 단말기";
-            defects.lines = new[] { "\"불량 1: 하품. 불량 2: 통증 호소. 불량 3: 퇴근 요청.\"", "\"조치: 변환. 변환 후 재발 없음.\"" };
+            defects.lines = new[] { "\"불량 1: 하품. 불량 2: 통증 호소. 불량 3: 퇴근 요청.\"", "\"조치: 변환. 변환 후 재발 없음.\"", "(맨 아래 작은 숫자. \"포맷 후 재배치: 31건.\")" };
 
             var book = Clue("ch3_a_logbook", "감독관 단말기의 정비 일지", true, ClueTrigger.Mode.Interact, cw.FromCorner(7.4f, 14.5f, 3.9f), 1.8f);
             book.chapter = ch;
@@ -1528,6 +1531,25 @@ namespace RobotPretend.EditorTools
                 "(누군가 그 위에 매직으로 적었다: \"우리는 아직 밖에 있다\")",
             };
             Box("Poster", yard.FromCorner(10f, 23.92f, 1.8f), new Vector3(1.1f, 1.4f, 0.02f), "OffWhite", poster.transform, false);
+
+            // 방문객 자리의 먼지 쌓인 차 (김도하: 시동을 안 끈 차)
+            var car = Clue("ch4_j_car", "먼지 쌓인 차", false, ClueTrigger.Mode.Look, yard.FromCorner(15f, 21.6f, 1.0f), 1f);
+            car.chapter = ch;
+            car.place = "마당 · 북쪽 방문객 자리";
+            car.lookDistance = 8f;
+            car.lookAngle = 14f;
+            car.lookSeconds = 2.5f;
+            car.lines = new[]
+            {
+                "(방문객 자리에 먼지 쌓인 차 한 대. 열쇠가 꽂힌 채 배터리가 다 닳았다.)",
+                "(뒷자리에 별자리 책이 있다.)",
+            };
+            Box("CarBody", yard.FromCorner(15f, 21.6f, 0.55f), new Vector3(4.2f, 0.75f, 1.8f), "Gunmetal", car.transform);
+            Box("CarCabin", yard.FromCorner(14.8f, 21.6f, 1.2f), new Vector3(2.2f, 0.6f, 1.6f), "Gunmetal", car.transform, false);
+            Box("CarGlass", yard.FromCorner(14.8f, 21.6f, 1.22f), new Vector3(2.25f, 0.45f, 1.62f), "GlassPane", car.transform, false);
+            foreach (float wx in new[] { 13.6f, 16.4f })
+                foreach (float wz in new[] { 20.75f, 22.45f })
+                    Box("Wheel", yard.FromCorner(wx, wz, 0.32f), new Vector3(0.64f, 0.64f, 0.22f), "BlackRubber", car.transform, false);
 
             if (crane != null)
             {
@@ -1734,7 +1756,7 @@ namespace RobotPretend.EditorTools
             calls.chapter = ch;
             calls.place = "오르도 관제실 · 북쪽 콘솔";
             calls.speaker = "관제 콘솔";
-            calls.lines = new[] { "\"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도.\"", "\"내용: 나 잘 지내. 이번 달도 바빠.\"", "\"통화 시간: 14분, 9분, 2분, 4초. 이후 수신 없음. 사유: 더 묻지 않음.\"" };
+            calls.lines = new[] { "\"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도.\"", "\"내용: 나 잘 지내. 이번 달도 바빠.\"", "\"통화 시간: 14분, 9분, 2분, 4초. 이후 수신 없음. 사유: 더 묻지 않음.\"", "\"보관 음성: 47개. 통화용 46개. 작전용 1개.\"" };
 
             var memory = Clue("ch5_i_memory", "오르도의 기억 정리 기록", false, ClueTrigger.Mode.Interact, ctrl.FromCorner(6.5f, 13.0f, 1.2f), 1.6f);
             memory.chapter = ch;
@@ -1914,7 +1936,7 @@ namespace RobotPretend.EditorTools
             var nametags = Clue("ch6_g_nametags", "로비의 이름표 상자", false, ClueTrigger.Mode.Interact, lobby.FromCorner(15.2f, 13.6f, 1.0f), 1.5f);
             nametags.chapter = ch;
             nametags.place = "검문소 로비 · 북쪽 안내대";
-            nametags.lines = new[] { "(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)", "(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)" };
+            nametags.lines = new[] { "(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)", "(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)", "(글씨가 전부 한 사람 것이다. 뒤로 갈수록 떨려 있다.)" };
 
             var queue = Clue("ch6_e_queue", "기록 운반 순서표", false, ClueTrigger.Mode.Look, lobby.FromCorner(13.5f, 13.9f, 2.2f), 1f);
             queue.chapter = ch;
@@ -1982,7 +2004,7 @@ namespace RobotPretend.EditorTools
             convRec.chapter = ch;
             convRec.speaker = "보관소 기록";
             convRec.place = "기록 보관소 · 색인 단말기 옆";
-            convRec.lines = new[] { "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장." };
+            convRec.lines = new[] { "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
 
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;

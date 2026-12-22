@@ -225,6 +225,8 @@ namespace RobotPretend
         /// <summary>목록 위/아래 (W/S 또는 화살표)</summary>
         public static bool MenuUpPressed => Pressed(Act.Forward) || Pressed(Key2.Up);
         public static bool MenuDownPressed => Pressed(Act.Back) || Pressed(Key2.Down);
+        public static bool MenuLeftPressed => Pressed(Act.Left) || Pressed(Key2.LeftArrow);
+        public static bool MenuRightPressed => Pressed(Act.Right) || Pressed(Key2.RightArrow);
         /// <summary>배경음악 끄기/켜기</summary>
         public static bool MusicTogglePressed => Pressed(Act.Music);
         /// <summary>Steam 친구 초대창 열기</summary>
@@ -338,7 +340,7 @@ namespace RobotPretend
         }
 
         // ---- 내부 구현 ----
-        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, D1, D2, D3, D4, D5, K, T, G, X, Y, Tab }
+        enum Key2 { W, A, S, D, LeftShift, Space, F, Q, E, V, Escape, H, R, Enter, M, I, LeftCtrl, B, J, Up, Down, LeftArrow, RightArrow, D1, D2, D3, D4, D5, K, T, G, X, Y, Tab }
 
         static bool HeldCode(KeyCode k)
         {
@@ -456,6 +458,8 @@ namespace RobotPretend
                 case Key2.M: return Key.M;
                 case Key2.J: return Key.J;
                 case Key2.Up: return Key.UpArrow;
+                case Key2.LeftArrow: return Key.LeftArrow;
+                case Key2.RightArrow: return Key.RightArrow;
                 case Key2.Down: return Key.DownArrow;
                 case Key2.B: return Key.B;
                 case Key2.D1: return Key.Digit1;
@@ -497,6 +501,8 @@ namespace RobotPretend
                 case Key2.M: return KeyCode.M;
                 case Key2.J: return KeyCode.J;
                 case Key2.Up: return KeyCode.UpArrow;
+                case Key2.LeftArrow: return KeyCode.LeftArrow;
+                case Key2.RightArrow: return KeyCode.RightArrow;
                 case Key2.Down: return KeyCode.DownArrow;
                 case Key2.B: return KeyCode.B;
                 case Key2.D1: return KeyCode.Alpha1;

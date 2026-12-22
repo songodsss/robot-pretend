@@ -70,7 +70,7 @@ namespace RobotPretend
         void NamedRpc(int slot)
         {
             if (RobotTalk.Instance == null) return;
-            RobotTalk.Instance.ShowLine(PlayerMemories.Units[slot], PlayerMemories.Names[slot] + ".", 3.5f);
+            RobotTalk.Instance.ShowLine(PlayerMemories.Units[slot], PlayerMemories.NameOf(slot) + ".", 3.5f);
             if (slot == PlayerMemories.Doha) StartCoroutine(Later(3.8f, "김도윤", "...왔어? 차 시동 안 껐지.", 4.5f));
         }
 
@@ -274,6 +274,12 @@ namespace RobotPretend
             if (RobotTalk.Instance == null || i < 0 || i >= Names.Length) return;
             RobotTalk.Instance.ShowLine("한서진", Names[i], 5f);
             if (NameScenes[i] != null) StartCoroutine(Later(5.3f, "", NameScenes[i], 5f));
+            if (i == 1)
+            {
+                // 이수연: 컵 하나를 옆자리로 (정유진 자리의 이름)
+                StartCoroutine(Later(5.3f, "", "(이수연이 컵 하나를 옆자리로 밀어 놓는다.)", 4f));
+                StartCoroutine(Later(9.6f, "이수연", $"이거, {PlayerMemories.NameOf(PlayerMemories.Yujin)} 거야. ...다 식었겠다.", 5f));
+            }
         }
 
         System.Collections.IEnumerator Later(float wait, string speaker, string line, float dur)

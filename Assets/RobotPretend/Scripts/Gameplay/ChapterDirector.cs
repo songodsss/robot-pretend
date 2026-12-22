@@ -547,11 +547,12 @@ namespace RobotPretend
             ushort abilities = m_TeamAbilities.Value;   // 이 챕터에서 푼 능력도 남긴다 (음성 기록을 다시 못 들어 막히지 않게)
             bool logHeard = m_VoiceLogHeard.Value;
             ulong clues = ClueDirector.Instance != null ? ClueDirector.Instance.FoundMask : 0;
+            ulong clues2 = ClueDirector.Instance != null ? ClueDirector.Instance.FoundMask2 : 0;
             ushort ups = ClueDirector.Instance != null ? (ushort)ClueDirector.Instance.Upgrades : (ushort)0;
             ServerResetChapterState();
             m_TeamAbilities.Value = abilities;
             m_VoiceLogHeard.Value = logHeard;
-            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(clues, ups);
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(clues, ups, clues2);
             m_CycleIndex.Value = 0;
             m_CycleEnd.Value = GameClock.Now + (m_StartCycleLeft > 1f ? m_StartCycleLeft : cycleSeconds);
             m_ScanDone = m_StartCycleLeft > 1f && m_StartScanDone;
@@ -744,7 +745,8 @@ namespace RobotPretend
             if (d.chapter != Chapter) { m_TeamAbilities.Value |= (ushort)d.abilities; return; } // 다른 챕터를 골랐다: 능력만
             m_TeamAbilities.Value |= (ushort)d.abilities;
             m_VoiceLogHeard.Value = d.voiceLogHeard;
-            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades);
+            if (ClueDirector.Instance != null) ClueDirector.Instance.ServerRestore(d.foundClues, (ushort)d.upgrades, d.foundClues2);
+            if (ClueDirector.Instance != null && !string.IsNullOrEmpty(d.slotNames)) ClueDirector.Instance.ServerSetNames(d.slotNames);
             m_CycleIndex.Value = 0;
             m_CheckpointCycle.Value = 0;
             m_SkipTutorial.Value = true;
@@ -802,6 +804,8 @@ namespace RobotPretend
             if (ClueDirector.Instance != null)
             {
                 d.foundClues |= ClueDirector.Instance.FoundMask;
+                d.foundClues2 |= ClueDirector.Instance.FoundMask2;
+                if (!string.IsNullOrEmpty(ClueDirector.Instance.SlotNamesRaw)) d.slotNames = ClueDirector.Instance.SlotNamesRaw;
                 d.upgrades |= (int)ClueDirector.Instance.Upgrades;
             }
             SaveGame.Write(d);

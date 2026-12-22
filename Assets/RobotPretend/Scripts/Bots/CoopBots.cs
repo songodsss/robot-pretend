@@ -196,7 +196,7 @@ namespace RobotPretend
             if (c == null || !c.IsServer || bot == null || string.IsNullOrEmpty(text)) return;
             if (!force && c.m_SayReadyAt.TryGetValue(bot.PlayerId, out var t) && Time.time < t) return;
             c.m_SayReadyAt[bot.PlayerId] = Time.time + 5f;
-            c.RadioRpc($"{bot.UnitName}: {text}");
+            c.RadioRpc($"{bot.TeamName}: {text}");
         }
 
         [Rpc(SendTo.Everyone)]
