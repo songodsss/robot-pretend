@@ -69,6 +69,13 @@ namespace RobotPretend
         float m_ForwardSign = 1f;
         RobotPlayer m_Player;
         bool m_Ready;
+        // Mixamo 동작이 연결돼 있으면 팔다리는 Animator가 움직이고, 코드는 값만 넘긴다
+        Animator m_Anim;
+        bool m_WasCarrying, m_WasPressing;
+        static readonly int P_Speed = Animator.StringToHash("Speed"), P_Air = Animator.StringToHash("Air"),
+            P_Slide = Animator.StringToHash("Slide"), P_Look = Animator.StringToHash("Look"), P_Carry = Animator.StringToHash("Carry"),
+            P_Work = Animator.StringToHash("Work"), P_Pickup = Animator.StringToHash("Pickup"), P_Button = Animator.StringToHash("Button");
+        public bool Animated => m_Anim != null;
 
         void Start()
         {
@@ -83,8 +90,14 @@ namespace RobotPretend
             m_RLeg = FindDeep(model, "RightUpperLeg");
             m_Head = FindDeep(model, "Head");
 
-            LowerArm(m_LArm);
-            LowerArm(m_RArm);
+            var anim = model.GetComponentInChildren<Animator>();
+            if (anim != null && anim.runtimeAnimatorController != null && anim.avatar != null && anim.avatar.isHuman) m_Anim = anim;
+
+            if (m_Anim == null)
+            {
+                LowerArm(m_LArm);
+                LowerArm(m_RArm);
+            }
 
             if (m_LArm) m_LArmBase = m_LArm.localRotation;
             if (m_RArm) m_RArmBase = m_RArm.localRotation;
@@ -156,6 +169,8 @@ namespace RobotPretend
             Vector3 right = transform.right;
             float s = m_ForwardSign;
 
+            if (m_Anim != null) { UpdateAnimator(working); goto AfterLimbs; }
+
             if (m_LLeg) { m_LLeg.localRotation = m_LLegBase; m_LLeg.rotation = Quaternion.AngleAxis(swing * s, right) * m_LLeg.rotation; }
             if (m_RLeg) { m_RLeg.localRotation = m_RLegBase; m_RLeg.rotation = Quaternion.AngleAxis(-swing * s, right) * m_RLeg.rotation; }
 
@@ -163,6 +178,7 @@ namespace RobotPretend
             if (m_LArm) { m_LArm.localRotation = m_LArmBase; m_LArm.rotation = Quaternion.AngleAxis(-swing * s + armWork, right) * m_LArm.rotation; }
             if (m_RArm) { m_RArm.localRotation = m_RArmBase; m_RArm.rotation = Quaternion.AngleAxis(swing * s + armWork - workBob * 2f * s + habitArmRight * s, right) * m_RArm.rotation; }
 
+            AfterLimbs:
             // NPC: 가끔 고개를 돌려 둘러본다 (일하거나 멈춘 동안은 안 함)
             if (idleLookAround && m_Player == null && !frozen)
             {
@@ -178,8 +194,8 @@ namespace RobotPretend
 
             if (m_Head)
             {
-                m_Head.localRotation = m_HeadBase;
-                if (working) m_Head.rotation = Quaternion.AngleAxis(18f * s * m_Work, right) * m_Head.rotation; // 작업대를 내려다본다
+                if (m_Anim == null) m_Head.localRotation = m_HeadBase;
+                if (working && m_Anim == null) m_Head.rotation = Quaternion.AngleAxis(18f * s * m_Work, right) * m_Head.rotation; // 작업대를 내려다본다
                 if (Mathf.Abs(m_LookYaw) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(m_LookYaw, Vector3.up) * m_Head.rotation;
                 if (Mathf.Abs(habitHeadNod) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(habitHeadNod * s, right) * m_Head.rotation;
                 if (Mathf.Abs(habitHeadTilt) > 0.1f) m_Head.rotation = Quaternion.AngleAxis(habitHeadTilt, transform.forward) * m_Head.rotation;
@@ -189,8 +205,9 @@ namespace RobotPretend
             bool airborne = m_Player != null && m_Player.IsSpawned && m_Player.Has(RobotPlayer.Flag.Airborne);
             bool dashing = m_Player != null && m_Player.IsSpawned && m_Player.Has(RobotPlayer.Flag.Dashing);
             float speed01 = Mathf.Clamp01(m_Speed / 2f);
-            float bob = airborne ? 0f : Mathf.Abs(Mathf.Sin(m_Phase)) * stepBob * speed01;
-            m_Lean = Mathf.Lerp(m_Lean, dashing ? runLean * 2f : runLean * Mathf.Clamp01((m_Speed - 2.2f) / 3f), 1f - Mathf.Exp(-8f * dt));
+            float bob = airborne || m_Anim != null ? 0f : Mathf.Abs(Mathf.Sin(m_Phase)) * stepBob * speed01;
+            float leanTarget = dashing ? runLean * 2f : (m_Anim != null ? 0f : runLean * Mathf.Clamp01((m_Speed - 2.2f) / 3f));
+            m_Lean = Mathf.Lerp(m_Lean, leanTarget, 1f - Mathf.Exp(-8f * dt));
             m_Land = Mathf.MoveTowards(m_Land, 0f, dt * 4f);
             if (m_Model != null)
             {
@@ -214,6 +231,24 @@ namespace RobotPretend
             }
             m_WasAirborne = airborne;
             m_WasDashing = dashing;
+        }
+
+        void UpdateAnimator(bool working)
+        {
+            bool spawned = m_Player != null && m_Player.IsSpawned;
+            bool carrying = spawned && m_Player.Carry != CarryKind.None;
+            bool pressing = spawned && m_Player.Has2(RobotPlayer.Flag2.Pressing);
+            m_Anim.speed = frozen ? 0f : 1f; // 펌웨어 업데이트: 그 자세 그대로 멈춘다
+            m_Anim.SetFloat(P_Speed, m_Speed, 0.08f, Time.deltaTime);
+            m_Anim.SetBool(P_Air, spawned && m_Player.Has(RobotPlayer.Flag.Airborne));
+            m_Anim.SetBool(P_Slide, spawned && m_Player.Has2(RobotPlayer.Flag2.Sliding));
+            m_Anim.SetBool(P_Carry, carrying);
+            m_Anim.SetBool(P_Work, working);
+            m_Anim.SetBool(P_Look, m_Player == null && (Mathf.Abs(habitHeadTilt) > 1f || Mathf.Abs(habitHeadNod) > 1f || Mathf.Abs(habitArmRight) > 1f));
+            if (carrying && !m_WasCarrying) m_Anim.SetTrigger(P_Pickup);
+            if (pressing && !m_WasPressing) m_Anim.SetTrigger(P_Button);
+            m_WasCarrying = carrying;
+            m_WasPressing = pressing;
         }
 
         /// <summary>몸통 색과 포인트 색을 바꾼다 (경비 로봇, 다른 NPC 구분용).</summary>

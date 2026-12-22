@@ -39,7 +39,8 @@ namespace RobotPretend
             bool open = ShouldOpen();
             m_Open = Mathf.MoveTowards(m_Open, open ? 1f : 0f, Time.deltaTime * speed / Mathf.Max(0.1f, openHeight) * 2f);
             if (door != null) door.localPosition = m_Closed + Vector3.up * openHeight * m_Open;
-            if (blocker != null) blocker.enabled = m_Open < 0.8f;
+            // 반쯤(1 m 이상) 열려 있으면 슬라이딩으로 밑을 지나갈 수 있다
+            if (blocker != null) blocker.enabled = m_Open < 0.8f && !(m_Open > 0.3f && RobotPlayer.AnySlidingNear(blocker.transform.position, 4f));
             if (warnLight != null) warnLight.enabled = open ? m_Open < 1f : m_Open > 0f;
         }
     }

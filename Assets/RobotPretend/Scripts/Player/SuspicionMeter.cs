@@ -21,6 +21,8 @@ namespace RobotPretend
         public float airbornePerSecond = 55f;
         [Tooltip("대시 (질주보다 훨씬 수상하다)")]
         public float dashingPerSecond = 160f;
+        [Tooltip("슬라이딩하는 모습이 보이면 (달리다가 대시)")]
+        public float slidingPerSecond = 110f;
         public float talkingPerSecond = 15f;
         public float carryingSmallPerSecond = 6f;   // 포장 안 한 부품을 그대로 들고 다님
         public float carryingHeavyPerSecond = 9f;
@@ -110,7 +112,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -129,6 +131,7 @@ namespace RobotPretend
                 case Reason.Dashing: return "대시가 보임";
                 case Reason.Talking: return "말하는 모습이 보임";
                 case Reason.Carrying: return "포장 안 한 부품을 들고 다니는 모습이 보임";
+                case Reason.Sliding: return "바닥을 미끄러지는 모습이 보임!";
                 case Reason.CarryingBox: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
                 case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
                 case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
@@ -174,6 +177,7 @@ namespace RobotPretend
                 if (m_Player.Has(RobotPlayer.Flag.Running)) { rate += runningPerSecond; Consider(Reason.Running, runningPerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Airborne)) { rate += airbornePerSecond; Consider(Reason.Jumping, airbornePerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Dashing)) { rate += dashingPerSecond; Consider(Reason.Dashing, dashingPerSecond); }
+                if (m_Player.Has2(RobotPlayer.Flag2.Sliding)) { rate += slidingPerSecond; Consider(Reason.Sliding, slidingPerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Talking))
                 {
                     float t = talkingPerSecond * (block == WorkSchedule.Block.Charging ? talkingDuringChargingMultiplier : 1f);

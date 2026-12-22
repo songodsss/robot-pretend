@@ -56,6 +56,7 @@ namespace RobotPretend.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             EnsureFolder(Root, "Generated");
+            U07Animation.Reset();
             EnsureFolder(GenDir, "Materials");
             EnsureFolder(GenDir, "Prefabs");
             EnsureFolder(Root, "Scenes");
@@ -219,6 +220,7 @@ namespace RobotPretend.EditorTools
                 model.transform.localScale = Vector3.one;
                 FitRobotModel(model.transform, 1.8f * scale);
                 foreach (var col in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                U07Animation.Attach(model); // Mixamo 동작 (파일이 있을 때만)
             }
             else
             {
