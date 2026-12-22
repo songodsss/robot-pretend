@@ -232,7 +232,7 @@ namespace RobotPretend
 
         RobotPlayer Sender(RpcParams p)
         {
-            foreach (var x in RobotPlayer.All) if (x.OwnerClientId == p.Receive.SenderClientId) return x;
+            foreach (var x in RobotPlayer.All) if (x.PlayerId == RobotPlayer.SenderId(p.Receive.SenderClientId)) return x;
             return null;
         }
 

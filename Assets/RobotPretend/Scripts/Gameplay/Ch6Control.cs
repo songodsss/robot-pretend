@@ -111,8 +111,8 @@ namespace RobotPretend
             {
                 if (p.Suspicion == null || p.Suspicion.IsDetained || p.IsDisguised) continue;
                 if (!InGate(p.transform.position)) continue;
-                if (m_GateCooldown.TryGetValue(p.OwnerClientId, out var until) && GameClock.Now < until) continue;
-                m_GateCooldown[p.OwnerClientId] = GameClock.Now + 2.0;
+                if (m_GateCooldown.TryGetValue(p.PlayerId, out var until) && GameClock.Now < until) continue;
+                m_GateCooldown[p.PlayerId] = GameClock.Now + 2.0;
                 p.Suspicion.Add(gatePenalty);
                 // 들어가다 걸리면 로비로, 나가다 걸리면 보관소 안으로 돌려보낸다
                 bool fromInside = gateZone != null && gateZone.InverseTransformPoint(p.transform.position).x > 0f;
@@ -142,7 +142,7 @@ namespace RobotPretend
 
         RobotPlayer PlayerById(ulong id)
         {
-            foreach (var p in RobotPlayer.All) if (p.OwnerClientId == id) return p;
+            foreach (var p in RobotPlayer.All) if (p.PlayerId == id) return p;
             return null;
         }
 
@@ -168,10 +168,10 @@ namespace RobotPretend
         [Rpc(SendTo.Server)]
         void StartPlayRpc(RpcParams rpcParams = default)
         {
-            var p = PlayerById(rpcParams.Receive.SenderClientId);
+            var p = PlayerById(RobotPlayer.SenderId(rpcParams.Receive.SenderClientId));
             if (!Active || p == null || m_VaultOpen.Value || m_PlayStart.Value >= 0) return;
             if (!ClueDirector.IsFoundId(indexClueId) || !NearPanel(p.transform.position)) return;
-            m_Player.Value = p.OwnerClientId;
+            m_Player.Value = p.PlayerId;
             m_PlayStart.Value = GameClock.Now;
             PlayRpc();
         }

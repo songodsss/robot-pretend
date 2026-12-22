@@ -150,7 +150,7 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
             {
                 if (p == null || !p.IsSpawned) continue;
-                ulong id = p.OwnerClientId;
+                ulong id = p.PlayerId;
                 Vector3 to = transform.position - p.transform.position; to.y = 0f;
                 bool watching = to.magnitude <= baitRange && Vector3.Angle(p.transform.forward, to) <= baitAngle;
                 float v = 0f;

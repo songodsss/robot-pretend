@@ -190,7 +190,7 @@ namespace RobotPretend
                 }
 
                 var carry = m_Player.Carry;
-                var heldPart = carry != CarryKind.None ? Part.HeldBy(OwnerClientId) : null;
+                var heldPart = carry != CarryKind.None ? Part.HeldBy(m_Player.PlayerId) : null;
                 bool packed = heldPart != null && heldPart.IsPacked;
                 float carryMul = 1f;
                 if (packed) carryMul = block == WorkSchedule.Block.Delivery || onTram ? 0f : packedMultiplier; // 운반 교대나 트램에서 상자 나르기 = 평범한 일
@@ -203,7 +203,7 @@ namespace RobotPretend
                 if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
                 // 작업 배정 (챕터 2부터): 배정 구역의 작업대만 인정. 구역 안을 걷는 건 덜, 구역 밖은 더 수상하다.
-                string assigned = WorkAssignment.AssignedRoom(OwnerClientId);
+                string assigned = WorkAssignment.AssignedRoom(m_Player.PlayerId);
                 bool inZone = WorkAssignment.InAssigned(assigned, transform.position);
                 bool atWorkstation = Workstation.FindNear(transform.position) != null && inZone;
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
@@ -328,7 +328,7 @@ namespace RobotPretend
         public void ServerDetain()
         {
             if (!IsServer || m_Detained.Value) return;
-            Part.ServerDropAllHeldBy(OwnerClientId);
+            Part.ServerDropAllHeldBy(m_Player.PlayerId);
             m_Detained.Value = true;
             m_DetainedAt.Value = GameClock.Now;
             m_Value.Value = Max;
@@ -350,7 +350,7 @@ namespace RobotPretend
         public void ServerBrainwash()
         {
             if (!IsServer || m_Brainwashed.Value) return;
-            Part.ServerDropAllHeldBy(OwnerClientId);
+            Part.ServerDropAllHeldBy(m_Player.PlayerId);
             m_Detained.Value = false;
             m_Brainwashed.Value = true;
             m_Value.Value = 0f;

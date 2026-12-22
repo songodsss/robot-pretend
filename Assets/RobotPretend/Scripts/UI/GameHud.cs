@@ -376,7 +376,7 @@ namespace RobotPretend
             float total = Part.SlotCount * size + (Part.SlotCount - 1) * gap;
             float x0 = w / 2 - total / 2, y = H - size - 16f;
             string held = null;
-            foreach (var p in Part.All) if (p.IsHeldBy(local.OwnerClientId)) { held = p.DisplayName; break; }
+            foreach (var p in Part.All) if (p.IsHeldBy(local.PlayerId)) { held = p.DisplayName; break; }
             bool keyItem = director != null && director.Chapter == 1 && director.HatchOpen && !director.GateKeyUsed && ChapterGate.For(1) != null && ChapterGate.For(1).NeedsKey;
             bool keyShown = false;
             for (int i = 0; i < Part.SlotCount; i++)
@@ -384,7 +384,7 @@ namespace RobotPretend
                 var r = new Rect(x0 + i * (size + gap), y, size, size);
                 ConnectionMenu.PanelBox(r);
                 Label(new Rect(r.x + 5, r.y + 2, 20, 20), (i + 1).ToString(), 15, TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.6f));
-                var part = Part.StashedIn(local.OwnerClientId, i);
+                var part = Part.StashedIn(local.PlayerId, i);
                 string name = part != null ? part.DisplayName : null;
                 Color c = Color.white;
                 if (name == null && keyItem && !keyShown) { name = "출입\n해킹기"; c = new Color(1f, 0.83f, 0.35f); keyShown = true; }

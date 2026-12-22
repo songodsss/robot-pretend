@@ -964,6 +964,7 @@ namespace RobotPretend.EditorTools
             director.AddComponent<OrdoMimic>(); // 오르도의 목소리 흉내 (녹음 재생)
             director.AddComponent<RobotTalk>(); // 로봇 말투 시험 (NPC가 말을 건다)
             director.AddComponent<WorkAssignment>(); // 점호마다 바뀌는 작업 구역 (챕터 2부터)
+            director.AddComponent<CoopBots>(); // AI 동료로 빈자리 채우기
             var coop = director.AddComponent<CoopControl>(); // 챕터 1~2 협동 장치
             if (s_Coop != null)
             {
