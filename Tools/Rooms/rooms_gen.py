@@ -1902,11 +1902,27 @@ HIDE_PLACED = add_hides()
 
 # ------------------------------------------------------------------ 숨은 기지 ↔ B2 정비 터널 개구멍 (2026-12-22)
 # 처음엔 기지 가운데 기계 승강기였는데 은률 님: "기지에 승강기를 놓으면 너무 비밀기지가 아닌 것 같다".
-# 그래서 서쪽 천막 칸 옆, 세운 배관과 천막 뒤 좁은 바닥 구멍 + 손으로 만든 줄 도르래 판(hoist)으로 바꿨다.
-# 바로 아래가 B2 정비 터널(월드 x 55.4, z 10.8) → 챕터 8 서버실 · u01 승강기(연구실) · 물류동 계단(탑)으로 이어진다.
+# 그래서 동쪽 벽 옆, 세운 배관과 천막 뒤 좁은 바닥 구멍 + 손으로 만든 줄 도르래 판(hoist)으로 바꿨다.
+# 바로 아래가 B2 정비 터널(월드 x 70.8, z 10.9) → 챕터 8 서버실 · u01 승강기(연구실) · 물류동 계단(탑)으로 이어진다.
+def hideout_raid():
+    """챕터 8 끝, 기지가 들킨 뒤 모습 (group "raid", 처음엔 꺼짐. 코드가 켜고 평소 등은 끈다)."""
+    g = lambda e: dict(e, group="raid")
+    RED = (1.0, 0.12, 0.08)
+    o = [light((3, 3.6, 3), RED, 10, 2.2), light((14, 3.6, 11), RED, 10, 2.2), light((9, 3.2, 12.5), RED, 7, 1.6)]
+    o += [box((9, 3.9, 12.2), (0.5, 0.2, 0.3), "RedGlow", col=False, name="AlarmLamp"), box((1.2, 2.9, 6), (0.4, 0.2, 0.25), "RedGlow", col=False, name="AlarmLamp")]
+    # 쓰러진 가구 · 흩어진 것: 넘어진 의자 상자, 기운 탁자, 떨어진 천막, 흩어진 종이, 굴러간 드럼통
+    o += [box((6.9, 0.25, 3.3), (0.5, 0.5, 0.5), "Wood", r=(0, 20, 90), col=False, name="Fallen"),
+          box((3.2, 0.3, 4.4), (0.5, 0.5, 0.5), "Wood", r=(35, 0, 80), col=False, name="Fallen"),
+          box((3.0, 0.45, 10.0), (4.4, 0.04, 2.0), "TarpGreen", r=(12, 0, 4), col=False, name="FallenTarp"),
+          cyl((5.5, 0.33, 2.4), 0.33, 1.0, "Rust", axis="z", col=False, name="RolledBarrel")]
+    o += [box((2 + 1.1 * k, 0.012, 7.5 + 0.9 * math.sin(k * 1.7)), (0.3, 0.01, 0.22), "OffWhite", r=(0, k * 37, 0), col=False, name="Paper") for k in range(9)]
+    # 서쪽 문 쪽에 부서진 문짝 (경비가 들이닥친 입구)
+    o += [box((1.3, 0.1, 5.6), (0.2, 0.15, 1.7), "DarkSteel", r=(0, 15, 80), col=False, name="BrokenDoor")]
+    return [g(e) for e in o]
+
 def hideout_tunnel_lift():
     hid, tun = _room("hideout"), _room("tunnel_b2")
-    hx, hz = 1.4, 8.8                                    # 기지 안 자리 (서쪽 벽 옆, 천막 칸 앞)
+    hx, hz = 16.8, 8.9                                   # 기지 안 자리 (동쪽 벽 옆). 경비가 들어오는 서쪽 문 · 북쪽 맨홀과 반대편
     tx, tz = hid["origin"][0] + hx - tun["origin"][0], hid["origin"][2] + hz - tun["origin"][2]
     def cut(room, name, hole):
         for i, it in enumerate(room["items"]):
@@ -1919,16 +1935,17 @@ def hideout_tunnel_lift():
     cut(tun, "Ceiling", (tx, tz, 1.6, 1.6))
     gap_top, gap_bot = -0.3, -7 + 3.2 + 0.3               # 기지 바닥 밑 ~ 터널 천장 위 (흙 속 통로 벽)
     gh = gap_top - gap_bot; gy = (gap_top + gap_bot) / 2
-    it = [{"t": "lift", "kind": "hoist", "p": [hx, -7, hz], "s": [1.3, 2.2, 1.3], "stops": [0, 7], "speed": 1.0, "dwell": 6.0, "label": "줄 도르래 판 ↔ B2 정비 터널"}]
+    it = [{"t": "lift", "kind": "hoist", "p": [hx, -7, hz], "s": [1.5, 2.2, 1.5], "stops": [0, 7], "speed": 1.0, "dwell": 6.0, "label": "줄 도르래 판 ↔ B2 정비 터널"}]
     it += [box((hx, gy, hz + sg * 0.95), (2.2, gh, 0.3), "Concrete", name="HoleShaft") for sg in (-1, 1)]
     it += [box((hx + sg * 0.95, gy, hz), (0.3, gh, 1.6), "Concrete", name="HoleShaft") for sg in (-1, 1)]
     # 가림막: 동쪽에 세운 배관 세 줄 + 늘어진 천막 (남쪽으로만 비집고 들어간다)
-    it += [cyl((2.35, 2.2, hz - 0.5 + 0.45 * k), 0.09, 4.4, ("PipeGray", "Rust", "PipeGray")[k], col=True, name="RiserPipe") for k in range(3)]
-    it += [box((2.5, 1.3, hz + 0.2), (0.04, 2.6, 1.5), "TarpBeige", r=(0, 4, 0), col=False, name="Tarp"),
+    it += [cyl((hx - 1.05, 2.2, hz - 0.3 + 0.45 * k), 0.09, 4.4, ("PipeGray", "Rust", "PipeGray")[k], col=True, name="RiserPipe") for k in range(3)]
+    it += [box((hx - 1.2, 1.3, hz + 0.3), (0.04, 2.6, 1.4), "TarpBeige", r=(0, 4, 0), col=False, name="Tarp"),
            box((hx, 2.5, hz + 0.9), (1.6, 0.06, 0.06), "Rust", col=False)]
     # 구멍 테두리: 낡은 나무 판 몇 장을 옆에 치워 둔 모습 + 위에 매단 도르래
-    it += [box((hx - 0.2 + 0.25 * k, 0.03, hz - 1.05), (0.2, 0.04, 0.9), "Wood", r=(0, 8 * k - 6, 0), col=False, name="Plank") for k in range(3)]
+    it += [box((hx - 0.5 + 0.25 * k, 0.03, hz - 1.15), (0.2, 0.04, 0.9), "Wood", r=(0, 8 * k - 6, 0), col=False, name="Plank") for k in range(3)]
     it += [cyl((hx, 4.2, hz), 0.16, 0.12, "Rust", axis="z", col=False, name="Pulley"), box((hx, 4.38, hz), (0.08, 0.25, 0.08), "DarkSteel", col=False)]
+    it += hideout_raid()
     hid["items"] += it
     # 터널 쪽: 천장 구멍 둘레의 녹슨 테두리 (점검구처럼 보인다)
     tun["items"] += [box((tx, 3.15, tz + sg * 0.86), (1.9, 0.12, 0.12), "Rust", col=False) for sg in (-1, 1)] + \
