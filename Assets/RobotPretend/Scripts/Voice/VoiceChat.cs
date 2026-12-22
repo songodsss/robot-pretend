@@ -84,6 +84,9 @@ namespace RobotPretend
         // 보내기 (내 로봇)
         // =====================================================================
 
+        /// <summary>돌아와서 예전 로봇을 넘겨받았을 때: 내 마이크를 켠다.</summary>
+        public void OwnerReturned() { if (IsOwner && m_MicClip == null) StartMicrophone(); }
+
         void StartMicrophone()
         {
             if (Microphone.devices == null || Microphone.devices.Length == 0)

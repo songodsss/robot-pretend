@@ -5,13 +5,15 @@ namespace RobotPretend
 {
     /// <summary>
     /// AI 동료의 두뇌 (호스트에서만 돈다). 외부 AI 없이 게임 안 규칙으로만 움직인다.
-    /// 평소: 펌웨어 업데이트엔 멈추고, 점호 시간엔 점호 자리에, 그 밖엔 작업대에서 할당량을 채운다.
-    /// 명령: 따라와 / 여기 지켜 / 저거 눌러 / 이거 옮겨. 동료가 잡히면 구하러 간다.
-    /// 이야기를 풀거나 단서를 먼저 찾지는 않는다.
+    /// 명령을 받지 않고 사람처럼 스스로 할 일을 고른다: 갇힌 동료 구하기, 점호, 의심이 오르면 일하는 척,
+    /// 혼자 무거운 부품을 든 사람 돕기, 붙잡기 장치, 경비 시선 끌기, 단말기 번호 보고 알려 주기, 잠금 열기,
+    /// 부품 가져오기 (사람 몫은 남긴다), 할당량, 그 밖엔 사람 곁에서 두리번거리기.
+    /// 사람처럼 불완전하다: 망설이고, 멈춰서 두리번거리고, 펌웨어 업데이트에 늦게 멈추기도 한다. AI마다 성격이 조금 다르다.
+    /// 단서와 음성 기록은 사람이 먼저 찾도록 건드리지 않는다.
     /// </summary>
     public class BotBrain : MonoBehaviour
     {
-        public enum Order : byte { None, Follow, Guard, Press, Carry, Distract, Rescue, Quota }
+        enum Task { Routine, Rescue, ActNormal, RollCall, Part, HelpCarry, Job, Accompany }
 
         // RobotPlayer가 읽는 입력
         public Vector3 Wish { get; private set; }
@@ -20,32 +22,50 @@ namespace RobotPretend
         bool m_Jump;
         public bool ConsumeJump() { bool j = m_Jump; m_Jump = false; return j; }
 
-        public Order CurrentOrder { get; private set; }
-        ulong m_Leader;            // 따라갈 사람
-        Vector3 m_Point;           // 지킬 자리 / 누를 장치
-        Part m_Part;               // 옮길 부품
-        float m_NextPress, m_NextWork, m_NextThink;
-        float m_OrderEndsAt;       // 0이 아니면 이 시각에 명령을 풀고 원래 일로
-        bool m_Noised;
+        RobotPlayer m_Me;
+        Task m_Task = Task.Routine;
+        Part m_Part;
+        CoopControl.BotJob m_Job;
+        RobotPlayer m_Buddy;
+        float m_TaskSince, m_NextThink, m_NextUse, m_NextWork, m_NextBench;
+        float m_PauseUntil, m_NextPauseAt, m_LookBase;
+        float m_FrozeAt = -1f;
+        float m_KnockAt = -1f;
+        bool m_SaidDoor;
         Workstation m_Bench;
 
-        RobotPlayer m_Me;
+        // 성격 (AI마다 다르다)
+        float m_Caution;   // 높을수록 의심에 일찍 몸을 사린다
+        float m_Reaction;  // 반응이 늦은 정도 (초)
+        float m_Haste;     // 높을수록 잘 뛰고 덜 망설인다
+
         Vector3 m_LastPos;
         float m_StuckFor, m_SideUntil;
         float m_Side = 1f;
-        readonly List<Vector3> m_Trail = new List<Vector3>(); // 따라갈 사람이 지나간 길 (계단도 그대로 따라간다)
-        static readonly List<Vector3> s_Devices = new List<Vector3>();
 
-        public void Init(RobotPlayer me) { m_Me = me; Yaw = me.transform.eulerAngles.y; m_LastPos = me.transform.position; }
+        static readonly Dictionary<Part, BotBrain> s_PartClaims = new Dictionary<Part, BotBrain>();
+        static readonly Dictionary<int, BotBrain> s_JobClaims = new Dictionary<int, BotBrain>();
+        static readonly List<CoopControl.BotJob> s_Jobs = new List<CoopControl.BotJob>();
 
-        /// <summary>명령을 받는다 (서버).</summary>
-        public void Command(Order order, ulong leader, Vector3 point, Part part)
+        public void Init(RobotPlayer me)
         {
-            CurrentOrder = order; m_Leader = leader; m_Point = point; m_Part = part;
-            m_Trail.Clear(); m_NextPress = 0f; m_StuckFor = 0f; m_OrderEndsAt = 0f; m_Noised = false;
+            m_Me = me;
+            Yaw = me.transform.eulerAngles.y;
+            m_LastPos = me.transform.position;
+            var rng = new System.Random((int)(me.PlayerId * 7919 + 13));
+            m_Caution = 0.3f + (float)rng.NextDouble() * 0.6f;
+            m_Reaction = 0.15f + (float)rng.NextDouble() * 0.55f;
+            m_Haste = (float)rng.NextDouble();
+            m_NextPauseAt = Time.time + Random.Range(8f, 20f);
         }
 
-        public void ClearOrder() { CurrentOrder = Order.None; m_Part = null; m_Trail.Clear(); m_OrderEndsAt = 0f; }
+        void OnDestroy() { Unclaim(); }
+
+        /// <summary>서버: 곁의 사람이 두드렸다. 조금 있다가 똑같이 두드려 대답한다.</summary>
+        public void HeardKnock(RobotPlayer who)
+        {
+            if (m_KnockAt < 0f) m_KnockAt = Time.time + 0.8f + m_Reaction * 2f;
+        }
 
         void Update()
         {
@@ -53,67 +73,342 @@ namespace RobotPretend
             Wish = Vector3.zero; Run = false;
             var d = ChapterDirector.Instance;
             var sus = m_Me.Suspicion;
-            if (d == null || !d.IsPlaying || sus == null || sus.IsDetained || m_Me.IsBrainwashed) { m_LastPos = m_Me.transform.position; return; }
+            if (d == null || !d.IsPlaying || sus == null || sus.IsDetained || m_Me.IsBrainwashed) { Unclaim(); m_LastPos = m_Me.transform.position; return; }
 
-            // 펌웨어 업데이트: 그 자리에 멈춘다 (붙잡고 있는 장치도 그대로)
-            if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) { m_LastPos = m_Me.transform.position; return; }
-
-            RecordLeaderTrail();
-            if (m_OrderEndsAt > 0f && Time.time >= m_OrderEndsAt) ClearOrder();
-
-            // "동료 구해" 명령: 가까운 AI가 아니어도 간다. 갇힌 동료가 없으면 원래 일로
-            if (CurrentOrder == Order.Rescue)
+            // 펌웨어 업데이트: 멈춘다. 반응이 늦은 AI는 아주 잠깐 더 움직이기도 한다
+            if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen)
             {
-                var c = HoldingCell.Instance;
-                if (c == null || c.panel == null || !HoldingCell.AnyoneDetained()) { ClearOrder(); }
-                else
-                {
-                    if (MoveTo(c.panel.position, 1.0f) && Time.time >= m_NextPress) { m_NextPress = Time.time + 1.2f; m_Me.BotInteract(); }
-                    Finish(); return;
-                }
+                if (m_FrozeAt < 0f) m_FrozeAt = Time.time;
+                if (Time.time - m_FrozeAt < m_Reaction * 0.6f) { Wish = m_Me.transform.forward * 0.6f; return; }
+                m_LastPos = m_Me.transform.position; return;
+            }
+            m_FrozeAt = -1f;
+
+            // 두드림에 대답
+            if (m_KnockAt > 0f && Time.time >= m_KnockAt)
+            {
+                m_KnockAt = -1f;
+                if (!sus.IsSeen) { m_Me.BotKnock(); CoopBots.Say(m_Me, Pick("똑똑똑. 나 여기 있어", "똑똑똑. 응, 나야", "들었어. 똑똑똑")); }
             }
 
-            // 동료가 갇혔으면: 가장 가까운 AI가 구하러 간다 ("할당량 채워" 중엔 자리를 지킨다)
-            if (CurrentOrder != Order.Quota && ShouldRescue(out var panel))
+            if (Time.time >= m_NextThink) { m_NextThink = Time.time + Random.Range(1.2f, 2.4f) + m_Reaction; Decide(d); }
+
+            // 가끔 멈춰서 두리번거린다 (급한 일 중에는 덜)
+            bool urgent = m_Task == Task.Rescue || m_Task == Task.RollCall || (m_Task == Task.Job && m_Job.kind == CoopControl.BotJobKind.Hold);
+            if (!urgent && Time.time >= m_NextPauseAt)
             {
-                if (MoveTo(panel, 1.0f) && Time.time >= m_NextPress) { m_NextPress = Time.time + 1.2f; m_Me.BotInteract(); }
+                m_NextPauseAt = Time.time + Random.Range(10f, 28f);
+                m_PauseUntil = Time.time + Random.Range(0.6f, 2.2f) * (1.2f - m_Haste * 0.6f);
+                m_LookBase = Yaw;
+            }
+            if (Time.time < m_PauseUntil)
+            {
+                Yaw = m_LookBase + Mathf.Sin(Time.time * 1.7f) * 55f;
                 Finish(); return;
             }
 
-            switch (CurrentOrder)
+            switch (m_Task)
             {
-                case Order.Follow: DoFollow(); break;
-                case Order.Guard: if (MoveTo(m_Point, 0.6f)) FaceToward(LeaderPos()); break;
-                case Order.Press: DoPress(); break;
-                case Order.Carry: DoCarry(); break;
-                case Order.Distract: DoDistract(); break;
-                default: DoRoutine(d); break;
+                case Task.Rescue: DoRescue(); break;
+                case Task.RollCall: DoRollCall(); break;
+                case Task.ActNormal: DoBench(d, true); break;
+                case Task.Part: DoPart(); break;
+                case Task.HelpCarry: DoHelpCarry(); break;
+                case Task.Job: DoJob(); break;
+                case Task.Accompany: DoAccompany(); break;
+                default: DoBench(d, false); break;
             }
             Finish();
         }
 
-        // ---------------- 행동 ----------------
+        // ---------------- 할 일 고르기 ----------------
 
-        void DoRoutine(ChapterDirector d)
+        void Decide(ChapterDirector d)
         {
-            var block = d.CurrentBlock;
-            if (block == WorkSchedule.Block.RollCall)
+            var sus = m_Me.Suspicion;
+            Task before = m_Task;
+
+            // 1. 갇힌 동료: 가장 가까운 자유로운 AI 하나가 간다
+            if (ShouldRescue()) { Set(Task.Rescue); if (before != Task.Rescue) CoopBots.Say(m_Me, Pick("누가 잡혔어. 내가 풀러 갈게", "구속실 갈게. 버텨")); return; }
+            // 2. 점호
+            if (d.CurrentBlock == WorkSchedule.Block.RollCall) { DropIfCarrying(); Set(Task.RollCall); return; }
+            // 3. 의심이 많이 올랐으면: 들고 있던 걸 내려놓고 작업대에서 일하는 척
+            float hi = 0.7f - m_Caution * 0.25f;
+            if (sus.Value01 > hi || (m_Task == Task.ActNormal && sus.Value01 > hi - 0.25f))
             {
-                var zone = RollCallZone.Instance;
-                if (zone != null) { if (MoveTo(zone.transform.position + zone.transform.right * ((m_Me.BotIndex - 2) * 2.2f), 0.8f)) FaceToward(zone.transform.position + zone.transform.forward * 5f); return; }
+                if (m_Task != Task.ActNormal) { DropIfCarrying(); CoopBots.Say(m_Me, Pick("의심 너무 올랐어. 잠깐 일하는 척할게", "나 찍힌 것 같아. 좀 숨죽일게")); }
+                Set(Task.ActNormal); return;
             }
-            // 그 밖의 시간: 작업대 (배정받은 방 안이면 그곳, 아니면 가장 가까운 빈 작업대)
-            if (m_Bench == null || Time.time >= m_NextThink) { m_Bench = PickBench(); m_NextThink = Time.time + 6f; }
+            // 4. 하던 일이 아직 유효하면 계속 (자꾸 바꾸지 않는다)
+            if (m_Task == Task.Part && m_Part != null && !m_Part.IsDelivered && (m_Part.IsHeldBy(m_Me.PlayerId) || m_Part.CanBeGrabbed)) return;
+            if (m_Task == Task.HelpCarry && m_Part != null && m_Part.IsHeldBy(m_Me.PlayerId)) return;
+            if (m_Task == Task.Job && JobStillWanted()) return;
+
+            Unclaim();
+            // 5. 무거운 부품을 혼자 든 사람을 돕는다
+            foreach (var part in Part.All)
+            {
+                if (part == null || !part.heavy || part.HolderCount != 1 || part.IsDelivered) continue;
+                var holder = HolderOf(part);
+                if (holder == null || holder.IsBot || Dist(holder.transform.position) > 30f) continue;
+                m_Part = part; m_Buddy = holder; Set(Task.HelpCarry);
+                CoopBots.Say(m_Me, Pick("그거 무겁지? 같이 들게", "잠깐, 반대쪽 내가 잡을게"));
+                return;
+            }
+            // 6. 장치 일
+            CoopControl.BotJobs(s_Jobs);
+            if (PickJob(out var job)) { m_Job = job; s_JobClaims[job.dev] = this; Set(Task.Job); SayJob(job); return; }
+            // 7. 부품 가져오기 (사람 몫은 남긴다)
+            var cb = CoopBots.Instance;
+            if (cb != null && cb.MayTakePart() && PickPart(out var p))
+            {
+                m_Part = p; s_PartClaims[p] = this; Set(Task.Part); m_SaidDoor = false;
+                CoopBots.Say(m_Me, Pick($"{p.DisplayName} 내가 가져올게", $"{p.DisplayName}는 내가 맡을게", $"저 {p.DisplayName} 내가 챙길게"));
+                return;
+            }
+            // 8. 일하는 시간이고 할당량이 모자라면 작업대
+            if (d.CurrentSlot.kind == WorkSchedule.Kind.Work && !sus.QuotaMet) { if (before != Task.Routine && Random.value < 0.3f) CoopBots.Say(m_Me, "할당량 좀 채우고 올게"); Set(Task.Routine); return; }
+            // 9. 그 밖엔 사람 곁에
+            m_Buddy = NearestHuman();
+            Set(m_Buddy != null ? Task.Accompany : Task.Routine);
+        }
+
+        void Set(Task t)
+        {
+            if (t == m_Task) return;
+            m_Task = t; m_TaskSince = Time.time; m_NextUse = 0f;
+            // 새 일을 시작할 때 살짝 망설인다
+            if (t != Task.Rescue && t != Task.RollCall) m_PauseUntil = Mathf.Max(m_PauseUntil, Time.time + Random.Range(0.2f, 1.0f) * (1f - m_Haste * 0.7f));
+            m_LookBase = Yaw;
+        }
+
+        bool PickJob(out CoopControl.BotJob best)
+        {
+            best = default; float bestScore = float.MaxValue; bool found = false;
+            var cb = CoopBots.Instance;
+            bool someoneCarrying = false, guardNearCarrier = false;
+            foreach (var part in Part.All)
+            {
+                if (part == null || !part.IsHeld) continue;
+                someoneCarrying = true;
+                foreach (var g in GuardRobot.All)
+                    if (g != null && g.IsActiveChapter && (g.transform.position - part.transform.position).sqrMagnitude < 14f * 14f) guardNearCarrier = true;
+            }
+            foreach (var j in s_Jobs)
+            {
+                if (s_JobClaims.TryGetValue(j.dev, out var who) && who != this && who != null) continue;
+                if (j.done || !j.usable) continue;
+                if (AnyoneNear(j.pos, 2.2f)) continue; // 누가 이미 하고 있다
+                float score;
+                switch (j.kind)
+                {
+                    case CoopControl.BotJobKind.Hold:
+                        if (j.busy || !someoneCarrying) continue;
+                        score = 0f; break;
+                    case CoopControl.BotJobKind.Distract:
+                        if (j.busy || !guardNearCarrier) continue;
+                        score = 5f; break;
+                    case CoopControl.BotJobKind.Switch:
+                        // 같은 묶음의 다른 스위치를 누가 누르고 있으면 맞춰 누른다
+                        bool partner = false;
+                        foreach (var o in s_Jobs) if (o.kind == CoopControl.BotJobKind.Switch && o.group == j.group && o.dev != j.dev && AnyoneNear(o.pos, 2.2f)) partner = true;
+                        if (!partner) continue;
+                        score = 2f; break;
+                    case CoopControl.BotJobKind.Read:
+                        // 사람이 먼저 찾아볼 시간을 준다
+                        if (cb == null || cb.ChapterSeconds < 75f + m_Caution * 40f) continue;
+                        score = 20f; break;
+                    case CoopControl.BotJobKind.Lock:
+                        score = 10f; break;
+                    default: continue;
+                }
+                score += Dist(j.pos) * 0.3f;
+                if (score < bestScore) { bestScore = score; best = j; found = true; }
+            }
+            return found;
+        }
+
+        bool JobStillWanted()
+        {
+            CoopControl.BotJobs(s_Jobs);
+            foreach (var j in s_Jobs)
+            {
+                if (j.dev != m_Job.dev) continue;
+                m_Job = j;
+                switch (j.kind)
+                {
+                    case CoopControl.BotJobKind.Hold:
+                        // 들고 가는 사람이 있는 동안, 또는 막 시작했으면 잡고 있는다
+                        foreach (var part in Part.All) if (part != null && part.IsHeld) return true;
+                        return Time.time - m_TaskSince < 12f;
+                    case CoopControl.BotJobKind.Switch: return !j.done && Time.time - m_TaskSince < 25f;
+                    case CoopControl.BotJobKind.Distract: return j.usable && Time.time - m_TaskSince < 40f;
+                    default: return !j.done && j.usable && Time.time - m_TaskSince < 60f;
+                }
+            }
+            return false;
+        }
+
+        void SayJob(CoopControl.BotJob j)
+        {
+            switch (j.kind)
+            {
+                case CoopControl.BotJobKind.Hold: CoopBots.Say(m_Me, Pick($"{j.label} 내가 잡고 있을게", $"{j.label} 쪽 내가 맡을게. 얼른 실어")); break;
+                case CoopControl.BotJobKind.Distract: CoopBots.Say(m_Me, Pick("경비 온다. 내가 시선 끌게", "잠깐, 경비 저쪽으로 돌려 볼게")); break;
+                case CoopControl.BotJobKind.Switch: CoopBots.Say(m_Me, Pick("반대쪽 스위치 내가 누를게", "같이 누르자. 내가 이쪽")); break;
+                case CoopControl.BotJobKind.Read: CoopBots.Say(m_Me, Pick($"{j.label} 내가 보고 올게", $"{j.label}에 뭐 있는지 볼게")); break;
+                case CoopControl.BotJobKind.Lock: CoopBots.Say(m_Me, Pick($"{j.label} 내가 열게", $"{j.label} 쪽 내가 갈게")); break;
+            }
+        }
+
+        bool PickPart(out Part best)
+        {
+            best = null; float bd = float.MaxValue;
+            int ch = ChapterDirector.Current;
+            bool humanNear = NearestHuman() != null && Dist(NearestHuman().transform.position) < 12f;
+            foreach (var part in Part.All)
+            {
+                if (part == null || part.chapter != ch || !part.CanBeGrabbed || part.IsHeld) continue;
+                if (s_PartClaims.TryGetValue(part, out var who) && who != this && who != null) continue;
+                if (part.heavy && !humanNear) continue; // 무거운 건 사람과 같이 든다
+                if (AnyHumanNear(part.transform.position, 3f)) continue; // 사람이 가지러 가는 중
+                float dist = Dist(part.transform.position) + Mathf.Abs(part.transform.position.y - m_Me.transform.position.y) * 6f;
+                if (dist < bd) { bd = dist; best = part; }
+            }
+            return best != null;
+        }
+
+        // ---------------- 하기 ----------------
+
+        void DoRescue()
+        {
+            var cell = HoldingCell.Instance;
+            if (cell == null || cell.panel == null || !HoldingCell.AnyoneDetained()) { m_Task = Task.Routine; return; }
+            Run = !m_Me.Suspicion.IsSeen;
+            if (MoveTo(cell.panel.position, 1.0f) && Time.time >= m_NextUse) { m_NextUse = Time.time + 1.2f; m_Me.BotInteract(); }
+        }
+
+        void DoRollCall()
+        {
+            var zone = RollCallZone.Instance;
+            if (zone == null) return;
+            if (MoveTo(zone.transform.position + zone.transform.right * ((m_Me.Slot - 2) * 2.2f), 0.8f)) FaceToward(zone.transform.position + zone.transform.forward * 5f);
+        }
+
+        void DoBench(ChapterDirector d, bool hiding)
+        {
+            if (m_Bench == null || Time.time >= m_NextBench) { m_Bench = PickBench(); m_NextBench = Time.time + 8f; }
             if (m_Bench == null) return;
             if (MoveTo(m_Bench.StandPosition, 0.5f))
             {
                 FaceToward(m_Bench.transform.position + (m_Bench.transform.position - m_Bench.StandPosition));
-                if (d.CurrentSlot.kind == WorkSchedule.Kind.Work && Time.time >= m_NextWork)
+                if ((hiding || d.CurrentSlot.kind == WorkSchedule.Kind.Work) && Time.time >= m_NextWork)
                 {
-                    m_NextWork = Time.time + Random.Range(0.55f, 0.8f);
+                    m_NextWork = Time.time + Random.Range(0.55f, 0.95f) + m_Reaction * 0.3f;
                     m_Me.BotWorkStep();
                 }
             }
+        }
+
+        void DoPart()
+        {
+            if (m_Part == null || m_Part.IsDelivered) { Unclaim(); m_Task = Task.Routine; return; }
+            bool mine = m_Part.IsHeldBy(m_Me.PlayerId);
+            if (!mine)
+            {
+                if (!m_Part.CanBeGrabbed || m_Part.IsHeld) { Unclaim(); m_Task = Task.Routine; return; }
+                Run = !m_Me.Suspicion.IsSeen && m_Haste > 0.5f;
+                if (MoveTo(m_Part.transform.position, m_Me.interactRange * 0.7f) && Time.time >= m_NextUse) { m_NextUse = Time.time + 1f; m_Me.BotGrab(m_Part); }
+                return;
+            }
+            if (m_Part.heavy) { FollowBuddy(); return; }
+            var zone = ExitZone.Instance;
+            if (zone == null) { FollowBuddy(); return; }
+            Vector3 target = zone.transform.position;
+            // 실을 수 없으면 (적재대 문 등) 근처에서 기다리며 부탁한다
+            if (!CoopControl.CanDeliver(ChapterDirector.Current) && Dist(target) < 8f)
+            {
+                if (!m_SaidDoor) { m_SaidDoor = true; CoopBots.Say(m_Me, Pick("문이 닫혀 있어. 누가 좀 잡아 줘", "여기 누가 문 좀 열어 줘")); }
+                FaceToward(target); return;
+            }
+            if (MoveTo(target, 1.0f) && Time.time >= m_NextUse)
+            {
+                m_NextUse = Time.time + 1f;
+                m_Me.BotInteract(); // 내려놓기 → 조합대 안이면 실린다
+                if (m_Part.IsDelivered || !m_Part.IsHeldBy(m_Me.PlayerId))
+                {
+                    if (m_Part.IsDelivered && CoopBots.Instance != null) CoopBots.Instance.ServerBotDelivered();
+                    CoopBots.Say(m_Me, Pick("하나 실었어", "실었어. 다음 거 보자"));
+                    Unclaim(); m_Task = Task.Routine;
+                }
+            }
+        }
+
+        void DoHelpCarry()
+        {
+            if (m_Part == null || m_Part.IsDelivered) { m_Task = Task.Routine; return; }
+            if (!m_Part.IsHeldBy(m_Me.PlayerId))
+            {
+                if (!m_Part.CanBeGrabbed || m_Part.HolderCount == 0) { m_Task = Task.Routine; return; }
+                if (MoveTo(m_Part.transform.position, m_Me.interactRange * 0.7f) && Time.time >= m_NextUse) { m_NextUse = Time.time + 1f; m_Me.BotGrab(m_Part); }
+                return;
+            }
+            FollowBuddy();
+        }
+
+        void DoJob()
+        {
+            if (!MoveTo(m_Job.pos, 1.0f)) return;
+            FaceToward(m_Job.pos);
+            if (Time.time < m_NextUse) return;
+            switch (m_Job.kind)
+            {
+                case CoopControl.BotJobKind.Hold: m_NextUse = Time.time + 1.4f; break;
+                case CoopControl.BotJobKind.Switch: m_NextUse = Time.time + 1.2f; break;
+                default: m_NextUse = Time.time + 3f; break;
+            }
+            string say = CoopControl.ServerBotUse(m_Me, m_Job);
+            if (!string.IsNullOrEmpty(say)) CoopBots.Say(m_Me, say, true);
+            if (m_Job.kind == CoopControl.BotJobKind.Read || m_Job.kind == CoopControl.BotJobKind.Lock || m_Job.kind == CoopControl.BotJobKind.Distract)
+            { Unclaim(); m_Task = Task.Routine; m_NextThink = Time.time + 0.5f; }
+        }
+
+        void DoAccompany()
+        {
+            if (m_Buddy == null || m_Buddy.Suspicion == null || m_Buddy.Suspicion.IsDetained) { m_Task = Task.Routine; return; }
+            Vector3 bp = m_Buddy.transform.position;
+            float dist = Dist(bp);
+            bool sameFloor = Mathf.Abs(bp.y - m_Me.transform.position.y) < 1.6f;
+            if (dist > 5f || !sameFloor) MoveTo(bp - m_Buddy.transform.forward * 2f + m_Buddy.transform.right * (m_Me.Slot % 2 == 0 ? 1.5f : -1.5f), 1.5f, allowWarpTo: bp);
+            else if (Random.value < 0.01f) { m_LookBase = Yaw; m_PauseUntil = Time.time + Random.Range(0.8f, 1.8f); }
+            else FaceToward(bp + m_Buddy.transform.forward * 4f);
+        }
+
+        void FollowBuddy()
+        {
+            var other = m_Part != null ? OtherHolder(m_Part) : null;
+            var lead = other ?? m_Buddy ?? NearestHuman();
+            if (lead == null) return;
+            Vector3 lp = lead.transform.position;
+            if (Dist(lp) > 1.6f) MoveTo(lp, 1.4f); else FaceToward(lp);
+        }
+
+        void DropIfCarrying()
+        {
+            var held = Part.HeldBy(m_Me.PlayerId);
+            if (held != null) m_Me.BotInteract();
+            Unclaim();
+        }
+
+        bool ShouldRescue()
+        {
+            var cell = HoldingCell.Instance;
+            if (cell == null || cell.panel == null || !HoldingCell.AnyoneDetained()) return false;
+            float mine = (cell.panel.position - m_Me.transform.position).sqrMagnitude;
+            foreach (var p in RobotPlayer.All)
+                if (p != m_Me && p != null && p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.IsBrainwashed
+                    && (cell.panel.position - p.transform.position).sqrMagnitude < mine) return false;
+            return true;
         }
 
         Workstation PickBench()
@@ -136,100 +431,22 @@ namespace RobotPretend
             return best;
         }
 
-        void DoFollow()
+        void Unclaim()
         {
-            var leader = Find(m_Leader);
-            if (leader == null || leader.Suspicion == null || leader.Suspicion.IsDetained) { ClearOrder(); return; }
-            Vector3 lp = leader.transform.position;
-            Vector3 me = m_Me.transform.position;
-            float dist = Flat(lp - me).magnitude;
-            bool sameFloor = Mathf.Abs(lp.y - me.y) < 1.6f;
-            if (sameFloor && dist < 2.6f) { m_Trail.Clear(); FaceToward(lp); return; }
-            // 지나간 길을 따라간다 (계단, 문, 모퉁이)
-            while (m_Trail.Count > 0 && (Flat(m_Trail[0] - me).magnitude < 0.9f && Mathf.Abs(m_Trail[0].y - me.y) < 1.4f)) m_Trail.RemoveAt(0);
-            Vector3 target = m_Trail.Count > 0 && !(sameFloor && dist < 6f && ClearLine(me, lp)) ? m_Trail[0] : lp;
-            MoveTo(target, 0.3f, allowWarpTo: lp);
-        }
-
-        void DoFollowLeaderOnly()
-        {
-            var leader = Find(m_Leader);
-            if (leader == null) return;
-            Vector3 lp = leader.transform.position;
-            if (Flat(lp - m_Me.transform.position).magnitude > 1.6f) MoveTo(lp, 1.4f);
-            else FaceToward(lp);
-        }
-
-        void DoPress()
-        {
-            if (!MoveTo(m_Point, 1.0f)) return;
-            FaceToward(m_Point);
-            bool keep = CoopControl.BotKeepsPressing(m_Me.transform.position);
-            if (Time.time >= m_NextPress)
-            {
-                m_NextPress = Time.time + (keep ? 1.4f : 999f);
-                m_Me.BotInteract();
-                if (!keep) m_OrderEndsAt = Time.time + 1.5f; // 한 번 누르는 장치: 누르고 원래 일로
-            }
-        }
-
-        /// <summary>시선 끌어: 가리킨 곳까지 가서 소리를 내 경비 로봇을 부른 뒤 잠시 서 있다가 원래 일로.</summary>
-        void DoDistract()
-        {
-            if (!MoveTo(m_Point, 1.2f)) return;
-            if (m_Noised) return;
-            m_Noised = true;
-            GuardRobot.ServerNoise(m_Me.transform.position, 1.3f);
-            m_OrderEndsAt = Time.time + 6f;
-        }
-
-        void DoCarry()
-        {
-            if (m_Part == null || m_Part.IsDelivered) { ClearOrder(); return; }
-            bool mine = m_Part.IsHeldBy(m_Me.PlayerId);
-            if (!mine)
-            {
-                if (!m_Part.CanBeGrabbed) { ClearOrder(); return; }
-                if (MoveTo(m_Part.transform.position, m_Me.interactRange * 0.7f) && Time.time >= m_NextPress) { m_NextPress = Time.time + 1f; m_Me.BotGrab(m_Part); }
-                return;
-            }
-            // 무거운 부품: 같이 든 사람을 따라간다 (혼자 끌고 가지 않는다)
-            if (m_Part.heavy) { DoFollowLeaderOnly(); return; }
-            // 조합대(이 챕터 싣는 곳)로. 없으면 명령한 사람에게
-            var zone = ExitZone.Instance;
-            Vector3 target = zone != null ? zone.transform.position : LeaderPos();
-            if (MoveTo(target, 1.0f, allowWarpTo: target) && Time.time >= m_NextPress)
-            {
-                m_NextPress = Time.time + 1f;
-                m_Me.BotInteract(); // 내려놓기 → 조합대 안이면 납품된다
-                if (!m_Part.IsHeldBy(m_Me.PlayerId)) ClearOrder();
-            }
-        }
-
-        bool ShouldRescue(out Vector3 panel)
-        {
-            panel = default;
-            var cell = HoldingCell.Instance;
-            if (cell == null || cell.panel == null || !HoldingCell.AnyoneDetained()) return false;
-            if (CurrentOrder == Order.Carry && m_Part != null && m_Part.IsHeldBy(m_Me.PlayerId)) return false;
-            // 가장 가까운 자유로운 AI 하나만 간다
-            float mine = (cell.panel.position - m_Me.transform.position).sqrMagnitude;
-            foreach (var p in RobotPlayer.All)
-                if (p != m_Me && p != null && p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.IsBrainwashed
-                    && (cell.panel.position - p.transform.position).sqrMagnitude < mine) return false;
-            panel = cell.panel.position;
-            return true;
+            if (m_Part != null && s_PartClaims.TryGetValue(m_Part, out var a) && a == this) s_PartClaims.Remove(m_Part);
+            if (s_JobClaims.TryGetValue(m_Job.dev, out var b) && b == this) s_JobClaims.Remove(m_Job.dev);
         }
 
         // ---------------- 걷기 ----------------
 
         /// <summary>목표 쪽으로 걷는다. 다 왔으면 true. 막히면 옆으로 비켜 보고, 낮은 턱은 넘는다.
-        /// 오래 막혀 있으면 사람 눈에 안 보일 때만 목표 근처로 슬며시 옮긴다.</summary>
+        /// 오래 막혀 있으면 사람 눈에 안 보일 때만 목표 근처로 슬며시 옮긴다. 카메라에 보이면 뛰지 않는다.</summary>
         bool MoveTo(Vector3 target, float arrive, Vector3? allowWarpTo = null)
         {
             Vector3 me = m_Me.transform.position;
             Vector3 to = Flat(target - me);
             if (to.magnitude <= arrive && Mathf.Abs(target.y - me.y) < 1.8f) { m_StuckFor = 0f; return true; }
+            if (m_Me.Suspicion != null && m_Me.Suspicion.IsSeen) Run = false;
             Vector3 dir = to.normalized;
             Vector3 eyeLow = me + Vector3.up * 0.45f, eyeHigh = me + Vector3.up * 1.5f;
             bool lowBlocked = Physics.Raycast(eyeLow, dir, 0.9f, ~0, QueryTriggerInteraction.Ignore);
@@ -243,7 +460,6 @@ namespace RobotPretend
             Wish = dir;
             FaceToward(me + dir);
 
-            // 막힘 감지
             float moved = Flat(me - m_LastPos).magnitude;
             m_StuckFor = moved < 0.4f * Time.deltaTime ? m_StuckFor + Time.deltaTime : Mathf.Max(0f, m_StuckFor - Time.deltaTime * 2f);
             if (m_StuckFor > 6f)
@@ -263,28 +479,50 @@ namespace RobotPretend
             Vector3 d = Flat(p - m_Me.transform.position);
             if (d.sqrMagnitude < 0.01f) return;
             float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            Yaw = Mathf.MoveTowardsAngle(Yaw, want, 360f * Time.deltaTime);
+            Yaw = Mathf.MoveTowardsAngle(Yaw, want, 300f * Time.deltaTime);
         }
 
-        void RecordLeaderTrail()
+        // ---------------- 도움 ----------------
+
+        float Dist(Vector3 p) => Flat(p - m_Me.transform.position).magnitude;
+
+        RobotPlayer NearestHuman()
         {
-            if (CurrentOrder != Order.Follow) return;
-            var leader = Find(m_Leader);
-            if (leader == null) return;
-            Vector3 lp = leader.transform.position;
-            if (m_Trail.Count == 0 || (m_Trail[m_Trail.Count - 1] - lp).magnitude > 0.8f) m_Trail.Add(lp);
-            if (m_Trail.Count > 200) m_Trail.RemoveAt(0);
+            RobotPlayer best = null; float bd = float.MaxValue;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained) continue;
+                float d = (p.transform.position - m_Me.transform.position).sqrMagnitude;
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best;
         }
 
-        Vector3 LeaderPos() { var l = Find(m_Leader); return l != null ? l.transform.position : m_Me.transform.position; }
-
-        static RobotPlayer Find(ulong id)
+        static RobotPlayer HolderOf(Part part)
         {
-            foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == id) return p;
+            foreach (var p in RobotPlayer.All) if (p != null && part.IsHeldBy(p.PlayerId)) return p;
             return null;
         }
 
-        static bool ClearLine(Vector3 a, Vector3 b) => !Physics.Linecast(a + Vector3.up * 1.2f, b + Vector3.up * 1.2f, ~0, QueryTriggerInteraction.Ignore);
+        RobotPlayer OtherHolder(Part part)
+        {
+            foreach (var p in RobotPlayer.All) if (p != null && p != m_Me && part.IsHeldBy(p.PlayerId)) return p;
+            return null;
+        }
+
+        bool AnyoneNear(Vector3 pos, float r)
+        {
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p != m_Me && (p.transform.position - pos).sqrMagnitude < r * r && Mathf.Abs(p.transform.position.y - pos.y) < 2.2f) return true;
+            return false;
+        }
+
+        static bool AnyHumanNear(Vector3 pos, float r)
+        {
+            foreach (var p in RobotPlayer.All)
+                if (p != null && !p.IsBot && (p.transform.position - pos).sqrMagnitude < r * r) return true;
+            return false;
+        }
 
         static bool AnyHumanSees(Vector3 p)
         {
@@ -297,6 +535,8 @@ namespace RobotPretend
             }
             return false;
         }
+
+        static string Pick(params string[] lines) => lines[Random.Range(0, lines.Length)];
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
     }

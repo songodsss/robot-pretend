@@ -5,10 +5,10 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// AI 동료로 빈자리 채우기: 사람이 4명보다 적으면 남은 자리를 AI 로봇이 채운다 (방장이 켜고 끈다).
-    /// 지휘 신호(기본 C): 짧게 누르면 가리킨 것에 맞는 명령 (부품 = 이거 옮겨, 장치 = 저거 눌러, 바닥 = 여기 지켜, 그 밖 = 따라와).
-    /// 길게 누르면 명령 메뉴 (8가지, 휠로 고르고 우클릭으로 받는 대상: 가까운 동료 / 모두 / 한 명). 떼거나 좌클릭하면 보낸다.
-    /// 명령을 받은 AI에게 짧게 누르면 명령을 풀고 원래 일로 돌아간다.
+    /// AI 동료 (호스트가 움직인다, 외부 AI 없이 게임 규칙으로만).
+    /// - 빈자리 채우기: 방장 설정을 켜면 사람이 4명보다 적을 때 남은 자리를 AI가 채운다.
+    /// - 이어받기 (늘 켜짐): 플레이 중에 누가 나가면 그 사람의 로봇을 AI가 그대로 이어받고, 누가 들어오면 그 로봇을 돌려준다.
+    /// AI는 명령을 받지 않고 사람처럼 스스로 할 일을 고르며, 무엇을 할지 동료에게만 짧게 말한다 (무전).
     /// </summary>
     public class CoopBots : NetworkBehaviour
     {
@@ -23,32 +23,80 @@ namespace RobotPretend
             set { PlayerPrefs.SetInt(PrefKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
-        readonly List<RobotPlayer> m_Bots = new List<RobotPlayer>();
+        readonly List<RobotPlayer> m_Bots = new List<RobotPlayer>(); // 빈자리를 채운 AI (이어받은 로봇은 아님)
         float m_NextSync;
-        string m_Toast; float m_ToastUntil;
-        Vector3 m_PingPos; float m_PingUntil;
+        int m_ChapterSeen = -1;
+        float m_ChapterStartedAt;
+        int m_BotDeliveries;
+        readonly HashSet<ulong> m_SeenClients = new HashSet<ulong>();
+        readonly Dictionary<ulong, float> m_SayReadyAt = new Dictionary<ulong, float>();
 
-        public enum Cmd : byte { None, Follow, Guard, Carry, Press, Distract, Rescue, Quota, Resume }
-        static readonly string[] CmdNames = { "", "따라와", "여기 지켜", "이거 옮겨", "저거 눌러", "시선 끌어", "동료 구해", "할당량 채워", "원래 일로" };
-        static readonly string[] CmdHelp = { "", "나를 따라온다", "가리킨 자리에 서 있는다", "가리킨 부품을 조합대로", "가리킨 장치를 조작", "가리킨 곳에서 소리 내 경비를 부른다", "갇힌 동료를 풀어 준다", "작업대에서 일만 한다", "명령을 풀고 평소대로" };
+        // 무전 (내 화면)
+        struct Line { public string text; public float at; }
+        readonly List<Line> m_Lines = new List<Line>();
 
-        struct Aim { public Cmd cmd; public Vector3 point; public ulong partId, botId; public bool hasBox; public Bounds box; public string label; }
-        Aim m_Aim;
-        bool m_CDown, m_MenuOpen, m_Sent;
-        float m_CDownAt;
-        int m_Sel = 1;
-        int m_Rec;   // 0 = 가까운 동료(가리킨 AI), 1 = 모두, 2+ = 한 명
-        readonly List<RobotPlayer> m_BotList = new List<RobotPlayer>();
-        const float HoldTime = 0.28f;
+        /// <summary>서버: 이번 챕터가 시작된 지 몇 초 (AI가 단말기를 너무 일찍 보지 않게).</summary>
+        public float ChapterSeconds => Time.time - m_ChapterStartedAt;
 
         void Awake() { Instance = this; }
         public override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
 
+        public override void OnNetworkSpawn()
+        {
+            var nm = NetworkManager.Singleton;
+            if (IsServer && nm != null) nm.OnClientDisconnectCallback += OnClientLeft;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm != null) nm.OnClientDisconnectCallback -= OnClientLeft;
+        }
+
+        void OnClientLeft(ulong clientId) { m_NextSync = 0f; m_SeenClients.Remove(clientId); }
+
         void Update()
         {
-            if (!IsSpawned) return;
-            if (IsServer && Time.time >= m_NextSync) { m_NextSync = Time.time + 2f; ServerSync(); }
-            LocalInput();
+            if (!IsSpawned || !IsServer) return;
+            int ch = ChapterDirector.Current;
+            if (ch != m_ChapterSeen) { m_ChapterSeen = ch; m_ChapterStartedAt = Time.time; m_BotDeliveries = 0; }
+            ServerTakeOver(); // 매 프레임: 나간 사람의 로봇이 잠깐이라도 멈춰 서지 않게
+            if (Time.time >= m_NextSync) { m_NextSync = Time.time + 2f; ServerSync(); }
+        }
+
+        // ---------------- 서버: 이어받기 ----------------
+
+        void ServerTakeOver()
+        {
+            var d = ChapterDirector.Instance;
+            bool playing = d != null && d.IsPlaying;
+            ulong host = NetworkManager.ServerClientId;
+            for (int i = RobotPlayer.All.Count - 1; i >= 0; i--)
+            {
+                var p = RobotPlayer.All[i];
+                if (p == null || p.IsBot) continue;
+                // 나간 사람: 로봇은 서버에게 돌아왔는데 번호는 그 사람 것
+                if (p.OwnerClientId == host && p.PlayerId != host)
+                {
+                    if (playing) { p.ServerBecomeStandIn(); Say(p, "나 연결이 끊겼어. 잠깐 내가 알아서 움직일게", true); }
+                    else if (p.NetworkObject != null && p.NetworkObject.IsSpawned) p.NetworkObject.Despawn(true);
+                }
+            }
+            // 새로 들어온 사람: 이어받은 로봇이 있으면 그 로봇을 돌려준다
+            foreach (var p in new List<RobotPlayer>(RobotPlayer.All))
+            {
+                if (p == null || p.IsBot || p.OwnerClientId == host || m_SeenClients.Contains(p.OwnerClientId)) continue;
+                m_SeenClients.Add(p.OwnerClientId);
+                if (p.PlayerId != p.OwnerClientId) continue; // 이미 돌려받은 로봇
+                RobotPlayer seat = null;
+                foreach (var q in RobotPlayer.All) if (q != null && q.IsStandIn) { seat = q; break; }
+                if (seat == null) continue;
+                ulong cid = p.OwnerClientId;
+                if (p.NetworkObject != null && p.NetworkObject.IsSpawned) p.NetworkObject.Despawn(true);
+                seat.ServerReturnTo(cid);
+                m_SeenClients.Add(cid);
+                Say(seat, "다시 연결됐어. 이제 내가 직접 할게", true);
+            }
         }
 
         // ---------------- 서버: 빈자리 채우기 ----------------
@@ -60,7 +108,9 @@ namespace RobotPretend
             m_Bots.RemoveAll(b => b == null || !b.IsSpawned);
             var d = ChapterDirector.Instance;
             bool playing = d != null && d.IsPlaying;
-            int want = Enabled && playing ? Mathf.Max(0, TeamSize - RobotPlayer.HumanCount) : 0;
+            int standIns = 0;
+            foreach (var p in RobotPlayer.All) if (p != null && p.IsStandIn) standIns++;
+            int want = Enabled && playing ? Mathf.Max(0, TeamSize - RobotPlayer.HumanCount - standIns) : 0;
             while (m_Bots.Count > want)
             {
                 var b = m_Bots[m_Bots.Count - 1];
@@ -93,339 +143,82 @@ namespace RobotPretend
         {
             foreach (var b in m_Bots) if (b != null && b.NetworkObject != null && b.NetworkObject.IsSpawned) { Part.ServerDropAllHeldBy(b.PlayerId); b.NetworkObject.Despawn(true); }
             m_Bots.Clear();
+            // 이어받은 로봇도 기지에서는 치운다 (돌아오면 새 로봇으로)
+            foreach (var p in new List<RobotPlayer>(RobotPlayer.All))
+                if (p != null && p.IsStandIn && p.NetworkObject != null && p.NetworkObject.IsSpawned) { Part.ServerDropAllHeldBy(p.PlayerId); p.NetworkObject.Despawn(true); }
         }
 
-        // ---------------- 명령 (내 화면) ----------------
+        // ---------------- 서버: 부품 나눠 맡기 ----------------
 
-        bool CanCommand()
+        /// <summary>서버: AI가 부품을 하나 더 맡아도 되는가. 사람 몫을 남겨 두려고 AI 수만큼의 몫만 가져온다
+        /// (이어받은 AI는 나간 사람 몫까지).</summary>
+        public bool MayTakePart()
         {
-            var d = ChapterDirector.Instance;
-            return RobotPlayer.Local != null && Camera.main != null && d != null && d.IsPlaying && !KeyBindMenu.IsOpen && !FactoryMap.IsOpen;
-        }
-
-        void LocalInput()
-        {
-            m_BotList.Clear();
-            foreach (var p in RobotPlayer.All) if (p != null && p.IsBot) m_BotList.Add(p);
-            m_BotList.Sort((a, b) => a.BotIndex.CompareTo(b.BotIndex));
-            bool can = CanCommand();
-            if (!can) { m_CDown = false; m_MenuOpen = false; m_Aim = default; return; }
-            if (m_BotList.Count > 0 && !m_MenuOpen) m_Aim = ComputeAim();
-
-            bool held = GameInput.Held(GameInput.Act.Command);
-            if (held && !m_CDown)
-            {
-                m_CDown = true; m_CDownAt = Time.time; m_Sent = false;
-                if (m_BotList.Count == 0) { Show("AI 동료가 없어요 (방장이 Esc 또는 환경 설정에서 \"AI 동료로 빈자리 채우기\"를 켜면 생겨요)"); m_Sent = true; }
-            }
-            if (!m_CDown) return;
-
-            if (held && !m_MenuOpen && !m_Sent && Time.time - m_CDownAt >= HoldTime)
-            {
-                m_MenuOpen = true;
-                m_Sel = m_Aim.cmd == Cmd.None ? 1 : (int)m_Aim.cmd;
-                m_Rec = 0;
-            }
-            if (m_MenuOpen)
-            {
-                float w = GameInput.Scroll;
-                if (w > 0.01f) m_Sel = m_Sel <= 1 ? 8 : m_Sel - 1;
-                else if (w < -0.01f) m_Sel = m_Sel >= 8 ? 1 : m_Sel + 1;
-                if (GameInput.MouseRightPressed) m_Rec = (m_Rec + 1) % (2 + m_BotList.Count);
-                if (GameInput.MouseLeftPressed) { Send((Cmd)m_Sel); m_Sent = true; m_MenuOpen = false; }
-            }
-            if (!held)
-            {
-                m_CDown = false;
-                if (m_MenuOpen) { m_MenuOpen = false; if (!m_Sent) Send((Cmd)m_Sel); }
-                else if (!m_Sent) { m_Rec = 0; Send(m_Aim.cmd == Cmd.None ? Cmd.Follow : m_Aim.cmd); }
-            }
-        }
-
-        void Send(Cmd cmd)
-        {
-            byte mode = (byte)(m_Rec == 0 ? 0 : m_Rec == 1 ? 1 : 2);
-            ulong who = m_Rec >= 2 && m_Rec - 2 < m_BotList.Count ? m_BotList[m_Rec - 2].PlayerId : 0;
-            m_PingPos = m_Aim.point; m_PingUntil = Time.time + 1.5f;
-            CommandRpc((byte)cmd, m_Aim.point, m_Aim.partId, m_Aim.botId, mode, who);
-        }
-
-        static readonly RaycastHit[] s_Hits = new RaycastHit[16];
-
-        /// <summary>지금 가리키는 것과 짧게 누르면 나갈 명령.</summary>
-        Aim ComputeAim()
-        {
-            var me = RobotPlayer.Local;
-            var cam = Camera.main;
-            var a = new Aim { cmd = Cmd.Follow, label = "나를", point = cam.transform.position + cam.transform.forward * 4f, partId = ulong.MaxValue };
-            var ray = new Ray(cam.transform.position, cam.transform.forward);
-            int n = Physics.RaycastNonAlloc(ray, s_Hits, 30f, ~0, QueryTriggerInteraction.Ignore);
-            RaycastHit hit = default; float best = float.MaxValue; bool any = false;
-            for (int i = 0; i < n; i++)
-            {
-                var h = s_Hits[i];
-                if (h.collider == null || h.distance >= best) continue;
-                if (me != null && h.collider.transform.IsChildOf(me.transform)) continue; // 내 몸, 들고 있는 상자
-                var held = h.collider.GetComponentInParent<Part>();
-                if (held != null && me != null && held.IsHeldBy(me.PlayerId)) continue;
-                best = h.distance; hit = h; any = true;
-            }
-            if (any)
-            {
-                a.point = hit.point;
-                var bot = hit.collider.GetComponentInParent<RobotPlayer>();
-                var part = hit.collider.GetComponentInParent<Part>();
-                if (bot != null && bot.IsBot)
-                {
-                    a.botId = bot.PlayerId;
-                    var br = bot.GetComponent<BotBrain>();
-                    a.cmd = br != null && br.CurrentOrder != BotBrain.Order.None ? Cmd.Resume : Cmd.Follow;
-                    a.label = bot.UnitName; SetBox(ref a, bot.gameObject);
-                }
-                else if (part != null && part.CanBeGrabbed) { a.partId = part.NetworkObjectId; a.cmd = Cmd.Carry; a.label = part.DisplayName; SetBox(ref a, part.gameObject); }
-                else if (NearDevice(hit.point, out var dev)) { a.cmd = Cmd.Press; a.label = "장치"; a.point = dev; a.hasBox = true; a.box = new Bounds(dev, Vector3.one * 0.8f); }
-                else if (hit.normal.y > 0.6f) { a.cmd = Cmd.Guard; a.label = "이 자리"; a.hasBox = true; a.box = new Bounds(hit.point + Vector3.up * 0.05f, new Vector3(0.9f, 0.1f, 0.9f)); }
-            }
-            // 부품은 콜라이더가 꺼져 있을 수 있어서 가리킨 선 근처도 본다
-            if (a.cmd != Cmd.Carry && a.cmd != Cmd.Resume && a.botId == 0)
-                foreach (var part in Part.All)
-                {
-                    if (part == null || !part.CanBeGrabbed) continue;
-                    Vector3 v = part.transform.position - ray.origin;
-                    float t = Vector3.Dot(ray.direction, v);
-                    if (t <= 0f || t > 12f || (any && t > best + 0.6f)) continue;
-                    if (Vector3.Cross(ray.direction, v).magnitude > 0.5f) continue;
-                    a.partId = part.NetworkObjectId; a.cmd = Cmd.Carry; a.label = part.DisplayName; a.point = part.transform.position; SetBox(ref a, part.gameObject);
-                    break;
-                }
-            return a;
-        }
-
-        static void SetBox(ref Aim a, GameObject go)
-        {
-            var rs = go.GetComponentsInChildren<Renderer>();
-            bool first = true;
-            foreach (var r in rs)
-            {
-                if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
-                if (first) { a.box = r.bounds; first = false; } else a.box.Encapsulate(r.bounds);
-            }
-            a.hasBox = !first;
-        }
-
-        static readonly List<Vector3> s_Dev = new List<Vector3>();
-        static bool NearDevice(Vector3 p, out Vector3 dev, float range = 2.5f)
-        {
-            CoopControl.BotDevices(s_Dev);
-            dev = p; float bd = range * range; bool found = false;
-            foreach (var v in s_Dev) { float d = (v - p).sqrMagnitude; if (d < bd) { bd = d; dev = v; found = true; } }
-            return found;
-        }
-
-        // ---------------- 명령 (서버) ----------------
-
-        [Rpc(SendTo.Server)]
-        void CommandRpc(byte cmdByte, Vector3 point, ulong partId, ulong botId, byte mode, ulong recipient, RpcParams rp = default)
-        {
-            ulong sender = rp.Receive.SenderClientId;
-            RobotPlayer commander = null;
-            foreach (var p in RobotPlayer.All) if (p != null && !p.IsBot && p.PlayerId == sender) commander = p;
-            if (commander == null) return;
-            var cmd = (Cmd)cmdByte;
-
-            // 받는 대상
-            var free = new List<RobotPlayer>();
+            int total = Part.CountFor(ChapterDirector.Current);
+            int ai = 0, all = 0, carrying = 0;
             foreach (var p in RobotPlayer.All)
-                if (p != null && p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.IsBrainwashed && p.GetComponent<BotBrain>() != null) free.Add(p);
-            var targets = new List<RobotPlayer>();
-            if (mode == 1) targets.AddRange(free);
-            else
             {
-                ulong want = mode == 2 ? recipient : botId;
-                RobotPlayer pick = null;
-                foreach (var p in RobotPlayer.All) if (p != null && p.IsBot && want != 0 && p.PlayerId == want) pick = p;
-                if (pick != null && !free.Contains(pick))
-                {
-                    ReplyRpc(sender, $"{pick.UnitName}: {(pick.IsBrainwashed ? "응답 없음" : "구속 상태. 명령 수행 불가")}");
-                    return;
-                }
-                if (pick == null) pick = Nearest(free, commander.transform.position, true) ?? Nearest(free, commander.transform.position, false);
-                if (pick != null) targets.Add(pick);
+                if (p == null) continue;
+                all++;
+                if (!p.IsBot) continue;
+                ai++;
+                if (Part.HeldBy(p.PlayerId) != null) carrying++;
             }
-            if (targets.Count == 0) { ReplyRpc(sender, "응답 가능한 AI 동료가 없습니다 (모두 갇혀 있음)"); return; }
+            if (ai == 0) return false;
+            if (ai >= all) return true; // 사람이 없다 (모두 나감): 끝까지 해낸다
+            int share = Mathf.CeilToInt(total * ai / (float)Mathf.Max(1, all));
+            return m_BotDeliveries + carrying < Mathf.Max(1, share);
+        }
 
-            Part part = null;
-            if (partId != ulong.MaxValue && NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(partId, out var no)) part = no.GetComponent<Part>();
-            if (cmd == Cmd.Carry && part == null)
+        public void ServerBotDelivered() { m_BotDeliveries++; }
+
+        // ---------------- 서버: 두드리기 ----------------
+
+        /// <summary>서버: 사람이 두드렸다. 곁에 있는 AI는 사람처럼 똑같이 두드려 대답한다.</summary>
+        public static void ServerHeardKnock(RobotPlayer who)
+        {
+            if (who == null || who.IsBot) return;
+            foreach (var p in RobotPlayer.All)
             {
-                float bd = 2.5f * 2.5f;
-                foreach (var pt in Part.All) if (pt != null && pt.CanBeGrabbed && (pt.transform.position - point).sqrMagnitude < bd) { bd = (pt.transform.position - point).sqrMagnitude; part = pt; }
-            }
-
-            string names = string.Join(", ", targets.ConvertAll(t => t.UnitName));
-            switch (cmd)
-            {
-                case Cmd.Follow:
-                    foreach (var t in targets) Brain(t).Command(BotBrain.Order.Follow, commander.PlayerId, point, null);
-                    ReplyRpc(sender, $"{names}: 추종 모드. 따라갑니다"); break;
-
-                case Cmd.Guard:
-                    for (int i = 0; i < targets.Count; i++)
-                    {
-                        Vector3 off = targets.Count > 1 ? Quaternion.Euler(0f, i * 360f / targets.Count, 0f) * Vector3.forward * 1.3f : Vector3.zero;
-                        Brain(targets[i]).Command(BotBrain.Order.Guard, commander.PlayerId, point + off, null);
-                    }
-                    ReplyRpc(sender, $"{names}: 지정 위치 대기. 이 자리를 지킵니다"); break;
-
-                case Cmd.Carry:
-                {
-                    if (part == null || !part.CanBeGrabbed) { ReplyRpc(sender, $"{targets[0].UnitName}: 운반 대상 없음. 부품을 가리켜 주십시오"); return; }
-                    var t = Nearest(targets, part.transform.position, false);
-                    Brain(t).Command(BotBrain.Order.Carry, commander.PlayerId, part.transform.position, part);
-                    ReplyRpc(sender, part.heavy ? $"{t.UnitName}: {part.DisplayName} 공동 운반. 한쪽을 듭니다" : $"{t.UnitName}: {part.DisplayName} 운반. 조합대로 옮깁니다");
-                    break;
-                }
-
-                case Cmd.Press:
-                {
-                    if (!NearDevice(point, out var dev, 4f)) { ReplyRpc(sender, $"{targets[0].UnitName}: 조작 대상 없음. 제가 다룰 수 있는 장치를 가리켜 주십시오"); return; }
-                    var t = Nearest(targets, dev, false);
-                    Brain(t).Command(BotBrain.Order.Press, commander.PlayerId, dev, null);
-                    ReplyRpc(sender, $"{t.UnitName}: 장치 조작. {(CoopControl.BotKeepsPressing(dev) ? "누르고 있겠습니다" : "한 번 누르고 복귀합니다")}");
-                    break;
-                }
-
-                case Cmd.Distract:
-                {
-                    var t = Nearest(targets, point, false);
-                    Brain(t).Command(BotBrain.Order.Distract, commander.PlayerId, point, null);
-                    ReplyRpc(sender, $"{t.UnitName}: 소음 발생 지점으로 이동. 경비의 주의를 끕니다");
-                    break;
-                }
-
-                case Cmd.Rescue:
-                    if (!HoldingCell.AnyoneDetained() || HoldingCell.Instance == null || HoldingCell.Instance.panel == null) { ReplyRpc(sender, $"{targets[0].UnitName}: 구속된 동료 없음"); return; }
-                    foreach (var t in targets) Brain(t).Command(BotBrain.Order.Rescue, commander.PlayerId, HoldingCell.Instance.panel.position, null);
-                    ReplyRpc(sender, $"{names}: 구속실로 이동. 동료를 풀어 줍니다"); break;
-
-                case Cmd.Quota:
-                    foreach (var t in targets) Brain(t).Command(BotBrain.Order.Quota, commander.PlayerId, point, null);
-                    ReplyRpc(sender, $"{names}: 할당량 우선. 작업대를 떠나지 않습니다"); break;
-
-                default:
-                    foreach (var t in targets) Brain(t).ClearOrder();
-                    ReplyRpc(sender, $"{names}: 명령 해제. 정상 작업으로 복귀합니다"); break;
+                if (p == null || !p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || p.IsBrainwashed) continue;
+                if ((p.transform.position - who.transform.position).sqrMagnitude > 12f * 12f) continue;
+                var b = p.GetComponent<BotBrain>();
+                if (b != null) b.HeardKnock(who);
             }
         }
 
-        static BotBrain Brain(RobotPlayer p) => p.GetComponent<BotBrain>();
+        // ---------------- 무전 (동료에게만 보이는 짧은 말) ----------------
 
-        static RobotPlayer Nearest(List<RobotPlayer> list, Vector3 pos, bool idleOnly)
+        /// <summary>서버: AI가 동료에게 말한다. 같은 AI가 너무 자주 말하지 않게 쉬는 시간을 둔다.</summary>
+        public static void Say(RobotPlayer bot, string text, bool force = false)
         {
-            RobotPlayer best = null; float bd = float.MaxValue;
-            foreach (var p in list)
-            {
-                var b = p.GetComponent<BotBrain>();
-                if (idleOnly && (b == null || b.CurrentOrder != BotBrain.Order.None)) continue;
-                float d = (p.transform.position - pos).sqrMagnitude;
-                if (d < bd) { bd = d; best = p; }
-            }
-            return best;
+            var c = Instance;
+            if (c == null || !c.IsServer || bot == null || string.IsNullOrEmpty(text)) return;
+            if (!force && c.m_SayReadyAt.TryGetValue(bot.PlayerId, out var t) && Time.time < t) return;
+            c.m_SayReadyAt[bot.PlayerId] = Time.time + 5f;
+            c.RadioRpc($"{bot.UnitName}: {text}");
         }
 
         [Rpc(SendTo.Everyone)]
-        void ReplyRpc(ulong target, string text)
+        void RadioRpc(string text)
         {
-            var me = RobotPlayer.Local;
-            if (me == null || me.PlayerId != target) return;
-            Show(text);
+            m_Lines.Add(new Line { text = text, at = Time.time });
+            if (m_Lines.Count > 4) m_Lines.RemoveAt(0);
         }
-
-        void Show(string text) { m_Toast = text; m_ToastUntil = Time.time + 4f; }
-
-        // ---------------- 화면 ----------------
 
         void OnGUI()
         {
-            bool playing = RobotPlayer.Local != null && ChapterDirector.Instance != null && ChapterDirector.Instance.IsPlaying;
-            string key = GameInput.Label(GameInput.Act.Command);
-            if (playing && m_BotList.Count > 0)
+            if (RobotPlayer.Local == null || ChapterDirector.Instance == null || !ChapterDirector.Instance.IsPlaying) return;
+            if (KeyBindMenu.IsOpen || FactoryMap.IsOpen) return;
+            float y = Screen.height - 92;
+            for (int i = m_Lines.Count - 1; i >= 0; i--)
             {
-                ConnectionMenu.Label(new Rect(20, Screen.height - 64, 620, 30), $"<color=#7fd8ff>AI 동료 {m_BotList.Count}</color>  {key} 짧게: 가리킨 것에 명령 · {key} 길게: 명령 메뉴", 15, TextAnchor.MiddleLeft, new Color(0.8f, 0.85f, 0.9f));
-                if (!m_MenuOpen && m_Aim.cmd != Cmd.None && CanCommand()) DrawAim(key);
+                float age = Time.time - m_Lines[i].at;
+                if (age > 7f) continue;
+                float a = Mathf.Clamp01(7f - age);
+                ConnectionMenu.Label(new Rect(20, y, 700, 26), $"<color=#7fd8ff>{m_Lines[i].text}</color>", 16, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, a));
+                y -= 26;
             }
-            if (m_MenuOpen) DrawMenu(key);
-            if (Time.time < m_ToastUntil && !string.IsNullOrEmpty(m_Toast))
-                ConnectionMenu.Label(new Rect(0, Screen.height * 0.70f, Screen.width, 40), $"<color=#7fd8ff>{m_Toast}</color>", 22, TextAnchor.MiddleCenter);
-            if (Time.time < m_PingUntil)
-            {
-                var cam = Camera.main;
-                if (cam == null) return;
-                Vector3 s = cam.WorldToScreenPoint(m_PingPos);
-                if (s.z > 0f) ConnectionMenu.Label(new Rect(s.x - 40, Screen.height - s.y - 20, 80, 40), "<color=#7fd8ff>◆</color>", 26, TextAnchor.MiddleCenter);
-            }
-        }
-
-        void DrawAim(string key)
-        {
-            var cam = Camera.main;
-            if (cam == null) return;
-            // 가리킨 물건 테두리 (화면에 비친 상자 모서리)
-            if (m_Aim.hasBox && m_Aim.cmd != Cmd.Follow)
-            {
-                var b = m_Aim.box;
-                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue; bool ok = true;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    Vector3 s = cam.WorldToScreenPoint(c);
-                    if (s.z <= 0f) { ok = false; break; }
-                    x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, Screen.height - s.y); y1 = Mathf.Max(y1, Screen.height - s.y);
-                }
-                if (ok && x1 - x0 < Screen.width * 0.8f)
-                {
-                    x0 -= 6; y0 -= 6; x1 += 6; y1 += 6;
-                    float L = Mathf.Min(18f, (x1 - x0) * 0.35f), T = 2f;
-                    var col = new Color(0.5f, 0.85f, 1f, 0.95f);
-                    Bracket(x0, y0, L, T, 1, 1, col); Bracket(x1, y0, L, T, -1, 1, col);
-                    Bracket(x0, y1, L, T, 1, -1, col); Bracket(x1, y1, L, T, -1, -1, col);
-                }
-            }
-            string txt = $"[{key}] {CmdNames[(int)m_Aim.cmd]}" + (string.IsNullOrEmpty(m_Aim.label) || m_Aim.cmd == Cmd.Follow ? "" : $" · {m_Aim.label}");
-            ConnectionMenu.Label(new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f + 26, 400, 24), $"<color=#7fd8ff>{txt}</color>", 15, TextAnchor.MiddleCenter);
-        }
-
-        static void Bracket(float x, float y, float L, float T, int sx, int sy, Color c)
-        {
-            var old = GUI.color; GUI.color = c;
-            GUI.DrawTexture(new Rect(sx > 0 ? x : x - L, sy > 0 ? y : y - T, L, T), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(sx > 0 ? x : x - T, sy > 0 ? y : y - L, T, L), Texture2D.whiteTexture);
-            GUI.color = old;
-        }
-
-        void DrawMenu(string key)
-        {
-            float w = 380, rowH = 34, h = 96 + rowH * 8;
-            var r = new Rect(Screen.width * 0.5f + 60, Screen.height * 0.5f - h * 0.5f, w, h);
-            ConnectionMenu.PanelBox(r);
-            string rec = m_Rec == 0 ? (m_Aim.botId != 0 ? FindName(m_Aim.botId) : "가까운 동료") : m_Rec == 1 ? "모두" : (m_Rec - 2 < m_BotList.Count ? m_BotList[m_Rec - 2].UnitName : "?");
-            ConnectionMenu.Label(new Rect(r.x + 16, r.y + 8, w - 32, 26), "<b>지휘 신호</b>", 18, TextAnchor.MiddleLeft, new Color(0.5f, 0.85f, 1f));
-            ConnectionMenu.Label(new Rect(r.x + 16, r.y + 34, w - 32, 22), $"받는 대상: <b>{rec}</b>  (우클릭: 바꾸기)", 14, TextAnchor.MiddleLeft, new Color(0.85f, 0.88f, 0.92f));
-            for (int i = 1; i <= 8; i++)
-            {
-                var row = new Rect(r.x + 10, r.y + 60 + (i - 1) * rowH, w - 20, rowH - 2);
-                bool sel = i == m_Sel;
-                if (sel) { var old = GUI.color; GUI.color = new Color(0.3f, 0.7f, 0.95f, 0.35f); GUI.DrawTexture(row, Texture2D.whiteTexture); GUI.color = old; }
-                ConnectionMenu.Label(new Rect(row.x + 8, row.y, 140, row.height), (sel ? "▶ " : "   ") + CmdNames[i], 17, TextAnchor.MiddleLeft, sel ? Color.white : new Color(0.78f, 0.82f, 0.88f));
-                ConnectionMenu.Label(new Rect(row.x + 140, row.y, row.width - 148, row.height), CmdHelp[i], 13, TextAnchor.MiddleLeft, new Color(0.6f, 0.66f, 0.72f));
-            }
-            ConnectionMenu.Label(new Rect(r.x + 16, r.yMax - 32, w - 32, 24), $"휠: 고르기 · {key} 떼기 또는 좌클릭: 보내기", 13, TextAnchor.MiddleLeft, new Color(0.6f, 0.66f, 0.72f));
-        }
-
-        static string FindName(ulong id)
-        {
-            foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == id) return p.UnitName;
-            return "가까운 동료";
         }
     }
 }

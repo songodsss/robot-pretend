@@ -29,20 +29,79 @@ namespace RobotPretend
 
         // ---- AI 동료 (빈자리를 채우는 로봇, 호스트가 움직인다) ----
         readonly NetworkVariable<byte> m_BotIndex = new NetworkVariable<byte>(0);
-        /// <summary>빈자리를 채우는 AI 동료인가.</summary>
-        public bool IsBot => m_BotIndex.Value > 0;
+        // 게임 안 번호 (+1, 0 = 아직 안 정함). 나간 사람의 로봇을 AI가 이어받거나 다시 돌려줘도 그대로다
+        readonly NetworkVariable<ulong> m_Identity = new NetworkVariable<ulong>(0);
+        // 나간 사람 대신 AI가 움직이는 중
+        readonly NetworkVariable<bool> m_StandIn = new NetworkVariable<bool>(false);
+        /// <summary>AI가 움직이는 로봇인가 (빈자리를 채운 AI, 또는 나간 사람을 이어받은 AI).</summary>
+        public bool IsBot => m_BotIndex.Value > 0 || m_StandIn.Value;
+        /// <summary>나간 사람의 로봇을 AI가 이어받아 움직이는 중.</summary>
+        public bool IsStandIn => m_StandIn.Value;
         public int BotIndex => m_BotIndex.Value;
-        /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 접속 번호, AI = 1000+).</summary>
-        public ulong PlayerId => IsBot ? 1000UL + m_BotIndex.Value : OwnerClientId;
-        /// <summary>시작 자리와 번호판에 쓰는 순번 (AI는 뒤쪽 자리부터).</summary>
-        public int Slot => IsBot ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)OwnerClientId;
+        /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 처음 접속 번호, 빈자리 AI = 1000+). 이어받아도 바뀌지 않는다.</summary>
+        public ulong PlayerId => m_Identity.Value != 0 ? m_Identity.Value - 1 : m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId;
+        /// <summary>시작 자리와 번호판에 쓰는 순번 (빈자리 AI는 뒤쪽 자리부터).</summary>
+        public int Slot => m_BotIndex.Value > 0 ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)(PlayerId % 4);
         /// <summary>서버: AI 동료가 장치를 만지는 동안 그 AI (호스트가 대신 보내는 요청을 그 AI의 것으로 본다).</summary>
         public static RobotPlayer ActingBot;
-        public static ulong SenderId(ulong sender) => ActingBot != null && sender == NetworkManager.ServerClientId ? ActingBot.PlayerId : sender;
+        /// <summary>요청을 보낸 접속 번호 → 게임 안 번호 (돌아와서 이어받은 사람은 예전 번호).</summary>
+        public static ulong SenderId(ulong sender)
+        {
+            if (ActingBot != null && sender == NetworkManager.ServerClientId) return ActingBot.PlayerId;
+            foreach (var p in All) if (p != null && !p.IsBot && p.OwnerClientId == sender) return p.PlayerId;
+            return sender;
+        }
         public static int HumanCount { get { int n = 0; foreach (var p in All) if (p != null && !p.IsBot) n++; return n; } }
         /// <summary>서버: 스폰하기 전에 AI 동료로 정한다.</summary>
         public void ServerInitBot(byte index) { m_BotIndex.Value = index; }
         BotBrain m_Brain;
+
+        /// <summary>서버: 나간 사람의 로봇을 AI가 이어받는다 (자리, 번호, 소지품, 의심, 갇힌 상태 그대로).</summary>
+        public void ServerBecomeStandIn()
+        {
+            if (!IsServer || m_StandIn.Value) return;
+            if (m_Identity.Value == 0) m_Identity.Value = OwnerClientId + 1;
+            m_StandIn.Value = true;
+            if (m_Brain == null) { m_Brain = gameObject.AddComponent<BotBrain>(); m_Brain.Init(this); }
+            m_Battery.Value = Mathf.Max(m_Battery.Value, BatteryMax * 0.5f);
+        }
+
+        /// <summary>서버: 돌아온 사람에게 이 로봇을 돌려준다.</summary>
+        public void ServerReturnTo(ulong clientId)
+        {
+            if (!IsServer || !m_StandIn.Value) return;
+            if (m_Brain != null) { Destroy(m_Brain); m_Brain = null; }
+            m_StandIn.Value = false;
+            NetworkObject.ChangeOwnership(clientId);
+        }
+
+        /// <summary>서버: AI가 두드린다 (사람이 두드린 신호에 대답할 때).</summary>
+        public void BotKnock() { if (IsServer && IsBot) KnockRpc(); }
+
+        void OnStandInChanged(bool before, bool now)
+        {
+            var voice = GetComponent<VoiceChat>();
+            if (voice != null) voice.enabled = !IsBot;
+            if (now && Local == this) Local = null;
+            if (!now) TryBecomeLocal();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            TryBecomeLocal();
+        }
+
+        /// <summary>손님: 돌아와서 예전 로봇을 넘겨받았으면 그 로봇이 내 몸이 된다.</summary>
+        void TryBecomeLocal()
+        {
+            if (IsServer || !IsOwner || IsBot || Local == this) return;
+            Local = this;
+            HideOwnBodyFromMyCamera();
+            if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetTarget(this);
+            var voice = GetComponent<VoiceChat>();
+            if (voice != null) { voice.enabled = true; voice.OwnerReturned(); }
+        }
 
         [Header("속도 (m/s)")]
         [Tooltip("평범한 작업 로봇의 걸음. 카메라 앞에서는 이 속도로 걸어야 안전하다.")]
@@ -204,11 +263,16 @@ namespace RobotPretend
             if (m_Controller != null) { m_StandHeight = m_Controller.height; m_StandCenter = m_Controller.center; }
             m_NetTransform = GetComponent<NetworkTransform>();
             m_Suspicion = GetComponent<SuspicionMeter>();
+            // 나가도 로봇은 남는다 (AI가 이어받는다)
+            var no = GetComponent<NetworkObject>();
+            if (no != null) no.DontDestroyWithOwner = true;
         }
 
         public override void OnNetworkSpawn()
         {
             All.Add(this);
+            m_StandIn.OnValueChanged += OnStandInChanged;
+            if (IsServer && m_Identity.Value == 0) m_Identity.Value = (m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId) + 1;
             if (IsBot)
             {
                 if (IsServer)
@@ -239,6 +303,7 @@ namespace RobotPretend
         public override void OnNetworkDespawn()
         {
             All.Remove(this);
+            m_StandIn.OnValueChanged -= OnStandInChanged;
             if (Local == this) Local = null;
         }
 
@@ -282,6 +347,7 @@ namespace RobotPretend
             if (!IsSpawned) return;
             UpdateBrainwashedHabit();
             if (!IsOwner) return;
+            if (!IsBot && Local != this) return; // 방금 나간 사람의 로봇 (곧 AI가 이어받는다): 내 키로 움직이지 않는다
             CheckFellOutOfWorld();
 
             bool bot = IsBot && m_Brain != null;
@@ -831,6 +897,7 @@ namespace RobotPretend
             if (m_Suspicion != null && m_Suspicion.IsSeen) m_Suspicion.Add(8f);
             KnockHeardRpc(transform.position);
             CoopControl.ServerKnock(this);
+            CoopBots.ServerHeardKnock(this); // 곁의 AI 동료가 사람처럼 두드려 대답한다
             GuardRobot.ServerNoise(transform.position); // 경비 로봇이 들으면 확인하러 온다
             if (Ch10Control.Instance != null) Ch10Control.Instance.ServerHeardKnock(transform.position); // 엔딩: U-01에게 톡톡톡
         }
