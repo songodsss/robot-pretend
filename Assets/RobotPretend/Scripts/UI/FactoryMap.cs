@@ -6,13 +6,13 @@ namespace RobotPretend
     /// <summary>
     /// 플레이어마다 자기 화면에서 켜고 끄는 공장 지도 (Tab). 게임은 멈추지 않는다.
     /// 씬의 RoomAnchor(방 기준점)로 층별 평면도를 그린다. 위/아래 화살표나 마우스 휠로 층을 넘긴다.
-    /// 가 본 방만 또렷하고, 안 가 본 방은 흐린 윤곽만. 숨은 길과 단서는 그리지 않는다.
-    /// 표시: 내 위치·방향, 배정 구역(파랑), 점호 자리(노랑), 계단·승강기, 운반차 정류장(챕터 4부터).
-    /// 동료 위치는 ShowTeammates 를 켜야 보인다 (기본 꺼짐).
+    /// 가 본 방과 가 본 층만 나온다 (은률 님 결정: 안 가 본 곳은 아예 안 보임). 숨은 길과 단서는 그리지 않는다.
+    /// 표시: 내 위치·방향, 배정 구역(파랑, 안 가 본 곳이면 층과 방향만 글로), 점호 자리(노랑), 계단·승강기, 운반차 정류장(챕터 4부터).
+    /// 동료 위치는 보이지 않는다 (은률 님 결정). ShowTeammates 는 시험용 스위치.
     /// </summary>
     public class FactoryMap : MonoBehaviour
     {
-        /// <summary>동료 위치 표시. 은률 님 결정 전이라 기본 꺼짐.</summary>
+        /// <summary>동료 위치 표시. 은률 님이 안 보이게 하기로 해서 꺼 둔다 (시험용).</summary>
         public static bool ShowTeammates = false;
         public static bool IsOpen { get; private set; }
 
@@ -22,6 +22,8 @@ namespace RobotPretend
         // 숨은 길: 지도에 그리지 않는다
         static readonly HashSet<string> Secret = new HashSet<string> { "crawl_hideout", "roofpipe" };
         const string PrefKey = "factory_map_visited";
+        const string FloorKey = "factory_map_floors";
+        readonly HashSet<int> m_Floors = new HashSet<int>();
 
         static FactoryMap s_Inst;
         readonly HashSet<string> m_Visited = new HashSet<string>();
@@ -31,7 +33,7 @@ namespace RobotPretend
         int m_Floor = 2;
         bool m_FollowFloor = true;
         Texture2D m_White, m_Arrow;
-        GUIStyle m_Label, m_Small, m_Title;
+        GUIStyle m_Label, m_Small, m_Title, m_Hint;
         Rect m_World;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -47,6 +49,8 @@ namespace RobotPretend
         {
             var saved = PlayerPrefs.GetString(PrefKey, "");
             foreach (var id in saved.Split(',')) if (id.Length > 0) m_Visited.Add(id);
+            foreach (var f in PlayerPrefs.GetString(FloorKey, "").Split(','))
+                if (int.TryParse(f, out var n)) m_Floors.Add(n);
         }
 
         void Scan()
@@ -97,14 +101,23 @@ namespace RobotPretend
                 foreach (var a in m_Rooms)
                     if (a.Contains(p, 0.3f) && m_Visited.Add(a.id))
                         PlayerPrefs.SetString(PrefKey, string.Join(",", m_Visited));
+                if (m_Floors.Add(FloorOf(p.y + 0.5f)))
+                    PlayerPrefs.SetString(FloorKey, string.Join(",", m_Floors));
             }
 
             if (GameInput.MapPressed) { IsOpen = !IsOpen; m_FollowFloor = true; }
             if (!IsOpen) return;
             if (m_FollowFloor) m_Floor = FloorOf(me.transform.position.y + 0.5f);
             float wheel = GameInput.Scroll;
-            if (GameInput.MapFloorUpPressed || wheel > 0.1f) { m_Floor = Mathf.Min(Floors.Length - 1, m_Floor + 1); m_FollowFloor = false; }
-            if (GameInput.MapFloorDownPressed || wheel < -0.1f) { m_Floor = Mathf.Max(0, m_Floor - 1); m_FollowFloor = false; }
+            if (GameInput.MapFloorUpPressed || wheel > 0.1f) Step(+1);
+            if (GameInput.MapFloorDownPressed || wheel < -0.1f) Step(-1);
+        }
+
+        // 가 본 층만 넘긴다
+        void Step(int dir)
+        {
+            for (int f = m_Floor + dir; f >= 0 && f < Floors.Length; f += dir)
+                if (m_Floors.Contains(f)) { m_Floor = f; m_FollowFloor = false; return; }
         }
 
         void Styles()
@@ -126,7 +139,15 @@ namespace RobotPretend
             m_Label = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             m_Label.normal.textColor = new Color(0.9f, 0.92f, 0.95f);
             m_Small = new GUIStyle(m_Label) { fontSize = 10 };
+            m_Hint = new GUIStyle(m_Label) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            m_Hint.normal.textColor = new Color(0.55f, 0.75f, 1f);
             m_Title = new GUIStyle(m_Label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+        }
+
+        bool SeenAt(Vector3 p)
+        {
+            foreach (var a in m_Rooms) if (a.Contains(p, 0.5f) && m_Visited.Contains(a.id)) return true;
+            return false;
         }
 
         void Fill(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, m_White); GUI.color = o; }
@@ -170,6 +191,7 @@ namespace RobotPretend
                 {
                     if (a.passage != (pass == 0) || !OnFloor(a, m_Floor)) continue;
                     bool seen = m_Visited.Contains(a.id);
+                    if (!seen) continue;                      // 안 가 본 곳은 아예 안 보인다
                     var r = RectOf(a.Corner, a.size.x, a.size.z);
                     if (a.passage)
                     {
@@ -189,10 +211,8 @@ namespace RobotPretend
                         Fill(r, new Color(0.2f, 0.45f, 0.95f, 0.25f));
                         Outline(r, new Color(0.35f, 0.6f, 1f, 1f), 3f);
                     }
-                    if (seen && r.width > 30 && r.height > 18)
+                    if (r.width > 30 && r.height > 18)
                         GUI.Label(r, string.IsNullOrEmpty(a.displayName) ? a.id : a.displayName, m_Label);
-                    else if (!seen && r.width > 30 && r.height > 18)
-                        GUI.Label(r, "?", m_Small);
                 }
 
             // 2) 점호 자리
@@ -200,7 +220,7 @@ namespace RobotPretend
             {
                 if (z.fromChapter > chapter) continue;
                 var p = z.transform.position;
-                if (FloorOf(p.y + 0.5f) != m_Floor) continue;
+                if (FloorOf(p.y + 0.5f) != m_Floor || !SeenAt(p)) continue;
                 var r = RectOf(p - new Vector3(z.size.x / 2f, 0, z.size.z / 2f), z.size.x, z.size.z);
                 Fill(r, new Color(1f, 0.82f, 0.3f, 0.35f));
                 Outline(r, new Color(1f, 0.82f, 0.3f, 1f), 2f);
@@ -211,7 +231,7 @@ namespace RobotPretend
             if (chapter >= 4 && m_Floor == 2)
                 foreach (var t in m_TramStops)
                 {
-                    if (t == null) continue;
+                    if (t == null || !SeenAt(t.position)) continue;
                     var c = ToScreen(t.position.x, t.position.z);
                     Fill(new Rect(c.x - 5, c.y - 5, 10, 10), new Color(0.4f, 0.9f, 0.6f, 1f));
                     GUI.Label(new Rect(c.x - 40, c.y + 5, 80, 16), "운반차", m_Small);
@@ -237,6 +257,20 @@ namespace RobotPretend
             GUI.DrawTexture(new Rect(mc.x - 9, mc.y - 11, 18, 22), m_Arrow);
             GUI.matrix = old; GUI.color = oc;
 
+            // 배정 구역이 안 가 본 곳이면 방 모양 대신 층과 방향만
+            if (!string.IsNullOrEmpty(mine) && !m_Visited.Contains(mine))
+            {
+                var target = RoomAnchor.Get(mine);
+                if (target != null)
+                {
+                    var d = target.Center - me.position;
+                    string dir = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? (d.x > 0 ? "동쪽" : "서쪽") : (d.z > 0 ? "북쪽" : "남쪽");
+                    string fl = FloorName[FloorOf(target.transform.position.y + 0.5f)];
+                    GUI.Label(new Rect(panel.x + 14, panel.y + 26, 600, 20),
+                        "배정 구역: " + WorkAssignment.NameOf(mine) + " · " + fl + " · 여기서 " + dir, m_Hint);
+                }
+            }
+
             // 범례
             float lx = panel.x + 16, ly = panel.yMax - 30;
             void Key(Color c, string t) { Fill(new Rect(lx, ly + 4, 12, 12), c); GUI.Label(new Rect(lx + 16, ly, 110, 20), t, m_Small); lx += 120; }
@@ -245,7 +279,6 @@ namespace RobotPretend
             Key(new Color(1f, 0.82f, 0.3f), "점호 자리");
             Key(new Color(0.25f, 0.55f, 0.6f), "계단 · 승강기");
             if (chapter >= 4) Key(new Color(0.4f, 0.9f, 0.6f), "운반차 정류장");
-            Key(new Color(0.4f, 0.43f, 0.47f), "안 가 본 곳");
         }
     }
 }
