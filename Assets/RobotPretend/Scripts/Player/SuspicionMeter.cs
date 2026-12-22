@@ -114,7 +114,7 @@ namespace RobotPretend
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -135,6 +135,7 @@ namespace RobotPretend
                 case Reason.Carrying: return "포장 안 한 부품을 들고 다니는 모습이 보임";
                 case Reason.Sliding: return "바닥을 미끄러지는 모습이 보임!";
                 case Reason.CarryingBox: return "운반 시간이 아닌데 상자를 나르는 모습이 보임";
+                case Reason.WrongZone: return "배정받은 작업 구역이 아닌 곳에서 어슬렁거림";
                 case Reason.MovingOnTram: return "트램 안에서 걸어 다니는 모습이 보임 (로봇은 가만히 타요)";
                 case Reason.Huddling: return "동료와 붙어 있는 모습이 보임";
                 case Reason.AwayFromBench: return "작업 시간인데 작업대를 비움";
@@ -201,13 +202,17 @@ namespace RobotPretend
 
                 if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
-                bool atWorkstation = Workstation.FindNear(transform.position) != null;
+                // 작업 배정 (챕터 2부터): 배정 구역의 작업대만 인정. 구역 안을 걷는 건 덜, 구역 밖은 더 수상하다.
+                string assigned = WorkAssignment.AssignedRoom(OwnerClientId);
+                bool inZone = WorkAssignment.InAssigned(assigned, transform.position);
+                bool atWorkstation = Workstation.FindNear(transform.position) != null && inZone;
                 if (m_Player.Has(RobotPlayer.Flag.Working)) rate += workingPerSecond;
                 else if (!atWorkstation && carry == CarryKind.None && !m_Player.Has(RobotPlayer.Flag.Charging) && !walkingAllowed)
                 {
                     bool closing = block == WorkSchedule.Block.Closing;
                     float a = closing ? awayAtClosingPerSecond : loiteringPerSecond;
-                    rate += a; Consider(closing ? Reason.AwayAtClosing : Reason.AwayFromBench, a);
+                    if (assigned != null && !closing) a *= inZone ? 0.5f : 1.4f;
+                    rate += a; Consider(closing ? Reason.AwayAtClosing : (assigned != null && !inZone ? Reason.WrongZone : Reason.AwayFromBench), a);
                 }
 
                 // 고정 카메라처럼 순한 눈은 천천히 오른다

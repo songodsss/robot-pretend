@@ -824,6 +824,7 @@ namespace RobotPretend
                         s += CoopControl.ObjectiveExtra(1);
                     }
                     if (Chapter >= 3) s += CoopControl.ObjectiveExtra(Chapter);
+                    s += WorkAssignment.ObjectiveLine;
                     var clues = ClueDirector.Instance;
                     if (clues != null && clues.Total > 0) s += $"\n단서 {clues.FoundCount}/{clues.Total}";
                     return s;
