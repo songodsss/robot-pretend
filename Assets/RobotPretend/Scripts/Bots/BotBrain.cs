@@ -11,7 +11,7 @@ namespace RobotPretend
     /// </summary>
     public class BotBrain : MonoBehaviour
     {
-        public enum Order : byte { None, Follow, Guard, Press, Carry }
+        public enum Order : byte { None, Follow, Guard, Press, Carry, Distract, Rescue, Quota }
 
         // RobotPlayer가 읽는 입력
         public Vector3 Wish { get; private set; }
@@ -25,6 +25,8 @@ namespace RobotPretend
         Vector3 m_Point;           // 지킬 자리 / 누를 장치
         Part m_Part;               // 옮길 부품
         float m_NextPress, m_NextWork, m_NextThink;
+        float m_OrderEndsAt;       // 0이 아니면 이 시각에 명령을 풀고 원래 일로
+        bool m_Noised;
         Workstation m_Bench;
 
         RobotPlayer m_Me;
@@ -40,10 +42,10 @@ namespace RobotPretend
         public void Command(Order order, ulong leader, Vector3 point, Part part)
         {
             CurrentOrder = order; m_Leader = leader; m_Point = point; m_Part = part;
-            m_Trail.Clear(); m_NextPress = 0f; m_StuckFor = 0f;
+            m_Trail.Clear(); m_NextPress = 0f; m_StuckFor = 0f; m_OrderEndsAt = 0f; m_Noised = false;
         }
 
-        public void ClearOrder() { CurrentOrder = Order.None; m_Part = null; m_Trail.Clear(); }
+        public void ClearOrder() { CurrentOrder = Order.None; m_Part = null; m_Trail.Clear(); m_OrderEndsAt = 0f; }
 
         void Update()
         {
@@ -57,9 +59,22 @@ namespace RobotPretend
             if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) { m_LastPos = m_Me.transform.position; return; }
 
             RecordLeaderTrail();
+            if (m_OrderEndsAt > 0f && Time.time >= m_OrderEndsAt) ClearOrder();
 
-            // 동료가 갇혔으면: 가장 가까운 AI가 구하러 간다
-            if (ShouldRescue(out var panel))
+            // "동료 구해" 명령: 가까운 AI가 아니어도 간다. 갇힌 동료가 없으면 원래 일로
+            if (CurrentOrder == Order.Rescue)
+            {
+                var c = HoldingCell.Instance;
+                if (c == null || c.panel == null || !HoldingCell.AnyoneDetained()) { ClearOrder(); }
+                else
+                {
+                    if (MoveTo(c.panel.position, 1.0f) && Time.time >= m_NextPress) { m_NextPress = Time.time + 1.2f; m_Me.BotInteract(); }
+                    Finish(); return;
+                }
+            }
+
+            // 동료가 갇혔으면: 가장 가까운 AI가 구하러 간다 ("할당량 채워" 중엔 자리를 지킨다)
+            if (CurrentOrder != Order.Quota && ShouldRescue(out var panel))
             {
                 if (MoveTo(panel, 1.0f) && Time.time >= m_NextPress) { m_NextPress = Time.time + 1.2f; m_Me.BotInteract(); }
                 Finish(); return;
@@ -71,6 +86,7 @@ namespace RobotPretend
                 case Order.Guard: if (MoveTo(m_Point, 0.6f)) FaceToward(LeaderPos()); break;
                 case Order.Press: DoPress(); break;
                 case Order.Carry: DoCarry(); break;
+                case Order.Distract: DoDistract(); break;
                 default: DoRoutine(d); break;
             }
             Finish();
@@ -153,8 +169,18 @@ namespace RobotPretend
             {
                 m_NextPress = Time.time + (keep ? 1.4f : 999f);
                 m_Me.BotInteract();
-                if (!keep) Invoke(nameof(ClearOrder), 1.5f); // 한 번 누르는 장치: 누르고 원래 일로
+                if (!keep) m_OrderEndsAt = Time.time + 1.5f; // 한 번 누르는 장치: 누르고 원래 일로
             }
+        }
+
+        /// <summary>시선 끌어: 가리킨 곳까지 가서 소리를 내 경비 로봇을 부른 뒤 잠시 서 있다가 원래 일로.</summary>
+        void DoDistract()
+        {
+            if (!MoveTo(m_Point, 1.2f)) return;
+            if (m_Noised) return;
+            m_Noised = true;
+            GuardRobot.ServerNoise(m_Me.transform.position, 1.3f);
+            m_OrderEndsAt = Time.time + 6f;
         }
 
         void DoCarry()

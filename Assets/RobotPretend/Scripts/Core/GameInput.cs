@@ -45,7 +45,7 @@ namespace RobotPretend
             A(Act.Help, KeyCode.H, "조작 안내", "도움말", "H"),
             A(Act.Music, KeyCode.M, "배경 신호", "배경음악 끄기/켜기", "M"),
             A(Act.Invite, KeyCode.I, "동료 호출", "Steam 친구 초대", "I"),
-            A(Act.Command, KeyCode.C, "지휘 신호", "AI 동료에게 명령 (가리키고 누르기)", "C"),
+            A(Act.Command, KeyCode.C, "지휘 신호", "AI 동료에게 명령 (짧게: 가리킨 것, 길게: 메뉴)", "C"),
             A(Act.Objective, KeyCode.O, "작업 지시서", "목표 목록 펴기 · 접기", "O"),
             A(Act.Slot1, KeyCode.Alpha1, "수납 칸 1", "소지품 1 · 대답 1", "1"),
             A(Act.Slot2, KeyCode.Alpha2, "수납 칸 2", "소지품 2 · 대답 2", "2"),
@@ -261,6 +261,32 @@ namespace RobotPretend
                 return m != null ? m.scroll.ReadValue().y / 120f : 0f;
 #else
                 return Input.mouseScrollDelta.y;
+#endif
+            }
+        }
+
+        /// <summary>마우스 왼쪽 / 오른쪽 버튼을 이번 프레임에 눌렀는지 (지휘 메뉴에서 씀).</summary>
+        public static bool MouseLeftPressed
+        {
+            get
+            {
+                if (Suspended) return false;
+#if ENABLE_INPUT_SYSTEM
+                var m = Mouse.current; return m != null && m.leftButton.wasPressedThisFrame;
+#else
+                return Input.GetMouseButtonDown(0);
+#endif
+            }
+        }
+        public static bool MouseRightPressed
+        {
+            get
+            {
+                if (Suspended) return false;
+#if ENABLE_INPUT_SYSTEM
+                var m = Mouse.current; return m != null && m.rightButton.wasPressedThisFrame;
+#else
+                return Input.GetMouseButtonDown(1);
 #endif
             }
         }
