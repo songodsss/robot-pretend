@@ -41,6 +41,11 @@ namespace RobotPretend
 
         Vector3 m_LastPos;
         float m_StuckFor, m_SideUntil;
+        // 길 찾기 (공장 전체 길 지도)
+        readonly List<Vector3> m_Path = new List<Vector3>();
+        int m_PathIdx;
+        Vector3 m_PathGoal;
+        float m_PathAt = -99f;
         float m_Side = 1f;
 
         static readonly Dictionary<Part, BotBrain> s_PartClaims = new Dictionary<Part, BotBrain>();
@@ -568,6 +573,22 @@ namespace RobotPretend
             // 6챕터 검문소: 운반 교대가 아니면 앞에서 기다린다
             if (Ch6Control.BotMustWait(me, target)) { m_StuckFor = 0f; FaceToward(target); return false; }
             Vector3 dir = to.normalized;
+            // 벽 너머 목표는 길 지도로 문과 계단을 따라 간다
+            RuntimeNavMesh.EnsureWorld();
+            if (RuntimeNavMesh.WorldReady)
+            {
+                if ((target - m_PathGoal).sqrMagnitude > 4f || Time.time - m_PathAt > 4f || m_StuckFor > 1.5f || m_PathIdx >= m_Path.Count)
+                {
+                    m_PathGoal = target; m_PathAt = Time.time;
+                    if (RuntimeNavMesh.FindPath(me, target, m_Path)) m_PathIdx = 1; else m_Path.Clear();
+                }
+                while (m_PathIdx < m_Path.Count && Flat(m_Path[m_PathIdx] - me).magnitude < 0.6f && Mathf.Abs(m_Path[m_PathIdx].y - me.y) < 1.4f) m_PathIdx++;
+                if (m_PathIdx < m_Path.Count)
+                {
+                    Vector3 step = Flat(m_Path[m_PathIdx] - me);
+                    if (step.sqrMagnitude > 0.0001f) dir = step.normalized;
+                }
+            }
             Vector3 eyeLow = me + Vector3.up * 0.45f, eyeHigh = me + Vector3.up * 1.5f;
             bool lowBlocked = Physics.Raycast(eyeLow, dir, 0.9f, ~0, QueryTriggerInteraction.Ignore);
             bool highBlocked = Physics.Raycast(eyeHigh, dir, 0.9f, ~0, QueryTriggerInteraction.Ignore);

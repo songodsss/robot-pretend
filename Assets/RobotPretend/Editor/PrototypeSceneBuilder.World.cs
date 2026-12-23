@@ -2471,7 +2471,11 @@ namespace RobotPretend.EditorTools
                 dev.raidOnly = true;
                 raid.device = dev;
                 // 구멍 덮개 안쪽 글씨 (음성 없음)
-                Sign("여기까지 들켰으면 돌아보지 마.\n위로 가. 서진", hide.FromCorner(16.8f, 9.75f, 1.6f), 180f, new Color(0.95f, 0.85f, 0.6f), raidGo.transform);
+                // 작은 손글씨로, 습격이 시작될 때만 보인다 (대기실로 쓰는 기지에 큰 글자가 떠 있지 않게)
+                const string coverText = "여기까지 들켰으면 돌아보지 마.\n위로 가. 서진";
+                Sign(coverText, hide.FromCorner(16.8f, 9.75f, 1.6f), 180f, new Color(0.95f, 0.85f, 0.6f), raidGo.transform);
+                var note = raidGo.transform.Find("Sign_" + coverText);
+                if (note != null) { note.localScale = Vector3.one * 0.3f; raid.coverNote = note.gameObject; }
             }
             if (stairs != null)
             {
