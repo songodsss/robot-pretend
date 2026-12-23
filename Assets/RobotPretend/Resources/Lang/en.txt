@@ -1658,10 +1658,15 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (긴 유리창 너머로 캡슐이 줄지어 서 있다. 안에서 사람들이 자고 있다.)	(Beyond the long window, capsules stand in rows. People are asleep inside.)
 (캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)	(Each capsule has a unit number. One of them is mine.)
 (내 얼굴이다. 자고 있다.)	(That's my face. I'm asleep.)
-(안내문: 수면 중 호흡은 캡슐이 대신함. 스스로 깨어나기 전에 열지 말 것.)	(Notice: The capsule breathes for the sleeper. Do not open until they wake on their own.)
 (안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)	(Sign: Life support power for sleep capsules. Do not cut.)
 이 목소리, 안다. 선배 옆자리에 앉던 사람이다.	I know this voice. It's the person who sat next to Suyeon.
 (지하 2층. 캡슐이 하나씩 열린다.)	(Basement level 2. One by one, the capsules open.)
 박정호 · ...몇 시예요? 나 늦었나?	Park Jungho · ...What time is it? Am I late?
 (아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. Everyone is staring at their own hands.)
 (맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Jiwoo'.)
+지우의 로봇 다리	Jiwoo's Robot Legs
+다리 살펴보기	Examine the legs
+지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.	These are Jiwoo's legs. Before I let Jiwoo use them, I tested them on myself. I slept in a capsule and walked with a test pair.
+수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.	Suyeon set off the alarm three times and I didn't wake up. Then at six, Jiwoo called. 'When are you coming home?' That's what woke me.
+오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 자고 있는 널 봐도, 캡슐은 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.	ORDO stole that and put people to sleep. Even if you see yourself asleep down there, don't open the capsule. It breathes for you while you sleep. Open it too early, and you can't breathe.
+집에 가고 싶어야 스스로 깨. 내가 고른 한마디도, 그래서 그 말이야.	You only wake on your own if you want to go home. That's why I picked those words.
