@@ -684,8 +684,8 @@ namespace RobotPretend
             var log = VoiceLog.First;
             if (log == null || m_VoiceLogStart.Value < 0 || log.lines == null) return null;
             double t = GameClock.Now - m_VoiceLogStart.Value;
-            int index = (int)(t / Mathf.Max(0.5f, log.secondsPerLine));
-            if (t < 0 || index >= log.lines.Length) return null;
+            int index = VoiceFiles.LineAt(log.voiceFile, log.lines.Length, log.secondsPerLine, t);
+            if (index < 0) return null;
             return log.lines[index];
         }
 

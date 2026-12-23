@@ -270,9 +270,11 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void NameRpc(int i)
         {
-            if (i == 0) VoiceFiles.Play("ch10_names");
+            // 이름마다 파일 하나 (ch10_names_1 ~ 6). 방송이 차오르는 만큼 따로따로 불리니까
+            string voice = "ch10_names_" + (i + 1);
+            VoiceFiles.Play(voice);
             if (RobotTalk.Instance == null || i < 0 || i >= Names.Length) return;
-            RobotTalk.Instance.ShowLine("한서진", Names[i], 5f);
+            RobotTalk.Instance.ShowLine("한서진", Names[i], Mathf.Max(5f, VoiceFiles.Seconds(voice)));
             if (NameScenes[i] != null) StartCoroutine(Later(5.3f, "", NameScenes[i], 5f));
             if (i == 0) MemoryVisual.Schedule(new System.Collections.Generic.List<(string[] keys, float start, float dur)> { (new[] { "ch10_photo" }, 5.3f, 5f) }); // 돌려 든 사진
             if (i == 1)
