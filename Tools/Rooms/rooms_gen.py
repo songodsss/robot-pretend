@@ -1171,7 +1171,8 @@ def cage():
                box((1.0, 1.1, z + 0.47), (0.9, 1.9, 0.06), "OffWhite"), box((0.53, 1.1, z), (0.04, 1.9, 0.88), "BlurGlass", col=False),
                box((0.9, 2.02, z), (0.5, 0.03, 0.7), "BulbGlow", col=False),                                   # 안쪽 따뜻한 불빛
                box((1.0, 4.1, z), (0.04, 3.7, 0.04), "CyanGlow", col=False)]                                     # 천장으로 가는 선
-        it += [sign(f"U-{n:02d}", (0.46, 2.4, z), 270, 0.03, (0.75, 0.95, 1.0))]
+        it += [sign(f"U-{n:02d}", (0.46, 2.4, z), 270, 0.03, (0.75, 0.95, 1.0)),
+               box((0.47, 2.4, z - 0.36), (0.03, 0.06, 0.06), "CyanGlow", col=False, name="BreathLamp")]   # 숨 쉬는 속도로 깜빡이는 불 (BreathLight)
     # ---- 숙소 (북쪽): 2층 침대 3줄 × 4
     for row in range(3):
         for col in range(4):
