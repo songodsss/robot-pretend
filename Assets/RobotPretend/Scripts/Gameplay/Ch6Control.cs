@@ -269,13 +269,13 @@ namespace RobotPretend
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_PlayStart.Value) / playSeconds);
                 string[] parts = { "#1 \"일, 팔, 공, 공\"", "#2 \"준비, ...땅\"", "#3 \"꼬마야, 꼬마야, 뒤를 돌아라\"", "#5 \"톡톡, 톡, 톡톡\"" };
                 string now = parts[Mathf.Min(3, (int)(t * 4f))];
-                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"금고에 기록 조각 재생 중: {now}", m_Style);
+                Lang.Label(new Rect(x, 620 * ui, w, 36 * ui), $"금고에 기록 조각 재생 중: {now}", m_Style);
                 GUI.Box(new Rect(x + w * 0.2f, 660 * ui, w * 0.6f * t, 10 * ui), GUIContent.none);
             }
             if (m_VaultOpen.Value)
             {
                 GUI.color = new Color(1f, 0.4f, 0.3f);
-                GUI.Label(new Rect(x, 110 * ui, w, 36 * ui), (pushBackInside != null ? "경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지" : "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요"), m_Style);
+                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), (pushBackInside != null ? "경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지" : "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요"), m_Style);
                 GUI.color = Color.white;
             }
             else if (InGate(me.transform.position + me.transform.forward * 2f) || (gateZone != null && Vector3.Distance(me.transform.position, gateZone.position) < 5f))
@@ -283,7 +283,7 @@ namespace RobotPretend
                 string s = QueueTime ? "<color=#66ff88>기록 운반 시간: 지금은 검문소를 지나갈 수 있어요</color>"
                     : me.IsDisguised ? "<color=#7fffd4>스캔 위장 중: 정상 유닛으로 찍혀요</color>"
                     : "검문소: 기록 운반 시간(운반 교대)에만 통과 · 스캔 위장(X)이면 언제든";
-                GUI.Label(new Rect(x, 150 * ui, w, 36 * ui), s, m_Style);
+                Lang.Label(new Rect(x, 150 * ui, w, 36 * ui), s, m_Style);
             }
         }
     }

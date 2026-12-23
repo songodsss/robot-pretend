@@ -215,12 +215,12 @@ namespace RobotPretend
             if (m_AuthStart.Value >= 0 && !m_SealOpen.Value)
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_AuthStart.Value) / authSeconds);
-                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"음성 원본 릴 재생 · 인증 중 {Mathf.RoundToInt(t * 100f)}%", m_Style);
+                Lang.Label(new Rect(x, 620 * ui, w, 36 * ui), $"음성 원본 릴 재생 · 인증 중 {Mathf.RoundToInt(t * 100f)}%", m_Style);
             }
             if (m_Twist.Value)
             {
                 GUI.color = new Color(1f, 0.35f, 0.3f);
-                GUI.Label(new Rect(x, 110 * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
+                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
                 GUI.color = Color.white;
             }
         }

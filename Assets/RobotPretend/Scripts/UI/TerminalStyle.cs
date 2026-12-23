@@ -46,10 +46,13 @@ namespace RobotPretend
             GUI.DrawTexture(new Rect(r.xMax - 2, r.y, 2, r.height), s_Border);
         }
 
-        public static void Text(Rect r, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
+        /// <summary>translate = false: 지금 언어로 바꾸지 않고 적힌 그대로 (언어 고르기 화면).</summary>
+        public static void Text(Rect r, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool translate = true)
         {
             Init();
+            if (translate) text = Lang.T(text);
             s_Text.fontSize = size;
+            s_Text.fontSize = Lang.FitSize(r, text, s_Text);
             s_Text.alignment = anchor;
             // 글자 그림자: 밝은 배경이나 지직거림 위에서도 잘 읽히게 (색 태그는 빼고 검게 한 번 먼저)
             if (!string.IsNullOrEmpty(text))
@@ -63,15 +66,17 @@ namespace RobotPretend
         }
 
         /// <summary>단말기 메뉴 한 줄. 마우스를 올리면 밝아지고 "▶"가 붙는다.</summary>
-        public static bool Item(Rect r, string text, bool enabled = true, string note = null)
+        public static bool Item(Rect r, string text, bool enabled = true, string note = null, bool translate = true)
         {
             Init();
+            if (translate) { text = Lang.T(text); note = Lang.T(note); }
             s_Button.fontSize = 28;
             bool hover = enabled && r.Contains(Event.current.mousePosition);
             Color c = !enabled ? Dim : hover ? Amber : Green;
             s_Button.normal.textColor = c;
             s_Button.hover.textColor = c;
             string label = (hover ? "▶ " : "   ") + text + (note != null ? $"  <size=18><color=#{ColorUtility.ToHtmlStringRGB(Dim)}>{note}</color></size>" : "");
+            s_Button.fontSize = Lang.FitSize(new Rect(r.x, r.y, r.width - 24f, r.height), label, s_Button);
             bool was = GUI.enabled;
             GUI.enabled = enabled;
             bool clicked = GUI.Button(r, label, s_Button);

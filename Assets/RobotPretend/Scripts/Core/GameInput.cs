@@ -112,20 +112,24 @@ namespace RobotPretend
         public static string Label(Act a) => Label(Get(a));
 
         static int s_LocVersion = -1;
+        static bool s_LocEnglish;
         static System.Text.RegularExpressions.Regex s_LocRegex;
         static System.Collections.Generic.Dictionary<string, string> s_LocMap;
 
         /// <summary>
-        /// 화면 글자에 쓰인 기본 키 이름(F, Shift, Q→E→Q 등)을 지금 바꾼 키 이름으로 바꾼다. 안 바꿨으면 그대로.
+        /// 지금 언어로 바꾸고(Lang), 화면 글자에 쓰인 기본 키 이름(F, Shift, Q→E→Q 등)을 지금 바꾼 키 이름으로 바꾼다. 안 바꿨으면 그대로.
         /// 영어 글자나 숫자에 붙어 있으면 건드리지 않는다 (U-07 같은 이름은 안전).
         /// </summary>
         public static string Localize(string text)
         {
+            text = Lang.T(text);
             if (string.IsNullOrEmpty(text)) return text;
             var b = Binds;
-            if (s_LocVersion != s_Version)
+            bool english = Lang.IsEnglish;
+            if (s_LocVersion != s_Version || s_LocEnglish != english)
             {
                 s_LocVersion = s_Version;
+                s_LocEnglish = english;
                 s_LocMap = new System.Collections.Generic.Dictionary<string, string>();
                 for (int i = 0; i < Acts.Length; i++)
                 {
@@ -140,7 +144,13 @@ namespace RobotPretend
                 {
                     var keys = new System.Collections.Generic.List<string>(s_LocMap.Keys);
                     keys.Sort((x, y) => y.Length.CompareTo(x.Length));
-                    for (int i = 0; i < keys.Count; i++) keys[i] = System.Text.RegularExpressions.Regex.Escape(keys[i]);
+                    for (int i = 0; i < keys.Count; i++)
+                    {
+                        string k = System.Text.RegularExpressions.Regex.Escape(keys[i]);
+                        // 영어의 A와 I는 보통 낱말이라, [I] · (I) · A/D · 도움말의 "I  설명"처럼 키로 적힌 것만 바꾼다
+                        if (english && (k == "A" || k == "I")) k = $"(?<=[\\[(/]){k}(?=[\\])]|  )|{k}(?=/|  )";
+                        keys[i] = k;
+                    }
                     s_LocRegex = new System.Text.RegularExpressions.Regex("(?<![A-Za-z0-9\\-])(" + string.Join("|", keys) + ")(?![A-Za-z0-9\\-])");
                 }
             }

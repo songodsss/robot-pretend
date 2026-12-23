@@ -404,34 +404,34 @@ namespace RobotPretend
             if (detained && m_Phase.Value == 1)
             {
                 GUI.color = new Color(1f, 0.55f, 0.45f);
-                GUI.Label(new Rect(x, 150 * ui, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
-                GUI.Label(new Rect(x, 190 * ui, w, 60 * ui), CodeText, m_Big);
+                Lang.Label(new Rect(x, 150 * ui, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
+                Lang.Label(new Rect(x, 190 * ui, w, 60 * ui), CodeText, m_Big);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, 252 * ui, w, 60 * ui), GameInput.Localize("동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요"), m_Style);
+                Lang.Label(new Rect(x, 252 * ui, w, 60 * ui), GameInput.Localize("동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요"), m_Style);
             }
             else if (m_CodeRevealedHere && !GateOpen && Near(console, me.transform.position))
             {
-                GUI.Label(new Rect(x, 190 * ui, w, 40 * ui), "관제 콘솔 · 스캔 게이트 암호", m_Style);
-                GUI.Label(new Rect(x, 230 * ui, w, 60 * ui), CodeText, m_Big);
+                Lang.Label(new Rect(x, 190 * ui, w, 40 * ui), "관제 콘솔 · 스캔 게이트 암호", m_Style);
+                Lang.Label(new Rect(x, 230 * ui, w, 60 * ui), CodeText, m_Big);
             }
 
             if (m_Entering)
             {
                 string shown = m_Typed.PadRight(4, '_');
-                GUI.Label(new Rect(x, 620 * ui, w, 40 * ui), "스캔 게이트 암호 (1~4 누르기)", m_Style);
-                GUI.Label(new Rect(x, 660 * ui, w, 60 * ui), string.Join(" ", shown.ToCharArray()), m_Big);
+                Lang.Label(new Rect(x, 620 * ui, w, 40 * ui), "스캔 게이트 암호 (1~4 누르기)", m_Style);
+                Lang.Label(new Rect(x, 660 * ui, w, 60 * ui), string.Join(" ", shown.ToCharArray()), m_Big);
             }
 
             if (CamerasFrozen)
             {
                 float left = (float)(m_FreezeUntil.Value - GameClock.Now);
                 GUI.color = new Color(0.5f, 0.95f, 1f);
-                GUI.Label(new Rect(x, 110 * ui, w, 36 * ui), $"카메라 정지 {Mathf.CeilToInt(left)}초", m_Style);
+                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), $"카메라 정지 {Mathf.CeilToInt(left)}초", m_Style);
                 GUI.color = Color.white;
             }
 
             if (m_Flash != null && Time.time < m_FlashUntil)
-                GUI.Label(new Rect(x, 720 * ui, w, 40 * ui), m_Flash, m_Style);
+                Lang.Label(new Rect(x, 720 * ui, w, 40 * ui), m_Flash, m_Style);
         }
     }
 }

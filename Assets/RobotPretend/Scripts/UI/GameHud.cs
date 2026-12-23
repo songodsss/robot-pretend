@@ -118,7 +118,8 @@ namespace RobotPretend
                 bool open = m_ObjOpen || Time.time < m_ObjPeekUntil;
                 string objective = open ? ExpandedObjective(fullObjective) : CollapsedObjective(fullObjective);
                 const float panelW = 760f, fs = 16f, lh = 22f;
-                int objLines = CountLines(objective, 48);
+                objective = Lang.T(objective); // 접고 펴는 셈은 한국어 글로 하고, 그다음에 바꾼다
+                int objLines = CountLines(objective, Lang.IsEnglish ? 88 : 48);
                 float objH = objLines * lh + 4f;
                 float px = w / 2 - panelW / 2;
                 ConnectionMenu.PanelBox(new Rect(px, 10, panelW, 58 + objH + 22));
@@ -386,6 +387,7 @@ namespace RobotPretend
         static GUIStyle s_Measure;
         void DrawInteractPrompt(float w, string hint)
         {
+            hint = Lang.T(hint);
             string[] lines = hint.Split('\n');
             // 글 길이에 맞춰 칸 높이를 잰다 (두 줄로 넘어가도 잘리지 않게)
             if (s_Measure == null) s_Measure = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };

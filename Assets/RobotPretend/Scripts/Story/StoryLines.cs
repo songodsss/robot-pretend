@@ -185,10 +185,10 @@ namespace RobotPretend
                 if (i < 0 || i >= Cookie.Length) return;
                 var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true, richText = true };
                 style.normal.textColor = new Color(0.92f, 0.92f, 0.92f, a);
-                string line = Cookie[i];
+                string line = Lang.T(Cookie[i]);
                 int dot = line.IndexOf(" · ");
                 if (dot > 0 && !line.StartsWith("(")) line = $"<color=#9fe8ff>{line.Substring(0, dot)}</color>\n{line.Substring(dot + 3)}";
-                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.4f, Screen.width * 0.7f, 140), line, style);
+                Lang.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.4f, Screen.width * 0.7f, 140), line, style);
             }
         }
     }

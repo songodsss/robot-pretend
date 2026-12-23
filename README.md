@@ -15,6 +15,11 @@
 
 켜지는 것: Forward+ 렌더링(불빛 수 제한 없음), SSAO(구석 그림자), ACES 톤매핑, 빛 번짐, 색 보정, 비네트. 설정 파일은 `Assets/RobotPretend/Settings/`에 생겨요. 후처리 값은 `PostFX_Factory.asset`에서 바꾸면 돼요.
 
+## 언어 (한국어 / 영어)
+
+게임을 처음 켜면 언어를 고르고, 나중에는 타이틀 메뉴의 **Language**에서 바꿔요. 사람마다 따로라서 한 방에서 한국어와 영어를 섞어 써도 돼요.
+코드에는 한국어를 그대로 쓰고, 영어는 `Assets/RobotPretend/Resources/Lang/en.txt`에 `한국어[탭]영어`로 적어요. 한국어 문장을 넣거나 고친 뒤에는 `python3 Tools/check_lang.py`로 빠진 번역을 찾아요.
+
 ## PC에서 처음 여는 방법 (한 번만 하면 됨)
 
 ### 1. 프로그램 설치

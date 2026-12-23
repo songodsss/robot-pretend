@@ -11,6 +11,7 @@ namespace RobotPretend
     ///   ch2_e_log2 = 음성 기록 #2 (계단실 층계참, 대시)
     ///   ch1_e_log1b = 숨은 기록 1-B
     ///   (확장자는 .wav, .mp3, .ogg 아무거나)
+    /// 영어 목소리는 Voice/en/ 폴더에 같은 이름으로 넣는다. 영어로 하는데 영어 파일이 없으면 한국어 목소리 대신 자막만 나온다.
     /// 파일이 없으면 지금처럼 효과음 + 자막만 나온다.
     ///
     /// 오래된 녹음기 소리처럼 들리게 잡음과 좁은 음역 필터를 살짝 씌운다 (radioFilter).
@@ -23,9 +24,10 @@ namespace RobotPretend
         public static AudioClip Find(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            if (s_Cache.TryGetValue(id, out var c)) return c;
-            c = Resources.Load<AudioClip>("Voice/" + id);
-            s_Cache[id] = c;
+            string path = (Lang.IsEnglish ? "Voice/en/" : "Voice/") + id;
+            if (s_Cache.TryGetValue(path, out var c)) return c;
+            c = Resources.Load<AudioClip>(path);
+            s_Cache[path] = c;
             return c;
         }
 
