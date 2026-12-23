@@ -1637,3 +1637,9 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 {0} {1:d}곳을 모두 켜면 {2} ({3}/{4})	Turn on all {1} switches like the {0} and {2} ({3}/{4})
 {0} {1:d}곳을 {2}초 안에 함께 켜면 {3} ({4}/{5})	Turn on {1} switches like the {0} within {2} s of each other and {3} ({4}/{5})
 {0}월 {1}일 {2}	{0}/{1} {2}
+시야 보조 장치 연결됨\n작업 대상 표시: 켜짐	Vision assist connected\nWork target markers: ON
+로봇의 눈은 쓸 수 있는 물건을 표시해 줘요\n청록 괄호가 뜬 물건을 바라보세요	Your robot eyes mark things you can use\nLook at something with cyan brackets
+청록 괄호 = 지금 쓸 수 있어요\n회색 점선과 자물쇠 = 아직 못 써요. 필요한 것이 옆에 나와요	Cyan brackets = ready to use\nGray dashes and a lock = not yet. What you need is shown beside it
+단서와 비밀 길은 표시되지 않아요. 직접 찾아야 해요	Clues and secret paths are never marked. Find them yourself
+시야 갱신: 숨을 수 있는 칸이 표시돼요	Vision updated: hiding spots are now marked
+시야 갱신: 나를 쫓는 경비의 방향이 화면 가장자리에 떠요	Vision updated: guards chasing you show at the edge of the screen

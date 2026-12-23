@@ -226,7 +226,7 @@ namespace RobotPretend
                 float sc = Screen.height / 1080f;
                 var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(22 * sc), richText = true };
                 st.normal.textColor = new Color(0.4f, 0.93f, 1f);
-                GUI.Label(new Rect(0, Screen.height * 0.18f, Screen.width, 40 * sc), s_Toast, st);
+                Lang.Label(new Rect(0, Screen.height * 0.18f, Screen.width, 40 * sc), s_Toast, st);
             }
             if (m_Shown.Count == 0) return;
             var cam = Camera.main;
