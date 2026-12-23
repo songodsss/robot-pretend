@@ -551,6 +551,23 @@ namespace RobotPretend.EditorTools
             PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
             Sign("깨어난 우리의 기지", h.FromCorner(9f, 13.8f, 3.4f), 180f, new Color(1f, 0.75f, 0.4f), B);
 
+            // 챕터 4: 무전기 곁에 처음 가면 깨어난 이유 (한서진이 업데이트 파일에 숨긴 녹음 조각)
+            var wake = Clue("ch4_wake", "깨어난 이유", false, ClueTrigger.Mode.Proximity, h.FromCorner(15.0f, 4.6f, 1.2f), 3f);
+            wake.transform.SetParent(B, true);
+            wake.chapter = 4;
+            wake.speaker = "한서진";
+            wake.place = "비밀기지 · 무전기 앞";
+            wake.sound = ClueTrigger.Sound.Recorder;
+            wake.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "어떻게 깨어났는지 궁금했지. 내가 해 둔 거야.",
+                "사람을 깨우는 녹음을 하나 만들었어. 딱 한마디야. 그걸 잘게 잘라서 업데이트 파일에 숨겼어. 오르도한테는 그냥 오류로 보여.",
+                "조각만 들어도 가끔 깨는 사람이 있어. 언제 누가 깰지는 나도 몰라.",
+                "너보다 먼저 깬 사람도 있었을 거야. 못 버텼으면, 기록엔 그냥 고장이라고 남았겠지.",
+                "무슨 말인지는 다 모으면 알게 돼. 별말 아니야. 매일 하던 말이야.",
+            };
+
             // 반전 뒤 쉬는 거점: 충전기 두 대 (북쪽 벽 양 끝)
             ChargingStation(h.FromCorner(1.0f, 12.6f), 90f);
             ChargingStation(h.FromCorner(17.0f, 12.6f), -90f);
@@ -985,11 +1002,11 @@ namespace RobotPretend.EditorTools
             knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 북쪽 보급실 쪽이다.)" };
 
             var hideTrace = Clue("ch1_i_trace", "보급실 문의 잠금쇠", false, ClueTrigger.Mode.Look, sup.FromCorner(3f, 1.2f, 1.1f), 1f);
-            hideTrace.place = "보급실 · 문 안쪽과 선반 뒤";
+            hideTrace.place = "보급실 · 문 안쪽과 구석";
             hideTrace.lookDistance = 5f;
             hideTrace.lookAngle = 15f;
             hideTrace.lookSeconds = 2f;
-            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(문 안쪽에 손톱으로 그은 글씨. '두 번.')", "(선반 뒤 바닥에 누가 웅크렸던 자국이 네 개 남아 있다.)" };
+            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(문 안쪽에 손톱으로 그은 글씨. '두 번.')", "(선반 뒤, 문 옆, 상자 사이, 구석. 누가 웅크렸던 자국이 네 군데 남아 있다.)" };
 
             var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, sup.FromCorner(14.4f, 10.4f, 0.08f), 1f);
             vent.place = "보급실 · 바닥 환기구";
@@ -2005,7 +2022,7 @@ namespace RobotPretend.EditorTools
             convRec.chapter = ch;
             convRec.speaker = "보관소 기록";
             convRec.place = "기록 보관소 · 색인 단말기 옆";
-            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
+            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
 
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;
@@ -2050,7 +2067,7 @@ namespace RobotPretend.EditorTools
                 "(톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.",
                 "지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.",
                 "오르도가 묻더라. 왜 다리만 바꾸냐고.",
-                "'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 방송에 넣었어. 듣다 보면 다들 스스로 줄을 서.",
+                "'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 사람을 의자에 앉혀 놓고, 그 말만 계속 들려줘. 그러고 나면 방송만 나와도 줄을 서.",
                 "어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.",
                 "박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 다리까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.",
             };
@@ -2209,6 +2226,31 @@ namespace RobotPretend.EditorTools
             };
             Box("Chair", lab.FromCorner(7.3f, 1.4f, 0.5f), new Vector3(0.6f, 1f, 0.6f), "BlackRubber", chair.transform);
             Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);
+
+            // 책상 끝에 세워 둔 작은 로봇 다리 한 쌍 (지우 것)
+            var legs = Clue("ch7_e_legs", "지우의 로봇 다리", true, ClueTrigger.Mode.Interact, lab.FromCorner(6.3f, 1.2f, 1.15f), 1.8f);
+            legs.chapter = ch;
+            legs.place = "연구실 · 책상 끝";
+            legs.speaker = "한서진";
+            legs.sound = ClueTrigger.Sound.Recorder;
+            legs.interactVerb = "다리 살펴보기";
+            legs.lines = new[]
+            {
+                "(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)",
+                "(톡, 톡, 톡)",
+                "지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.",
+                "수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.",
+                "오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 네 번호가 적힌 캡슐을 봐도, 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.",
+                "집에 가고 싶어야 스스로 깨. 내가 고른 한마디도, 그래서 그 말이야.",
+            };
+            foreach (float dz in new[] { -0.09f, 0.09f })
+            {
+                Box("LegThigh", lab.FromCorner(6.3f, 1.2f + dz, 1.27f), new Vector3(0.07f, 0.17f, 0.07f), "OffWhite", legs.transform, false);
+                Box("LegKnee", lab.FromCorner(6.3f, 1.2f + dz, 1.17f), new Vector3(0.08f, 0.04f, 0.08f), "DarkSteel", legs.transform, false);
+                Box("LegShin", lab.FromCorner(6.3f, 1.2f + dz, 1.06f), new Vector3(0.06f, 0.17f, 0.06f), "OffWhite", legs.transform, false);
+                Box("LegFoot", lab.FromCorner(6.33f, 1.2f + dz, 0.93f), new Vector3(0.12f, 0.04f, 0.08f), "DarkSteel", legs.transform, false);
+            }
+            Box("LegTag", lab.FromCorner(6.24f, 1.2f, 1.3f), new Vector3(0.01f, 0.05f, 0.12f), "OffWhite", legs.transform, false);
             var monClue = Clue("ch7_d_monitor", "깜빡이는 모니터", false, ClueTrigger.Mode.Look, lab.FromCorner(12f, 15.7f, 3.2f), 1f);
             monClue.chapter = ch;
             monClue.place = "연구실 · 북쪽 큰 화면";
@@ -2276,6 +2318,14 @@ namespace RobotPretend.EditorTools
             L.SetParent(s_Level, false);
 
             // 수용소 관찰 복도 (지도 PR 115): 처음으로 유리 너머 인간 수용소를 보는 장면 (대사는 임시 문구)
+            // 수면 캡슐 번호 옆 불: 숨 쉬는 속도로 깜빡인다
+            var cageRoom = R("cage");
+            if (cageRoom != null)
+            {
+                foreach (var t in cageRoom.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "BreathLamp") t.gameObject.isStatic = false;
+                if (cageRoom.GetComponent<BreathLight>() == null) cageRoom.gameObject.AddComponent<BreathLight>();
+            }
             var camp = R("pass_camp_view");
             if (camp != null)
             {
@@ -2284,8 +2334,9 @@ namespace RobotPretend.EditorTools
                 view.place = "지하 2층 · 수용소 관찰 복도";
                 view.lines = new[]
                 {
-                    "(긴 유리창 너머로 사람들이 줄지어 앉아 있다. 아무도 고개를 들지 않는다.)",
-                    "(우리도 저기 있었다. 기억은 안 나지만, 몸이 안다.)",
+                    "(긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)",
+                    "(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)",
+                    "(번호 옆 불빛이 천천히 깜빡인다. 숨 쉬는 속도다. ...내가 자고 있다.)",
                 };
             }
             var ordoRed = new Color(1f, 0.2f, 0.15f);
@@ -2347,7 +2398,7 @@ namespace RobotPretend.EditorTools
             var rackInfo = Clue("ch8_e_racks", "서버 랙 냉각 주기", true, ClueTrigger.Mode.Proximity, srv.FromCorner(12f, 6.5f, 1f), 3f);
             rackInfo.chapter = ch;
             rackInfo.place = "중앙 서버실 · 랙 사이";
-            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)" };
+            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)", "(안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)" };
             var cable = Clue("ch8_f_cable", "빨간 케이블 다발", false, ClueTrigger.Mode.Look, srv.FromCorner(23.5f, 10.8f, 0.1f), 1f);
             cable.chapter = ch;
             cable.place = "중앙 서버실 · 동쪽 문";

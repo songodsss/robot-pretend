@@ -463,6 +463,17 @@ namespace RobotPretend.EditorTools
             }, false, true);
         }
 
+        /// <summary>수면 캡슐 앞 유리 전체를 흐리게: 뿌옇게 번진 얼룩 무늬 (밖에서 안이 보이지 않는다).</summary>
+        public static Texture2D BlurGlass()
+        {
+            return MakeTex("BlurGlass", 128, (u, v) =>
+            {
+                float n = Mathf.PerlinNoise(u * 3.1f + 11f, v * 3.1f + 5f) * 0.6f + Mathf.PerlinNoise(u * 7.3f + 2f, v * 7.3f + 9f) * 0.4f;
+                float g = 0.80f + n * 0.12f;
+                return new Color(g, g + 0.03f, g + 0.05f, 0.95f + n * 0.05f); // 밖에서 안이 보이지 않게 거의 불투명
+            }, true);
+        }
+
         static Texture2D MakeTex(string name, int size, System.Func<float, float, Color> f, bool alpha, bool srgb = false)
         {
             string path = $"{Dir}/{name}.png";

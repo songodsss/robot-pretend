@@ -1158,10 +1158,21 @@ def cage():
             x, z = 2.2 + col * 2.0, 4.5 + row * 2.0
             it += [box((x, 0.45, z), (0.6, 0.08, 0.6), "DarkSteel", name="Chair"), box((x, 0.85, z + 0.28), (0.6, 0.8, 0.06), "DarkSteel", col=False),
                    box((x, 0.22, z), (0.08, 0.45, 0.08), "PipeGray", col=False)]
-            if (row + col) % 2 == 0:
+            if (row + col) % 2 == 0 and col > 0:   # 맨 서쪽 줄은 비운다 (유리 너머 캡슐 줄이 보이게)
                 it += human(x, z, 180, "sit", 0.05) + [box((x, 1.38, z), (0.32, 0.06, 0.08), "DarkSteel", col=False, name="Headset"),
                                                       box((x, 1.3, z - 0.12), (0.2, 0.04, 0.02), "RedGlow", col=False)]
     it += [light((6.2, 4.5, 6), (1, .5, .45), 10, 0.8)]
+    # ---- 수면 캡슐 줄 (서쪽 유리 바로 안): 로봇이 된 사람들의 진짜 몸이 자고 있다. 관찰 복도에서 보인다 (챕터 8)
+    # 밖에서 안을 볼 수 없는 뿌연 유리 (은률 2026-12-23): 안쪽 불빛만 번져 보인다
+    zs = [1.4 + i * 1.4 for i in range(8)] + [15.4 + i * 1.4 for i in range(9)]
+    for n, z in zip(range(3, 37, 2), zs):
+        it += [box((1.0, 0.08, z), (1.0, 0.16, 1.0), "DarkSteel", name="SleepCapsule"), box((1.0, 2.15, z), (1.0, 0.2, 1.0), "OffWhite", col=False),
+               box((1.45, 1.1, z), (0.1, 1.9, 1.0), "OffWhite"), box((1.0, 1.1, z - 0.47), (0.9, 1.9, 0.06), "OffWhite"),
+               box((1.0, 1.1, z + 0.47), (0.9, 1.9, 0.06), "OffWhite"), box((0.53, 1.1, z), (0.04, 1.9, 0.88), "BlurGlass", col=False),
+               box((0.9, 2.02, z), (0.5, 0.03, 0.7), "BulbGlow", col=False),                                   # 안쪽 따뜻한 불빛
+               box((1.0, 4.1, z), (0.04, 3.7, 0.04), "CyanGlow", col=False)]                                     # 천장으로 가는 선
+        it += [sign(f"U-{n:02d}", (0.46, 2.4, z), 270, 0.03, (0.75, 0.95, 1.0)),
+               box((0.47, 2.4, z - 0.36), (0.03, 0.06, 0.06), "CyanGlow", col=False, name="BreathLamp")]   # 숨 쉬는 속도로 깜빡이는 불 (BreathLight)
     # ---- 숙소 (북쪽): 2층 침대 3줄 × 4
     for row in range(3):
         for col in range(4):

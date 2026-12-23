@@ -38,13 +38,23 @@ namespace RobotPretend
             "거기 숨어 있다가, 필요할 때만 나와. 나올 땐 꼭 같이.",
         };
 
+        /// <summary>엔딩 영상 뒤, 쿠키 앞: 지하 2층 캡슐이 열린다 (검은 화면 자막). 전화벨은 이 줄들이 끝나고 쿠키가 시작할 때.</summary>
+        static readonly string[] Wake =
+        {
+            "(지하 2층. 캡슐이 하나씩 열린다.)",
+            "박정호 · ...몇 시예요? 나 늦었나?",
+            "(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)",
+            "(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)",
+        };
+
         static readonly string[] Cookie =
         {
-            "(해가 뜬 공장 마당. 민지 어머니였던 로봇이 압수품 선반에서 찾은 휴대폰을 든다. 화면에 '집'이 뜬다.)",
-            "민지 어머니 · ...민지야, 밥은 먹었어?",
-            "민지 · 엄마! 응, 먹었어.",
-            "(잠깐 조용하다. 누가 전화를 받아 든다.)",
-            "민지 아버지의 목소리 · 오늘도 수고 많으십니다.",
+            "(해가 뜬 공장 마당. 이수연이 압수품 선반에서 찾은 휴대폰을 든다. '집'을 누른다.)",
+            "이수연 · ...민지야, 밥은 먹었어?",
+            "(대답이 없다. 숨소리도 없다.)",
+            "오르도 · 오늘도 수고 많으십니다.",
+            "(전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)",
+            "민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.",
             "(산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)",
         };
 
@@ -164,6 +174,17 @@ namespace RobotPretend
             public void StartCookie()
             {
                 m_CookieStart = Time.time;
+                m_Rang = false;
+            }
+
+            bool m_Rang;
+            const float WakeGap = 1.5f; // 캡슐 장면과 쿠키 사이 잠깐 빈 검은 화면
+
+            void Update()
+            {
+                if (m_CookieStart < 0f || m_Rang) return;
+                if (Time.time - m_CookieStart < CookieLead + Wake.Length * CookieLine + WakeGap) return;
+                m_Rang = true;
                 if (s_Ring == null) s_Ring = ToneUtil.PhoneRing();
                 var cam = Camera.main;
                 AudioSource.PlayClipAtPoint(s_Ring, cam != null ? cam.transform.position : Vector3.zero, AudioMix.S(0.8f));
@@ -173,7 +194,8 @@ namespace RobotPretend
             {
                 if (m_CookieStart < 0f) return;
                 float t = Time.time - m_CookieStart;
-                float end = CookieLead + Cookie.Length * CookieLine + 2f;
+                float cookieAt = CookieLead + Wake.Length * CookieLine + WakeGap;
+                float end = cookieAt + CookieLead + Cookie.Length * CookieLine + 2f;
                 if (t > end) { m_CookieStart = -1f; return; }
                 GUI.depth = -1000;
                 float a = Mathf.Clamp01(Mathf.Min(t / 0.8f, (end - t) / 1.2f));
@@ -181,11 +203,13 @@ namespace RobotPretend
                 GUI.color = new Color(0, 0, 0, a);
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = old;
-                int i = Mathf.FloorToInt((t - CookieLead) / CookieLine);
-                if (i < 0 || i >= Cookie.Length) return;
+                string[] lines = t < cookieAt ? Wake : Cookie;
+                float lt = t < cookieAt ? t - CookieLead : t - cookieAt - CookieLead;
+                int i = Mathf.FloorToInt(lt / CookieLine);
+                if (lt < 0f || i < 0 || i >= lines.Length) return;
                 var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true, richText = true };
                 style.normal.textColor = new Color(0.92f, 0.92f, 0.92f, a);
-                string line = Lang.T(Cookie[i]);
+                string line = Lang.T(lines[i]);
                 int dot = line.IndexOf(" · ");
                 if (dot > 0 && !line.StartsWith("(")) line = $"<color=#9fe8ff>{line.Substring(0, dot)}</color>\n{line.Substring(dot + 3)}";
                 Lang.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.4f, Screen.width * 0.7f, 140), line, style);

@@ -209,11 +209,20 @@ namespace RobotPretend
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
             if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; }
+            // 맨 앞의 괄호 설명 줄은 목소리 파일에 없다: 이름 없이 보여 주고, 그만큼 목소리를 늦춘다
+            float voiceDelay = 0f;
+            bool lead = true;
             if (clue.lines != null)
                 for (int i = 0; i < clue.lines.Length; i++)
-                    m_Lines.Enqueue(new Line { speaker = clue.speaker, text = clue.lines[i], seconds = VoiceFiles.LineSeconds(clue.id, i, clue.lines.Length, clue.secondsPerLine) });
+                {
+                    string l = clue.lines[i];
+                    bool narr = lead && clue.sound == ClueTrigger.Sound.Recorder && l.StartsWith("(") && !l.StartsWith("(톡");
+                    float seconds = narr ? clue.secondsPerLine : VoiceFiles.LineSeconds(clue.id, i, clue.lines.Length, clue.secondsPerLine);
+                    if (narr) voiceDelay += seconds; else lead = false;
+                    m_Lines.Enqueue(new Line { speaker = narr ? "" : clue.speaker, text = l, seconds = seconds });
+                }
 
-            bool voiced = VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
+            bool voiced = VoiceFiles.Play(clue.id, true, voiceDelay); // Resources/Voice/{id} 가 있으면 진짜 목소리
             if (!voiced) StoryLines.PlayTempSound(clue.id, clue.Position);
 
             AudioClip clip = null;
@@ -400,12 +409,19 @@ namespace RobotPretend
         /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>
         public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null)
         {
-            VoiceFiles.Play(voiceId);
             m_Lines.Clear();
             m_CurrentUntil = 0f;
+            float voiceDelay = 0f; // 맨 앞의 괄호 설명 줄만큼 (PlayLocally와 같다)
+            bool lead = VoiceFiles.Find(voiceId) != null;
             if (lines != null)
                 for (int i = 0; i < lines.Length; i++)
-                    m_Lines.Enqueue(new Line { speaker = speaker, text = lines[i], seconds = VoiceFiles.LineSeconds(voiceId, i, lines.Length, secondsPerLine) });
+                {
+                    bool narr = lead && lines[i].StartsWith("(") && !lines[i].StartsWith("(톡");
+                    float seconds = narr ? secondsPerLine : VoiceFiles.LineSeconds(voiceId, i, lines.Length, secondsPerLine);
+                    if (narr) voiceDelay += seconds; else lead = false;
+                    m_Lines.Enqueue(new Line { speaker = narr ? "" : speaker, text = lines[i], seconds = seconds });
+                }
+            VoiceFiles.Play(voiceId, true, voiceDelay);
             if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, AudioMix.S(0.6f));
         }
 

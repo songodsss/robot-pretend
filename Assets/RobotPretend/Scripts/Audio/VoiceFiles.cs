@@ -35,7 +35,7 @@ namespace RobotPretend
         public static float Seconds(string id) { var c = Find(id); return c != null ? c.length : 0f; }
 
         /// <summary>목소리 파일이 있으면 재생하고 true.</summary>
-        public static bool Play(string id, bool radioFilter = true)
+        public static bool Play(string id, bool radioFilter = true, float delay = 0f)
         {
             var clip = Find(id);
             if (clip == null) return false;
@@ -57,7 +57,7 @@ namespace RobotPretend
             s_Source.Stop();
             s_Source.clip = clip;
             s_Source.volume = AudioMix.Voice;
-            s_Source.Play();
+            if (delay > 0f) s_Source.PlayDelayed(delay); else s_Source.Play();
             return true;
         }
 

@@ -359,7 +359,12 @@ namespace RobotPretend
                 s += DockOpen ? "\n적재대 문이 열려 있어요!" : "\n적재대 문이 닫혀 있어요. 보관실 남쪽 문 옆 콘솔 곁에 서 있으면 열려요";
                 return s;
             }
-            if (chapter >= 3) return c.GenericObjective(chapter);
+            if (chapter >= 3)
+            {
+                string g = c.GenericObjective(chapter);
+                if (chapter == 4 && !ClueDirector.IsFoundId("ch4_wake")) g += "\n<color=#aaaaaa>(선택) 비밀기지 무전기 듣기</color>";
+                return g;
+            }
             return "";
         }
 
