@@ -184,7 +184,10 @@ namespace RobotPretend
             if (ShouldRescue()) { Set(Task.Rescue); if (before != Task.Rescue) CoopBots.Say(m_Me, Pick("누가 잡혔어. 내가 풀러 갈게", "구속실 갈게. 버텨")); return; }
             // 2. 점호
             bool fugitive = ChapterDirector.Fugitive; // 반전 뒤: 점호도 작업대도 없다
-            if (!fugitive && d.CurrentBlock == WorkSchedule.Block.RollCall) { DropIfCarrying(); Set(Task.RollCall); return; }
+            // 점호 50초 전부터 미리 줄로 간다 (점호는 30초뿐이라 멀리 있으면 늦는다)
+            bool callSoon = d.CurrentBlock == WorkSchedule.Block.RollCall
+                || (d.CurrentBlock == WorkSchedule.Block.Charging && d.SecondsToNextBlock < 50f + m_Reaction * 10f);
+            if (!fugitive && callSoon && RollCallZone.AnyActive) { DropIfCarrying(); Set(Task.RollCall); return; }
             // 3. 의심이 많이 올랐으면: 들고 있던 걸 내려놓고 작업대에서 일하는 척
             float hi = 0.7f - m_Caution * 0.25f;
             if (sus.Value01 > hi || (m_Task == Task.ActNormal && sus.Value01 > hi - 0.25f))
@@ -352,9 +355,12 @@ namespace RobotPretend
 
         void DoRollCall()
         {
-            var zone = RollCallZone.Instance;
+            var zone = RollCallZone.Nearest(m_Me.transform.position);
             if (zone == null) return;
-            if (MoveTo(zone.transform.position + zone.transform.right * ((m_Me.Slot - 2) * 2.2f), 0.8f)) FaceToward(zone.transform.position + zone.transform.forward * 5f);
+            if (m_Me.Suspicion != null && !m_Me.Suspicion.IsSeen) Run = true; // 보는 눈이 없으면 서둘러
+            float half = Mathf.Max(0.5f, zone.size.x * 0.5f - 1f);
+            Vector3 spot = zone.transform.position + zone.transform.right * Mathf.Clamp((m_Me.Slot - 1.5f) * 2.2f, -half, half);
+            if (MoveTo(spot, 0.6f)) FaceToward(zone.transform.position + zone.transform.forward * 5f);
         }
 
         void DoBench(ChapterDirector d, bool hiding)
