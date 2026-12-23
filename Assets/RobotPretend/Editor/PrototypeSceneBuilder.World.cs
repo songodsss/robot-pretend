@@ -2022,7 +2022,7 @@ namespace RobotPretend.EditorTools
             convRec.chapter = ch;
             convRec.speaker = "보관소 기록";
             convRec.place = "기록 보관소 · 색인 단말기 옆";
-            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
+            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
 
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;
@@ -2226,6 +2226,23 @@ namespace RobotPretend.EditorTools
             };
             Box("Chair", lab.FromCorner(7.3f, 1.4f, 0.5f), new Vector3(0.6f, 1f, 0.6f), "BlackRubber", chair.transform);
             Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);
+
+            // 책상 끝에 세워 둔 작은 로봇 다리 한 쌍 (지우 것)
+            var legs = Clue("ch7_e_legs", "작은 로봇 다리", false, ClueTrigger.Mode.Look, lab.FromCorner(6.3f, 1.2f, 1.15f), 1f);
+            legs.chapter = ch;
+            legs.place = "연구실 · 책상 끝";
+            legs.lookDistance = 4f;
+            legs.lookAngle = 16f;
+            legs.lookSeconds = 2f;
+            legs.lines = new[] { "(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)" };
+            foreach (float dz in new[] { -0.09f, 0.09f })
+            {
+                Box("LegThigh", lab.FromCorner(6.3f, 1.2f + dz, 1.27f), new Vector3(0.07f, 0.17f, 0.07f), "OffWhite", legs.transform, false);
+                Box("LegKnee", lab.FromCorner(6.3f, 1.2f + dz, 1.17f), new Vector3(0.08f, 0.04f, 0.08f), "DarkSteel", legs.transform, false);
+                Box("LegShin", lab.FromCorner(6.3f, 1.2f + dz, 1.06f), new Vector3(0.06f, 0.17f, 0.06f), "OffWhite", legs.transform, false);
+                Box("LegFoot", lab.FromCorner(6.33f, 1.2f + dz, 0.93f), new Vector3(0.12f, 0.04f, 0.08f), "DarkSteel", legs.transform, false);
+            }
+            Box("LegTag", lab.FromCorner(6.24f, 1.2f, 1.3f), new Vector3(0.01f, 0.05f, 0.12f), "OffWhite", legs.transform, false);
             var monClue = Clue("ch7_d_monitor", "깜빡이는 모니터", false, ClueTrigger.Mode.Look, lab.FromCorner(12f, 15.7f, 3.2f), 1f);
             monClue.chapter = ch;
             monClue.place = "연구실 · 북쪽 큰 화면";
@@ -2301,8 +2318,10 @@ namespace RobotPretend.EditorTools
                 view.place = "지하 2층 · 수용소 관찰 복도";
                 view.lines = new[]
                 {
-                    "(긴 유리창 너머로 사람들이 줄지어 앉아 있다. 아무도 고개를 들지 않는다.)",
-                    "(우리도 저기 있었다. 기억은 안 나지만, 몸이 안다.)",
+                    "(긴 유리창 너머로 캡슐이 줄지어 서 있다. 안에서 사람들이 자고 있다.)",
+                    "(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)",
+                    "(내 얼굴이다. 자고 있다.)",
+                    "(안내문: 수면 중 호흡은 캡슐이 대신함. 스스로 깨어나기 전에 열지 말 것.)",
                 };
             }
             var ordoRed = new Color(1f, 0.2f, 0.15f);
@@ -2364,7 +2383,7 @@ namespace RobotPretend.EditorTools
             var rackInfo = Clue("ch8_e_racks", "서버 랙 냉각 주기", true, ClueTrigger.Mode.Proximity, srv.FromCorner(12f, 6.5f, 1f), 3f);
             rackInfo.chapter = ch;
             rackInfo.place = "중앙 서버실 · 랙 사이";
-            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)" };
+            rackInfo.lines = new[] { "(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)", "(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)", "(안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)" };
             var cable = Clue("ch8_f_cable", "빨간 케이블 다발", false, ClueTrigger.Mode.Look, srv.FromCorner(23.5f, 10.8f, 0.1f), 1f);
             cable.chapter = ch;
             cable.place = "중앙 서버실 · 동쪽 문";

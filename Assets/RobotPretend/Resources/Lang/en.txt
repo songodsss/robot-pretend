@@ -1433,8 +1433,6 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 안전장치 설계도	Safety Device Blueprint
 유리 너머의 수용소	The Prison Behind the Glass
 지하 2층 · 수용소 관찰 복도	B2 · prison observation hallway
-(긴 유리창 너머로 사람들이 줄지어 앉아 있다. 아무도 고개를 들지 않는다.)	(Beyond the long window, people sit in rows. No one raises their head.)
-(우리도 저기 있었다. 기억은 안 나지만, 몸이 안다.)	(We were in there too. We don't remember it, but our bodies do.)
 정비 터널	Maintenance Tunnel
 지하 2층 · 정비 터널 입구	B2 · maintenance tunnel entrance
 (승강기가 멈췄다. 차가운 바람. 터널이 서쪽으로 끝없이 이어진다.)	(The elevator has stopped. Cold wind. The tunnel runs west with no end in sight.)
@@ -1653,3 +1651,17 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 오르도 · 오늘도 수고 많으십니다.	ORDO · Thank you for your hard work today.
 (전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)	(The line goes dead. One unread message appears.)
 민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.	Text from Minji · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Don't call home.
+신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.	Body: stored on B2. Status: asleep. Neural link to unit active.
+작은 로봇 다리	Small Robot Legs
+연구실 · 책상 끝	Lab · end of the desk
+(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)	(A pair of small robot legs. The name tag says 'Jiwoo'. The soles are clean. They have never taken a step.)
+(긴 유리창 너머로 캡슐이 줄지어 서 있다. 안에서 사람들이 자고 있다.)	(Beyond the long window, capsules stand in rows. People are asleep inside.)
+(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)	(Each capsule has a unit number. One of them is mine.)
+(내 얼굴이다. 자고 있다.)	(That's my face. I'm asleep.)
+(안내문: 수면 중 호흡은 캡슐이 대신함. 스스로 깨어나기 전에 열지 말 것.)	(Notice: The capsule breathes for the sleeper. Do not open until they wake on their own.)
+(안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)	(Sign: Life support power for sleep capsules. Do not cut.)
+이 목소리, 안다. 선배 옆자리에 앉던 사람이다.	I know this voice. It's the person who sat next to Suyeon.
+(지하 2층. 캡슐이 하나씩 열린다.)	(Basement level 2. One by one, the capsules open.)
+박정호 · ...몇 시예요? 나 늦었나?	Park Jungho · ...What time is it? Am I late?
+(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. Everyone is staring at their own hands.)
+(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Jiwoo'.)
