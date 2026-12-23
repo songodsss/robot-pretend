@@ -194,8 +194,13 @@ namespace RobotPretend
             }
 
             var local = RobotPlayer.Local;
-            var guard = GuardRobot.Instance;
-            bool chasing = guard != null && guard.IsSpawned && guard.IsChasing;
+            // 추격 음악은 "나를" 쫓고 있고 내 의심이 아직 높을 때만. 의심이 내려가면 원래 곡으로 돌아온다 (은률 2026-12-23)
+            bool chasing = false;
+            if (local != null)
+                foreach (var g in GuardRobot.All)
+                    if (g != null && g.IsSpawned && g.IsChasingPlayer(local)) { chasing = true; break; }
+            if (chasing && local.Suspicion != null && local.Suspicion.Value01 < 0.35f) chasing = false;
+            if (!chasing && m_Siren != null && m_Siren.isPlaying) m_Siren.Stop();
             if (chasing && !m_WasChasing) StartSiren();
             m_WasChasing = chasing;
             if (chasing)
