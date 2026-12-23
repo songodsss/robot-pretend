@@ -501,6 +501,8 @@ namespace RobotPretend.EditorTools
         }
 
         // ---------------------------------------------------------------- 표시물
+        static readonly string[] EarlyRooms = { "pods", "supply", "assembly", "storage", "catwalk", "paint" };
+
         static void Marker(Item it, Transform parent)
         {
             Vector3 p = V(it.p);
@@ -531,6 +533,9 @@ namespace RobotPretend.EditorTools
                     spot.color = new Color(1f, 0.35f, 0.3f);
                     var sw = head.gameObject.AddComponent<TourSpin>();
                     sw.mode = TourSpin.Mode.Sweep; sw.amount = 35f; sw.speed = 0.35f; sw.phase = p.x * 0.37f;
+                    // 앞쪽 챕터(1~3) 방의 장식 카메라는 챕터 4부터 (진짜 감시 카메라만 남긴다)
+                    var room = parent.GetComponentInParent<RoomAnchor>();
+                    if (room != null && System.Array.IndexOf(EarlyRooms, room.id) >= 0) root.AddComponent<LateFixture>().fromChapter = 4;
                     break;
                 }
                 case "searchlight":

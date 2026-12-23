@@ -25,8 +25,32 @@ namespace RobotPretend
         public float pitch = 30f;
         [Tooltip("챕터 5 관제실 콘솔로 카메라를 멈춰도 이 카메라는 안 멈춘다 (관제실 안 카메라)")]
         public bool ignoreFreeze;
+        [Tooltip("이 챕터부터 달려 있다 (앞 챕터에선 카메라가 없는 것처럼 숨긴다). 0 = 처음부터")]
+        public int fromChapter;
 
-        public override bool IsActive => base.IsActive && (ignoreFreeze || (!Ch5Control.CamerasFrozen && !CoopControl.CamerasOff));
+        /// <summary>앞쪽 챕터에선 카메라를 줄인다 (은률 2026-12-23): fromChapter 전에는 안 보이고 감시도 안 한다.</summary>
+        bool Installed
+        {
+            get
+            {
+                if (fromChapter <= 0) return true;
+                var d = ChapterDirector.Instance;
+                return d == null || d.Chapter >= fromChapter;
+            }
+        }
+
+        public override bool IsActive => base.IsActive && Installed && (ignoreFreeze || (!Ch5Control.CamerasFrozen && !CoopControl.CamerasOff));
+
+        Renderer[] m_Body;
+        bool m_Shown = true;
+
+        void ShowBody(bool on)
+        {
+            if (m_Shown == on) return;
+            m_Shown = on;
+            if (m_Body == null) m_Body = GetComponentsInChildren<Renderer>(true);
+            foreach (var r in m_Body) if (r != null && r != m_FloorRenderer) r.forceRenderingOff = !on;
+        }
 
         [Header("보이는 효과")]
         public Light spotLight;
@@ -85,6 +109,14 @@ namespace RobotPretend
 
         void Update()
         {
+            bool installed = Installed;
+            ShowBody(installed);
+            if (!installed)
+            {
+                if (m_FloorRenderer != null && m_FloorRenderer.enabled) m_FloorRenderer.enabled = false;
+                if (spotLight != null && spotLight.enabled) spotLight.enabled = false;
+                return;
+            }
             float period = sweepPeriod;
             var director = ChapterDirector.Instance;
             if (director != null && director.IsAssembling) period *= 0.6f; // 조립 중엔 더 빨리 돈다
