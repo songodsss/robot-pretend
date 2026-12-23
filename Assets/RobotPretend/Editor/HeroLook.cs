@@ -463,6 +463,24 @@ namespace RobotPretend.EditorTools
             }, false, true);
         }
 
+        /// <summary>수면 캡슐 속 사람 얼굴을 가리는 모자이크 (얼굴을 따로 디자인하지 않는다). 칸마다 피부 · 머리색, 가장자리는 부드럽게 사라진다.</summary>
+        public static Texture2D FaceBlur()
+        {
+            return MakeTex("FaceBlur", 64, (u, v) =>
+            {
+                const int cells = 7;
+                float cu = (Mathf.Floor(u * cells) + 0.5f) / cells, cv = (Mathf.Floor(v * cells) + 0.5f) / cells;
+                float n = Mathf.PerlinNoise(cu * 9.1f + 3f, cv * 9.1f + 7f);
+                var skin = new Color(0.78f, 0.62f, 0.52f);
+                var hair = new Color(0.20f, 0.16f, 0.14f);
+                float hairAmt = Mathf.SmoothStep(0f, 1f, (cv - 0.6f) / 0.25f);
+                var c = Color.Lerp(skin, hair, hairAmt) * (0.85f + n * 0.3f);
+                float dx = (cu - 0.5f) / 0.45f, dy = (cv - 0.5f) / 0.5f;
+                c.a = Mathf.Clamp01((1f - (dx * dx + dy * dy)) * 2.2f);
+                return c;
+            }, true);
+        }
+
         static Texture2D MakeTex(string name, int size, System.Func<float, float, Color> f, bool alpha, bool srgb = false)
         {
             string path = $"{Dir}/{name}.png";
