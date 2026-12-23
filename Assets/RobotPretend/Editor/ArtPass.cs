@@ -666,11 +666,11 @@ namespace RobotPretend.EditorTools
             var cue = SavedMat("Roll_Cue", () => MaterialUtil.CreateEmissive(new Color(1f, 0.74f, 0.24f), 1.2f));
             var trough = SavedMat("Roll_Trough", () => MaterialUtil.CreateLit(new Color(0.09f, 0.10f, 0.11f), 0.5f, 0.6f));
             var pad = SavedMat("Roll_Pad", () => MaterialUtil.CreateLit(new Color(0.22f, 0.23f, 0.24f), 0.4f, 0.7f));
-            var rim = SavedMat("Roll_PadRim", () => MaterialUtil.CreateLit(new Color(0.55f, 0.46f, 0.24f), 0.3f, 0.4f));
             var steel = SavedMat("Roll_Steel", () => MaterialUtil.CreateLit(new Color(0.16f, 0.17f, 0.19f), 0.45f, 0.75f));
             var eye = SavedMat("Roll_Eye", () => MaterialUtil.CreateEmissive(new Color(1f, 0.12f, 0.08f), 3f));
             var black = SavedMat("Roll_Pupil", () => MaterialUtil.CreateLit(new Color(0.02f, 0.02f, 0.02f), 0.8f, 0f));
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var lights = level.GetComponent<ScanLights>() ?? level.gameObject.AddComponent<ScanLights>();
 
             foreach (var z in level.GetComponentsInChildren<RollCallZone>(true))
             {
@@ -696,7 +696,7 @@ namespace RobotPretend.EditorTools
                 foreach (var l in lines)
                 {
                     var r = l.GetComponent<Renderer>();
-                    if (r != null) r.sharedMaterial = cue;
+                    if (r != null) { r.sharedMaterial = cue; lights.lines.Add(r); lights.lineZone.Add(z); }
                     var ls = l.lossyScale;
                     Cube("RollLine_Trough", root, l.position - root.position + new Vector3(0, -0.004f, 0), new Vector3(ls.x + 0.1f, 0.02f, Mathf.Max(ls.z, 0.1f) + 0.14f), trough);
                 }
@@ -707,7 +707,8 @@ namespace RobotPretend.EditorTools
                 for (int i = 0; i < n; i++)
                 {
                     float x = -len / 2f + step * (i + 0.5f);
-                    Cube("RollPad", root, new Vector3(x, 0.01f, 0), new Vector3(0.74f, 0.02f, 0.74f), rim);
+                    var rimR = Cube("RollPad", root, new Vector3(x, 0.01f, 0), new Vector3(0.74f, 0.02f, 0.74f), cue).GetComponent<Renderer>();
+                    lights.pads.Add(rimR); lights.padZone.Add(z);
                     Cube("RollPad", root, new Vector3(x, 0.014f, 0), new Vector3(0.62f, 0.02f, 0.62f), pad);
                     if (font != null)
                     {
@@ -746,6 +747,33 @@ namespace RobotPretend.EditorTools
                 Disc("EyeRing", unit, new Vector3(0.26f, 0, 0), 0.36f, eye);
                 Disc("EyePupil", unit, new Vector3(0.275f, 0, 0), 0.16f, black);
             }
+
+            // 4) 작업대 앞 전수 검사 자리: 바닥 칸 대신 빛나는 고리 (어두운 원판 아래로 노란 테가 보인다)
+            foreach (var w in level.GetComponentsInChildren<Workstation>(true))
+            {
+                var p = w.StandPosition;
+                var root = new GameObject("ScanRing").transform;
+                root.SetParent(w.transform, true);
+                root.position = p;
+                root.rotation = Quaternion.identity;
+                var glow = FloorDisc("Ring", root, 0.008f, 0.86f, cue);
+                FloorDisc("Inner", root, 0.014f, 0.7f, trough);
+                lights.rings.Add(glow);
+                lights.ringRadius.Add(Mathf.Min(w.radius, 1.2f));
+            }
+        }
+
+        static Renderer FloorDisc(string name, Transform parent, float y, float diameter, Material m)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = name;
+            UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = new Vector3(0, y, 0);
+            g.transform.localScale = new Vector3(diameter, 0.006f, diameter);
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = m;
+            return r;
         }
 
         static Material SavedMat(string name, Func<Material> make)
