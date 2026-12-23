@@ -551,6 +551,23 @@ namespace RobotPretend.EditorTools
             PointLight("TerminalGlow", termGo.transform.position + new Vector3(-0.6f, 1.2f, 0), new Color(0.4f, 1f, 0.55f), 2.5f, 1f, termGo.transform);
             Sign("깨어난 우리의 기지", h.FromCorner(9f, 13.8f, 3.4f), 180f, new Color(1f, 0.75f, 0.4f), B);
 
+            // 챕터 4: 무전기 곁에 처음 가면 깨어난 이유 (한서진이 업데이트 파일에 숨긴 녹음 조각)
+            var wake = Clue("ch4_wake", "깨어난 이유", false, ClueTrigger.Mode.Proximity, h.FromCorner(15.0f, 4.6f, 1.2f), 3f);
+            wake.transform.SetParent(B, true);
+            wake.chapter = 4;
+            wake.speaker = "한서진";
+            wake.place = "비밀기지 · 무전기 앞";
+            wake.sound = ClueTrigger.Sound.Recorder;
+            wake.lines = new[]
+            {
+                "(톡, 톡, 톡)",
+                "어떻게 깨어났는지 궁금했지. 내가 해 둔 거야.",
+                "사람을 깨우는 녹음을 하나 만들었어. 딱 한마디야. 그걸 잘게 잘라서 업데이트 파일에 숨겼어. 오르도한테는 그냥 오류로 보여.",
+                "조각만 들어도 가끔 깨는 사람이 있어. 언제 누가 깰지는 나도 몰라.",
+                "너보다 먼저 깬 사람도 있었을 거야. 못 버텼으면, 기록엔 그냥 고장이라고 남았겠지.",
+                "무슨 말인지는 다 모으면 알게 돼. 별말 아니야. 매일 하던 말이야.",
+            };
+
             // 반전 뒤 쉬는 거점: 충전기 두 대 (북쪽 벽 양 끝)
             ChargingStation(h.FromCorner(1.0f, 12.6f), 90f);
             ChargingStation(h.FromCorner(17.0f, 12.6f), -90f);
@@ -985,11 +1002,11 @@ namespace RobotPretend.EditorTools
             knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 북쪽 보급실 쪽이다.)" };
 
             var hideTrace = Clue("ch1_i_trace", "보급실 문의 잠금쇠", false, ClueTrigger.Mode.Look, sup.FromCorner(3f, 1.2f, 1.1f), 1f);
-            hideTrace.place = "보급실 · 문 안쪽과 선반 뒤";
+            hideTrace.place = "보급실 · 문 안쪽과 구석";
             hideTrace.lookDistance = 5f;
             hideTrace.lookAngle = 15f;
             hideTrace.lookSeconds = 2f;
-            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(문 안쪽에 손톱으로 그은 글씨. '두 번.')", "(선반 뒤 바닥에 누가 웅크렸던 자국이 네 개 남아 있다.)" };
+            hideTrace.lines = new[] { "(문 안쪽에만 잠금쇠가 있다.)", "(문 안쪽에 손톱으로 그은 글씨. '두 번.')", "(선반 뒤, 문 옆, 상자 사이, 구석. 누가 웅크렸던 자국이 네 군데 남아 있다.)" };
 
             var vent = Clue("ch1_d_vent", "환기구의 긁힌 자국", false, ClueTrigger.Mode.Look, sup.FromCorner(14.4f, 10.4f, 0.08f), 1f);
             vent.place = "보급실 · 바닥 환기구";
@@ -2050,7 +2067,7 @@ namespace RobotPretend.EditorTools
                 "(톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.",
                 "지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.",
                 "오르도가 묻더라. 왜 다리만 바꾸냐고.",
-                "'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 방송에 넣었어. 듣다 보면 다들 스스로 줄을 서.",
+                "'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 사람을 의자에 앉혀 놓고, 그 말만 계속 들려줘. 그러고 나면 방송만 나와도 줄을 서.",
                 "어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.",
                 "박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 다리까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.",
             };
