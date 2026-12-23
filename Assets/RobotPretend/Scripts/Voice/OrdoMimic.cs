@@ -67,7 +67,7 @@ namespace RobotPretend
 
             ulong speaker = candidates[Random.Range(0, candidates.Count)];
             Vector3 pos = PickPlace(speaker);
-            m_ListenUntil = GameClock.Now + 2.5f + listenSeconds;
+            m_ListenUntil = GameClock.Now + 2.5f + listenSeconds + VoiceFiles.TextSeconds(Notice);
             PlayMimicRpc(speaker, pos, Random.Range(0, int.MaxValue));
         }
 
@@ -90,12 +90,15 @@ namespace RobotPretend
             return pool[Random.Range(0, pool.Count)];
         }
 
+        const string Notice = "통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.";
+
         [Rpc(SendTo.Everyone)]
         void PlayMimicRpc(ulong speaker, Vector3 position, int seed)
         {
             // 오르도 방송: "통신 잡음 점검" (녹음을 틀기 전에 모두에게 알린다)
             if (RobotTalk.Instance != null)
-                RobotTalk.Instance.ShowLine("오르도", "통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.", 2.5f + listenSeconds);
+                RobotTalk.Instance.ShowLine("오르도", Notice, 2.5f + listenSeconds);
+            float lead = VoiceFiles.TextSeconds(Notice); // 방송이 끝난 다음에 흉내 낸 목소리가 나온다
             var phrase = VoiceMemory.Pick(speaker, seed);
             if (phrase == null) return; // 이 컴퓨터는 그 사람 목소리를 아직 못 들었음
 
@@ -113,8 +116,8 @@ namespace RobotPretend
             src.maxDistance = 16f;
             src.volume = playVolume * AudioMix.Voice;
             src.clip = clip;
-            src.Play();
-            Destroy(go, clip.length + 0.5f);
+            src.PlayDelayed(lead);
+            Destroy(go, lead + clip.length + 0.5f);
         }
     }
 }

@@ -273,6 +273,7 @@ namespace RobotPretend
         {
             VoiceLine = line;
             m_Audio.PlayOneShot(m_BlipClip, AudioMix.S(0.5f));
+            seconds = Mathf.Max(seconds, VoiceFiles.PlayText(line) + 0.3f);
             float t = 0f;
             while (t < seconds) { t += Time.deltaTime; yield return null; }
             VoiceLine = null;
@@ -294,6 +295,7 @@ namespace RobotPretend
         void Finish()
         {
             StopAllCoroutines();
+            if (VoiceLine != null) VoiceFiles.StopText(); // 건너뛰었을 때
             Unlocked |= Ability.Basic;
             CurrentStep = Step.Done;
             BlackAlpha = 0f;

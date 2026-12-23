@@ -1669,3 +1669,4 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 네 번호가 적힌 캡슐을 봐도, 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.	ORDO stole that and put people to sleep. If you find the capsule with your number down there, don't open it. It breathes for you while you sleep. Open it too early, and you can't breathe.
 (긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)	(Beyond the long window, capsules stand in rows. Their glass is fogged. You can't see inside.)
 (번호 옆 불빛이 천천히 깜빡인다. 숨 쉬는 속도다. ...내가 자고 있다.)	(The light by the number blinks slowly, at the pace of breathing. ...I'm asleep in there.)
+지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.	The empty room on B1 has been closed. The only place left to return to is your workbench.
