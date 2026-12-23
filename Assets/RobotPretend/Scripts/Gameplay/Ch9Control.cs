@@ -227,7 +227,7 @@ namespace RobotPretend
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_Travel.Value) / travelSeconds);
                 string[] floors = { "1층", "2층", "3층", "제어실" };
                 string floor = floors[Mathf.Min(3, Mathf.FloorToInt(t * 4f))];
-                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"▲ 화물 승강기 · {floor}", m_Style);
+                Lang.Label(new Rect(x, 620 * ui, w, 36 * ui), $"▲ 화물 승강기 · {floor}", m_Style);
                 DrawFade(Mathf.InverseLerp(0.8f, 1f, t));
                 return;
             }
@@ -237,7 +237,7 @@ namespace RobotPretend
             if (m_RideStart.Value >= 0 && InLift(me))
             {
                 float t = Mathf.Clamp01((float)(GameClock.Now - m_RideStart.Value) / rideSeconds);
-                GUI.Label(new Rect(x, 620 * ui, w, 36 * ui), $"화물 승강기 출발 준비 {Mathf.RoundToInt(t * 100f)}%", m_Style);
+                Lang.Label(new Rect(x, 620 * ui, w, 36 * ui), $"화물 승강기 출발 준비 {Mathf.RoundToInt(t * 100f)}%", m_Style);
             }
         }
 

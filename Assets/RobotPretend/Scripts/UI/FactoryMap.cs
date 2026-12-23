@@ -169,8 +169,8 @@ namespace RobotPretend
             Fill(panel, new Color(0.04f, 0.05f, 0.07f, 0.86f));
             Outline(panel, new Color(0.35f, 0.4f, 0.45f, 0.8f));
 
-            GUI.Label(new Rect(panel.x + 14, panel.y + 6, 400, 26), "공장 지도 · " + FloorName[m_Floor], m_Title);
-            GUI.Label(new Rect(panel.xMax - 380, panel.y + 6, 366, 26), "↑↓ / 휠: 층 넘기기    Tab: 닫기", m_Small);
+            Lang.Label(new Rect(panel.x + 14, panel.y + 6, 400, 26), "공장 지도 · " + FloorName[m_Floor], m_Title);
+            Lang.Label(new Rect(panel.xMax - 380, panel.y + 6, 366, 26), "↑↓ / 휠: 층 넘기기    Tab: 닫기", m_Small);
 
             var area = new Rect(panel.x + 16, panel.y + 40, panel.width - 32, panel.height - 80);
             float s = Mathf.Min(area.width / m_World.width, area.height / m_World.height);
@@ -200,7 +200,7 @@ namespace RobotPretend
                         {
                             Fill(r, seen ? new Color(0.25f, 0.55f, 0.6f, 0.9f) : new Color(0.2f, 0.35f, 0.38f, 0.4f));
                             if (r.width > 14 && r.height > 14)
-                                GUI.Label(r, a.id.StartsWith("core_") ? "계단" : "승강기", m_Small);
+                                Lang.Label(r, a.id.StartsWith("core_") ? "계단" : "승강기", m_Small);
                         }
                         continue;
                     }
@@ -212,7 +212,7 @@ namespace RobotPretend
                         Outline(r, new Color(0.35f, 0.6f, 1f, 1f), 3f);
                     }
                     if (r.width > 30 && r.height > 18)
-                        GUI.Label(r, string.IsNullOrEmpty(a.displayName) ? a.id : a.displayName, m_Label);
+                        Lang.Label(r, string.IsNullOrEmpty(a.displayName) ? a.id : a.displayName, m_Label);
                 }
 
             // 2) 점호 자리
@@ -224,7 +224,7 @@ namespace RobotPretend
                 var r = RectOf(p - new Vector3(z.size.x / 2f, 0, z.size.z / 2f), z.size.x, z.size.z);
                 Fill(r, new Color(1f, 0.82f, 0.3f, 0.35f));
                 Outline(r, new Color(1f, 0.82f, 0.3f, 1f), 2f);
-                GUI.Label(new Rect(r.center.x - 40, r.y - 16, 80, 16), "점호", m_Small);
+                Lang.Label(new Rect(r.center.x - 40, r.y - 16, 80, 16), "점호", m_Small);
             }
 
             // 3) 운반차 정류장 (챕터 4부터)
@@ -234,7 +234,7 @@ namespace RobotPretend
                     if (t == null || !SeenAt(t.position)) continue;
                     var c = ToScreen(t.position.x, t.position.z);
                     Fill(new Rect(c.x - 5, c.y - 5, 10, 10), new Color(0.4f, 0.9f, 0.6f, 1f));
-                    GUI.Label(new Rect(c.x - 40, c.y + 5, 80, 16), "운반차", m_Small);
+                    Lang.Label(new Rect(c.x - 40, c.y + 5, 80, 16), "운반차", m_Small);
                 }
 
             // 4) 동료 (기본 꺼짐)
@@ -266,14 +266,14 @@ namespace RobotPretend
                     var d = target.Center - me.position;
                     string dir = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? (d.x > 0 ? "동쪽" : "서쪽") : (d.z > 0 ? "북쪽" : "남쪽");
                     string fl = FloorName[FloorOf(target.transform.position.y + 0.5f)];
-                    GUI.Label(new Rect(panel.x + 14, panel.y + 26, 600, 20),
+                    Lang.Label(new Rect(panel.x + 14, panel.y + 26, 600, 20),
                         "배정 구역: " + WorkAssignment.NameOf(mine) + " · " + fl + " · 여기서 " + dir, m_Hint);
                 }
             }
 
             // 범례
             float lx = panel.x + 16, ly = panel.yMax - 30;
-            void Key(Color c, string t) { Fill(new Rect(lx, ly + 4, 12, 12), c); GUI.Label(new Rect(lx + 16, ly, 110, 20), t, m_Small); lx += 120; }
+            void Key(Color c, string t) { Fill(new Rect(lx, ly + 4, 12, 12), c); Lang.Label(new Rect(lx + 16, ly, 110, 20), t, m_Small); lx += 120; }
             Key(new Color(0.3f, 1f, 0.95f), "나");
             Key(new Color(0.35f, 0.6f, 1f), "배정 구역");
             Key(new Color(1f, 0.82f, 0.3f), "점호 자리");

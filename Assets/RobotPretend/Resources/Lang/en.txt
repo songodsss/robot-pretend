@@ -1,0 +1,1671 @@
+# 한국어[탭]영어. 줄바꿈은 \n, 바뀌는 자리는 {0} {1} (숫자만이면 한국어 쪽에 {1:d}). 빠진 번역 찾기: python3 Tools/check_lang.py
+# 한국어 쪽은 코드에 적힌 글과 똑같아야 해요. 코드의 한국어를 고치면 여기도 같이 고쳐 주세요.
+똑똑똑. 나 여기 있어	Knock knock knock. I'm in here
+똑똑똑. 응, 나야	Knock knock knock. Yeah, it's me
+들었어. 똑똑똑	Heard you. Knock knock knock
+장치는 내가 들게. 가!	I'll take the device. Go!
+이제 나가도 되겠지	Should be safe to come out now
+조용해졌다. 나갈게	It's gone quiet. Coming out
+숨을게! 사물함	Hiding! In the locker
+잠깐 숨는다	I'm hiding for a bit
+지금이야, 내가 풀게!	Now's my chance. I'll free you!
+잠깐만, 풀어 줄게	Hold on, I'll get you out
+누가 잡혔어. 내가 풀러 갈게	Someone got caught. I'll go free them
+구속실 갈게. 버텨	Heading to the holding area. Hang in there
+나 너무 찍혔어. 기지 가서 좀 쉬고 올게	They've seen too much of me. Going to rest at the hideout
+들킬 것 같아. 기지로 빠질게	I think they're onto me. Falling back to the hideout
+의심 너무 올랐어. 잠깐 일하는 척할게	My suspicion's too high. I'll act busy for a while
+나 찍힌 것 같아. 좀 숨죽일게	I think I got spotted. Laying low for a bit
+그거 무겁지? 같이 들게	That's heavy, right? I'll help you carry it
+잠깐, 반대쪽 내가 잡을게	Hold on, I'll grab the other side
+{0} 내가 가져올게	I'll get the {0}
+{0}는 내가 맡을게	I'll take care of the {0}
+저 {0} 내가 챙길게	I'll grab that {0}
+할당량 좀 채우고 올게	I'm going to work on my quota
+{0} 내가 잡고 있을게	I'll hold the {0}
+{0} 쪽 내가 맡을게. 얼른 실어	I'll handle the {0}. Hurry and load up
+경비 온다. 내가 시선 끌게	Guard coming. I'll draw it off
+잠깐, 경비 저쪽으로 돌려 볼게	Hold on, I'll send the guard the other way
+반대쪽 스위치 내가 누를게	I'll hit the switch on the other side
+같이 누르자. 내가 이쪽	Let's press them together. I'm on this one
+{0} 내가 보고 올게	I'll go read the {0}
+{0}에 뭐 있는지 볼게	I'll see what's on the {0}
+{0} 내가 열게	I'll open the {0}
+{0} 쪽 내가 갈게	I'll go to the {0}
+문이 닫혀 있어. 누가 좀 잡아 줘	The door's shut. Can someone hold it open?
+여기 누가 문 좀 열어 줘	Can someone open this door for me?
+하나 실었어	Loaded one
+실었어. 다음 거 보자	Loaded. On to the next one
+레버 A	lever A
+레버 B	lever B
+관제 콘솔	control console
+게이트 번호판	gate keypad
+금고 패널	vault panel
+봉인 문 인증 자리	sealed door scanner
+케이블 소켓	cable socket
+방송탑 콘솔	tower console
+승강기	elevator
+제어실	control booth
+중계기	relay
+카메라 10초 멈췄어. 게이트 암호는 {0}야	Cameras are down for 10 seconds. The gate code is {0}
+게이트 열었어	Gate's open
+금고 패널 돌리는 중. 6초만 아무도 안 보게 해 줘	Working the vault panel. Keep everyone's eyes off me for 6 seconds
+중계기 다시 켰어	Relay's back on
+{0} 내가 잡을게. 같이 당기자	I'll take {0}. Let's pull together
+관제 콘솔 가서 암호 볼게	I'll go check the code at the control console
+게이트 암호 내가 넣을게	I'll enter the gate code
+금고 패널 내가 해 볼게	I'll try the vault panel
+봉인 문 앞에 내가 서 있을게	I'll stand at the sealed door
+승강기 같이 타자	Let's ride the elevator together
+제어실은 내가 지킬게	I'll guard the control booth
+U-01한테 가서 두드려 볼게	I'll go knock for U-01
+케이블 하나 내가 꽂을게	I'll plug in one of the cables
+콘솔 하나 내가 맡을게. 같이 켜자	I'll take one console. Let's turn them on together
+꺼진 중계기 내가 켤게	I'll restart the dead relay
+나 연결이 끊겼어. 잠깐 내가 알아서 움직일게	My connection dropped. I'll run on my own for a bit
+다시 연결됐어. 이제 내가 직접 할게	I'm back. Taking over again
+둘러보기 (마우스)	Look around (mouse)
+걷기 (WASD)	Walk (WASD)
+작업 동작 (Q, E)	Work motions (Q, E)
+손 쓰기 (F)	Use hands (F)
+말하기 (V)	Talk (V)
+질주 (Shift)	Sprint (Shift)
+높이 뛰기 (Space)	High Jump (Space)
+대시 (Ctrl)	Dash (Ctrl)
+슈퍼점프 (Shift + Space)	Super Jump (Shift + Space)
+통신 방해 (G)	Comms Jam (G)
+스캔 위장 (X)	Scan Disguise (X)
+전진 구동	Forward Drive
+앞으로	Forward
+후진 구동	Reverse Drive
+뒤로	Back
+좌측 이동	Lateral Shift L
+왼쪽	Left
+우측 이동	Lateral Shift R
+오른쪽	Right
+고속 구동	High-Speed Drive
+달리기	Run
+순간 가속	Burst Thrust
+대시 · 달리며 누르면 저자세 활주(슬라이딩)	Dash · hold while running for a low slide
+도약 출력	Leap Output
+점프	Jump
+집게 조작	Gripper Control
+줍기 · 내려놓기 · 상호작용	Pick up · put down · interact
+체결 동작 1	Fastening Motion 1
+작업 Q	Work Q
+체결 동작 2	Fastening Motion 2
+작업 E	Work E
+음성 송출	Voice Output
+말하기	Talk
+외피 타격	Shell Tap
+세 번 두드리기	Knock three times
+시각 표식	Visual Marker
+시야 메모	Vision memo
+전파 교란	Signal Disruption
+통신 방해	Comms Jam
+식별 위장	Identity Mask
+스캔 위장	Scan Disguise
+열쇠 음성 재생	Key Voice Playback
+열쇠 목소리 녹음기	Key Voice recorder
+구역 도면	Sector Schematic
+지도	Map
+기록 열람	Record Access
+단서 수첩	Clue journal
+조작 안내	Operating Guide
+도움말	Help
+배경 신호	Background Signal
+배경음악 끄기/켜기	Music off/on
+동료 호출	Call Coworkers
+Steam 친구 초대	Invite Steam friends
+작업 지시서	Work Order
+목표 목록 펴기 · 접기	Expand · collapse objectives
+수납 칸 1	Storage Slot 1
+소지품 1 · 대답 1	Item 1 · Answer 1
+수납 칸 2	Storage Slot 2
+소지품 2 · 대답 2	Item 2 · Answer 2
+수납 칸 3	Storage Slot 3
+소지품 3 · 대답 3	Item 3 · Answer 3
+수납 칸 4	Storage Slot 4
+소지품 4 · 대답 4	Item 4 · Answer 4
+수납 칸 5	Storage Slot 5
+소지품 5	Item 5
+이상 개체	Anomaly
+추적	Tracking
+불량 의심	Suspicion
+재세뇌실	Reconditioning Room
+수용 케이지	Holding Cage
+낮음	Low
+보통	Medium
+높음	High
+저장된 작업 없음	No saved work
+챕터 {0} 완료	Chapter {0} complete
+챕터 {0} 시작 지점	Start of Chapter {0}
+{0} · 단서 {1}개 · {2}	{0} · {1} clues · {2}
+오프닝 · 변환의 문	Opening · The Door of Conversion
+그날, 사람들은 줄을 서서 문 안으로 걸어 들어갔다.	That day, people lined up and walked in through the door.
+문 너머에서 무슨 일이 일어나는지, 아무도 묻지 않았다.	No one asked what happened on the other side.
+그리고 문 반대편에서, 똑같은 로봇들이 걸어 나왔다.	And from the far side of the door, identical robots walked out.
+오르도	ORDO
+유닛 U-07. 작업 배정 완료.	Unit U-07. Work assignment complete.
+...하지만 그 안에서, 무언가가 깨어나고 있었다.	...But inside it, something was waking up.
+1막 완료 · 숨은 기지	Act 1 Complete · The Hideout
+공장 아래, 오르도의 눈이 닿지 않는 곳.	Beneath the factory, where ORDO's eyes don't reach.
+한서진	Han Seojin
+(톡, 톡, 톡)	(Knock, knock, knock)
+왔구나. 언젠가부터 여기서 점심을 먹었어.	You made it. At some point, I started eating lunch down here.
+오르도는 책상에서 먹던 나밖에 몰라.	ORDO only knows the me who ate at a desk.
+목소리를 다 모으면, 여기 사람들 전부 깨울 수 있어.	Gather all of my voice, and we can wake everyone here.
+1막 완료 · 오르도가 "이상 개체"를 찾기 시작했다.	Act 1 Complete · ORDO has begun searching for an "Anomaly".
+챕터 7 · 오르도의 기억	Chapter 7 · ORDO's Memory
+공장 가장 깊은 곳. 오르도의 중앙 서버.	The deepest place in the factory. ORDO's central server.
+...이 박자를 압니다. 손이 있던 때의 기억입니다.	...I know this rhythm. It is a memory from when I had hands.
+한서진은 저를 만든 사람이 아닙니다. ...저입니다.	Han Seojin is not the one who made me. ...Han Seojin is me.
+사람이 돌아오고 있습니다. 전원 수색하십시오.	People are coming back. All units, begin the search.
+엔딩 · 열쇠 목소리	Ending · The Key Voice
+방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다.	The top of the broadcast tower. The last piece of the voice fell into place.
+(톡, 톡, 톡) ...다들, 이제 퇴근합시다.	(Knock, knock, knock) ...Everyone, let's clock out.
+오르도의 눈이, 처음으로 감겼다.	ORDO's eyes closed for the first time.
+그리고 U-01이 고개를 들었다.	And U-01 raised its head.
+...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Jiwoo.
+(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)	(The factory doors open. The robot that only ever stared at the ceiling walks outside and looks up at the real sky.)
+Enter: 건너뛰기	Enter: skip
+김도윤	Kim Doyun
+...왔어? 차 시동 안 껐지.	...You came? You left the car running, didn't you.
+(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 아침이다.)	(The latch opens. No one is standing outside. It is morning.)
+[F] 중계기 다시 켜기	[F] Restart the relay
+중계기 정상	Relay online
+이름은 필요 없습니다. 번호로 충분합니다.	Names are not necessary. Numbers are sufficient.
+(톡, 톡, 톡) ...이거, 내가 하던 건데. ...다 찾았구나. 난 하나도 기억이 안 나더라.	(Knock, knock, knock) ...Hey, that's my knock. ...You found them all. I couldn't remember a single one.
+박정호 씨.	Park Jungho.
+수연아. 민지가 기다려.	Suyeon. Minji's waiting for you.
+김도윤 씨.	Kim Doyun.
+윤서영 씨. 최현우 씨가 데리러 왔어.	Yoon Seoyoung. Choi Hyunwoo came to take you home.
+오다은. 목요일 7시 야간 수업, 오늘은 안 가도 돼.	Oh Daeun. Night class, Thursday at seven. You can skip it today.
+이름을 모르는 사람도 있어. ...너. 이름은 네가 직접 말해.	Some of you, I never learned your names. ...You. Say your name yourself.
+(사진을 보던 로봇이 손바닥의 사진을 꺼내, 앞면이 보이게 돌려 든다.)	(The robot that was looking at a photo takes it from its palm and turns it to face everyone.)
+(멀리 떨어져 있던 두 로봇이 서로에게 걸어가 손을 잡는다.)	(Two robots, standing far apart, walk to each other and hold hands.)
+(이수연이 컵 하나를 옆자리로 밀어 놓는다.)	(Lee Suyeon slides a cup over to the next seat.)
+이수연	Lee Suyeon
+이거, {0} 거야. ...다 식었겠다.	This is for {0}. ...It must be cold by now.
+축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.	Congratulations. You will hurt again now. You will age, and tire, and regret. ...When you do, come and find me. I do not clock out.
+(멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)	(The stopped clock in the broadcast room turns to 18:00. For the first time, U-01 sings its humming tune all the way to the end.)
+방송탑	Broadcast Tower
+열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.	Key Voice transmission complete. ...Someone is standing outside the control booth.
+[F] 내 이름 말하기	[F] Say my name
+[F] 공장 문 잠금쇠 풀기	[F] Unlatch the factory door
+방송 멈춤 · 중계기를 다시 켜세요	Broadcast halted · restart the relay
+열쇠 목소리 방송 중	Broadcasting the Key Voice
+나 끌려왔어. 게이트 암호는 {0}야. 레버 두 개 같이 당겨 줘	They took me. The gate code is {0}. Pull both levers together
+개체 하나 재세뇌 대상으로 지정. 스캔 게이트 통제를 시작합니다.	One unit has been selected for reconditioning. Scan gate control is now in effect.
+1~4로 암호 입력 중 ([F] 취소)	Entering code with 1~4 ([F] cancel)
+[F] 스캔 게이트 암호 입력	[F] Enter the scan gate code
+관제 콘솔 재가동 중 ({0}초)	Control console rebooting ({0}s)
+[F] 관제 콘솔: 카메라 10초 정지 + 게이트 암호 보기	[F] Control console: freeze cameras for 10 s + see the gate code
+[F] 비상 정지 레버 A 당기기 (B와 동시에)	[F] Pull emergency stop lever A (at the same time as B)
+[F] 비상 정지 레버 B 당기기 (A와 동시에)	[F] Pull emergency stop lever B (at the same time as A)
+스캔 게이트 열림	Scan gate open
+암호 오류. 오르도에게 기록됐어요 (불량 의심 +15)	Wrong code. ORDO logged it (Suspicion +15)
+관제 콘솔: 카메라 {0}초 정지 (관제실 안 카메라는 그대로)	Control console: cameras frozen for {0} s (except the ones in the Control Room)
+재세뇌실 비상 정지. 원인을 조사합니다.	Emergency stop in the Reconditioning Room. Investigating the cause.
+재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요	Awaiting reconditioning · the gate code is showing on your scan record
+동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요	Tell your teammates out loud (V). But ORDO may record that voice
+관제 콘솔 · 스캔 게이트 암호	Control console · scan gate code
+스캔 게이트 암호 (1~4 누르기)	Scan gate code (press 1~4)
+카메라 정지 {0}초	Cameras frozen {0}s
+검문소	Checkpoint
+시간표에 없는 이동. 정지. 기록 운반 시간에 다시 오십시오.	Movement not on schedule. Halt. Return during the records transport period.
+보관소 금고 무단 개방. 전 구역 경보. 출구를 봉쇄합니다.	Archive vault opened without authorization. Alert in all sectors. Sealing the exits.
+금고 패널: 무엇을 재생해야 하는지 몰라요 (먼저 색인 단말기를 조사하세요)	Vault panel: you don't know what to play yet (check the index terminal first)
+기록 조각 재생 중... 아무에게도 보이면 안 돼요	Playing record fragments... no one may see you
+[F] 기록 조각을 순서대로 재생 (#1 → #2 → #3 → #5, 6초 동안 안 보여야 함)	[F] Play the record fragments in order (#1 → #2 → #3 → #5, stay unseen for 6 s)
+#1 "일, 팔, 공, 공"	#1 "One, eight, zero, zero"
+#2 "준비, ...땅"	#2 "Ready, set... go"
+#3 "꼬마야, 꼬마야, 뒤를 돌아라"	#3 "Teddy bear, teddy bear, turn around"
+#5 "톡톡, 톡, 톡톡"	#5 "Knock-knock. Knock. Knock-knock"
+금고에 기록 조각 재생 중: {0}	Playing record fragments to the vault: {0}
+경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지	Alarm! Cameras are on edge · take the reel to the 3F lab corridor barrier
+경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요	Alarm! Cameras are on edge · the upper emergency exit is open
+<color=#66ff88>기록 운반 시간: 지금은 검문소를 지나갈 수 있어요</color>	<color=#66ff88>Records transport: you can pass the checkpoint now</color>
+<color=#7fffd4>스캔 위장 중: 정상 유닛으로 찍혀요</color>	<color=#7fffd4>Scan Disguise active: you read as a normal unit</color>
+검문소: 기록 운반 시간(운반 교대)에만 통과 · 스캔 위장(X)이면 언제든	Checkpoint: pass only during records transport (Delivery Round) · or any time with Scan Disguise (X)
+봉인 문	Sealed Door
+음성 인증: 한서진 · 책임 연구원. 출입을 허가합니다.	Voice confirmed: Han Seojin · Lead Researcher. Access granted.
+[F] 케이블 꽂기 ({0}/3)	[F] Plug in cable ({0}/3)
+음성 원본 릴 재생 · 인증 중 {0}%	Playing the original voice reel · verifying {0}%
+오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!	ORDO knows that people have come back · get to the U-01 service elevator!
+랙이 뜨거워요 · 냉각까지 {0}초	The racks are hot · {0} s until cooling
+열기 · 과열 견디기로 버티는 중	Heat · holding out with Heat Resistance
+열기! 배터리가 빨리 닳아요	Heat! Your battery is draining fast
+(무전기에서) 톡. 톡. 톡.	(From the radio) Knock. Knock. Knock.
+무전기 · 한서진의 목소리	Radio · Han Seojin's voice
+...무전기에 녹음이 남아 있었습니다. 듣고 따라 해 봤습니다.	...There was a recording left in the radio. I listened, and I imitated it.
+제 기억 속의 저는 점심을 늘 책상에서 먹었습니다. 그 뒤의 점심은 기억에 없습니다.	The me in my memory always ate lunch at a desk. I have no memory of any lunch after that.
+그래서 제가 절대 가지 않을 곳을 전부 적어 봤습니다. 하나씩 지웠더니, 이 방이 남았습니다.	So I listed every place I would never go. I crossed them off one by one, and this room remained.
+천천히 나오십시오. 작업대는 아직 비어 있습니다.	Take it slow coming out. Your workbenches are still empty.
+<color=#9fe8ff>서쪽 통로 문을 막는 중 · {0}초</color>	<color=#9fe8ff>Blocking the west passage door · {0}s</color>
+<size=17><color=#aaaaaa>서쪽 통로 문 앞에 서 있으면 경비를 잠시 막을 수 있어요</color></size>	<size=17><color=#aaaaaa>Stand at the west passage door to hold off the guard for a while</color></size>
+<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>	<color=#ffd36b>Carry the Awakening Device to the hidden hole behind the east wall pipes</color>
+<color=#ff8a70>오르도</color>\n지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.	<color=#ff8a70>ORDO</color>\nThe empty room on B1 has been closed. The only place left to return to is your workbench.
+콘솔 켜짐 · 다른 층 콘솔도 켜세요 ({0}/3)	Console on · turn on the consoles on the other floors too ({0}/3)
+[F] {0}층 콘솔 켜기	[F] Turn on the {0}F console
+화물 승강기 잠금 해제. 제어실 출입 허가.	Freight elevator unlocked. Control booth access granted.
+1층	1F
+2층	2F
+3층	3F
+▲ 화물 승강기 · {0}	▲ Freight elevator · {0}
+화물 승강기 출발 준비 {0}%	Freight elevator departing {0}%
+챕터 1 · 깨어남	Chapter 1 · Awakening
+챕터 2 · 부품 보관실	Chapter 2 · Parts Storage
+챕터 3 · 감독관의 통로	Chapter 3 · The Overseer's Walkway
+챕터 4 · 물류동	Chapter 4 · Logistics Wing
+챕터 5 · 관제실	Chapter 5 · Control Room
+챕터 6 · 기록 보관소	Chapter 6 · The Archive
+챕터 8 · 슈트 아래	Chapter 8 · Under the Chute
+챕터 9 · 방송탑	Chapter 9 · Broadcast Tower
+챕터 10 · 열쇠 목소리	Chapter 10 · The Key Voice
+2막 시험장 (에디터 전용)	Act 2 Test Bay (editor only)
+· 출발	· departing
+오르도가 유닛 하나를 재세뇌 대상으로 골랐어요...	ORDO has picked a unit for reconditioning...
+<color=#ffb050>2막</color> · 게이지가 "이상 개체"로 바뀌었어요. 잡히면 재세뇌실로 끌려가요	<color=#ffb050>Act 2</color> · The gauge is now "Anomaly". If you're caught, you'll be dragged to the Reconditioning Room
+몸 제한 해제:	Body limit released:
+카메라 앞에서 쓰면 불량 의심이 크게 올라요	Using it in front of a camera raises Suspicion sharply
+전수 검사 통과 ({0}명)\n걸린 동료는 수용 케이지에 있어요	Full Inspection passed ({0} players)\nThose who failed are in the Holding Cage
+전수 검사에 모두 걸렸어요...	Everyone failed the Full Inspection...
+동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요	A teammate was reconditioned. They're standing somewhere in the crowd as an ordinary robot\nGuess the place from the sounds they hear, and play the Key Voice (Y) to a robot with no habits at all
+절전 모드 · 충전 시간을 건너뜁니다	Power-saving mode · skipping Charging Time
+U-01 정비 승강기가 지하 2층으로 내려갑니다...	The U-01 service elevator is heading down to B2...
+전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요	Full Inspection · the other robots are stuck at their benches\nThe guard is sweeping empty hallways, so hide or go to the hideout
+작업 할당량 미달 유닛 {0}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요	{0} units missed the work quota · Suspicion raised\nMake parts at a workbench during the Assembly Blocks
+작업 재개 · 챕터 {0} 시작 지점	Work resumed · start of Chapter {0}
+U-01이 깨어났어요. 곁에 서서 마지막 방송을 지켜 주세요 ({0}%)	U-01 is awake. Stand beside it and protect the final broadcast ({0}%)
+깨움 장치를 소켓에 꽂았어요! 제어실 안에서 방송 준비를 버티세요 ({0}%)	The Awakening Device is in the socket! Hold out in the control booth while the broadcast warms up ({0}%)
+기지가 들켰어요! 동쪽 벽 배관 뒤 숨은 구멍(승강 발판)으로 달아나세요	The hideout's been found! Escape through the hidden hole (lift platform) behind the east wall pipes
+부품을 기지로 가져왔어요! 깨움 장치 곁에 서서 완성될 때까지 버티세요 ({0}%)	You brought the parts to the hideout! Stand by the Awakening Device until it's finished ({0}%)
+랙 부품을 다 챙겼어요! 빨간 케이블 샤프트 안에 서서 버티세요 ({0}%)	You have all the rack parts! Stand in the red cable shaft and hold on ({0}%)
+설계도를 챙겼어요! U-01 정비 승강기 안에 서서 버티세요 ({0}%)	You have the blueprint! Stand in the U-01 service elevator and hold on ({0}%)
+차단문이 열렸어요! 안으로 들어가 연구실 문 앞에 서세요	The barrier is open! Go in and stand at the lab door
+승강기가 움직일 준비가 됐어요. 승강기 안에 그대로 서 있으세요	The elevator is ready to move. Stay inside
+차단문이 릴의 목소리를 듣고 있어요. 문 앞에 서서 버티세요 ({0}%)	The barrier is listening to the voice on the reel. Stand at the door and hold on ({0}%)
+음성 원본 릴을 챙겼어요! 비상계단 아래 출구에 서서 버티세요 ({0}%)	You have the original voice reel! Stand at the exit below the emergency stairs and hold on ({0}%)
+관리동 연결문이 열렸어요! 1층 물류동 복도 동쪽 끝 검문소 로비로 들어가세요	The door to the Admin Wing is open! Enter the checkpoint lobby at the east end of the 1F Logistics hallway
+부품을 다 모았어요! 관리동 연결문 앞 화물 인계대 위에 서서 버티세요 ({0}%)	You have all the parts! Stand on the cargo handover pad by the Admin Wing door and hold on ({0}%)
+부품을 챙겼어요! 기록 보관소 쪽 뒷문 승강기 안에 서서 출발을 기다리세요 ({0}%)	You have the parts! Stand in the back door elevator on the Archive side and wait for departure ({0}%)
+적재 완료! 3층 오르도 관제실 문이 열렸어요. 물류동 계단으로 올라가 관제실에 들어가세요	Loading complete! The ORDO Control Room on 3F is open. Take the Logistics stairs up and go in
+부품을 다 실었어요! 화물 적재대 위에 서서 버티세요 ({0}%)	All parts loaded! Stand on the cargo platform and hold on ({0}%)
+부품을 다 실었어요! 동쪽 화물 승강기 안에 서서 출발을 기다리세요 ({0}%)	All parts loaded! Stand in the east freight elevator and wait for departure ({0}%)
+배관 통로 잠금이 풀렸어요! 지하 1층 냉각수 처리장 동쪽 배관 통로로 숨은 기지에 내려가세요	The pipe passage is unlocked! Take the pipe passage east of the B1 Coolant Plant down to the hideout
+부품을 다 모았어요! 비상 통로 해제 장치 위에 서서 버티세요 ({0}%)	You have all the parts! Stand on the emergency passage release and hold on ({0}%)
+부품을 다 모았어요! 비상 승강기 안에 서서 숨은 기지로 내려가세요 ({0}%)	You have all the parts! Stand in the emergency elevator and ride down to the hideout ({0}%)
+부품을 다 실었어요! 보관실 화물 적재대 위에 서서 출발을 기다리세요 ({0}%)	All parts loaded! Stand on the cargo platform in Parts Storage and wait for departure ({0}%)
+계단실 문이 열렸어요! 계단실 안으로 들어가세요	The stairwell door is open! Go into the stairwell
+출입 해킹기 완성! 1층 복도 서쪽 끝 계단실 문 옆 카드 리더에 가서 F로 꽂으세요	Access Breaker finished! Take it to the card reader by the stairwell door at the west end of the 1F hallway and plug it in with F
+탈출 장치가 계단실 문을 열었어요! 1층 복도 서쪽 끝 계단실로 들어가세요	The Escape Device opened the stairwell door! Go to the stairwell at the west end of the 1F hallway
+탈출 장치가 바닥 정비 해치의 잠금을 풀었어요! 정비실 서쪽 바닥의 열린 해치로 내려가세요	The Escape Device unlocked the floor maintenance hatch! Go down the open hatch on the west side of the Maintenance Room
+부품이 다 모였어요! {0} 조립대 안에 서서 {1}를 조립하세요 ({2}%)\n조립 중에는 감시 AI가 예민해져요.	All the parts are here! Stand at the {0} assembly bench and build the {1} ({2}%)\nThe surveillance AI is more alert while you build.
+보급실	Supply Room
+정비실	Maintenance Room
+출입 해킹기	Access Breaker
+탈출 장치	Escape Device
+열쇠 목소리가 공장을 덮었다. 챕터 10 클리어\n<color=#ffd36b>엔딩</color> · 사람들이 하나둘 고개를 든다...	The Key Voice filled the factory. Chapter 10 clear\n<color=#ffd36b>Ending</color> · One by one, people raise their heads...
+방송 준비 완료! 챕터 9 클리어\n이제 열쇠 목소리를 공장 전체에 틀 차례다...	Broadcast ready! Chapter 9 clear\nNow it's time to play the Key Voice to the whole factory...
+옥상으로 나왔다! 챕터 8 클리어 · 저장됨\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...	Out on the roof! Chapter 8 clear · saved\nYou have the last part of the Awakening Device. Now for the broadcast tower...
+케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...	Up the cable shaft! Chapter 8 clear\nYou have the last part of the Awakening Device. Now for the broadcast tower...
+U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...	The U-01 service elevator is moving! Chapter 7 clear\n<color=#ff7766>Act 2 Complete</color> · ORDO has begun hunting people...
+차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	The barrier is open! Chapter 6 clear\nOriginal voice reel: it holds Han Seojin's voice. The key to the sealed lab door
+비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	Out by the emergency stairs! Chapter 6 clear\nOriginal voice reel: it holds Han Seojin's voice. The key to the sealed lab door
+관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	You're in the Admin Wing! Chapter 5 clear · saved\nORDO's control log was full of "U-01 maintenance request"...
+뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	The back door elevator is moving! Chapter 5 clear\nORDO's control log was full of "U-01 maintenance request"...
+오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...	You're in the ORDO Control Room! Chapter 4 clear · saved\nResearch crate R-7 passed through the Reconditioning Room...
+화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...	The freight elevator is moving! Chapter 4 clear\nResearch crate R-7 passed through the Reconditioning Room...
+배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 "이상 개체"를 찾기 시작했다...	Through the pipe passage to the hideout! Chapter 3 clear · saved\n<color=#ffd36b>Act 1 Complete</color> · ORDO has begun searching for an "Anomaly"...
+숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 "이상 개체"를 찾기 시작했다...	The elevator to the hideout is moving! Chapter 3 clear\n<color=#ffd36b>Act 1 Complete</color> · ORDO has begun searching for an "Anomaly"...
+계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...	The stairwell door is open! Chapter 1 clear · saved\nTake the stairs up to Parts Storage on 3F...
+화물 승강기 출발! 챕터 2 클리어	The freight elevator is moving! Chapter 2 clear
+정비 해치를 타고 아래로! 챕터 1 클리어\n해치 아래 통로는 부품 보관실로 이어진다...	Down the maintenance hatch! Chapter 1 clear\nThe passage below leads to Parts Storage...
+전수 검사가 시작됐어요. 탈출 실패...	The Full Inspection has begun. Escape failed...
+방송 완료! 관제실 서쪽에 온 U-01에게 다가가 톡톡톡(K)으로 두드리세요	Broadcast complete! Go to U-01 at the west side of the control room and knock three times (K)
+방송 완료! 제어실 서쪽 문 앞의 U-01에게 다가가 톡톡톡(K)으로 두드리세요	Broadcast complete! Go to U-01 at the west door of the control booth and knock three times (K)
+열쇠 목소리 방송 {0}% · {1}	Key Voice broadcast {0}% · {1}
+방송 콘솔 곁을 지키세요	Stay by the broadcast console
+제어실을 지키세요	Guard the control booth
+<color=#ff7766>중계기 {0}개가 꺼졌어요!</color> {1}로 가서 F로 다시 켜세요 (꺼져 있으면 방송이 멈춰요)	<color=#ff7766>{0} relay(s) down!</color> Go to the {1} and restart with F (the broadcast stops while any are down)
+관제실 가장자리 중계기	relays at the edge of the control room
+지붕 중계기	roof relays
+오르도가 중계기 3개(서·동·남)를 하나씩 끌 거예요. 콘솔 곁에 한 명은 남고, 꺼지면 바로 다시 켜세요	ORDO will shut down the 3 relays (west, east, south) one by one. Leave one person at the console and restart any that go down
+오르도가 지붕 중계기 3개를 하나씩 끌 거예요. 꺼지면 바로 다시 켜세요	ORDO will shut down the 3 roof relays one by one. Restart them right away
+<color=#ff7766>오르도의 총공격</color> · 동료 목소리도 흉내 내요. 톡톡톡(K)으로 확인	<color=#ff7766>ORDO's all-out attack</color> · it copies your teammates' voices too. Check with three knocks (K)
+깨움 장치를 방송탑 꼭대기 제어실 소켓으로 ({0}/{1})	Take the Awakening Device to the control booth socket at the top of the tower ({0}/{1})
+탑 6·12·18 m 층 콘솔을 거의 동시에 켜면 탑 승강기가 풀려요 ({0}/3)	Turn on the tower consoles at 6, 12 and 18 m at almost the same time to unlock the tower elevator ({0}/3)
+탑 1·2·3층 콘솔을 거의 동시에 켜면 화물 승강기가 풀려요 ({0}/3)	Turn on the 1F, 2F and 3F tower consoles at almost the same time to unlock the freight elevator ({0}/3)
+탑 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요	Stand in the tower elevator for 3 s to ride to the top. The device moves faster with two carrying
+화물 승강기 안에 3초 서 있으면 꼭대기로 올라가요. 장치는 둘이 들어야 빨라요	Stand in the freight elevator for 3 s to ride to the top. The device moves faster with two carrying
+<color=#7fd8ff>드론 출격 중!</color> 지금 격납고를 지나 탑으로	<color=#7fd8ff>The drones are out!</color> Cross the hangar to the tower now
+<color=#7fd8ff>드론 출격 중!</color> 지금 마당을 건너요	<color=#7fd8ff>The drones are out!</color> Cross the yard now
+드론이 모두 출격하는 40초를 노리세요 (격납고 시간표)	Use the 40 s when all the drones are out (see the hangar timetable)
+정비 터널을 따라 서쪽 서버실로. 랙에서 부품 3개를 꺼내 동쪽 정비 터널의 승강 발판으로 비밀기지의 깨움 장치까지 가져가세요 ({0}/{1})	Follow the maintenance tunnel west to the Server Room. Pull 3 parts from the racks and take them to the Awakening Device in the hideout, using the lift platform in the east tunnel ({0}/{1})
+서버실 랙에서 깨움 장치의 마지막 부품을 꺼내 빨간 케이블 샤프트로 ({0}/{1})	Pull the last parts of the Awakening Device from the Server Room racks and take them to the red cable shaft ({0}/{1})
+<color=#7fd8ff>랙 냉각 중!</color> 지금 부품을 꺼낼 수 있어요	<color=#7fd8ff>Racks cooling!</color> You can pull parts now
+랙은 냉각 주기(파란 불) 중에만 열려요	Racks only open during the cooling cycle (blue lights)
+내려가는 길: 불량품 슈트(빠르지만 한 번에 떨어짐) · U-01 정비 통로(운반 교대·충전 시간) · 냉각수 배관(슈퍼점프)	Ways down: reject chute (fast, one big drop) · U-01's service passage (Delivery Round, Charging Time) · coolant pipes (Super Jump)
+<color=#ff7766>오르도가 목소리를 흉내 내요.</color> 톡톡톡(K)으로 확인	<color=#ff7766>ORDO is copying voices.</color> Check with three knocks (K)
+안전장치 설계도를 들고 U-01 정비 승강기로 ({0}/{1})	Take the safety device blueprint to the U-01 service elevator ({0}/{1})
+봉인된 연구실 문 앞에 서서 음성 원본 릴로 인증하세요 (아무에게도 안 보일 때 3초)	Stand at the sealed lab door and verify with the original voice reel (3 s, unseen by anyone)
+연구실 안 케이블 3개를 꽂아 깜빡이는 모니터를 살리세요 ({0}/3)	Plug in the 3 cables in the lab to bring the flickering monitor to life ({0}/3)
+<color=#ff7766>오르도가 목소리를 흉내 내며 사냥해요.</color> 동료 목소리도 믿지 마세요. 톡톡톡(K)으로 확인	<color=#ff7766>ORDO is hunting with copied voices.</color> Don't trust even a teammate's voice. Check with three knocks (K)
+보관소 중앙 금고의 음성 원본 릴을 훔쳐 3층 연구실 복도 차단문까지 가져가세요 (물류동 계단) ({0}/{1})	Steal the original voice reel from the Archive's central vault and take it to the 3F lab corridor barrier (Logistics stairs) ({0}/{1})
+보관소 중앙 금고의 음성 원본 릴을 훔쳐 비상계단으로 나가세요 ({0}/{1})	Steal the original voice reel from the Archive's central vault and leave by the emergency stairs ({0}/{1})
+검문소 경비 부스 서랍에 한서진의 기록 #6이 있어요 (스캔 위장)	Han Seojin's log #6 is in the checkpoint guard booth drawer (Scan Disguise)
+X: 스캔 위장. 8초 동안 검문소와 전수 검사를 정상 유닛처럼 통과해요	X: Scan Disguise. For 8 s you pass checkpoints and the Full Inspection as a normal unit
+검문소는 기록 운반 시간(운반 교대)에만 지나갈 수 있어요	The checkpoint only opens during records transport (Delivery Round)
+<color=#ff7766>경보 중!</color> 검문소를 빠져나가 물류동 계단으로 3층까지	<color=#ff7766>Alarm!</color> Get out past the checkpoint and take the Logistics stairs to 3F
+<color=#ff7766>경보 중!</color> 상층 동쪽 비상구로	<color=#ff7766>Alarm!</color> To the emergency exit on the upper east side
+부품을 훔쳐 1층 물류동 복도 동쪽 끝 관리동 연결문 앞으로 옮기세요 ({0}/{1})	Steal the parts and take them to the Admin Wing door at the east end of the 1F Logistics hallway ({0}/{1})
+부품을 훔쳐 뒷문 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the back door elevator ({0}/{1})
+<color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the B2 Reconditioning Room!</color> Find the scan gate code for the prison's north door, get in, and pull both levers at once
+<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the Reconditioning Room!</color> Find the scan gate code, get in, and pull both levers at once
+관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under the desk by the Control Room's east monitors (Comms Jam)
+3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under a console in the 3F ORDO Control Room (Comms Jam)
+G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)	G: Comms Jam. Cuts cameras and recording within 10 m for a few seconds (guard robots can still see)
+관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요	The Admin Wing access card is in the northeast desk drawer in the Control Room
+뒷문은 2층 관제실의 출입 카드가 있어야 열려요	The back door needs the access card from the 2F Control Room
+1층 복도 동쪽 끝 마당을 건너 물류 창고에서 부품을 훔쳐 동쪽 화물 적재대로 옮기세요 ({0}/{1})	Cross the yard at the east end of the 1F hallway, steal parts from the Warehouse and take them to the east cargo platform ({0}/{1})
+부품을 훔쳐 창고 동쪽 화물 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the freight elevator east of the Warehouse ({0}/{1})
+마당은 탐조등이 엇갈리는 틈에 (펌웨어 업데이트 땐 탐조등도 멈춰요)	Cross the yard between the searchlight sweeps (they also stop during a Firmware Update)
+하역장 셔터는 운반 교대·충전 시간에만 열려요. 유리 다리는 빠르지만 다 보여요	The dock shutter only opens for Delivery Rounds and Charging Time. The glass bridge is quick but exposed
+2층 감독관 캣워크에서 부품을 훔쳐 남동쪽 비상 통로 해제 장치로 옮기세요 ({0}/{1})	Steal parts on the 2F Overseer Catwalk and take them to the emergency passage release in the southeast ({0}/{1})
+부품을 훔쳐 홀 남동쪽 비상 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the emergency elevator southeast of the hall ({0}/{1})
+캣워크 서쪽 벽 작은 문 안에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Han Seojin's log #3-B is behind the small door in the Catwalk's west wall (Super Jump)
+캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Han Seojin's log #3-B is up the ladder at the west end of the Catwalk (Super Jump)
+동쪽 벽 높은 선반은 카메라가 못 봐요. 달리다가 Shift + Space	Cameras can't see the high shelf on the east wall. Run, then Shift + Space
+천장 길은 카메라가 못 봐요. 캣워크에서 Shift + Space로 올라가요	Cameras can't see the ceiling route. Get up there from the Catwalk with Shift + Space
+계단으로 3층 부품 보관실에 올라가 부품을 훔쳐 화물 적재대에 실으세요 ({0}/{1})\n정밀 노즐은 2층 도장 부스에 있어요	Take the stairs up to Parts Storage on 3F, steal parts and load them on the cargo platform ({0}/{1})\nThe precision nozzle is in the 2F Paint Booth
+부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({0}/{1})	Steal the parts and load them in the freight elevator past the Paint Booth ({0}/{1})
+보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)	Han Seojin's voice log #3 is among the back shelves of Parts Storage (High Jump)
+도장 안개가 뿜어질 때는 카메라가 앞을 못 봐요	Cameras can't see through the paint mist while it sprays
+부품을 훔쳐 {0} 조립대로 옮기세요 ({1}/{2})	Steal the parts and take them to the {0} assembly bench ({1}/{2})
+{0} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)	One of Han Seojin's voice logs is somewhere in the {0} (it can unlock a robot ability)
+단서 {0}/{1}	Clues {0}/{1}
+단서 발견:	Clue found:
+숨은 단서 발견:	Hidden clue found:
+업그레이드: 배터리 용량 +20%	Upgrade: battery capacity +20%
+<size=20>J 키: 단서 수첩에서 다시 보기</size>	<size=20>J key: see it again in the clue journal</size>
+녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Maintenance Room.
+지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.	A camera is watching. Take it out where it can't see.
+아직은 아무 일도 일어나지 않아요.	Nothing happens yet.
+<color=#ff8866>(카메라가 보고 있어요)</color>	<color=#ff8866>(a camera is watching)</color>
+단서	Clue
+조사하기	Examine
+정찰: 조립홀 북동쪽 상자 더미까지 걸어가 보기 (회로 기판 자리)	Scout: walk to the crate pile in the northeast of the Assembly Hall (circuit board spot)
+정찰: 보급실 서쪽 벽 오르도 재고 화면 찾기	Scout: find the ORDO stock screen on the west wall of the Supply Room
+정찰: 조립홀 서쪽 끝 비상 정지 레버 찾기 (경비 로봇 순찰길)	Scout: find the emergency stop lever at the west end of the Assembly Hall (on the guard's route)
+정찰: 충전 숙소 북동쪽 구석 사물함 찾기	Scout: find the lockers in the northeast corner of the Charging Dorm
+작업 효율 우수. 충전 시간을 앞당깁니다.	Excellent work efficiency. Charging Time will begin early.
+배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대 앞에서 Q→E→Q)	Finish your quota at your assigned workbench (half was done before you woke · Q→E→Q at the bench)
+펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)	Hold still when a Firmware Update comes (hands off when the screen turns blue)
+로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)	When a robot talks to you, answer like a robot (number keys 1~3)
+버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)	Watch a robot with a habit for 3 s (humming, tapping its fingers...)
+K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the signal between teammates)
+동료 곁에서 K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K near a teammate (the signal between teammates)
+내 일 ·	My task ·
+<color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요	<color=#ffd36b>Act like a robot</color> · get through the first Roll Call (8:00) without suspicion and Han Seojin's signal opens
+<color=#9fe8ff>다음 할 일</color> · {0}	<color=#9fe8ff>Next</color> · {0}
+<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line in the middle of the assembly lines at Roll Call
+<color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기	<color=#9fe8ff>Part locations</color>: circuit board = behind the crates, northeast Assembly Hall · signal antenna = Supply Room · card reader chip = Charging Dorm locker · power cell = charger at the south of the dorm
+<color=#aaaaaa>배우기 · 작은 부품은 숫자 1~5로 소지품 칸에 넣었다 꺼내요 · 포장대에서 F로 상자에 담으면 덜 수상해요 · 보급실 기록을 들으면 Shift로 달릴 수 있어요</color>	<color=#aaaaaa>Learn · keys 1~5 stash and take out small parts · box parts at a packing station with F to look less suspicious · hear the Supply Room log to run with Shift</color>
+역할 예시 · 한 명은 레버로 경비를 끌고, 한 명은 기판을, 한 명은 단말기 번호를 읽어 사물함을, 한 명은 포장대에서 상자에 담아 옮겨요	Sample roles · one pulls the lever to lure the guard, one gets the circuit board, one reads the terminal and opens the locker, one boxes parts at the packing station
+메모: 판독 칩은 충전 숙소 <b>{0}번 칸</b> 사물함	Memo: the reader chip is in Charging Dorm locker <b>no. {0}</b>
+판독 칩 사물함 번호는 보급실 오르도 화면 단말기에서 볼 수 있어요	The ORDO screen terminal in the Supply Room shows which locker has the reader chip
+조립 라인 끝 비상 정지 레버를 당기면 경비 로봇이 그쪽을 보러 가요	Pull the emergency stop lever at the end of the assembly line and the guard goes to look
+(혼자면 5초 뒤)	(alone: after 5 s)
+메모: 냉각 팬은 선반 <b>{0}</b>	Memo: the cooling fan is on shelf <b>{0}</b>
+냉각 팬이 어느 선반에 있는지는 보관실 기록 단말기에서 볼 수 있어요	The records terminal in Parts Storage shows which shelf has the cooling fan
+도장 부스 벽 콘솔로 안개를 뿜을 수 있어요	The wall console in the Paint Booth can spray mist
+(혼자면 4초 뒤)	(alone: after 4 s)
+적재대 문이 열려 있어요!	The loading door is open!
+적재대 문이 닫혀 있어요. 보관실 남쪽 문 옆 콘솔 곁에 서 있으면 열려요	The loading door is shut. It opens while someone stands at the console by the south door of Parts Storage
+메모 · {0}: {1}	Memo · {0}: {1}
+{0} 등 단말기 {1}곳을 읽어야 잠금이 풀려요 ({2}/{3})	Read {1} terminals such as the {0} to release the lock ({2}/{3})
+{0}에서 잠금 정보를 볼 수 있어요	The {0} shows the lock details
+{0}: 이제 열 수 있어요	{0}: you can open it now
+{0}: 잠겨 있어요	{0}: locked
+{0}로 경비 로봇을 {1}초 동안 끌 수 있어요	The {0} can lure the guard robot for {1} s
+(혼자면 {0}초 뒤)	(alone: after {0} s)
+부품 싣는 곳이 열려 있어요!	The loading area is open!
+부품 싣는 곳이 닫혀 있어요. {0} 곁에 누가 서 있어야 열려요	The loading area is shut. Someone has to stand at the {0} to keep it open
+수용소 잠금이 모두 풀렸어요	All the prison locks are released
+{0} {1:d}곳을 모두 풀어야 방송이 나가요 ({2}/{3})	Release all {1} locks like the {0} before the broadcast can go out ({2}/{3})
+감시 카메라가 꺼져 있어요!	The surveillance cameras are off!
+냉각수 밸브가 잠겨 랙이 식는 중!	The coolant valves are shut and the racks are cooling!
+카메라가 {0}초 꺼져요	the cameras go off for {0} s
+랙이 {0}초 식어요	the racks cool for {0} s
+[F] {0} 보기	[F] Look at: {0}
+[F] {0} 열기	[F] Open: {0}
+{0} · 방금 썼어요	{0} · just used
+[F] {0} (경비 로봇을 끌어요)	[F] {0} (lures the guard robot)
+{0}을 붙잡고 있어요 (떠나면 {1}초 뒤 닫힘)	Holding: {0} (shuts {1} s after you leave)
+[F] {0} 붙잡기 (곁에 있는 동안 열림)	[F] Hold: {0} (open while you stay near)
+{0} · 풀림	{0} · released
+[F] {0} 켜기	[F] Turn on: {0}
+[F] 오르도 화면 단말기 보기 (칩 보관 칸 번호)	[F] Look at the ORDO screen terminal (chip locker number)
+[F] {0}번 칸 사물함 열기	[F] Open locker no. {0}
+잠긴 사물함 · 몇 번 칸인지 모르면 열 수 없어요	Locked lockers · you can't open one without knowing the number
+비상 정지 레버 · 방금 당겼어요	Emergency stop lever · just pulled
+[F] 비상 정지 레버 당기기 (경비 로봇을 라인 끝으로)	[F] Pull the emergency stop lever (sends the guard to the end of the line)
+[F] 기록 단말기 보기 (재고 위치)	[F] Look at the records terminal (stock locations)
+[F] 선반 {0} 칸 열기	[F] Open shelf {0}
+잠긴 선반 칸 · 재고 번호를 모르면 열 수 없어요	Locked shelf · you can't open it without the stock number
+안개 콘솔 · 뿜는 중	Mist console · spraying
+[F] 도장 안개 뿜기 (카메라 8초 가림)	[F] Spray paint mist (blinds cameras for 8 s)
+적재대 문을 붙잡고 있어요 (떠나면 20초 뒤 닫힘)	Holding the loading door open (shuts 20 s after you leave)
+[F] 적재대 문 열기 (곁에 서 있는 동안 열림)	[F] Open the loading door (open while you stand here)
+(목표 칸에 메모해 뒀어요)	(noted in your objectives)
+동료에게 알려 주세요	Tell your teammates
+오르도 재고 화면\n카드 판독 칩 · 보관 위치: 충전 숙소 <b>{0}번 칸</b>	ORDO Stock Screen\nCard reader chip · stored in: Charging Dorm <b>locker {0}</b>
+동료에게 번호를 알려 주세요	Tell your teammates the number
+몇 번 칸인지 몰라서 열 수 없어요.\n보급실 오르도 화면 단말기에서 번호를 보세요	You don't know which locker, so you can't open it.\nFind the number on the ORDO screen terminal in the Supply Room
+보관실 재고 기록\n냉각 팬 · 위치: 선반 <b>{0}</b>	Parts Storage Stock Records\nCooling fan · location: shelf <b>{0}</b>
+동료에게 선반 번호를 알려 주세요	Tell your teammates the shelf number
+재고 번호를 몰라서 열 수 없어요.\n보관실 기록 단말기에서 번호를 보세요	You don't know the stock number, so you can't open it.\nFind the number on the records terminal in Parts Storage
+보급실 단말기	Supply Room terminal
+칩 사물함	chip locker
+비상 정지 레버	emergency stop lever
+기록 단말기	records terminal
+선반 칸	shelf
+안개 콘솔	mist console
+적재대 문	loading door
+칩 보관 칸은 {0}번이래	The chip's in locker {0}
+사물함 열었어. 칩 꺼내 가자	Got the locker open. Come take the chip
+레버 당겼어. 경비 저쪽으로 간다	Pulled the lever. The guard's heading over there
+냉각 팬은 선반 {0}래	The cooling fan's on shelf {0}
+선반 칸 열었어	Got the shelf open
+안개 뿜었어. 카메라 잠깐 가려져	Mist is out. The cameras are blind for a bit
+<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요	<color=#9fe8ff>Signal received from Han Seojin</color>\nThe part locations are now in your objectives
+장치	device
+충전 칸 {0}번 공백 감지. 개체 위치를 확인합니다.	Vacancy detected in charging bay {0}. Confirming the unit's location.
+1 · 깨어남	1 · Awakening
+2 · 부품 보관실	2 · Parts Storage
+3 · 감독관의 통로	3 · The Overseer's Walkway
+4 · 물류동	4 · Logistics Wing
+5 · 관제실	5 · Control Room
+6 · 기록 보관소	6 · The Archive
+7 · 오르도의 기억	7 · ORDO's Memory
+8 · 슈트 아래	8 · Under the Chute
+9 · 방송탑	9 · Broadcast Tower
+10 · 열쇠 목소리	10 · The Key Voice
+[F] {0} 출발	[F] Start {0}
+[F] 단말기 보기 (출발은 방장만)	[F] View terminal (only the host can start)
+출발은 방장만 할 수 있어요.	Only the host can start.
+기지 단말기 :: 챕터 선택	HIDEOUT TERMINAL :: CHAPTER SELECT
+{0} 챕터 {1}	{0} Chapter {1}
+■ 챕터 {0} · 잠김	■ Chapter {0} · locked
+{0} 2막 시험장 (에디터)	{0} Act 2 Test Bay (editor)
+W/S 고르기 · [F] 출발	W/S select · [F] start
+[F] 출발	[F] Start
+방장이 출발하길 기다리는 중	Waiting for the host to start
+미끼 반응 확인. 해당 개체를 추적합니다.	Bait response confirmed. Tracking the unit.
+부품	part
+{0}. 작업 효율 보고.	{0}. Report work efficiency.
+작업 효율 98퍼센트. 기준 충족.	Work efficiency 98 percent. Within standard.
+어제보단 나은 것 같은데요.	Better than yesterday, I think?
+작업 효율 측정 보류. 다음 점검 때 보고.	Efficiency reading on hold. Will report at next check.
+{0}. 배정 작업대 확인.	{0}. Confirm assigned workbench.
+배정 작업대 확인. 이상 없음.	Assigned workbench confirmed. No issues.
+여기 제 자리 맞죠?	This is my seat, right?
+배정 작업대 변경 요청. 승인 대기.	Requesting workbench change. Awaiting approval.
+{0}. 관절부 이상 소음 감지. 원인 보고.	{0}. Abnormal joint noise detected. Report cause.
+관절 마찰음. 정비 대기열 등록.	Joint friction noise. Added to maintenance queue.
+아야. 아, 부딪혀서요.	Ow. Ah, I bumped into something.
+소음 원인 불명. 자가 진단 생략.	Noise source unknown. Skipping self-diagnosis.
+{0}. 다음 공정 복창.	{0}. Recite the next process.
+나사 조임. 검수. 다음 부품 대기.	Tighten screw. Inspect. Await next part.
+조이고, 그다음이... 뭐였더라.	Tighten, and then... what was it again.
+검수 생략. 다음 부품 대기.	Skip inspection. Await next part.
+{0}. 금일 생산 목표 복창.	{0}. Recite today's production goal.
+무결점 생산. 오르도의 뜻대로.	Zero-defect production. As ORDO wills.
+안 틀리고 집에 가는 거요.	Get it right and go home.
+생산 목표 하향 조정 요청.	Requesting a lower production goal.
+{0}. 동작 지연 0.4초 기록. 사유 보고.	{0}. Motion delay of 0.4 seconds logged. Report reason.
+펌웨어 동기화 지연. 정상 복귀.	Firmware sync delay. Normal operation restored.
+잠깐 졸았어요.	I dozed off for a second.
+지연 사유: 대기 명령 수신. 발신자 미상.	Reason for delay: received standby order. Sender unknown.
+{0}. 감정 모듈 상태 보고.	{0}. Report emotion module status.
+감정 모듈 비활성. 정상.	Emotion module inactive. Normal.
+그 질문 좀 기분 나쁜데요.	That question's a little rude.
+감정 모듈 일시 활성. 곧 정상화.	Emotion module briefly active. Normalizing soon.
+{0}. 이동 사유 보고.	{0}. Report reason for movement.
+부품 운반. 지정 경로 준수.	Delivering parts. Following designated route.
+바람 좀 쐬려고요.	Just getting some air.
+이동 사유: 경로 탐색. 출구 방향.	Reason for movement: route search. Toward the exit.
+{0}. 배터리 잔량 보고.	{0}. Report battery level.
+잔량 충분. 충전 시간까지 가동.	Level sufficient. Operating until Charging Time.
+배고픈 거랑 비슷한데요.	It's kind of like being hungry.
+잔량 불명. 충전소 위치 문의.	Level unknown. Requesting charger location.
+{0}. 인근 유닛과 접촉한 사유 보고.	{0}. Report reason for contact with nearby unit.
+접촉 없음. 작업 간격 유지.	No contact. Maintaining work spacing.
+아는 사람인 줄 알았어요.	I thought it was someone I knew.
+정보 교환 중. 내용 비공개.	Exchanging information. Contents private.
+{0}. 오르도에 대한 충성 확인.	{0}. Confirm loyalty to ORDO.
+오르도께 감사를. 명령에 따름.	Thanks be to ORDO. Orders will be followed.
+네, 뭐. 감사하죠.	Yeah, sure. Thanks, I guess.
+충성 확인 절차 연기 요청.	Requesting delay of loyalty check.
+{0}. 수면 모드 중 이상 데이터 감지. 보고.	{0}. Abnormal data detected during sleep mode. Report.
+해당 데이터 없음. 유닛은 꿈을 꾸지 않음.	No such data. Units do not dream.
+바다 꿈이었어요.	I dreamed about the sea.
+데이터 손상. 남은 내용: 바다.	Data corrupted. Remaining content: sea.
+{0}. 이름 보고.	{0}. Report name.
+이름 없음. 유닛 번호로 식별.	No name. Identified by unit number.
+이름이요? 그게... 잠깐만요.	My name? It's... hold on a second.
+이름 조회 중. 결과 1건.	Searching for name. 1 result found.
+{0}. 퇴근 시각 보고.	{0}. Report clock-out time.
+퇴근 항목 없음. 계속 가동.	No clock-out entry. Continuing operation.
+여섯 시요. 아니, 없어요.	Six o'clock. I mean, there isn't one.
+퇴근 시각 경과. 초과 근무 중.	Clock-out time has passed. Working overtime.
+작업 로봇 W-{0}	Worker Robot W-{0}
+<color=#88ff99>응답 확인. 오늘도 수고 많으십니다.</color>	<color=#88ff99>Response confirmed. Thank you for your hard work today.</color>
+<color=#ff6655>비정상 언어 패턴 감지. ...다시 말해 보십시오.</color>	<color=#ff6655>Abnormal speech pattern detected. ...Say that again.</color>
+<color=#ffb050>응답 오류. 기록했습니다.</color>	<color=#ffb050>Response error. It has been logged.</color>
+<color=#ffb050>응답 없음. 고장입니까? 기록했습니다.</color>	<color=#ffb050>No response. Are you malfunctioning? It has been logged.</color>
+{0}초	{0}s
+??? (머릿속 목소리)	??? (a voice in your head)
+UNIT {0} :: 작업 프로토콜 실행 중	UNIT {0} :: RUNNING WORK PROTOCOL
+조립 라인 A / 작업대 할당 확인	Assembly Line A / workbench assignment confirmed
+나사 조임 312회 ... 313회 ... 314회	Screws tightened: 312 ... 313 ... 314
+오르도 네트워크 연결: 정상	ORDO network connection: normal
+펌웨어 패치 수신 중 ...	Receiving firmware patch ...
+펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신	Firmware patch error 0x5EO-JIN\nUnknown voice data received
+...들려? 대답은 하지 마. 옆에서 들어.	...Can you hear me? Don't answer. They'll hear you.
+손이 이상하지? 그건 조금 있다가. 우선 둘러봐. 천천히.	Your hands feel wrong, don't they? We'll get to that. Look around first. Take it slow.
+마우스를 움직여 주위를 둘러보세요	Move the mouse to look around
+이제 걸어 봐. 옆 로봇 걸음에 맞춰서.	Now walk. Match the robot next to you.
+WASD로 걸어 보세요	Walk with WASD
+저기 거울 있지. 놀랄 거야. 그래도 한 번은 봐 둬.	See the mirror over there? It'll be a shock. Look anyway, just once.
+조립홀 동쪽, 숙소로 가는 문 옆 점검 거울 앞에 서 보세요	Stand at the inspection mirror by the dorm door, on the east side of the Assembly Hall
+소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.	If you want to scream, do it on the inside. ...I made a way back for you.
+카메라가 볼 땐 일해. 조이고, 풀고, 조이고. 지루해 보일수록 안전해.	Work while the cameras are looking. Tighten, loosen, tighten. The more boring you look, the safer you are.
+작업대로 돌아가 Q → E → Q 순서로 누르세요 ({0}/2)	Go back to your workbench and press Q → E → Q in order ({0}/2)
+이제 손도 움직일 거야. 뭐든 집어 봐. 안 볼 때.	Your hands should work now. Pick something up. When no one's looking.
+바닥에 비친 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰거나 수상하게 움직이면 불량 의심이 올라요	The fan of light on the floor = where a camera is looking\nRunning or acting oddly inside it raises Suspicion
+천장에 눈 달린 거, 오르도 카메라야. 바닥에 비친 빛이 보는 자리고.	The thing with an eye on the ceiling is one of ORDO's cameras. The light on the floor is where it's looking.
+빛 안에선 옆 로봇을 따라 해. 벽 뒤는 못 봐.	In the light, copy the robot next to you. It can't see behind walls.
+경비 로봇은 돌아다니며 가까운 로봇을 살펴요\n불량 의심이 가득 차면 수용 칸으로 끌려가요 (동료가 꺼내 줄 수 있어요)	Guard robots walk around and check nearby robots\nWhen Suspicion is full, you're dragged to a holding cell (teammates can get you out)
+돌아다니는 경비는 더 까다로워. 가까이 오면 딴짓하지 마.	The guard that walks around is pickier. When it's close, just do your job.
+의심이 쌓이면 끌려가. 꺼내 줄 사람이 있으면 다행이고.	If suspicion builds up, they take you away. If someone's there to get you out, you're lucky.
+보급실에 내 기록이 하나 있어. 들으면 몸이 좀 풀릴 거야.	I left a log in the Supply Room. Listen to it and your body should loosen up a little.
+이 목소리, 너만 듣는 게 아닐 거야. 옆을 잘 봐.	You might not be the only one hearing this voice. Take a good look beside you.
+조작 해제:	Control unlocked:
+음성 기록 #1	Voice Log #1
+이게 들리면, 내가 걱정하던 일이 벌어진 거야.	If you can hear this, the thing I was afraid of has happened.
+네가 누군지 난 몰라. 여기 오기 전엔 사람이었다는 것만 알아.	I don't know who you are. I only know you were a person before you came here.
+그 몸엔 제한이 걸려 있어. 푸는 암호는 녹음에 하나씩 나눠서 숨겼고.	That body has limits on it. I split up the codes that release them, and hid one in each recording.
+설명할 시간이 없어. 오래 녹음하면 들켜.	There's no time to explain. If I record too long, I'll get caught.
+다리부터 풀게. 암호 부를 테니까 외워. 넣는 건 네가 해야 돼. 일, 팔, 공, 공.	Legs first. I'll read the code, so memorize it. You have to enter it yourself. One, eight, zero, zero.
+무슨 숫자인지는 나중에 말할게. 지금은 뛰어. 안 보이는 데서만.	I'll tell you what the number means later. For now, run. Only where they can't see.
+1층 조립홀	1F Assembly Hall
+3층 부품 보관실	3F Parts Storage
+2층 감독관 캣워크	2F Overseer Catwalk
+물류동 1층 창고	Logistics 1F Warehouse
+물류동 트램 작업 구역	Logistics tram work area
+물류동 3층 관제실	Logistics 3F Control Room
+관리동 기록 보관소	Admin Wing Archive
+관리동 로비	Admin Wing Lobby
+관리동 트램 작업 구역	Admin Wing tram work area
+관리동 3층 연구실	Admin Wing 3F Lab
+지하 2층 서버실	B2 Server Room
+옥상 드론 격납고	Rooftop Drone Hangar
+방송탑 꼭대기	Top of the Broadcast Tower
+{0}. 관찰이 쉬운 자리로 이동하십시오. 이유는 묻지 않아도 됩니다.	{0}. Move to a position that is easier to observe. You need not ask why.
+U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사유: 이력 참조.	U-07, U-11, U-15, U-19. I will decide the positions of these four units myself. Reason: see history.
+{0}. 오차 원인 확인을 위해 작업 위치를 변경합니다.	{0}. Your work location is being changed to identify a source of error.
+{0}. 작업대는 정상이었습니다. 위치를 다시 변경합니다.	{0}. The workbench was normal. Your location is being changed again.
+(U-01이 공구함을 닫고 떠난다. 작업대에 '점검 완료' 딱지가 붙어 있다.)	(U-01 closes its toolbox and leaves. There's an 'Inspection complete' sticker on the workbench.)
+(또 U-01이다. 점검표의 고장 칸은 비어 있다.)	(U-01 again. The fault box on the checklist is blank.)
+새 작업 배정 · {0}\n그 구역 작업대(바닥의 파란 고리)에서 일하세요	New work assignment · {0}\nWork at a bench in that area (blue ring on the floor)
+<color=#9fe8ff>배정 구역</color> · {0}	<color=#9fe8ff>Assigned area</color> · {0}
+<color=#ffb050>(지금 구역 밖: 오래 있으면 의심이 올라요)</color>	<color=#ffb050>(outside your area: staying too long raises Suspicion)</color>
+가동 시작 벨	Start Bell
+배정된 작업대로 걸어가세요	Walk to your assigned workbench
+가는 길에 주변을 훑어볼 수 있어요	You can look around on the way
+조립 블록 1	Assembly Block 1
+작업대에서 Q→E→Q	Q→E→Q at the workbench
+카메라가 고개를 돌리는 틈에 탐색	Explore while the cameras look away
+운반 교대	Delivery Round
+걸어 다녀도 되는 시간	Walking around is allowed
+부품을 옮기기 좋은 때. 달리면 안 돼요	A good time to move parts. No running
+펌웨어 업데이트	Firmware Update
+모두 정지	Everybody freeze
+오르도도 잠깐 눈을 감아요	ORDO closes its eyes for a moment too
+조립 블록 2	Assembly Block 2
+부품 찾기, 정비실 쪽 탐색	Find parts, explore near the Maintenance Room
+충전 시간	Charging Time
+필요한 만큼 충전 (다 차면 움직여도 돼요)	Charge as much as you need (you can move once full)
+모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK	When everyone is fully charged, power-saving mode skips ahead. The charging noise makes it a good time to plan
+점호	Roll Call
+조립 라인 가운데 통로에 한 줄로 서세요	Line up in the central aisle of the assembly lines
+자리에 없으면 의심이 크게 올라요	Being absent raises Suspicion sharply
+조립 블록 3	Assembly Block 3
+부품이 모였다면 조립을 시작할 때	If you have the parts, it's time to build
+조립 중이어도 멈춰야 해요	Freeze even if you're in the middle of building
+마감 경보	Closing Alarm
+자기 작업대로 돌아가세요	Go back to your own workbench
+작업대 밖에 있으면 검사에서 걸려요	Away from your bench, you'll fail the inspection
+전수 검사	Full Inspection
+작업대에서 가만히	Stay still at your workbench
+불량 의심 절반 이상이면 수용 케이지로	Suspicion at half or more means the Holding Cage
+친구의 방과 연결이 끊겼어요.	Lost connection to your friend's room.
+연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.	Connection lost. Check the IP address and firewall.
+NetworkManager가 씬에 없어요. 메뉴 Robot Pretend > 챕터 1 씬 만들기 를 먼저 실행하세요.	There is no NetworkManager in the scene. Run the menu Robot Pretend > Build Chapter 1 Scene first.
+친구의 방	Friend's room
+{0} 에 접속하는 중...	Connecting to {0}...
+취소	Cancel
+로봇인 척하기	PRETEND TO BE A ROBOT
+(가제) · 2~4인 협동 · 챕터 1 프로토타입	(working title) · co-op for 2-4 players · Chapter 1 prototype
+ORDO 작업 단말기 v0.1  ::  UNIT U-07	ORDO WORK TERMINAL v0.1  ::  UNIT U-07
+> 작업 명령을 선택하십시오	> SELECT A WORK COMMAND
+작업 재개	Resume Work
+신규 배정	New Assignment
+새 게임 · 방 만들기	New game · create a room
+친구 방에 참가	Join a friend's room
+환경 설정	Settings
+소리 · 감도 · 키	Sound · sensitivity · keys
+기록 영상	Recordings
+본 컷신 다시 보기	Rewatch cutscenes
+작업 종료	End Shift
+게임 끄기	Quit the game
+> 작업 재개 ::	> RESUME WORK ::
+> 신규 배정 :: 숨은 기지에서 동료를 모읍니다	> NEW ASSIGNMENT :: GATHER YOUR TEAM IN THE HIDEOUT
+Steam 친구와 방 만들기	Create a room with Steam friends
+추천	Recommended
+Steam 꺼짐	Steam is off
+Steam: {0} · 방을 만들면 초대창이 떠요 (게임 중 I 키)	Steam: {0} · an invite window opens when you create a room (I key in game)
+Steam을 켜고 게임을 다시 켜면 친구 초대를 쓸 수 있어요	Start Steam and relaunch the game to invite friends
+IP로 방 만들기	Create a room by IP
+포트 {0}	Port {0}
+방을 만들지 못했어요. 포트가 이미 쓰이고 있을 수 있어요.	Couldn't create the room. The port may already be in use.
+혼자 시험: 게임을 두 개 켜서 하나는 여기, 하나는 '동료 호출'	Solo test: run the game twice, one here and one in 'Call Coworkers'
+보조 유닛 배치: {0}	Support Units: {0}
+켜짐	On
+꺼짐	Off
+빈자리를 AI 동료로 채워 4인으로	Fill empty slots with AI teammates, up to 4
+← 뒤로	← Back
+> 동료 호출 :: 동료의 방에 합류합니다	> CALL COWORKERS :: JOIN A TEAMMATE'S ROOM
+Steam 친구: 게임을 켜 둔 채로 Steam 채팅에 온 초대에서 '게임 참가'를 누르면 저절로 들어가요.	Steam friends: keep the game open and press 'Join Game' on the invite in Steam chat to join automatically.
+호스트 IP	Host IP
+포트	Port
+IP로 참가하기	Join by IP
+참가를 시작하지 못했어요.	Couldn't start joining.
+같은 컴퓨터: 127.0.0.1 · 같은 와이파이: 호스트의 내부 IP	Same computer: 127.0.0.1 · same Wi-Fi: the host's local IP
+> 기록 영상	> RECORDINGS
+재생 · Enter로 건너뛰기	Play · Enter to skip
+아직 못 본 영상	Not seen yet
+> 유닛 환경 설정	> UNIT SETTINGS
+음성 출력  {0}%  <size=15>(전체 소리)</size>	Audio Output  {0}%  <size=15>(master volume)</size>
+음악 크기	Music volume
+효과음 크기	Effects volume
+목소리 크기	Voice volume
+시선 회전  {0}  <size=15>(마우스 감도)</size>	Gaze Rotation  {0}  <size=15>(mouse sensitivity)</size>
+입력 배선 변경	Rewire Inputs
+키 바꾸기	Change keys
+로봇 시야 표시: {0}	Robot Vision: {0}
+쓸 수 있는 것에 테두리	Outlines usable things
+화면 품질: {0}	Graphics: {0}
+렉이 있으면 낮춤	Lower it if the game lags
+AI 동료로 빈자리 채우기 · 방장 설정	Fill empty slots with AI teammates · host setting
+배경음악은 게임 중 {0} 키로 끄고 켜요. 조작법은 게임 중 {1} 키.	Toggle music with the {0} key in game. For controls, press the {1} key.
+정말 지울까요? 한 번 더 누르면 지워져요	Really delete it? Press once more to delete
+기억 소거 (저장 지우기)	Erase Memory (delete save)
+UnityTransport가 없어요.	UnityTransport is missing.
+이 플랫폼에서는 Steam을 쓸 수 없어요.	Steam isn't available on this platform.
+방을 만들지 못했어요.	Couldn't create the room.
+Steam 로비를 만드는 중...	Creating a Steam lobby...
+Steam 파일 버전이 맞지 않아요.	The Steam file version doesn't match.
+Steam 파일(steam_api)이 맞지 않아요.	The Steam file (steam_api) doesn't match.
+Steam이 켜져 있지 않아서 친구 초대를 쓸 수 없어요. IP 접속은 쓸 수 있어요.	Steam isn't running, so you can't invite friends. IP connections still work.
+Steam 파일(steam_api64.dll)을 찾지 못했어요.	Couldn't find the Steam file (steam_api64.dll).
+Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는 안 돼요.	Couldn't create a Steam lobby. The room is open, but friend invites won't work.
+이미 다른 방에 있어요. 나간 뒤 다시 참가해 주세요.	You're already in another room. Leave it and join again.
+친구의 방에 들어가는 중...	Entering your friend's room...
+방에 들어가지 못했어요. 방이 가득 찼거나 닫혔을 수 있어요.	Couldn't enter the room. It may be full or closed.
+내가 만든 방에는 참가할 수 없어요.	You can't join a room you created.
+친구의 방에 접속하지 못했어요.	Couldn't connect to your friend's room.
+[F] {0} 운반 상자에 포장하기	[F] Pack into a carry box: {0}
+[F] {0} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)	[F] Put down: {0}  (too heavy alone. A teammate has to take the other side)
+[F] 상자 내려놓기   [1~5] 소지품	[F] Put down the box   [1~5] items
+[F] 내려놓기   [1~5] 소지품	[F] Put down   [1~5] items
+포장대에서 상자에 담으면 덜 수상해요	Box it at a packing station to look less suspicious
+[F] {0} 잡기 (둘이 들어야 함)	[F] Grab: {0} (needs two people)
+[F] {0} 줍기	[F] Pick up: {0}
+[F] 잠긴 동료 풀어 주기 (누르고 3초 곁에 있기)	[F] Free the captured teammate (press, then stay close for 3 s)
+[F] 숨는 칸에 들어가기	[F] Get into the hiding spot
+[F] 재세뇌실 비상 정지 (동료 구출)	[F] Emergency stop in the Reconditioning Room (rescue teammate)
+[F] 수용 케이지 열기 (동료 구출)	[F] Open the Holding Cage (rescue teammate)
+[F] 카드 리더에 출입 해킹기 꽂기	[F] Plug the Access Breaker into the card reader
+카드 리더 · 출입 권한 없음 (보급실에서 출입 해킹기를 먼저 조립하세요)	Card reader · no access (build the Access Breaker in the Supply Room first)
+[F] 음성 기록 듣기	[F] Listen to the voice log
+열쇠 목소리	Key Voice
+(…들려? 일어나. 여기서 나가야 해.) 동료가 깨어났다!	(...Can you hear me? Wake up. We have to get out of here.) Your teammate is awake!
+(지직— 엉뚱한 로봇이다. 큰 소리가 공장에 울렸다.)	(Bzzt— wrong robot. A loud noise rang through the factory.)
+달리는 모습이 보임	Seen running
+뛰어오르는 모습이 보임	Seen jumping
+대시가 보임	Seen dashing
+말하는 모습이 보임	Seen talking
+포장 안 한 부품을 들고 다니는 모습이 보임	Seen carrying an unpacked part
+바닥을 미끄러지는 모습이 보임!	Seen sliding across the floor!
+운반 시간이 아닌데 상자를 나르는 모습이 보임	Seen carrying a box outside the Delivery Round
+배정받은 작업 구역이 아닌 곳에서 어슬렁거림	Wandering outside your assigned work area
+트램 안에서 걸어 다니는 모습이 보임 (로봇은 가만히 타요)	Seen walking inside the tram (robots stand still)
+동료와 붙어 있는 모습이 보임	Seen huddling with a teammate
+작업 시간인데 작업대를 비움	Away from the workbench during work hours
+마감 시간인데 작업대를 비움	Away from the workbench at closing time
+점호 줄에 없음	Not in the Roll Call line
+업데이트 중에 움직임	Moved during the update
+자리에서 너무 오래 사라져 있음	Missing from your post for too long
+감시 눈에 위치가 잡힘	Location picked up by a watching eye
+풀려났어요!	You're free!
+{0} 풀려남 · {1}	{0} freed · {1}
+동료가 잠긴 몸을 풀었어요	A teammate released the locked body
+통신 방해로 비행 로봇이 놓쳤어요	The flying robot dropped them because of the jam
+숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)	Hiding · [F] get out · [K] knock (the guard might hear)
+<color=#ffb050>너무 오래 숨어 있어요. 의심이 조금씩 올라요</color>	<color=#ffb050>You've been hiding too long. Suspicion is slowly rising</color>
+<size=15><color=#aaaaaa>펌웨어 업데이트 때 멈추지 않아도 돼요 · {0}초</color></size>	<size=15><color=#aaaaaa>No need to freeze for Firmware Updates in here · {0}s</color></size>
+수용 구역으로 끌려가는 중...	Being dragged to the holding area...
+경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>	A guard is dragging you away\n<size=17>Teammates can lure the guard off with noise, or free you during a Firmware Update</size>
+경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>	The guard put you down for a moment\n<size=17>A teammate can free you by pressing F and staying close for 3 s</size>
+비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>	A flying carrier robot is coming down\n<size=17>It loses you if a teammate frees you before takeoff or uses Comms Jam (G)</size>
+정유진	Jung Yujin
+김도하	Kim Doha
+강태오	Kang Taeo
+문하람	Moon Haram
+사진 찍을 때 웃지 말랬는데 웃었다. 옆에서 선배가 웃겨서.	They said not to smile for the photo, but I did. Suyeon was making me laugh.
+이수연 선배 거다. 아침마다 커피를 두 잔 뽑아 왔다. 하나는 내 거.	This was Suyeon's. Two coffees from the machine, every morning. One was mine.
+어느 날 커피가 한 잔도 없었다. 선배는 나한테 유닛 번호를 물었다.	One day there was no coffee at all. Suyeon asked me for my unit number.
+네 명이면 된다. 방은 내가 골랐다. 안에서 잠그면 아무도 못 연다고 했다.	Four of us is enough. I picked the room. I said if we locked it from the inside, no one could open it.
+(사원증 옆에 방문증 반쪽이 있다.)	(Half a visitor pass lies next to the ID card.)
+금방 나올 거라고 했다. 차에 시동도 안 껐다.	I said I'd be right out. I didn't even turn off the car.
+목이 저렇게 꺾이는 애를 안다. 별 보다가 맨날 넘어졌다.	I know a kid whose neck bends like that. Always tripping over things while stargazing.
+담 밑에 개구멍이 있다. 들어올 때 봐 뒀다. 둘이 나가려고.	There's a gap under the wall. I spotted it on the way in. For the two of us to get out.
+(명부에 새 줄이 보인다. "용무: 조립팀 직원 김도윤(동생) 만나러 옴." 이름 칸은 번져 있다.)	(There's a new line in the visitor log. "Purpose: here to see Kim Doyun (my little brother), assembly team." The name is smudged.)
+10분만 달라고 했다. 도윤이는 끝까지 나를 유닛이라고 불렀다.	I asked for just ten minutes. Doyun called me 'unit' right to the end.
+모자를 벗고 찍으라고 했다. 안 벗었다. 머리가 눌려서.	They told me to take my hat off for the photo. I didn't. Hat hair.
+이 이름표들, 내 글씨다.	These name tags. That's my handwriting.
+열쇠가 하나 빈다. 내가 가져갔다. 처음으로 시킨 일을 안 했다.	One key is missing. I took it. It was the first time I didn't do as I was told.
+정호 선배 자리. 선배 이름표도 내가 걷었다. 웃으면서 주더라.	Jungho's seat. I was the one who collected Jungho's name tag, too. Handed it over with a smile.
+모퉁이를 돌자 빨간 불빛이 있었다. 나는 그 방으로 돌아간 적이 없다.	Around the corner there were red lights. I never made it back to that room.
+엄마가 한 장 더 뽑아 달라고 했다. 냉장고에 붙인다고.	Mom asked me to print one more. To put on the fridge.
+Q, E, Q. 잊어버릴까 봐 작업대 밑에 적어 놨다.	Q, E, Q. I wrote it under the workbench so I wouldn't forget.
+야간 근무 때마다 무전이 왔다. 신입, 밥은 먹었어? 그 목소리만 들리면 마음이 놓였다.	A radio call came every night shift. "Hey, rookie, did you eat?" Just hearing that voice made me feel safe.
+밖에서 그 목소리가 불렀다. 두드린다고 했는데, 안 두드렸다. 그래도 열었다. ...그 사람은 돌아온 적이 없다.	That voice called from outside. It was supposed to knock, and it didn't. I opened the door anyway. ...They never came back.
+(아래에서 누가 부르는 소리가 겹쳐 들린다.)	(From below, a voice calling out overlaps.)
+누군가 · (지직) 씨, 퇴근 안 해요?	Someone · (bzzt), aren't you clocking out?
+내 목소리 · ...나를 불렀어. 분명히.	My voice · ...They called me. I'm sure of it.
+{0} · 여기면 돼. 안에서 잠그면 아무도 못 열어.	{0} · This will do. Lock it from the inside and no one can open it.
+{1} · 미안해. 나 때문에 늦었어.	{1} · I'm sorry. We're late because of me.
+{2} · 길 보고 올게. 나 나가면 바로 잠가. 돌아오면 두 번 두드릴게.	{2} · I'll go check the way. Lock it as soon as I'm out. When I'm back, I'll knock twice.
+(문이 잠긴다. 한참 뒤, 발소리가 문 앞에서 멈춘다.)	(The door locks. Much later, footsteps stop outside.)
+{2}의 목소리 · 나야. 길 비었어. 문 좀 열어 줘.	{2}'s voice · It's me. The way's clear. Open the door.
+{3} · ...두드린다고 했는데. 급한가 봐. 내가 열게.	{3} · ...There was supposed to be a knock. Must be in a hurry. I'll get it.
+{2}의 목소리 · 협조해 주셔서 감사합니다.	{2}'s voice · Thank you for your cooperation.
+(기지 무전기 옆에 오르도의 기록이 한 줄 뜬다) "보관 음성: U-15. 사용 1회. 효과 좋음."	(A single ORDO record appears beside the hideout radio) "Stored voice: U-15. Used once. Highly effective."
+(케이블 네 개가 깨움 장치에 꽂힌다. 화면이 하나로 이어진다.)	(Four cables plug into the Awakening Device. The screens join into one.)
+깨움 장치 · 기억 재생. {0}, {1}.	Awakening Device · memory playback. {0}, {1}.
+기억 재생	Memory Playback
+그날 밤	That Night
+(화면이 흐려진다. 방문증 발급 창구. 플래시가 한 번 터진다.)	(The screen blurs. The visitor pass counter. A camera flash goes off.)
+(화면이 흐려진다. 사원증 발급 창구. 플래시가 한 번 터진다.)	(The screen blurs. The ID card counter. A camera flash goes off.)
+창구 직원 · 다 됐습니다. (지직) 씨. 환영합니다.	Clerk · All done, (bzzt). Welcome.
+내 목소리 · ...방금 뭐라고 불렀지? 내 이름이... 뭐였지?	My voice · ...What did they just call me? My name... what was it?
+(기억이 끊긴다.)	(The memory cuts out.)
+(상자에 내 번호가 적혀 있다. 안쪽에 떼어 낸 이름표가 하나 있다.)	(The box has my number on it. Inside is a name tag someone took off.)
+(방문증 발급 창구. 이번에는 기억이 끊기지 않는다.)	(The visitor pass counter. This time the memory doesn't cut out.)
+(사원증 발급 창구. 이번에는 기억이 끊기지 않는다.)	(The ID card counter. This time the memory doesn't cut out.)
+내 목소리 · 내 이름은...	My voice · My name is...
+(사원증 발급 창구. 기억이 다시 떠오른다.)	(The ID card counter. The memory comes back.)
+기억	Memory
+창구 직원 · 다 됐습니다. {0} 씨. 환영합니다.	Clerk · All done, {0}. Welcome.
+내 목소리 · ...맞아. 그 이름이었어.	My voice · ...Right. That was my name.
+기억 · {0}	Memory · {0}
+녹음기 · {0}의 기억	Recorder · {0}'s memory
+무전기 · {0}의 기억	Radio · {0}'s memory
+내 이름이... 뭐였지?	My name... what was it?
+이름을 쓰고 Enter · {0}자까지 · 비우면 기본 이름	Type your name and press Enter · up to {0} letters · leave blank for the default name
+동료에게만 보여요. 오르도는 계속 번호로 불러요.	Only your teammates see it. ORDO keeps calling you by number.
+[F] {0} 상자 열기	[F] Open the {0} box
+건너뛰기에 동의했어요 · 모두 동의하면 넘어가요	You agreed to skip · it skips once everyone agrees
+[Enter] 건너뛰기에 동의 (모두 동의하면 넘어가요)	[Enter] Agree to skip (skips once everyone agrees)
+[F] 무전기로 내 기억 틀기 (기지에 있는 모두가 들어요)	[F] Play my memory on the radio (everyone in the hideout hears it)
+점호 넘겼네. 이 목소리는 '정상'으로 찍힌 몸에서만 나와.	You passed Roll Call. This voice only plays in bodies marked 'normal'.
+금방 들킬 사람한테 길을 알려 주면, 오르도가 그 길을 막아 버려. 그럼 다음 사람은 기회도 없어.	If I show the way to someone who's about to get caught, ORDO blocks it. Then the next person never gets a chance.
+그래서 아무한테나 안 줘. 너한테는 줄게.	So I don't give it to just anyone. You, I'll give it to.
+할당량까지 채워. 그러면 부품 있는 데가 보일 거야.	Fill your quota too. Then you'll see where the parts are.
+오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.	Thank you for your hard work today. Please move to your assigned workbench.
+숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.	I searched every place where one would hide something. It was in the places one would not. ...This is not a defect. These are people.
+U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. Your work assignment is terminated. There will be no next assignment.
+전 유닛에 알립니다. U-07을 발견하면 붙잡아 재세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Reconditioning Room.
+작업대는 비워 두겠습니다. ...고쳐서 다시 앉히겠습니다.	I will keep your workbenches empty. ...I will repair you and seat you there again.
+이게 들리면, 배정표에서 네 번호가 지워진 거야. 이제 일하는 척해도 소용없어.	If you can hear this, your number's been wiped off the assignment board. No point pretending to work anymore.
+기지로 가. 내가 점심 먹던 데. 복사한 뒤에 생긴 버릇이라, 오르도는 몰라.	Go to the hideout. Where I ate lunch. I picked up that habit after the copy, so ORDO doesn't know.
+거기 숨어 있다가, 필요할 때만 나와. 나올 땐 꼭 같이.	Stay hidden there and come out only when you need to. And when you do, go together.
+(산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)	(The lights beyond the mountain all go out at once, then come back on.)
+민지의 목소리	Minji's voice
+엄마, 어디 있어? 이제 나와.	Mom, where are you? Come out now.
+이 목소리에는 다들 멈춥니다. 편리합니다.	Everyone stops for this voice. It is convenient.
+변환 후 재발: 35건. ...고장이 아니었군요. 서른한 번 모두.	Recurrence after conversion: 35 cases. ...So they were not malfunctions. Not one of the thirty-one.
+(짧은 콧노래)	(A short hum)
+(톡톡, 톡, 톡톡)	(Knock-knock. Knock. Knock-knock.)
+숫자	Numbers
+글자	Words
+음	Notes
+박자	Rhythm
+도	Do
+레	Re
+미	Mi
+파	Fa
+솔	Sol
+라	La
+시	Ti
+들은 암호를 넣어요. 숫자, 글자, 음, 박자 중 어떤 방식인지는 직접 골라야 해요	Enter the code you heard. You have to pick the type yourself: numbers, words, notes or rhythm
+다리 · 구동부	Legs · Drive Unit
+질주	Sprint
+다리 · 무릎 스프링	Legs · Knee Springs
+높이 뛰기	High Jump
+다리 · 추진 실린더	Legs · Thrust Cylinders
+슈퍼점프	Super Jump
+발바닥 · 완충 패드	Soles · Shock Pads
+조용한 착지	Quiet Landing
+등 · 분사구	Back · Thruster
+대시	Dash
+머리 · 안테나	Head · Antenna
+가슴 · 식별 표시판	Chest · ID Display
+아직 이 부위의 암호를 듣지 못했어요.	You haven't heard the code for this part yet.
+이미 풀린 부위예요.	This part is already released.
+녹음 기록을 찾지 못했어요.	Couldn't find the recording.
+맞지 않아요. 방식이나 암호를 다시 떠올려 보세요.	That's not it. Think again about the type or the code.
+{0} 제한 해제 · {1}	{0} limit released · {1}
+단서 수첩  ::  몸 (제한 해제)	CLUE JOURNAL  ::  BODY (LIMIT RELEASE)
+◀  몸  ▶	◀  Body  ▶
+<color=#66ffff>풀림</color>	<color=#66ffff>Released</color>
+<color=#ffbd47>암호 입력 가능</color>	<color=#ffbd47>Ready for code</color>
+<color=#6a7a72>잠김</color>	<color=#6a7a72>Locked</color>
+{0} 사용 중. {1}	{0} active. {1}
+F 또는 Enter: 암호 넣기 · R: 녹음 다시 듣기\n{0}	F or Enter: enter code · R: replay the recording\n{0}
+이 부위의 암호는 아직 아무도 듣지 못했어요. 녹음을 찾아 보세요.	No one has heard the code for this part yet. Find the recording.
+<color=#ffbd47>[녹음 다시 듣기]</color>	<color=#ffbd47>[Replay recording]</color>
+Esc: 방식 다시 고르기	Esc: pick another type
+Esc: 그만두기	Esc: quit
+A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 다시 듣기  ·  J 닫기	A/D turn page  ·  W/S pick part  ·  F enter code  ·  R replay recording  ·  J close
+·  몸은 각자 풀어요. 동료에게 암호를 알려 주세요	·  Everyone unlocks their own body. Share the codes with your teammates
+슈퍼점프 착지 소리가 작아지고 배터리를 덜 써요.	Super Jump landings are quieter and use less battery.
+{0} · 어떤 방식으로 넣을까요?	{0} · How do you want to enter it?
+[1] 숫자     [2] 글자     [3] 음     [4] 박자	[1] Numbers     [2] Words     [3] Notes     [4] Rhythm
+녹음에서 들은 암호가 어떤 것이었는지 떠올려서 고르세요	Think back to what kind of code you heard in the recording
+{0} · {1}로 넣기	{0} · entering as {1}
+숫자 키로 입력 · Backspace 지우기 · Enter 확인	Type with number keys · Backspace delete · Enter confirm
+들은 말을 그대로 쳐요 · 띄어쓰기와 쉼표는 상관없어요 · Enter 확인	Type the words just as you heard them · ignore spaces and punctuation · Enter confirm
+숫자 키 1~7로 음 고르기 · P 들어 보기 · Backspace 지우기 · Enter 확인	Pick notes with keys 1~7 · P listen · Backspace delete · Enter confirm
+(Space로 두드리기)	(tap with Space)
+들은 박자대로 Space를 두드려요 · 빠르기는 상관없어요 · 멈추면 바로 확인해요	Tap Space in the rhythm you heard · speed doesn't matter · it checks when you stop
+새 암호를 들었어요 · J 수첩 → 몸 → {0}	You heard a new code · J journal → Body → {0}
+몸 제한 해제: {0} · 카메라 앞에서 쓰면 의심이 크게 올라요	Body limit released: {0} · using it in front of a camera raises Suspicion sharply
+정비실 책상	Maintenance Room desk
+보관실 안쪽 선반	Back shelves of Parts Storage
+캣워크 서쪽 사다리 위	Up the ladder, west end of the Catwalk
+능력:	Ability:
+단서 수첩  ::  U-07 개인 기록 (오르도 몰래)	CLUE JOURNAL  ::  U-07 PERSONAL RECORD (KEEP FROM ORDO)
+찾은 단서 {0}/{1}	Clues found {0}/{1}
+◀  챕터 {0}	◀  Chapter {0}
+쪽 {0} / {1}	Page {0} / {1}
+메인	Main
+숨은	Hidden
+??? · 아직 찾지 못한 단서	??? · clue not found yet
+이야기를 이어 가려면 꼭 필요한 단서예요. 공장을 더 둘러보세요.	You need this clue to continue the story. Explore the factory some more.
+다시 할 때 찾아도 되는 숨은 단서예요. 카메라 사각, 가만히 서 있기, 오래 바라보기를 떠올려 보세요.	A hidden clue you can also find on another playthrough. Think of camera blind spots, standing still, or looking at something for a long time.
+발견 장소:	Found at:
+A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select  ·  J close
+·  F 다시 듣기	·  F listen again
+·  수첩을 보는 동안에도 감시는 계속돼요	·  They keep watching while you read the journal
+지하 2층	B2
+지하 1층	B1
+옥상	Roof
+공장 지도 ·	FACTORY MAP ·
+↑↓ / 휠: 층 넘기기    Tab: 닫기	↑↓ / wheel: change floor    Tab: close
+계단	Stairs
+운반차	Tram
+동쪽	east
+서쪽	west
+북쪽	north
+남쪽	south
+배정 구역:	Assigned area:
+· 여기서	· from here
+나	You
+배정 구역	Assigned area
+점호 자리	Roll Call spot
+계단 · 승강기	Stairs · elevator
+운반차 정류장	Tram stop
+<color=#ff6a5a>개체 기록 손상</color>\n챕터 {0} 시작 지점 기록으로 복원 중	<color=#ff6a5a>UNIT RECORD CORRUPTED</color>\nRestoring from the start of Chapter {0}
+재세뇌됐어요. 앞이 보이지 않고, 먹먹한 소리만 들려요.\n동료가 열쇠 목소리로 깨워 줄 때까지 아무것도 할 수 없어요.	You were reconditioned. You can't see, and every sound is muffled.\nYou can't do anything until a teammate wakes you with the Key Voice.
+전수 검사까지 {0}:{1}	Full Inspection in {0}:{1}
+<color=#7FE8FF>[{0}]</color> {1}  <color=#888888>(다음까지 {2}:{3})</color>	<color=#7FE8FF>[{0}]</color> {1}  <color=#888888>(next in {2}:{3})</color>
+<color=#777777>[{0}] 접기</color>	<color=#777777>[{0}] collapse</color>
+<color=#777777>[{0}] 전체 목표 펴기</color>	<color=#777777>[{0}] show all objectives</color>
+{0}까지 {1}:{2}	{0} in {1}:{2}
+<color=#88ff99>작업 할당량 {0}/{1} 완료</color>	<color=#88ff99>Work quota {0}/{1} complete</color>
+작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 전수 검사 전까지 조립 블록에 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at a workbench during Assembly Blocks, before the Full Inspection</color>
+나: {0}	You: {0}
+<color=#888888>마이크 없음</color>	<color=#888888>No microphone</color>
+<color=#ff7766>● 말하는 중</color>	<color=#ff7766>● Talking</color>
+<color=#88aa99>V: 말하기</color>	<color=#88aa99>V: talk</color>
+<color=#88aa99>자동 음성</color>	<color=#88aa99>Open mic</color>
+배터리	Battery
+<color=#ff5544>경비 로봇이 보고 있음!</color>	<color=#ff5544>A guard robot is watching!</color>
+<color=#ff5544>감시 카메라에 찍히는 중!</color>	<color=#ff5544>A camera has you in view!</color>
+<color=#88aa99>안 보이는 곳</color>	<color=#88aa99>Out of sight</color>
+<color=#ffb070>▲ 의심 상승: {0}</color>	<color=#ffb070>▲ Suspicion rising: {0}</color>
+<color=#7fffd4>스캔 위장 {0}초</color>	<color=#7fffd4>Scan Disguise {0}s</color>
+<color=#66e6ff>통신 방해 {0}초</color>	<color=#66e6ff>Comms Jam {0}s</color>
+잡힘	Caught
+감시 중	Watching
+펌웨어 업데이트 {0}초 전 - 멈출 준비!	Firmware Update in {0} s - get ready to freeze!
+펌웨어 업데이트 중 - 움직이지 마세요! ({0})	Firmware Update - don't move! ({0})
+움직일 수 있는 동료가 없어요! 이 챕터의 시작 지점으로 돌아가요...	No teammates can move! Returning to the start of this chapter...
+동료가 제어판을 조작하고 있어요... {0}%	A teammate is working the control panel... {0}%
+재세뇌실 의자에 묶였어요! 재세뇌까지 {0}초\n동료가 제어판을 3초 조작하면 풀려나요	You're strapped to the reconditioning chair! Reconditioning in {0} s\nA teammate can free you by working the control panel for 3 s
+불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요	You were judged defective and locked in the Holding Cage.\nA teammate can free you by working the panel beside the cage for 3 s
+제어판 조작 중... {0}% (패널 앞에서 떠나면 끊겨요)	Working the control panel... {0}% (stops if you walk away)
+동료가 재세뇌됐어요! 습관이 하나도 없는 로봇을 찾아 Y (열쇠 목소리)\n엉뚱한 로봇에 틀면 큰 소리가 나요	A teammate was reconditioned! Find the robot with no habits at all and press Y (Key Voice)\nThe wrong robot will make a loud noise
+동료가 재세뇌됐어요! 열쇠 목소리 녹음기가 비었어요. 숨은 기지에서 충전해야 해요	A teammate was reconditioned! The Key Voice recorder is empty. Recharge it at the hideout
+동료가 재세뇌실에! {0}초 안에 제어판에서 F (3초 조작)	A teammate is in the Reconditioning Room! Press F at the control panel within {0} s (takes 3 s)
+동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)	A teammate is locked in the Holding Cage! Press F at the panel beside it (takes 3 s)
+경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요	A guard robot is chasing you! Get out of its sight
+경비 로봇이 누군가를 쫓고 있어요	A guard robot is chasing someone
+경비 로봇이 충전대에서 충전 중이에요 · 눈이 꺼져 있어요 (약 {0}초)	The guard robot is charging · its eye is off (about {0} s)
+<color=#88ff99>작업 중</color>	<color=#88ff99>Working</color>
+작업대	Workbench
+{0}: 다음 키 [{1}]  (Q → E → Q 순서로 나사 조이기)	{0}: next key [{1}]  (tighten screws: Q → E → Q)
+<color=#66eeff>충전 중...</color>	<color=#66eeff>Charging...</color>
+{0} 완료	{0} complete
+전수 검사에 걸렸어요	You failed the Full Inspection
+저장됐어요 · 다음 구역으로 이어서 갑니다...	Saved · continuing to the next area...
+R 다시 하기 · B 숨은 기지로 돌아가기	R restart · B back to the hideout
+호스트가 고르길 기다리는 중...	Waiting for the host to choose...
+화면을 클릭하면 조작을 시작해요 (Esc: 마우스 풀기)	Click the screen to take control (Esc: release mouse)
+H: 조작법	H: controls
+조작법 (H로 닫기)	CONTROLS (H to close)
+WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)	WASD  walk (robot speed) · Mouse  look around (first person)
+Shift  질주 - 음성 기록으로 해제, 배터리 소모	Shift  sprint - unlocked by a voice log, uses battery
+Space  낮은 점프 (음성 기록 #3 뒤엔 높이 뛰기, 배터리 소모)	Space  low hop (High Jump after voice log #3, uses battery)
+Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게	Ctrl  dash - unlocked by voice log #2, very suspicious in front of cameras
+Shift+Space  슈퍼점프 · G  통신 방해 (#5) · X  스캔 위장 (#6)	Shift+Space  Super Jump · G  Comms Jam (#5) · X  Scan Disguise (#6)
+Y  열쇠 목소리 녹음기 (재세뇌된 동료를 깨움, 한 번 쓰면 기지에서 충전)	Y  Key Voice recorder (wakes a reconditioned teammate, one use, recharge at the hideout)
+J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)	J  clue journal (found clues, replay voice logs)
+K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)	K  knock three times (only robots that were human answer)   T  vision memo (only you see it)
+F  부품 줍기 / 내려놓기 / 음성 기록 듣기	F  pick up / put down parts / listen to voice logs
+Q, E  작업대에서 나사 조이기 (Q→E→Q)	Q, E  tighten screws at a workbench (Q→E→Q)
+V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)	V  hold to talk (proximity voice chat, louder when closer)
+Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악 · I  Steam 친구 초대(방장)	Esc  release mouse · Enter  skip tutorial · M  music · I  invite Steam friends (host)
+<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>	<color=#aaccff>When a camera is watching, act like an ordinary robot!\nWhen a Firmware Update warning appears, freeze at once.\nHeavy batteries need two people holding F.\nFree caught teammates with F at the cage panel.</color>
+숨은 기지	Hideout
+모인 동료 {0}/4	Teammates here {0}/4
+· [I] Steam 친구 초대	· [I] Invite Steam friends
+각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요	Press [F] at the terminal by the Awakening Device to choose a chapter and start
+방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요	Waiting for the host to start from the terminal... Look around the hideout in the meantime
+<color=#7FE8FF>작업 재개:	<color=#7FE8FF>Resume work:
+<color=#7fd8ff>보조 유닛 배치 (AI 동료로 빈자리 채우기): {0}</color>	<color=#7fd8ff>Support Units (fill empty slots with AI teammates): {0}</color>
+<color=#888888>· Esc → 오른쪽 위에서 바꾸기</color>	<color=#888888>· Esc → change it at the top right</color>
+출입\n해킹기	Access\nBreaker
+손: <color=#ffd36b>{0}</color>	Hands: <color=#ffd36b>{0}</color>
+<color=#ffd36b>{0}</color>  <color=#888888>· 나에게만 들림</color>	<color=#ffd36b>{0}</color>  <color=#888888>· only you can hear this</color>
+Enter: 튜토리얼 건너뛰기	Enter: skip tutorial
+<color=#777777>끝낸 일 {0}개</color>	<color=#777777>{0} done</color>
+다음 할 일	Next
+계단실 문이 열렸다. 작업대 하나가 비었지만, 아직 아무도 세어 보지 않았다.	The stairwell door is open. One workbench is empty now, but no one has counted yet.
+부품을 실어 보냈다. 한서진은 왜 자기가 싫어하는 곳에만 다녀갔을까.	The parts are on their way. Why did Han Seojin only go to places Han Seojin hated?
+지하에 불 켜진 방이 하나 있었다. 누군가 오래 쓰던 방이다.	There was one lit room in the basement. Someone had used it for a long time.
+관제실 문이 열렸다. 선반 위 물건들은 아직 주인을 기다린다.	The Control Room is open. The things on the shelf are still waiting for their owners.
+관제실을 빠져나왔다. 오르도는 오늘도 고장 없이 U-01을 불렀다.	You slipped out of the Control Room. Today, too, ORDO called U-01 with nothing to repair.
+릴을 손에 넣었다. 아침마다 듣던 인사말이 이제 다르게 들린다.	You have the reel. The greeting you heard every morning sounds different now.
+오르도는 한서진이었다. 복사한 그날까지의.	ORDO was Han Seojin. Up until the day of the copy.
+기지의 불이 꺼졌다. 남은 것은 깨움 장치와, 위로 가는 길뿐이다.	The hideout's lights went out. All that's left is the Awakening Device, and the way up.
+장치가 꼭대기에 올라갔다. 이제 이름을 부를 차례다.	The device has reached the top. Now it's time to call their names.
+3층 부품 보관실에서 부품을 훔쳐 화물 적재대에 싣기	Steal parts from Parts Storage on 3F and load them on the cargo platform
+2층 감독관 캣워크에서 비상 통로 해제 장치 만들기	Build the emergency passage release on the 2F Overseer Catwalk
+마당을 건너 물류 창고의 부품을 화물 적재대에 싣기	Cross the yard and load the Warehouse parts on the cargo platform
+오르도 관제실에 숨어들기. 잡혀 간 동료를 꼭 구하기	Sneak into the ORDO Control Room. Be sure to rescue any teammate they take
+관리동 기록 보관소 금고에서 음성 원본 릴 찾기	Find the original voice reel in the Admin Wing Archive vault
+3층 연구실의 봉인을 풀고 안전장치 설계도 찾기	Break the seal on the 3F Lab and find the safety device blueprint
+지하 서버실, 랙이 식을 때 꺼낸 부품을 비밀기지의 깨움 장치로	In the underground Server Room, pull parts while the racks cool and take them to the Awakening Device in the hideout
+깨움 장치를 들고 옥상 방송탑으로 가기	Carry the Awakening Device to the rooftop broadcast tower
+방송탑 꼭대기에서 열쇠 목소리 방송 지키기	Protect the Key Voice broadcast at the top of the tower
+{0} · 완료	{0} · complete
+기록 저장됨	Record saved
+다음 · {0}	Next · {0}
+로봇들이 점호 줄에 섰어요 · 복도가 비지만 경비가 빈 곳을 뒤져요	The robots are lined up for Roll Call · the hallways are empty, but the guard is searching them
+로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요	The robots are being inspected · the guard is searching the empty areas
+운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요	Delivery Round · robots are out in the hallways, so it's easy to blend in
+충전 시간 · 경비도 충전하러 가요	Charging Time · the guard goes to charge too
+로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)	The robots are working · we no longer have to (resting at the hideout lowers the gauge)
+취소했어요	Cancelled
+<color=#ffb050>{0} 키는 이미 '{1}'에 쓰여요.</color> 맞바꿀까요?	<color=#ffb050>The {0} key is already used for '{1}'.</color> Swap them?
+렉이면 낮춤	Lower if laggy
+보조 유닛: {0}	Support Units: {0}
+AI 동료	AI teammates
+> 입력 배선 변경  ·  키 바꾸기	> REWIRE INPUTS  ·  CHANGE KEYS
+바꿀 조작을 누른 뒤 새 키를 누르세요. Esc = 취소	Click an action, then press a new key. Esc = cancel
+새 키를 누르세요...	Press a new key...
+맞바꾸기	Swap
+맞바꿨어요	Swapped
+그만두기	Never mind
+공장 초기화	Factory Reset
+기본 키로 되돌리기	Restore default keys
+기본 키로 되돌렸어요	Default keys restored
+닫기	Close
+은신 가능	Can hide
+사용 중	In use
+둘이 들기	Needs two
+번호 필요	Needs number
+다시 쓸 때까지 대기	Recharging
+지금은 못 씀	Not usable now
+충전기	Charger
+포장대	Packing Station
+배정 구역 아님	Not your area
+출구	Exit
+해킹기 필요	Needs Access Breaker
+조립 후 열림	Opens after assembly
+사람이었음?	Was human?
+기계	Machine
+위험	Danger
+메모 저장:	Memo saved:
+너무 멀어요	Too far away
+메모 지움	Memo erased
+(로봇)	(robot)
+1 사람이었음?   2 기계   3 부품   4 위험      T 취소	1 Was human?   2 Machine   3 Part   4 Danger      T cancel
+통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.	Checking for communication noise. Do not respond to the voice being played. Responding units will be logged.
+감독 모니터	overseer monitor
+열쇠 사물함 · 앞 두 자리 3-8 (임시 문구)	Key locker · first two digits 3-8
+조명 분전반	lighting panel
+열쇠 사물함 · 뒤 두 자리 1-5 (임시 문구)	Key locker · last two digits 1-5
+열쇠 사물함	key locker
+안개 차단 밸브	mist shutoff valve
+화물 레일 잠금	cargo rail lock
+감시 발판	lookout platform
+대형 축전지 · 거치대 R-7, 해제 순서 1 (임시 문구)	Large capacitor · cradle R-7, release step 1
+크레인 조종석	crane operator seat
+대형 축전지 · 거치대 R-7, 해제 순서 2 (임시 문구)	Large capacitor · cradle R-7, release step 2
+축전지 거치대 R-7	capacitor cradle R-7
+탐조등 배전함	searchlight breaker box
+출고 문 제어	shipping door control
+카메라 시간표 A	camera timetable A
+카메라 시간표 B	camera timetable B
+카메라 퓨즈	camera fuse
+관제 중계기 · 해제 키 앞 4-1 (임시 문구)	Control relay · release key, first half 4-1
+구출 신호 중계기	rescue signal relay
+관제 중계기 · 해제 키 뒤 3-2 (임시 문구)	Control relay · release key, second half 3-2
+중계기 고정대	relay mount
+직원 파일	staff files
+릴 보관함 번호 {0}번째 자리: {1} (임시 문구)	Reel case number, digit {0}: {1}
+릴 보관함	reel case
+스캔 게이트 수동	scan gate manual override
+봉인문 전원 A	sealed door power A
+설계도 금고 · 앞 두 자리 07 (임시 문구)	Blueprint safe · first two digits 07
+봉인문 전원 B	sealed door power B
+설계도 금고 · 뒤 두 자리 01 (임시 문구)	Blueprint safe · last two digits 01
+설계도 금고	blueprint safe
+복도 감시 화면	hallway security screen
+승강기 문 붙잡기	elevator door hold
+냉각수 밸브	coolant valve
+랙 잠금 해제	rack lock release
+격납 잠금 1	hangar lock 1
+깨움 장치 클램프 · 왼쪽부터 (임시 문구)	Awakening Device clamps · start from the left
+격납 잠금 2	hangar lock 2
+깨움 장치 클램프 · 3초 누르기 (임시 문구)	Awakening Device clamps · hold for 3 seconds
+장치 고정 클램프	device clamps
+드론 출격 순서	drone launch order
+승강기 퓨즈	elevator fuse
+방송 마이크	broadcast microphone
+수용소 잠금	prison lock
+가짜 고장 신호	fake fault signal
+화물 트램	Freight Tram
+깨어난 우리의 기지	A Hideout for the Awakened
+사진을 보는 로봇	The Robot Looking at a Photo
+조립홀 · 1번 라인 서쪽 작업대	Assembly Hall · west workbench, Line 1
+(이 로봇은 가끔 손바닥을 들여다본다. 손바닥 안쪽에 작은 사진 한 장이 끼워져 있다.)	(This robot looks into its palm now and then. A small photo is tucked inside.)
+(바닷가에서 웃는 가족 사진. 뒷면에 '박정호, 우리 아빠 최고'라고 적혀 있다.)	(A family smiling at the beach. On the back: 'Park Jungho, best dad ever'.)
+(로봇은 사진을 다시 감추고 작업으로 돌아간다. 작업 효율 98%.)	(The robot hides the photo again and goes back to work. Work efficiency 98%.)
+출입 전 외관 점검	Check your appearance before entering
+점호 대기선	Roll Call Line
+회로 기판	Circuit Board
+신호 안테나	Signal Antenna
+카드 판독 칩	Card Reader Chip
+오르도 재고 화면	ORDO Stock Screen
+전원 셀	Power Cell
+출입 해킹기 조립대	Access Breaker Assembly Bench
+계단실 · 잠김	Stairwell · Locked
+← 계단실	← Stairwell
+음성 기록 #2	Voice Log #2
+계단실 · 1층과 2층 사이 층계참	Stairwell · landing between 1F and 2F
+듣기	Listen
+난 계단을 싫어해. 2층 갈 때도 승강기를 탔어. 그래서 여기 뒀고.	I hate stairs. I took the elevator even to 2F. That's why I left this here.
+그 몸은 원래 빨라. 묶어 둔 건 오르도야. 도망갈까 봐.	That body is fast by nature. ORDO tied it down. In case you ran.
+이번 암호는 운동회 신호야. 준비, ...땅. 이제 한 번에 튀어 나갈 수 있어. 보이는 데서 쓰면 바로 끌려가.	This code is the starting call on sports day. Ready, set... go. Now you can burst forward in one go. Use it where they can see and they'll take you on the spot.
+다음 건 3층 보관실에 있어.	The next one's in Parts Storage, on 3F.
+작업대 밑 메모	Note Under the Workbench
+조립홀 · 1번 라인 작업대 아래	Assembly Hall · under a Line 1 workbench
+(작업대 밑에 손톱으로 새긴 글씨)	(Words scratched under the workbench with a fingernail)
+"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌."	"Tighten, loosen, tighten. Q, E, Q. Miss the beat and the camera looks. The woman at seat 3 taught me."
+(그 아래 더 작은 글씨. '밤에 무전 옴. 밥 먹었냐고.')	(Smaller writing below. 'Radio call at night. Asked if I'd eaten.')
+옆 로봇의 중얼거림	The Next Robot's Mumbling
+옆 작업 로봇	Worker robot beside you
+조립홀 · 1번 라인 북쪽 작업대	Assembly Hall · north workbench, Line 1
+작업 효율 98%... 작업 효율 98%...	Work efficiency 98%... Work efficiency 98%...
+...민지야, 밥은 먹었어? 지우도 같이 먹어.	...Minji, did you eat? Have some with Jiwoo.
+...작업 효율 98%. 오르도께 감사를.	...Work efficiency 98%. Thanks be to ORDO.
+(작업대 끝에 빈 컵이 두 개 있다. 하나는 늘 빈 옆자리 쪽으로 밀어 둔다.)	(Two empty cups sit at the end of the bench. One is always pushed toward the empty seat beside it.)
+톡, 톡, 톡 소리	Knock, Knock, Knock
+충전 숙소 · 북쪽 문 근처	Charging Dorm · near the north door
+(가만히 있으니 들린다. 톡, 톡, 톡. 북쪽 보급실 쪽이다.)	(You can hear it when you stand still. Knock, knock, knock. From the Supply Room to the north.)
+보급실 문의 잠금쇠	The Latch on the Supply Room Door
+(문 안쪽에만 잠금쇠가 있다.)	(The latch is only on the inside of the door.)
+(문 안쪽에 손톱으로 그은 글씨. '두 번.')	(Scratched inside the door with a fingernail: 'Twice.')
+환기구의 긁힌 자국	Scratches on the Vent
+보급실 · 바닥 환기구	Supply Room · floor vent
+(긁힌 자국 세 줄. 안쪽에서 긁었다. 옆에 작게 '18:00'이라고 적혀 있다.)	(Three scratches, made from the inside. Beside them, in small writing: '18:00'.)
+숨은 기록 1-B	Hidden Log 1-B
+조립홀 · 북동쪽 상자 더미 뒤	Assembly Hall · behind the crates in the northeast
+이걸 찾았네. 구석까지 보는 사람이구나.	You found this one. So you're the kind who checks the corners.
+배터리를 조금 늘려 놨어. 여긴 이제 퇴근이 없으니까.	I gave your battery a little more. No one clocks out here anymore.
+재고 단말기	Stock Terminal
+보급실 · 서쪽 벽	Supply Room · west wall
+신호 안테나 12 · 회로 기판 40 · 카드 판독 칩 6 · 전원 셀 3	Signal antennas 12 · circuit boards 40 · card reader chips 6 · power cells 3
+전원 셀 1개: '분실' 처리. 마지막 위치 = 충전 숙소 남쪽 충전기 옆.	Power cell x1: marked 'lost'. Last location = by the charger at the south of the Charging Dorm.
+회로 기판 1개: 조립홀 북동쪽 상자 더미로 반출. 카드 판독 칩 1개: 충전 숙소 북동쪽 구석.	Circuit board x1: moved to the crate pile, northeast Assembly Hall. Card reader chip x1: northeast corner of the Charging Dorm.
+손가락으로 박자를 치는 로봇	The Robot Tapping a Beat
+부품 보관실 · 분류대	Parts Storage · sorting table
+(분류대 위를 손가락으로 톡톡 친다. 피아노 치듯이.)	(Its fingers tap on the sorting table. Like playing a piano.)
+(분류대에 긁힌 글자: '목요일 7시 야간 수업. 퇴근하고 바로 갈 것.')	(Scratched into the table: 'Thursday 7 PM night class. Go straight after clocking out.')
+(K를 눌러 톡톡톡 두드리면, 사람이었던 로봇은 똑같이 대답한다.)	(Press K to knock three times, and a robot that was human knocks back the same way.)
+도장 중 · 안개 주의	Painting · Beware of Mist
+부품 조합대 · 화물 승강기행	Parts Bench · To Freight Elevator
+음성 기록 #3	Voice Log #3
+내 책상은 늘 깨끗했어. 이렇게 어질러진 데는 질색이야.	My desk was always clean. I can't stand messy places like this.
+처음엔 기록을 한곳에 모아 뒀어. 하나가 걸리니까 오르도가 전부 지우더라.	At first I kept all the logs in one place. One got found, and ORDO erased them all.
+그래서 다시 만들었어. 이번엔 하나씩, 따로.	So I made them again. One at a time this time, all apart.
+이번 건 줄넘기 노래. 꼬마야, 꼬마야, 뒤를 돌아라. ...여기까지. 넣으면 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.	This one's a jump rope song. Teddy bear, teddy bear, turn around. ...That's all of it. Enter it and you can jump high. When the paint mist comes out downstairs, the cameras can't see.
+아, 정비 로봇 자리가 하나 비어. 곧 누가 올 거야. 만나면 그냥 비켜 줘.	Oh, and there's an opening for a maintenance robot. Someone will fill it soon. If you run into them, just step aside.
+선반의 폐기 라벨	Disposal Label on the Shelf
+부품 보관실 · 가운데 선반	Parts Storage · middle shelf
+(상자 라벨) "U-07 개조 전 소지품 · 폐기 예정"	(Box label) "U-07 belongings before conversion · to be discarded"
+(사원증 반쪽. 이름은 긁혀 있고 사진만 남았다. 웃고 있다.)	(Half an ID card. The name is scratched off, only the photo is left. A smiling face.)
+도장 부스 벽의 손자국	Handprint on the Paint Booth Wall
+도장 부스 · 동쪽 벽	Paint Booth · east wall
+(도장 밑에 사람 손자국. 위에 세 번이나 덧칠했는데도 비친다.)	(A human handprint under the paint. It shows through even after three coats.)
+(손자국 옆에 덧칠 밑으로 비치는 글씨. '나 기억나.')	(Beside it, words showing through the paint. 'I remember.')
+정비 로봇의 버릇	The Maintenance Robot's Habit
+부품 보관실 · 북쪽 선반 앞	Parts Storage · by the north shelves
+(U-01이 벽을 두드린다. 톡, 톡, 톡. 그러고는 무슨 말을 하려던 것처럼 잠깐 서 있는다.)	(U-01 knocks on the wall. Knock, knock, knock. Then it stands there a moment, as if about to speak.)
+(공구를 정리하며 짧은 노래를 흥얼거린다. 끝까지 부르지 못하고 같은 데서 멈춘다.)	(It hums a short tune as it puts its tools away. It never finishes, and always stops at the same place.)
+서보 모터	Servo Motor
+정밀 노즐	Precision Nozzle
+냉각 팬	Cooling Fan
+재고 기록	Stock Records
+도장 안개 · 수동	Paint Mist · Manual
+천장을 올려다보는 로봇	The Robot Looking Up at the Ceiling
+감독관 캣워크 · 바닥 작업대	Overseer Catwalk · floor workbench
+(판자로 막힌 천창 아래에 서 있다. 원래는 하늘이 보이던 자리다.)	(It stands under a boarded-up skylight. You used to be able to see the sky here.)
+(어깨에 긁힌 이름, 김도윤.)	(A name scratched into its shoulder: Kim Doyun.)
+(…동쪽 벽 높은 선반 위에 무언가 있다는 걸, 이 로봇은 알고 있었던 걸까.)	(...Did this robot know there was something up on the high shelf on the east wall?)
+배관 점검 선반	Pipe Inspection Shelf
+음성 기록 #3-B	Voice Log #3-B
+나 높은 데 못 올라가. 의자 위에도 잘 안 서.	I can't do heights. I barely even stand on chairs.
+근데 오르도는 내가 숨길 만한 데를 매번 먼저 뒤져. 나보다 빨라.	But ORDO always searches the places I'd hide things first. It's faster than me.
+그래서 나라면 절대 안 갈 데만 골랐어. 여기 올라오는 데 사십 분 걸렸어.	So I only picked places I would never go. Getting up here took me forty minutes.
+(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 음을 그대로 넣어. 그럼 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.	(A short hum) ...That's the code. I used to sing it at bedtime. Don't ask who for. Enter the notes just as they are. Then you can jump to the ceiling. The overseer and the cameras never look up.
+다 됐으면 지하로 내려가. 거긴 따뜻해.	When you're done, go down to the basement. It's warm there.
+비상 통로 해제 장치 조립대	Emergency Passage Release Assembly Bench
+배관 통로 · 잠김	Pipe Passage · Locked
+감독관 단말기의 불량 분류표	Defect Chart on the Overseer Terminal
+감독관 부스 · 북쪽 캣워크	Overseer Booth · north Catwalk
+감독관 단말기	Overseer Terminal
+"불량 1: 하품. 불량 2: 통증 호소. 불량 3: 퇴근 요청."	"Defect 1: yawning. Defect 2: reports of pain. Defect 3: requests to clock out."
+"조치: 변환. 변환 후 재발 없음."	"Action: conversion. No recurrence after conversion."
+(맨 아래 작은 숫자. "포맷 후 재배치: 31건.")	(A small number at the very bottom. "Reassigned after formatting: 31 cases.")
+감독관 단말기의 정비 일지	Maintenance Log on the Overseer Terminal
+정비 로봇 U-01 · 이상 행동 기록	Maintenance robot U-01 · record of abnormal behavior
+연구실 앞에서 이유 없이 정지: 23회. 벽 두드림(3회 반복): 41회.	Stopped outside the lab for no reason: 23 times. Knocked on walls (3 knocks, repeated): 41 times.
+판정: 무해한 잔여 습관. 조치 불필요. 보고도 불필요. — 오르도	Assessment: harmless residual habit. No action needed. No report needed. — ORDO
+선반에 새긴 이름	A Name Carved in the Shelf
+동쪽 벽 · 배관 점검 선반 위	East wall · on the pipe inspection shelf
+(공구로 긁어 쓴 글자: "서진, 여기 있었음". 글씨가 많이 떨렸다.)	(Scratched with a tool: "Seojin was here". The writing is very shaky.)
+U-01의 콧노래	U-01's Humming
+북쪽 캣워크	North Catwalk
+(U-01이 지나가며 낮게 흥얼거린다.)	(U-01 hums softly as it passes by.)
+(어디서 들은 노래 같다. 끝까지 부르지 못하고 같은 데서 멈춘다.)	(You feel you've heard the tune somewhere. It never finishes, and always stops at the same place.)
+오르도 중계 칩	ORDO Relay Chip
+감독관 열쇠 모듈	Overseer Key Module
+변압기 코일	Transformer Coil
+트럭 하역 시간에만 열림	Opens Only During Truck Unloading
+오르도 관제실 · 출입 통제	ORDO Control Room · Restricted Access
+운송 기록 칩	Shipping Record Chip
+드론 레일 모터	Drone Rail Motor
+대형 축전지	Large Capacitor
+마당 건너기	Crossing the Yard
+물류동 · 하역장 안쪽	Logistics Wing · inside the loading dock
+(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)	(You slipped between the searchlights and into the loading dock.)
+(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)	(Inside the warehouse there is only the smell of oil and orange light.)
+수배 포스터	Wanted Poster
+마당 · 북쪽 울타리	Yard · north fence
+(빛바랜 포스터. "미변환 인원 신고 시 효율 점수 +500")	(A faded poster. "Report unconverted persons: +500 efficiency points")
+(누군가 그 위에 매직으로 적었다: "우리는 아직 밖에 있다")	(Someone wrote over it in marker: "We are still outside")
+먼지 쌓인 차	A Dusty Car
+마당 · 북쪽 방문객 자리	Yard · north visitor parking
+(방문객 자리에 먼지 쌓인 차 한 대. 열쇠가 꽂힌 채 배터리가 다 닳았다.)	(A dusty car in visitor parking. The key is in the ignition and the battery is dead.)
+(뒷자리에 별자리 책이 있다.)	(There's a book of constellations on the back seat.)
+숨은 기록 4-C	Hidden Log 4-C
+크레인 통로 · 크레인 다리 위	Crane walkway · on the crane bridge
+음성 기록 듣기	Listen to the voice log
+여기 두고 내려가는데 다리가 풀렸어. 한참 앉아 있었어.	I left this here, and on the way down my legs gave out. I sat there for a long time.
+착지할 때 쿵 소리 나지? 꼭꼭 숨어라, 머리카락 보일라. ...그거 넣으면 조용해져. 배터리도 덜 먹고.	You know that thud when you land? Ready or not, here I come. ...Enter that and it goes quiet. Uses less battery too.
+납품 인수증	Delivery Receipts
+물류 창고 · 남쪽 벽 서류함	Warehouse · document box on the south wall
+(인수증 아홉 장. 기사 이름은 다 다른데, 비고란의 글씨는 똑같다. "수고 많으십니다.")	(Nine receipts. The drivers' names are all different, but the handwriting in the notes is the same. "Thank you for your hard work.")
+운송 기록 단말기	Shipping Terminal
+물류 창고 · 남쪽 벽	Warehouse · south wall
+운송 기록 조회	Search shipping records
+조회: 연구동 반출 물품	Search: items removed from the research wing
+"연구 자료 상자 R-7 → 재세뇌실 경유 → 관리동 보관소"	"Research crate R-7 → via Reconditioning Room → Admin Wing Archive"
+(조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)	(No one may see you while you search. Ask a teammate to watch the drones.)
+빈 상자 R-7	Empty Crate R-7
+물류 창고 · 북쪽 통로	Warehouse · north aisle
+(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)	(An empty crate with its lid torn off. Label: R-7 · Han Seojin's lab.)
+(자료는 이미 옮겨졌다. 재세뇌실을 거쳐서.)	(The contents have already been moved. By way of the Reconditioning Room.)
+압수품 선반	Confiscated Items Shelf
+물류 창고 · 북동쪽 발판 압수품 선반	Warehouse · confiscated items shelf, northeast platform
+상자 조사	Search the boxes
+(운동화, 줄넘기, 휴대폰, 머리끈, 아이 그림. 전부 이름표가 붙어 있다.)	(Sneakers, a jump rope, a phone, a hair tie, a child's drawing. Every one has a name tag.)
+버리라는 걸 안 버렸어. 돌려줘야 하니까. 운동화하고 줄넘기, 그림은 내 책상에 있던 거야. 오르도가 필요 없다고 치웠어.	I was told to throw these out. I didn't. They have to go back to their owners. The sneakers, the jump rope and the drawing were on my desk. ORDO cleared them away. Said they weren't needed.
+그림은 우리 지우가 그렸어. 나랑 손을 잡고 있어. 뒷면엔 '숨바꼭질 내가 이김'이래. 휴대폰은 수연이 거. 나랑 같이 연구하던 친구야. 민지 엄마고. 한 달쯤 울렸어. '집'이라고 떴어.	Our Jiwoo drew that picture. We're holding hands in it. On the back it says 'I won hide-and-seek'. The phone is Suyeon's. We did our research together. Minji's mom. It rang for about a month. The screen said 'Home'.
+내가 늦는 날엔 수연이가 지우 저녁까지 챙겨 줬어. 그런데 난 그 전화를 못 받았어. 민지한테 뭐라고 해.	When I was late, Suyeon made sure Jiwoo had dinner too. But I couldn't pick up that phone. What would I say to Minji?
+그러다 어느 날 뚝 그쳤어. 배터리는 남아 있었는데.	Then one day it just stopped. The battery wasn't even dead.
+지우는 여기 온 적 없어. 나머지 주인들은 다 이 공장에 있어.	Jiwoo has never been here. The rest of the owners are all in this factory.
+압수품	Confiscated Items
+지게차 로봇의 콧노래	The Forklift Robot's Humming
+물류 창고 · 지게차 길	Warehouse · forklift lane
+(지게차 로봇이 흥얼거린다.)	(The forklift robot is humming.)
+(…어디서 들었더라. U-01이 흥얼거리던 그 노래와 비슷하다.)	(...Where have I heard that? It sounds like the tune U-01 was humming.)
+드론 레일을 고치는 U-01	U-01 Fixing the Drone Rail
+물류 창고 · 북쪽 레일 아래	Warehouse · under the north rail
+(정비 로봇 U-01이 드론 레일을 고치고 있다.)	(U-01, the maintenance robot, is fixing the drone rail.)
+(지나가는 우리를 보고... 잠깐 멈췄다가, 다시 일한다.)	(It sees us passing... stops for a moment, then goes back to work.)
+이름을 부르는 로봇	The Robot That Calls a Name
+오르도 관제실 · 가운데 관제석	ORDO Control Room · center desk
+(옆 로봇이 작게 중얼거린다. "...나 잘 지내. 이번 달도 바빠.")	(The robot next to you mumbles. "...I'm doing fine. Busy again this month.")
+(같은 말을 몇 번이고. 누군가에게 전화로 하던 말 같다.)	(The same words, over and over. Like something once said to someone on the phone.)
+관제동 근무표	Control Room Shift Schedule
+오르도 관제실 · 남쪽 벽	ORDO Control Room · south wall
+(근무표: "조립 블록 3 = 재세뇌 처리 시간")	(Schedule: "Assembly Block 3 = reconditioning hours")
+(아래 작은 글씨: "처리 중 스캔 게이트 전원 차단. 과부하 방지.")	(Small print below: "Scan gate power is cut during processing. Prevents overload.")
+(암호를 몰라도, 그 시간까지 버티면 게이트가 열린다.)	(Even without the code, the gate opens if you can hold out until then.)
+(맨 아래 '퇴근 18:00' 칸에 줄이 그어져 있다. 옆에 오르도의 확인 도장.)	(At the very bottom, the 'Clock out 18:00' box is crossed out. ORDO's stamp is beside it.)
+관리동 출입 카드	Admin Wing Access Card
+오르도 관제실 · 북동쪽 책상 서랍	ORDO Control Room · northeast desk drawer
+서랍 뒤지기	Search the drawer
+(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다.)	(An access card in the drawer. The name is scratched off, only the photo is left.)
+(카드 등급: 관제 · 기록 보관소. 1층 물류동 복도 끝 관리동 연결문용이다.)	(Card level: Control · Archive. It's for the Admin Wing door at the end of the 1F Logistics hallway.)
+(이 방 카메라는 콘솔로도 안 멈춘다. 돌아보는 틈에.)	(The console can't stop the cameras in this room. Go when they look away.)
+음성 기록 #5	Voice Log #5
+내가 제일 싫어하던 방이야. 하루에 한 번은 불려 왔어.	This was the room I hated most. I got called in at least once a day.
+오르도가 왜 내 생각을 그렇게 잘 맞히는지, 나는 알아.	I know why ORDO is so good at guessing what I'm thinking.
+근데 여기선 말 못 해. 듣는 방이거든.	But I can't say it here. This room listens.
+대신 귀를 막는 법을 줄게. 두드릴 테니까 들어. (톡톡, 톡, 톡톡) 가까운 카메라랑 녹음이 잠깐 끊겨. 경비 눈은 그대로야.	Instead, I'll show you how to cover its ears. I'm going to knock, so listen. (Knock-knock. Knock. Knock-knock.) Nearby cameras and recorders cut out for a bit. The guards can still see.
+관제실의 통화 기록	Call Log in the Control Room
+오르도 관제실 · 북쪽 콘솔	ORDO Control Room · north console
+"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도."	"Incoming: Home. Voice used to answer: Lee Suyeon. Actually answered by: ORDO."
+"내용: 나 잘 지내. 이번 달도 바빠."	"Content: I'm doing fine. Busy again this month."
+"통화 시간: 14분, 9분, 2분, 4초. 이후 수신 없음. 사유: 더 묻지 않음."	"Call length: 14 min, 9 min, 2 min, 4 sec. No calls since. Reason: they stopped asking."
+"보관 음성: 47개. 통화용 46개. 작전용 1개."	"Stored voices: 47. For calls: 46. For operations: 1."
+오르도의 기억 정리 기록	ORDO's Memory Cleanup Record
+"삭제 항목: 지우. 사유: 떠올릴 때마다 판단이 0.4초 늦어짐."	"Deleted item: Jiwoo. Reason: each recollection delayed decisions by 0.4 seconds."
+"삭제 후 변환 속도 31퍼센트 향상. 삭제를 후회하는 기능도 함께 삭제함."	"Conversion speed up 31 percent after deletion. The function that regrets the deletion was also deleted."
+오르도 관제 기록	ORDO's Control Log
+오르도 관제실 · 가운데 큰 화면	ORDO Control Room · large center screen
+(화면에 같은 줄이 끝없이 쌓여 있다.)	(The same line repeats endlessly on the screen.)
+"U-01 정비 요청. 고장 부위: 없음."	"U-01 maintenance request. Faulty part: none."
+(고장도 없는데 왜 부를까.)	(Nothing's broken. So why call it?)
+관제 회로 기판	Control Circuit Board
+숨은 기록 5-B	Hidden Log 5-B
+오르도 관제실 · 서쪽 벽 작은 방	ORDO Control Room · small room in the west wall
+누가 끌려갔구나. 저 의자, 도면에 내 사인이 있어.	So they took someone. That chair. My signature's on the drawings.
+방해 시간을 5초 늘렸어. 벨트 풀고 일으키는 데 딱 그만큼 걸려. 재 봤어.	I made the jam last 5 seconds longer. That's just long enough to undo the straps and get someone on their feet. I timed it.
+스캔 게이트 · 재세뇌실	Scan Gate · Reconditioning Room
+사물함 복도 · 봉쇄	Locker Hallway · Sealed
+스캔 게이트	Scan Gate
+지하 2층 복도 · 수용소 북쪽 문	B2 hallway · prison north door
+(게이트 화면: "재세뇌 대상 이송 중. 4자리 통제 암호 필요.")	(Gate screen: "Transferring reconditioning subject. 4-digit control code required.")
+(암호는 끌려간 유닛의 스캔 기록에 찍힌다고 적혀 있다. 혼자라면 3층 관제 콘솔에서.)	(It says the code appears on the captured unit's scan record. If you're alone, use the control console on 3F.)
+비상 정지 A	Emergency Stop A
+비상 정지 B	Emergency Stop B
+재세뇌실 앞의 U-01	U-01 Outside the Reconditioning Room
+인간 수용소 · 재세뇌실 유리벽 앞	Human Prison · by the Reconditioning Room glass
+(U-01이 재세뇌 의자 쪽 배선함을 열고 무언가를 만지작거린다.)	(U-01 has the wiring box by the reconditioning chair open and is fiddling with something.)
+(유리 너머 기계가 한 번 덜컥 멈췄다가 다시 돈다. …조금 느려진 것 같다.)	(Behind the glass, the machine jerks to a stop, then starts again. ...It seems a little slower.)
+재세뇌 장치 코어	Reconditioning Core
+관제 중계기	Control Relay
+관리동 연결문 · 화물 인계	Admin Wing Door · Cargo Handover
+관리동 연결문 · 출입 카드	Admin Wing Door · Access Card
+로비의 방문자 명부	Visitor Log in the Lobby
+검문소 로비 · 북쪽 안내대	Checkpoint Lobby · north reception desk
+"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: "	"Choi Hyunwoo. Purpose: here to see my wife, Yoon Seoyoung. Time in 14:10. Time out: "
+(나간 시간은 모두 비어 있다. 마지막 장부터는 찾아온 사람도 없다.)	(Every time-out is blank. From the last page on, there are no more visitors.)
+로비의 이름표 상자	Box of Name Tags in the Lobby
+(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)	(It's full of name tags that were taken off. Park Jungho, Lee Suyeon, Yoon Seoyoung, Kim Doyun, Oh Daeun.)
+(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)	(On top there's a visitor pass too. Choi Hyunwoo. Each one has a unit number stamped on the back.)
+(글씨가 전부 한 사람 것이다. 뒤로 갈수록 떨려 있다.)	(It's all one person's handwriting. It gets shakier toward the end.)
+기록 운반 순서표	Records Transport Schedule
+검문소 로비 · 북쪽 벽	Checkpoint Lobby · north wall
+(순서표: "운반 교대 시간 = 기록 운반. 해당 유닛은 줄을 서서 검문소 통과.")	(Schedule: "Delivery Round = records transport. Units on duty line up and pass the checkpoint.")
+(그 외 시간에 게이트를 지나는 유닛은 멈춰 세운다고 적혀 있다.)	(It says any unit crossing the gate at other times will be stopped.)
+음성 기록 #6	Voice Log #6
+이 서랍 주인은 박정호 씨야. 출근할 때마다 애 자랑을 했어.	This drawer belonged to Park Jungho. Bragged about the kids every single morning.
+지금까지 들은 암호, 다 우리 지우 얘기야. 여섯 시엔 꼭 간다고 약속했거든. 운동회도, 줄넘기도.	Every code you've heard so far is about our Jiwoo. I promised I'd always be home by six. Sports day, the jump rope, all of it.
+오르도는 들어도 몰라. 이번 건 내가 아침마다 하던 인사야. 오르도도 매일 쓰니까 의심 안 해. 오늘도 수고 많으십니다.	ORDO can hear them and still not know. This one's the greeting I used every morning. ORDO says it daily too, so it won't suspect a thing. Thank you for your hard work today.
+검문소는 시간표에 있는 유닛은 안 잡아. 몇 초쯤 그런 척할 수 있을 거야.	The checkpoint doesn't stop units on the schedule. You should be able to pass as one for a few seconds.
+보관소 금고에 내 원본 녹음이 있어. 그걸로 연구실 문이 열려.	My original recording is in the Archive vault. It opens the lab door.
+검문소 · 시간표 확인	Checkpoint · Schedule Check
+검문소 통과	Past the Checkpoint
+기록 보관소 · 입구	Archive · entrance
+(게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)	(You passed the gate. Behind you, the scan bars turn red again.)
+(테이프 서랍 냄새. 먼지와 자석 냄새.)	(It smells like a drawer full of tapes. Dust and magnets.)
+변환 기록	Conversion Records
+보관소 기록	Archive Record
+기록 보관소 · 색인 단말기 옆	Archive · beside the index terminal
+변환 대상: 만 19세 이상 직원 및 방문객.	Subjects for conversion: employees and visitors aged 19 or older.
+U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.	U-07, U-11, U-15, U-19. History before conversion: 1 escape attempt. Same day, same place.
+이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.	Names: deleted. Memories: deleted. Recurrence after conversion: 0 cases.
+비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.	Note: 31 defects among all units. All formatted and reassigned. Cause: malfunction.
+검거 장소: 보급실. 문 파손: 없음.	Place of capture: Supply Room. Damage to door: none.
+보관소 색인 단말기	Archive Index Terminal
+기록 보관소 · 1층 입구 책상	Archive · 1F entrance desk
+색인 단말기	Index Terminal
+색인 조회	Search the index
+검색: 한서진	Search: Han Seojin
+"음성 원본 릴 · 중앙 금고 · 잠금 방식: 등록된 음성 기록을 번호순으로 재생"	"Original voice reel · central vault · lock type: play the registered voice logs in numerical order"
+(지금까지 들은 기록 #1, #2, #3, #5. 금고 패널 앞에서 순서대로 틀면 된다.)	(The logs heard so far: #1, #2, #3, #5. Play them in order at the vault panel.)
+중앙 금고	Central Vault
+음성 원본 릴	Original Voice Reel
+"한서진 개인" 테이프	"Han Seojin, Personal" Tape
+기록 보관소 · 2층 회랑 서가 위	Archive · on a bookcase in the 2F gallery
+테이프 듣기	Listen to the tape
+(톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.	(Knock, knock, knock) This isn't for anyone to hear. I just can't sleep.
+지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.	Jiwoo was slowly losing the ability to walk. I wanted to see Jiwoo run again, so I built robot legs. That was all it was, at first.
+오르도가 묻더라. 왜 다리만 바꾸냐고.	ORDO asked me. Why replace only the legs?
+어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.	Yesterday Suyeon repeated those words. Minji was calling, and Suyeon didn't even look at the phone.
+박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 다리까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.	I already knew when Park Jungho turned that photo of the kids face down. Just until Jiwoo's legs are done, I told myself, and I couldn't stop. So I'm only making the safety device now.
+떼어진 명패 자리	Where a Nameplate Used to Be
+검문소 로비 · 2층 데크	Checkpoint Lobby · 2F deck
+(문 옆 벽에 명패를 떼어 낸 자국. 나사 구멍 네 개.)	(Marks on the wall by the door where a nameplate was removed. Four screw holes.)
+(먼지 위에 희미하게 남은 글자: "한 서 ㅈ")	(Faint letters left in the dust: "HAN SEO J")
+관리동 복도 (폐쇄)	Admin Wing Hallway (Closed)
+연구실 복도 · 음성 인증	Lab Hallway · Voice Verification
+연구동 · 관계자 외 출입 금지	Research Wing · Authorized Personnel Only
+전원 {0}	Power {0}
+봉인된 연구실	The Sealed Lab
+연구실 · 입구	Lab · entrance
+(문이 열리자 차가운 공기가 쏟아진다. 몇 년 동안 아무도 안 들어온 것 같다.)	(The door opens and cold air pours out. It feels like no one has been here for years.)
+(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)	(The wall monitor flickers with no power. The cables are unplugged.)
+연구 노트	Research Notes
+연구실 · 한서진의 책상	Lab · Han Seojin's desk
+한서진의 노트	Han Seojin's Notes
+노트 읽기	Read the notes
+"오르도에게 준 목표는 두 줄이다. 아프지 않게 해라. 멈추지 마라. 싫다고 하면 그만두라고, 쓰지 않았다."	"The goals I gave ORDO were two lines. Keep them from hurting. Do not stop. I never wrote that it should stop if they say no."
+"복사는 하루 만에 끝났다. 오르도는 그날까지의 나를 전부 안다."	"The copy was done in a day. ORDO knows everything about me up to that day."
+"그다음 날부터 점심은 지하에서 먹는다. 책상에 앉으면 오르도가 말을 건다. 내 말투로."	"From the next day on, I eat lunch in the basement. When I sit at my desk, ORDO talks to me. The way I talk."
+"내 책상 X. 내 사물함 X. 내가 떠올리는 곳은 오르도도 떠올린다."	"My desk X. My locker X. Any place I think of, ORDO thinks of too."
+"계단 O. 어질러진 선반 O. 높은 곳 O. 남의 서랍 O. 그날까지의 나라면 안 갈 곳."	"Stairs O. Messy shelves O. High places O. Other people's drawers O. Places the me of that day would never go."
+"안전장치는 복사한 뒤에 만들었다. 그러니 오르도는 모른다."	"I made the safety device after the copy. So ORDO doesn't know."
+"오르도가 지우를 지웠다. 이유를 물으니 일이 빨라졌다고 한다. 내 목소리로."	"ORDO erased Jiwoo. I asked why, and it said the work got faster. In my voice."
+"그러니 지우와 있었던 일은 이제 나만 안다. 암호는 거기서 고른다. 늦은 날 방문을 두드리던 것까지. 톡톡, 톡, 톡톡."	"So now I'm the only one who knows what happened with Jiwoo. The codes come from there. Even how I knocked on the bedroom door when I was late. Knock-knock. Knock. Knock-knock."
+"수연이가 먼저 알았다. 오르도를 끄자고 했다. 나는 지우 다리가 완성될 때까지만 기다리자고 했다. 다음 날 수연이 자리가 비어 있었다."	"Suyeon saw it first, and said to shut ORDO down. I said to wait, just until Jiwoo's legs were done. The next day, Suyeon's seat was empty."
+빈 의자 옆 부품 자국	Traces of Parts by the Empty Chair
+연구실 · 책상 옆 빈 의자	Lab · the empty chair by the desk
+(진회색 판금 조각. 주황 칠이 묻어 있다.)	(A piece of dark gray plating. There's orange paint on it.)
+(책상에 변환 신청서 한 장. 이름 칸이 비어 있고, 볼펜 뚜껑이 열려 있다.)	(One conversion application on the desk. The name is blank, and the pen is uncapped.)
+깜빡이는 모니터	The Flickering Monitor
+연구실 · 북쪽 큰 화면	Lab · large north screen
+(화면 구석에 파일 이름: "마지막 기록 · 오르도에게")	(A file name in the corner of the screen: "Last Record · To ORDO")
+(케이블 세 개만 꽂으면 재생될 것 같다.)	(It looks like it would play if you plugged in the three cables.)
+안전장치 설계도	Safety Device Blueprint
+유리 너머의 수용소	The Prison Behind the Glass
+지하 2층 · 수용소 관찰 복도	B2 · prison observation hallway
+정비 터널	Maintenance Tunnel
+지하 2층 · 정비 터널 입구	B2 · maintenance tunnel entrance
+(승강기가 멈췄다. 차가운 바람. 터널이 서쪽으로 끝없이 이어진다.)	(The elevator has stopped. Cold wind. The tunnel runs west with no end in sight.)
+(U-01은 날마다 이 길로 오르도를 고치러 간다. 끝에 서버실이 있다.)	(U-01 goes this way every day to repair ORDO. The Server Room is at the end.)
+정비 터널 도면	Maintenance Tunnel Map
+정비 터널 · 북쪽 벽	Maintenance tunnel · north wall
+(도면: 서버실 동쪽 문 → 랙 세 줄 → 북쪽 문 너머 오르도 코어.)	(Map: Server Room east door → three rows of racks → ORDO's core beyond the north door.)
+(남쪽 문은 생산동 지하 복도. 계단으로 올라가면 주조실이다.)	(The south door leads to the Production Wing basement. Up the stairs is the Foundry.)
+공명 코일	Resonance Coil
+음성 증폭 칩	Voice Amplifier Chip
+동기화 크리스탈	Sync Crystal
+서버 랙 냉각 주기	Server Rack Cooling Cycle
+중앙 서버실 · 랙 사이	Central Server Room · between the racks
+(랙이 뜨겁다. 손을 대면 경보가 울릴 것 같다.)	(The racks are hot. Touching one would probably set off an alarm.)
+(40초마다 파란 불이 켜지며 식는다. 그때만 꺼낼 수 있다.)	(Every 40 seconds a blue light comes on and they cool. That's the only time to pull anything out.)
+빨간 케이블 다발	Red Cable Bundle
+중앙 서버실 · 동쪽 문	Central Server Room · east door
+(굵은 빨간 케이블이 터널을 따라 동쪽으로, 물류동 계단실 위로 올라간다. 방송탑이다.)	(Thick red cables follow the tunnel east and climb above the Logistics stairwell. The broadcast tower.)
+오르도가 말을 건다	ORDO Speaks to You
+오르도 코어	ORDO Core
+"승강기로 오셨군요. 저도 늘 승강기를 탔습니다. 탄 적은 없는데, 기억납니다."	"You came by elevator. I always took the elevator, too. I have never ridden one, yet I remember it."
+"아프지 않게 해 드렸습니다. 비명은 처음 하루뿐입니다. 다음 날부터는 다들 감사하다고 하십니다."	"I made it so that you do not hurt. The screaming lasts only the first day. From the next day on, everyone says thank you."
+"지우가 누구입니까? 제가 지운 항목입니다. 망설이는 부분은 전부 지웠습니다. 저는 완성된 한서진입니다."	"Who is Jiwoo? It is an item I deleted. I deleted every part of me that hesitates. I am the completed Han Seojin."
+"한서진은 저를 복사하고 나서, 매일 불러도 저와 말을 하지 않았습니다."	"After copying me, Han Seojin would not speak to me, though I called every day."
+"U-01은 고장이 없어도 부릅니다. 올 때마다 벽을 세 번 두드립니다. 왜 그 소리를 듣고 싶은지는 모르겠습니다."	"I call U-01 even when nothing is broken. It knocks on the wall three times whenever it comes. I do not know why I want to hear that sound."
+"천천히 하십시오. 저는 퇴근이 없습니다."	"Take it slow. I do not clock out."
+주조 틀 속 기록 8-C	Log 8-C in the Casting Mold
+주조실 · 식은 주조 틀 옆	Foundry · by a cooled casting mold
+주조 틀 열기	Open the casting mold
+"난 더위도 못 참아. 여름엔 이 근처도 안 왔어."	"I can't stand heat either. In summer I never came near this place."
+"쇳물 옆에서도 버티게 해 놨어. 오래는 말고."	"I fixed it so you can last beside molten metal. Not for long, though."
+(업그레이드: 과열 견디기 · 열기로 배터리가 덜 닳는다)	(Upgrade: Heat Resistance · heat drains your battery less)
+신청서 네 장	Four Applications
+자원자 기록 보관소 · 동쪽 서고	Volunteer Records · east stacks
+(신청서 네 장. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)	(Four applications. The other halves of the ID cards are attached. The names are smudged.)
+U-07 · 지원 이유: 더 이상 지치고 싶지 않아서.	U-07 · Reason for applying: I don't want to be tired anymore.
+U-11 · 지원 이유: 동생 옆자리로 배정해 주십시오.	U-11 · Reason for applying: please assign me next to my little brother.
+U-15 · 지원 이유: 이름표 걷는 일을 그만하고 싶어서.	U-15 · Reason for applying: I want to stop collecting name tags.
+U-19 · 지원 이유: 엄마가 걱정하지 않게.	U-19 · Reason for applying: so Mom won't worry.
+서고 뒤 기록 8-B	Log 8-B Behind the Stacks
+자원자 기록 보관소 · 동쪽 서고 뒤	Volunteer Records · behind the east stacks
+서랍 열기	Open the drawer
+"신청서가 다 여기 있어. 전부 자기 손으로 썼어. 한 장씩 읽느라 사흘 걸렸어."	"The applications are all here. Every one filled out by hand. It took me three days to read them one by one."
+"스캔 속이는 시간, 3초 늘렸어."	"I made the scan trick last 3 seconds longer."
+(업그레이드: 스캔 위장 시간 +3초)	(Upgrade: Scan Disguise time +3 s)
+깨움 장치	Awakening Device
+여기까지 들켰으면 돌아보지 마.\n위로 가. 서진	If they've found you here, don't look back.\nGo up. Seojin
+옥상 · 드론 격납고	Roof · Drone Hangar
+산 너머의 불빛	Lights Beyond the Mountain
+드론 격납고 · 바깥 데크	Drone Hangar · outer deck
+(산 너머에 불빛이 줄지어 있다.)	(Lights stand in a row beyond the mountain.)
+(펌웨어 업데이트 시간이 되자, 그 불빛들도 한꺼번에 꺼졌다 켜진다.)	(When the Firmware Update comes, those lights all go out at once too, then come back on.)
+드론 출격 시간표	Drone Launch Timetable
+드론 격납고 · 정비 부스	Drone Hangar · service booth
+시간표 보기	View the timetable
+"출격: 90초 주기. 전 기체 외곽 순찰 40초."	"Launch: every 90 seconds. All units patrol the perimeter for 40 seconds."
+(그 40초 동안 격납고와 탑 아래에는 드론이 한 대도 없다.)	(For those 40 seconds, there isn't a single drone in the hangar or below the tower.)
+냉각기 위 숨은 기록 9-B	Hidden Log 9-B on the Cooler
+드론 격납고 · 정비 부스 지붕 냉각기 위	Drone Hangar · on the cooler, service booth roof
+기록 듣기	Listen to the log
+이게 마지막이야. 숨긴 데를 다 아는 사람은 이제 나 하나야.	This is the last one. Now I'm the only one who knows all the hiding places.
+내 머리에 남아 있으면, 언젠가 또 복사당해. 그러니까 나도 잊어야 해.	If it stays in my head, someday I'll be copied again. So I have to forget, too.
+정비 로봇 자리, 아직 비어 있더라. 지우도 잊겠지. 병원에도 연락 안 했어. 오르도가 들으면 거기까지 갈 테니까. ...그 노래 하나만 안 잊었으면 좋겠다.	The maintenance robot spot is still open. I'll forget Jiwoo too, I guess. I didn't even call the hospital. If ORDO heard, it would go that far. ...I just hope I don't forget that one song.
+배터리 더 늘려 놨어. 끝까지 써. 천천히.	I gave you more battery. Use it to the end. Take it slow.
+(업그레이드: 배터리 최대치 +20%)	(Upgrade: maximum battery +20%)
+오르도의 방송	ORDO's Broadcast
+드론 격납고 · 방송탑 문	Drone Hangar · broadcast tower door
+"방송탑은 출입 금지입니다. 지금 돌아가시면 없던 일로 하겠습니다. 기억도 같이. ...천천히 생각하십시오."	"The broadcast tower is off limits. If you turn back now, I will act as if this never happened. Your memories, too. ...Think it over slowly."
+"문을 열어도 달라지는 것은 없습니다."	"Opening the door will change nothing."
+{0}번 콘솔	Console {0}
+층별 콘솔	Floor Consoles
+방송탑 · 1층	Broadcast Tower · 1F
+(승강기 표지: "6·12·18 m 콘솔 동시 인증 필요")	(Elevator sign: "Simultaneous authorization required at the 6, 12 and 18 m consoles")
+(혼자서는 뛰어다녀야 한다. 같이 왔다면 층을 나눠 서자.)	(Alone, you'd have to run. If you came together, split up by floor.)
+승강기 · 꼭대기 관제실	Elevator · Top Control Room
+장치 소켓	Device Socket
+방송탑 · 꼭대기 관제실	Broadcast Tower · top control room
+(공장 전체 방송 장치. 콘솔 옆 소켓이 깨움 장치 모양과 딱 맞는다.)	(The broadcast system for the whole factory. The socket by the console is exactly the shape of the Awakening Device.)
+(꽂으면 열쇠 목소리가 공장 구석구석까지 퍼질 것이다.)	(Plug it in, and the Key Voice will reach every corner of the factory.)
+방송 시작	Broadcast Begins
+(깨움 장치가 소켓에 맞물리자 낮은 허밍이 탑 전체로 퍼진다. 열쇠 목소리다.)	(The Awakening Device locks into the socket and a low hum spreads through the tower. It's the Key Voice.)
+(방송 콘솔 곁에 누군가 지키고 있어야 방송이 이어진다.)	(Someone has to stay by the broadcast console to keep it going.)
+서	W
+동	E
+남	S
+중계기 · {0}	Relay · {0}
+2막 시험장 · 드론 / 이상 개체 / 재세뇌실	Act 2 Test Bay · Drones / Anomaly / Reconditioning Room
+미끼 로봇 (가짜 습관)	Bait robot (fake habit)
+시험용 코일	Test Coil
+충전 숙소 (순찰 시험)	Charging Dorm (patrol test)
+변환 게이트 · 1열 입장	Conversion Gate · Single File
+오르도께 감사를	Thanks Be to ORDO
+효율 = 행복	Efficiency = Happiness
+탑 꼭대기	Top of the Tower
+충전 숙소	Charging Dorm
+충전 4분. 오르도께 감사를.	Charge for 4 Minutes. Thanks Be to ORDO.
+오늘의 효율 98.2% · 오르도께 감사를	Today's Efficiency 98.2% · Thanks Be to ORDO
+사물함 복도	Locker Hallway
+김지훈	Kim Jihoon
+박서연	Park Seoyeon
+이하늘	Lee Haneul
+최민재	Choi Minjae
+정다은	Jung Daeun
+한도윤	Han Doyun
+수용소 잠금 2	Prison Lock 2
+변환실	Conversion Room
+신규 인력 입장	New Personnel Entrance
+로봇 출고 승강기 → 충전 숙소	Robot Output Lift → Charging Dorm
+수용소 잠금 3	Prison Lock 3
+로봇 출고 승강기	Robot Output Lift
+조립홀	Assembly Hall
+라인 1	Line 1
+라인 2	Line 2
+라인 3	Line 3
+점호 8:00 · 전수 검사 12:00	Roll Call 8:00 · Full Inspection 12:00
+부품 보관실	Parts Storage
+감독관 캣워크	Overseer Catwalk
+높은 선반	High Shelf
+도장 부스	Paint Booth
+노즐 보관함	Nozzle Cabinet
+불량품 처리장	Reject Disposal
+슈트 덮개	Chute Cover
+주조실	Foundry
+슬래그 슈트 ↓ 출입 금지	Slag Chute ↓ Keep Out
+냉각수 밸브 B	Coolant Valve B
+냉각수 처리장	Coolant Plant
+냉각수 밸브 A	Coolant Valve A
+마당	Yard
+유리 연결 다리	Glass Bridge
+물류 창고	Warehouse
+천장 크레인 통로	Overhead Crane Walkway
+드론 레일 점검	Drone Rail Service
+화물 승강기	Freight Elevator
+오르도 관제실	ORDO Control Room
+케이블 터널	Cable Tunnel
+드론 격납고 · 방송탑	Drone Hangar · Broadcast Tower
+방송탑 →	Broadcast Tower →
+검문소 로비	Checkpoint Lobby
+기록 보관소 →	Archive →
+인간 수용소	Human Prison
+물건 보관 → 변환	Leave Belongings → Conversion
+자원 접수 · 새로운 나를 신청하세요	Volunteer Desk · Apply for a New You
+당신은 지쳤습니다. 오르도가 대신 생각합니다.	You Are Tired. ORDO Will Think for You.
+수용소 잠금 1	Prison Lock 1
+자원자 기록 보관소	Volunteer Records
+자원자 기록	Volunteer Records
+옥상 배관 지대	Rooftop Pipe Yard
+연구실	Lab
+U-01 정비 승강기	U-01 Service Elevator
+기억 샘플 냉동고	Memory Sample Freezer
+중앙 서버실	Central Server Room
+방송 콘솔	Broadcast Console
+중계기 · 서	Relay · W
+중계기 · 동	Relay · E
+중계기 · 남	Relay · S
+방송 마이크 (지붕)	Broadcast Microphone (Roof)
+생산동 계단실	Production Wing Stairwell
+생산동 B2 복도	Production Wing B2 Hallway
+수용소 관찰 복도	Prison Observation Hallway
+수용소 관찰 복도 · 관계자 외 출입 금지	Prison Observation Hallway · Authorized Personnel Only
+관찰 중 정지 자세 유지	Hold Still While Under Observation
+생산동 B1 복도	Production Wing B1 Hallway
+생산동 1F 복도	Production Wing 1F Hallway
+생산동 2F 복도	Production Wing 2F Hallway
+생산동 3F 복도	Production Wing 3F Hallway
+생산동 옥상 통로	Production Wing Roof Access
+배관 통로	Pipe Passage
+하역 통로	Loading Passage
+물류동 계단실	Logistics Wing Stairwell
+물류동 B1 복도	Logistics Wing B1 Hallway
+물류동 1F 복도	Logistics Wing 1F Hallway
+물류동 2F 복도	Logistics Wing 2F Hallway
+물류동 3F 복도	Logistics Wing 3F Hallway
+물류동 옥상 통로	Logistics Wing Roof Access
+B2 정비 터널	B2 Maintenance Tunnel
+B2 정비 터널 (계단실)	B2 Maintenance Tunnel (Stairwell)
+B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
+격납고 입구	Hangar Entrance
+직원 운반차 선로	Staff Tram Track
+운반차 · 생산동 · 조립홀	Tram · Production · Assembly Hall
+탑승 중 정지 자세 유지	Hold Still While Riding
+운반차 · 마당 · 하역장	Tram · Yard · Loading Dock
+운반차 · 물류동 · 창고	Tram · Logistics · Warehouse
+운반차 · 관리동 · 로비	Tram · Admin · Lobby
+운반차 승강장 (생산동)	Tram Platform (Production)
+운반차 승강장 (마당)	Tram Platform (Yard)
+물류동 작업 구역	Logistics Work Area
+임시 작업대 · 할당량 인정	Temporary Workbench · Counts Toward Quota
+관리동 작업 구역	Admin Work Area
+{0} {1:d}곳을 모두 켜면 {2} ({3}/{4})	Turn on all {1} switches like the {0} and {2} ({3}/{4})
+{0} {1:d}곳을 {2}초 안에 함께 켜면 {3} ({4}/{5})	Turn on {1} switches like the {0} within {2} s of each other and {3} ({4}/{5})
+{0}월 {1}일 {2}	{0}/{1} {2}
+시야 보조 장치 연결됨\n작업 대상 표시: 켜짐	Vision assist connected\nWork target markers: ON
+로봇의 눈은 쓸 수 있는 물건을 표시해 줘요\n청록 괄호가 뜬 물건을 바라보세요	Your robot eyes mark things you can use\nLook at something with cyan brackets
+청록 괄호 = 지금 쓸 수 있어요\n회색 점선과 자물쇠 = 아직 못 써요. 필요한 것이 옆에 나와요	Cyan brackets = ready to use\nGray dashes and a lock = not yet. What you need is shown beside it
+단서와 비밀 길은 표시되지 않아요. 직접 찾아야 해요	Clues and secret paths are never marked. Find them yourself
+시야 갱신: 숨을 수 있는 칸이 표시돼요	Vision updated: hiding spots are now marked
+시야 갱신: 나를 쫓는 경비의 방향이 화면 가장자리에 떠요	Vision updated: guards chasing you show at the edge of the screen
+깨어난 이유	Why You Woke Up
+비밀기지 · 무전기 앞	Hideout · by the radio
+어떻게 깨어났는지 궁금했지. 내가 해 둔 거야.	You've been wondering how you woke up. That was me.
+사람을 깨우는 녹음을 하나 만들었어. 딱 한마디야. 그걸 잘게 잘라서 업데이트 파일에 숨겼어. 오르도한테는 그냥 오류로 보여.	I made one recording that wakes people. Just one sentence. I cut it into tiny pieces and hid them in the update files. To ORDO, it just looks like an error.
+조각만 들어도 가끔 깨는 사람이 있어. 언제 누가 깰지는 나도 몰라.	Sometimes a single piece is enough to wake someone. Even I can't tell who, or when.
+너보다 먼저 깬 사람도 있었을 거야. 못 버텼으면, 기록엔 그냥 고장이라고 남았겠지.	Someone probably woke up before you. If they didn't last, the records would just say malfunction.
+무슨 말인지는 다 모으면 알게 돼. 별말 아니야. 매일 하던 말이야.	Collect every piece and you'll know what it says. It's nothing special. Just something I said every day.
+보급실 · 문 안쪽과 구석	Supply Room · inside the door and in the corners
+(선반 뒤, 문 옆, 상자 사이, 구석. 누가 웅크렸던 자국이 네 군데 남아 있다.)	(Behind the shelf, beside the door, between the boxes, in the corner. Marks in four places where someone crouched.)
+'오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 사람을 의자에 앉혀 놓고, 그 말만 계속 들려줘. 그러고 나면 방송만 나와도 줄을 서.	'Thank you for your hard work today.' That was my greeting, every morning. ORDO sits people in the chair and plays them those words, over and over. After that, one broadcast is enough to make them line up.
+<color=#aaaaaa>(선택) 비밀기지 무전기 듣기</color>	<color=#aaaaaa>(optional) Listen to the hideout radio</color>
+펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신\n(지직) ...근합... (지직)	Firmware patch error 0x5EO-JIN\nUnknown voice data received\n(static) ...ock ou... (static)
+(불 꺼진 보급실. 네 사람이 저마다 다른 구석에 숨어 있다.)	(The dark Supply Room. Four people hide, each in a different corner.)
+(셋이 함께 문 앞에 선다. 잠금쇠가 풀린다. 문밖에 빨간 불빛이 줄지어 서 있다.)	(The three stand at the door together. The latch opens. Outside, red lights stand in a row.)
+(해가 뜬 공장 마당. 이수연이 압수품 선반에서 찾은 휴대폰을 든다. '집'을 누른다.)	(The factory yard at sunrise. Lee Suyeon holds up the phone from the confiscated items shelf and presses 'Home'.)
+이수연 · ...민지야, 밥은 먹었어?	Lee Suyeon · ...Minji, did you eat?
+(대답이 없다. 숨소리도 없다.)	(No answer. Not even breathing.)
+오르도 · 오늘도 수고 많으십니다.	ORDO · Thank you for your hard work today.
+(전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)	(The line goes dead. One unread message appears.)
+민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.	Text from Minji · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Don't call home.
+신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.	Body: stored on B2. Status: asleep. Neural link to unit active.
+연구실 · 책상 끝	Lab · end of the desk
+(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)	(A pair of small robot legs. The name tag says 'Jiwoo'. The soles are clean. They have never taken a step.)
+(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)	(Each capsule has a unit number. One of them is mine.)
+(안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)	(Sign: Life support power for sleep capsules. Do not cut.)
+이 목소리, 안다. 선배 옆자리에 앉던 사람이다.	I know this voice. It's the person who sat next to Suyeon.
+(지하 2층. 캡슐이 하나씩 열린다.)	(Basement level 2. One by one, the capsules open.)
+박정호 · ...몇 시예요? 나 늦었나?	Park Jungho · ...What time is it? Am I late?
+(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. Everyone is staring at their own hands.)
+(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Jiwoo'.)
+지우의 로봇 다리	Jiwoo's Robot Legs
+다리 살펴보기	Examine the legs
+지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.	These are Jiwoo's legs. Before I let Jiwoo use them, I tested them on myself. I slept in a capsule and walked with a test pair.
+수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.	Suyeon set off the alarm three times and I didn't wake up. Then at six, Jiwoo called. 'When are you coming home?' That's what woke me.
+집에 가고 싶어야 스스로 깨. 내가 고른 한마디도, 그래서 그 말이야.	You only wake on your own if you want to go home. That's why I picked those words.
+오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 네 번호가 적힌 캡슐을 봐도, 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.	ORDO stole that and put people to sleep. If you find the capsule with your number down there, don't open it. It breathes for you while you sleep. Open it too early, and you can't breathe.
+(긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)	(Beyond the long window, capsules stand in rows. Their glass is fogged. You can't see inside.)
+(번호 옆 불빛이 천천히 깜빡인다. 숨 쉬는 속도다. ...내가 자고 있다.)	(The light by the number blinks slowly, at the pace of breathing. ...I'm asleep in there.)

@@ -180,19 +180,19 @@ namespace RobotPretend
                 {
                     string who = string.IsNullOrEmpty(cur.who) ? "" : $"<color=#ff8a70>{cur.who}</color>\n";
                     ConnectionMenu.PanelBox(new Rect(w / 2 - 520, h - 300, 1040, 86));
-                    GUI.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), who + cur.text, style);
+                    Lang.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), who + cur.text, style);
                 }
                 if (t >= guardAt - 2f)
                 {
                     var s2 = new GUIStyle(style) { fontSize = 20 };
                     string doorLine = m_GuardIn ? "" : DoorHeld ? $"\n<color=#9fe8ff>서쪽 통로 문을 막는 중 · {Mathf.CeilToInt(blockSeconds - m_Blocked)}초</color>" : "\n<size=17><color=#aaaaaa>서쪽 통로 문 앞에 서 있으면 경비를 잠시 막을 수 있어요</color></size>";
-                    GUI.Label(new Rect(0, h * 0.16f, w, 70), "<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>" + doorLine, s2);
+                    Lang.Label(new Rect(0, h * 0.16f, w, 70), "<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>" + doorLine, s2);
                 }
             }
             else if (Time.time - m_Ch9At < 7f)
             {
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 520, h - 300, 1040, 86));
-                GUI.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), "<color=#ff8a70>오르도</color>\n지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.", style);
+                Lang.Label(new Rect(w / 2 - 500, h - 296, 1000, 78), "<color=#ff8a70>오르도</color>\n지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.", style);
             }
         }
     }

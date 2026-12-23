@@ -170,9 +170,9 @@ namespace RobotPretend
                 Color c = KindColors[Mathf.Clamp(m.kind, 0, 3)];
                 // 로봇 화면 덧씌우기 느낌: 꺾쇠 + 글자
                 GUI.color = new Color(0f, 0f, 0f, 0.55f * alpha);
-                GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), "[ " + KindNames[m.kind] + " ]", m_Style);
+                Lang.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), "[ " + KindNames[m.kind] + " ]", m_Style);
                 GUI.color = new Color(c.r, c.g, c.b, alpha);
-                GUI.Label(r, "[ " + KindNames[m.kind] + " ]", m_Style);
+                Lang.Label(r, "[ " + KindNames[m.kind] + " ]", m_Style);
             }
             GUI.color = Color.white;
 
@@ -183,15 +183,15 @@ namespace RobotPretend
                 GUI.DrawTexture(r, Texture2D.whiteTexture);
                 GUI.color = TerminalStyle.Green;
                 m_Style.fontSize = Mathf.RoundToInt(22 * ui);
-                GUI.Label(new Rect(r.x, r.y + 8 * ui, r.width, 40 * ui), "시야 메모" + (m_PickNpc != null ? " (로봇)" : ""), m_Style);
-                GUI.Label(new Rect(r.x, r.y + 52 * ui, r.width, 40 * ui), GameInput.Localize("1 사람이었음?   2 기계   3 부품   4 위험      T 취소"), m_Style);
+                Lang.Label(new Rect(r.x, r.y + 8 * ui, r.width, 40 * ui), "시야 메모" + (m_PickNpc != null ? " (로봇)" : ""), m_Style);
+                Lang.Label(new Rect(r.x, r.y + 52 * ui, r.width, 40 * ui), GameInput.Localize("1 사람이었음?   2 기계   3 부품   4 위험      T 취소"), m_Style);
                 GUI.color = Color.white;
             }
             else if (Time.time < m_ToastUntil)
             {
                 m_Style.fontSize = Mathf.RoundToInt(20 * ui);
                 GUI.color = TerminalStyle.Green;
-                GUI.Label(new Rect(Screen.width / 2f - 200 * ui, Screen.height * 0.62f, 400 * ui, 40 * ui), m_Toast, m_Style);
+                Lang.Label(new Rect(Screen.width / 2f - 200 * ui, Screen.height * 0.62f, 400 * ui, 40 * ui), m_Toast, m_Style);
                 GUI.color = Color.white;
             }
         }

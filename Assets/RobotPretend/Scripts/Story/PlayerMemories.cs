@@ -20,7 +20,9 @@ namespace RobotPretend
         public static readonly string[] Units = { "U-07", "U-11", "U-15", "U-19" };
         public static readonly string[] Names = { "정유진", "김도하", "강태오", "문하람" };
         public const int Haram = 3, Doha = 1, Yujin = 0;
-        public const int MaxNameChars = 8;
+        public const int MaxNameChars = 8;       // 한글 이름
+        public const int MaxLatinNameChars = 12; // 영문 이름은 글자가 좁아서 더 길게
+        static int NameLimit(string s) => LangTable.HasHangul(s) ? MaxNameChars : MaxLatinNameChars;
 
         // ---------------- 이름 ----------------
 
@@ -54,16 +56,17 @@ namespace RobotPretend
         /// <summary>글 속 {이름}을 그 자리 이름으로.</summary>
         public static string Fill(string text, int slot) => text == null ? null : text.Replace("{이름}", NameOf(slot));
 
-        /// <summary>입력한 이름 다듬기: 서식 태그와 구분 글자 없애고, 8자까지.</summary>
+        /// <summary>입력한 이름 다듬기: 서식 태그와 구분 글자 없애고, 한글 8자 · 영문 12자까지.</summary>
         public static string Clean(string raw)
         {
             if (raw == null) return "";
             var sb = new System.Text.StringBuilder();
+            int limit = NameLimit(raw);
             foreach (char ch in raw.Trim())
             {
                 if (ch == '<' || ch == '>' || ch == '{' || ch == '}' || ch == '\u001f' || char.IsControl(ch)) continue;
                 sb.Append(ch);
-                if (sb.Length >= MaxNameChars) break;
+                if (sb.Length >= limit) break;
             }
             var s = sb.ToString().Trim();
             while (System.Text.Encoding.UTF8.GetByteCount(s) > 28 && s.Length > 0) s = s.Substring(0, s.Length - 1);
@@ -590,9 +593,9 @@ namespace RobotPretend
                 if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)) { e.Use(); FinishNaming(); GUI.matrix = old; return; }
                 var field = new GUIStyle(GUI.skin.textField) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
                 GUI.SetNextControlName("player_name");
-                m_Typed = GUI.TextField(new Rect(r.x + 120, r.y + 86, r.width - 240, 62), m_Typed ?? "", MaxNameChars, field);
+                m_Typed = GUI.TextField(new Rect(r.x + 120, r.y + 86, r.width - 240, 62), m_Typed ?? "", NameLimit(m_Typed), field);
                 if (!m_FocusSet) { GUI.FocusControl("player_name"); m_FocusSet = true; }
-                TerminalStyle.Text(new Rect(r.x + 30, r.y + 164, r.width - 60, 30), $"이름을 쓰고 Enter · {MaxNameChars}자까지 · 비우면 기본 이름", 19, TerminalStyle.Dim, TextAnchor.MiddleCenter);
+                TerminalStyle.Text(new Rect(r.x + 30, r.y + 164, r.width - 60, 30), $"이름을 쓰고 Enter · {(Lang.IsEnglish ? MaxLatinNameChars : MaxNameChars)}자까지 · 비우면 기본 이름", 19, TerminalStyle.Dim, TextAnchor.MiddleCenter);
                 TerminalStyle.Text(new Rect(r.x + 30, r.y + 196, r.width - 60, 30), "동료에게만 보여요. 오르도는 계속 번호로 불러요.", 17, TerminalStyle.Dim, TextAnchor.MiddleCenter);
                 GUI.matrix = old;
             }
@@ -613,20 +616,20 @@ namespace RobotPretend
                     var bs = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     bs.normal.textColor = Color.white;
                     var me2 = RobotPlayer.Local;
-                    GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), GameInput.Localize($"[F] {(me2 != null ? Units[me2.Slot] : "")} 상자 열기"), bs);
+                    Lang.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), GameInput.Localize($"[F] {(me2 != null ? Units[me2.Slot] : "")} 상자 열기"), bs);
                 }
                 if (ReelOn)
                 {
                     var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     st.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
                     string t = m_Voted ? "건너뛰기에 동의했어요 · 모두 동의하면 넘어가요" : GameInput.Localize("[Enter] 건너뛰기에 동의 (모두 동의하면 넘어가요)");
-                    GUI.Label(new Rect(0, Screen.height * 0.08f, Screen.width, 30), t, st);
+                    Lang.Label(new Rect(0, Screen.height * 0.08f, Screen.width, 30), t, st);
                 }
                 if (m_NearRadio)
                 {
                     var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     style.normal.textColor = Color.white;
-                    GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), GameInput.Localize("[F] 무전기로 내 기억 틀기 (기지에 있는 모두가 들어요)"), style);
+                    Lang.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), GameInput.Localize("[F] 무전기로 내 기억 틀기 (기지에 있는 모두가 들어요)"), style);
                 }
             }
         }

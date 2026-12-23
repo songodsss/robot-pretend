@@ -76,7 +76,7 @@ namespace RobotPretend
             var nm = NetworkManager.Singleton;
             if (nm == null)
             {
-                GUI.Label(new Rect(20, 20, 600, 30), "NetworkManager가 씬에 없어요. 메뉴 Robot Pretend > 챕터 1 씬 만들기 를 먼저 실행하세요.");
+                Lang.Label(new Rect(20, 20, 600, 30), "NetworkManager가 씬에 없어요. 메뉴 Robot Pretend > 챕터 1 씬 만들기 를 먼저 실행하세요.", GUI.skin.label);
                 return;
             }
 
@@ -94,7 +94,7 @@ namespace RobotPretend
                 var steam = SteamLobby.Instance;
                 string what = steam != null && steam.UsingSteam ? "친구의 방" : $"{address}:{port}";
                 Label(new Rect(w / 2 - 230, 480, 460, 40), $"{what} 에 접속하는 중...", 26, TextAnchor.MiddleCenter);
-                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), "취소"))
+                if (GUI.Button(new Rect(w / 2 - 80, 520, 160, 36), Lang.T("취소")))
                 {
                     nm.Shutdown();
                     if (steam != null) steam.OnSessionEnded();
@@ -102,7 +102,7 @@ namespace RobotPretend
             }
         }
 
-        enum Page { Main, NewGame, Join, Settings, Videos }
+        enum Page { Language, Main, NewGame, Join, Settings, Videos }
         Page m_Page = Page.Main;
 
         const string PrefVolume = "rp_volume";
@@ -121,6 +121,8 @@ namespace RobotPretend
         /// </summary>
         void DrawMainMenu(NetworkManager nm, float w)
         {
+            if (!Lang.Chosen) m_Page = Page.Language; // 처음 켰을 때는 언어부터 고른다
+
             // 왼쪽 1/3은 부드럽게 어둡게 깔고 로고와 메뉴를 둔다. 오른쪽 2/3은 배경(조립 라인)이 그대로 보인다.
             DrawLeftGradient(w);
 
@@ -128,7 +130,7 @@ namespace RobotPretend
             Label(new Rect(70, 70, 900, 90), "로봇인 척하기", 72, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
             Label(new Rect(74, 150, 900, 40), "(가제) · 2~4인 협동 · 챕터 1 프로토타입", 22, TextAnchor.MiddleLeft, new Color(0.85f, 0.85f, 0.8f));
 
-            var r = new Rect(70, m_Page == Page.Settings ? 196 : 260, 620, m_Page == Page.Settings ? 856 : 560); // 설정은 항목이 많아 길게
+            var r = new Rect(70, m_Page == Page.Settings ? 196 : 260, 620, m_Page == Page.Settings ? 856 : m_Page == Page.Main ? 620 : 560); // 설정은 항목이 많아 길게
             TerminalStyle.Panel(r);
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 14, r.width - 48, 30), "ORDO 작업 단말기 v0.1  ::  UNIT U-07", 20, TerminalStyle.Dim);
             float blink = Mathf.Repeat(Time.time, 1f) < 0.5f ? 1f : 0f;
@@ -136,6 +138,7 @@ namespace RobotPretend
 
             switch (m_Page)
             {
+                case Page.Language: DrawPageLanguage(r, cursor); break;
                 case Page.Main: DrawPageMain(nm, r, cursor); break;
                 case Page.NewGame: DrawPageNewGame(nm, r); break;
                 case Page.Join: DrawPageJoin(nm, r); break;
@@ -186,6 +189,9 @@ namespace RobotPretend
             y += 60;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "기록 영상", true, "본 컷신 다시 보기")) m_Page = Page.Videos;
             y += 60;
+            // 언어를 잘못 골라도 찾아올 수 있게 두 언어로 같이 적는다
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "Language", true, "언어 · " + (Lang.IsEnglish ? "English" : "한국어"), false)) { m_Status = ""; m_Page = Page.Language; }
+            y += 60;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "작업 종료", true, "게임 끄기"))
             {
 #if UNITY_EDITOR
@@ -194,6 +200,24 @@ namespace RobotPretend
                 Application.Quit();
 #endif
             }
+        }
+
+        /// <summary>언어 고르기. 처음 켰을 때 먼저 나오고, 나중에는 메뉴의 Language로 다시 연다. 글은 바꾸지 않고 그대로 그린다.</summary>
+        void DrawPageLanguage(Rect r, string cursor)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 언어를 선택하십시오 / SELECT LANGUAGE" + cursor, 24, TerminalStyle.Green, TextAnchor.MiddleLeft, false);
+            float y = r.y + 130;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 60), "한국어", true, "자막 · 메뉴 · 글자판", false)) PickLanguage(false);
+            y += 72;
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 60), "English", true, "subtitles · menus · signs", false)) PickLanguage(true);
+            y += 96;
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "나중에 메뉴의 Language에서 바꿀 수 있어요.\nYou can change this later under Language in the menu.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft, false);
+        }
+
+        void PickLanguage(bool english)
+        {
+            Lang.Set(english);
+            m_Page = Page.Main;
         }
 
         void DrawPageNewGame(NetworkManager nm, Rect r)
@@ -355,7 +379,7 @@ namespace RobotPretend
             s_Label.fontSize = size;
             s_Label.alignment = anchor;
             s_Label.normal.textColor = color ?? Color.white;
-            GUI.Label(r, GameInput.Localize(text), s_Label); // 바꾼 키 이름으로
+            Lang.Label(r, GameInput.Localize(text), s_Label); // 바꾼 키 이름으로
         }
 
         static GUIStyle FieldStyle()

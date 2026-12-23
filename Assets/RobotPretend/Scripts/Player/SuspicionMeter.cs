@@ -409,7 +409,7 @@ namespace RobotPretend
                 GUI.color = Color.white;
                 var hs = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, richText = true };
                 float left = hideFreeSeconds - (float)(Time.time - m_HiddenLocalSince);
-                GUI.Label(new Rect(0, h * 0.7f, w, 60), GameInput.Localize("숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)") +
+                Lang.Label(new Rect(0, h * 0.7f, w, 60), GameInput.Localize("숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)") +
                     (left < 0f ? "\n<color=#ffb050>너무 오래 숨어 있어요. 의심이 조금씩 올라요</color>" : $"\n<size=15><color=#aaaaaa>펌웨어 업데이트 때 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
             }
             float black = 0f;
@@ -441,11 +441,11 @@ namespace RobotPretend
                 GUI.color = Color.white;
             }
             var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, richText = true };
-            if (line != null) GUI.Label(new Rect(0, h * 0.45f, w, 40), line, style);
-            else if (st == Escort.Dragged) GUI.Label(new Rect(0, h - 170, w, 60), "경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>", style);
-            else if (st == Escort.Dropped) GUI.Label(new Rect(0, h - 170, w, 60), "경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>", style);
-            else if (st == Escort.Lift) GUI.Label(new Rect(0, h - 170, w, 60), "비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>", style);
-            if (s_Toast != null && Time.time < s_ToastUntil) GUI.Label(new Rect(0, h * 0.3f, w, 40), s_Toast, style);
+            if (line != null) Lang.Label(new Rect(0, h * 0.45f, w, 40), line, style);
+            else if (st == Escort.Dragged) Lang.Label(new Rect(0, h - 170, w, 60), "경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>", style);
+            else if (st == Escort.Dropped) Lang.Label(new Rect(0, h - 170, w, 60), "경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>", style);
+            else if (st == Escort.Lift) Lang.Label(new Rect(0, h - 170, w, 60), "비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>", style);
+            if (s_Toast != null && Time.time < s_ToastUntil) Lang.Label(new Rect(0, h * 0.3f, w, 40), s_Toast, style);
         }
 
         void Update()

@@ -353,7 +353,7 @@ namespace RobotPretend
                 {
                     var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(22 * Screen.height / 1080f), richText = true };
                     st.normal.textColor = new Color(1f, 0.9f, 0.6f);
-                    GUI.Label(new Rect(0, Screen.height * 0.6f, Screen.width, 40), GameInput.Localize(ask), st);
+                    Lang.Label(new Rect(0, Screen.height * 0.6f, Screen.width, 40), GameInput.Localize(ask), st);
                 }
             }
             if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };
@@ -368,7 +368,7 @@ namespace RobotPretend
                 GUI.color = m_Down.Value != 0 ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.83f, 0.42f);
                 GUI.DrawTexture(new Rect(bx, by, bw * m_Progress.Value, 14 * ui), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, by + 16 * ui, w, 32 * ui), m_Down.Value != 0 ? "방송 멈춤 · 중계기를 다시 켜세요" : "열쇠 목소리 방송 중", m_Style);
+                Lang.Label(new Rect(x, by + 16 * ui, w, 32 * ui), m_Down.Value != 0 ? "방송 멈춤 · 중계기를 다시 켜세요" : "열쇠 목소리 방송 중", m_Style);
             }
         }
     }

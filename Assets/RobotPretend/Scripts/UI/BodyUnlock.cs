@@ -22,7 +22,7 @@ namespace RobotPretend
             public string part, ability, how;
             public Kind kind;
             public string digits;   // 숫자 정답
-            public string[] texts;  // 글자 정답 (띄어쓰기, 쉼표 빼고 비교)
+            public string[] texts;  // 글자 정답: 한국어와 영어 둘 다 받는다 (띄어쓰기, 쉼표 빼고 소문자로 비교)
             public int[] notes;     // 음 정답 (0 = 도 ... 6 = 시)
             public Rect area;             // 몸 그림 안 위치 (그림 기준 좌표)
         }
@@ -31,12 +31,12 @@ namespace RobotPretend
         public static readonly Slot[] Slots =
         {
             new Slot { bit = (ushort)Ability.Run, part = "다리 · 구동부", ability = "질주", how = How, kind = Kind.Digits, digits = "1800", texts = new[] { "일팔공공" }, area = new Rect(150, 330, 100, 70) },
-            new Slot { bit = (ushort)Ability.Jump, part = "다리 · 무릎 스프링", ability = "높이 뛰기", how = How, kind = Kind.Words, texts = new[] { "꼬마야꼬마야뒤를돌아라" }, area = new Rect(150, 405, 100, 50) },
+            new Slot { bit = (ushort)Ability.Jump, part = "다리 · 무릎 스프링", ability = "높이 뛰기", how = How, kind = Kind.Words, texts = new[] { "꼬마야꼬마야뒤를돌아라", "teddybearteddybearturnaround" }, area = new Rect(150, 405, 100, 50) },
             new Slot { bit = (ushort)Ability.SuperJump, part = "다리 · 추진 실린더", ability = "슈퍼점프", how = How, kind = Kind.Melody, notes = new[] { 0, 2, 4, 2, 1, 3 }, area = new Rect(150, 460, 100, 40) },
-            new Slot { bit = ChapterDirector.QuietLand, part = "발바닥 · 완충 패드", ability = "조용한 착지", how = How, kind = Kind.Words, texts = new[] { "꼭꼭숨어라머리카락보일라" }, area = new Rect(130, 505, 140, 28) },
-            new Slot { bit = (ushort)Ability.Dash, part = "등 · 분사구", ability = "대시", how = How, kind = Kind.Words, texts = new[] { "준비땅" }, area = new Rect(270, 180, 60, 120) },
+            new Slot { bit = ChapterDirector.QuietLand, part = "발바닥 · 완충 패드", ability = "조용한 착지", how = How, kind = Kind.Words, texts = new[] { "꼭꼭숨어라머리카락보일라", "readyornothereicome" }, area = new Rect(130, 505, 140, 28) },
+            new Slot { bit = (ushort)Ability.Dash, part = "등 · 분사구", ability = "대시", how = How, kind = Kind.Words, texts = new[] { "준비땅", "readysetgo" }, area = new Rect(270, 180, 60, 120) },
             new Slot { bit = (ushort)Ability.Jam, part = "머리 · 안테나", ability = "통신 방해", how = How, kind = Kind.Rhythm, area = new Rect(185, 20, 30, 50) },
-            new Slot { bit = (ushort)Ability.Disguise, part = "가슴 · 식별 표시판", ability = "스캔 위장", how = How, kind = Kind.Words, texts = new[] { "오늘도수고많으십니다" }, area = new Rect(165, 200, 70, 55) },
+            new Slot { bit = (ushort)Ability.Disguise, part = "가슴 · 식별 표시판", ability = "스캔 위장", how = How, kind = Kind.Words, texts = new[] { "오늘도수고많으십니다", "thankyouforyourhardworktoday", "thankyouforyourhardwork" }, area = new Rect(165, 200, 70, 55) },
         };
 
         static ChapterDirector D => ChapterDirector.Instance;
@@ -115,7 +115,7 @@ namespace RobotPretend
                         if (c.lines != null && c.unlocks == (Ability)s.bit) { lines = c.lines; file = c.id; break; }
             }
             s_ReplayLines = lines; s_ReplayStart = Time.unscaledTime; s_ReplayBit = s.bit;
-            var clip = string.IsNullOrEmpty(file) ? null : Resources.Load<AudioClip>("Voice/" + file);
+            var clip = VoiceFiles.Find(file);
             if (clip != null) Runner.Play(clip);
             else if (s.kind == Kind.Melody) Runner.Play(StoryLines.HumHalf);
             else if (s.kind == Kind.Rhythm) Runner.Play(ToneUtil.KnockCode());
@@ -127,7 +127,7 @@ namespace RobotPretend
         static string Norm(string t)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (char ch in t ?? "") if (!char.IsWhiteSpace(ch) && !char.IsPunctuation(ch) && ch != '…' && ch != '~') sb.Append(ch);
+            foreach (char ch in t ?? "") if (!char.IsWhiteSpace(ch) && !char.IsPunctuation(ch) && ch != '…' && ch != '~') sb.Append(char.ToLowerInvariant(ch));
             return sb.ToString();
         }
 
@@ -205,7 +205,7 @@ namespace RobotPretend
                     : Heard(cur) ? $"F 또는 Enter: 암호 넣기 · R: 녹음 다시 듣기\n{cur.how}"
                     : "이 부위의 암호는 아직 아무도 듣지 못했어요. 녹음을 찾아 보세요.";
                 if (s_ReplayLines != null && s_ReplayBit == cur.bit && Time.unscaledTime - s_ReplayStart < 30f)
-                    t = "<color=#ffbd47>[녹음 다시 듣기]</color>\n" + string.Join("\n", s_ReplayLines);
+                    t = "<color=#ffbd47>[녹음 다시 듣기]</color>\n" + Lang.T(string.Join("\n", s_ReplayLines));
                 TerminalStyle.Text(new Rect(box.x + 24, box.y + 20, box.width - 48, box.height - 40), t, 22, TerminalStyle.Green, TextAnchor.UpperLeft);
             }
             if (Time.unscaledTime < s_MsgUntil && s_Msg != null)
@@ -262,7 +262,7 @@ namespace RobotPretend
                     if (EnterKey(e)) { e.Use(); Submit(TextOk(s, s_Typed)); break; }
                     var field = new GUIStyle(GUI.skin.textField) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
                     GUI.SetNextControlName("body_code");
-                    s_Typed = GUI.TextField(new Rect(box.x + 80, box.y + 66, box.width - 160, 56), s_Typed ?? "", 40, field);
+                    s_Typed = GUI.TextField(new Rect(box.x + 80, box.y + 66, box.width - 160, 56), s_Typed ?? "", 64, field);
                     if (!s_Focus) { GUI.FocusControl("body_code"); s_Focus = true; }
                     TerminalStyle.Text(Line(160, 30), "들은 말을 그대로 쳐요 · 띄어쓰기와 쉼표는 상관없어요 · Enter 확인", 19, TerminalStyle.Dim, TextAnchor.MiddleCenter);
                     break;
@@ -441,7 +441,7 @@ namespace RobotPretend
                 if (Time.time >= m_HintUntil || ClueJournal.IsOpen || m_Hint == null) return;
                 var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(20 * Screen.height / 1080f), richText = true };
                 st.normal.textColor = new Color(1f, 0.8f, 0.35f);
-                GUI.Label(new Rect(0, Screen.height * 0.22f, Screen.width, 40), GameInput.Localize(m_Hint), st);
+                Lang.Label(new Rect(0, Screen.height * 0.22f, Screen.width, 40), GameInput.Localize(m_Hint), st);
             }
         }
     }

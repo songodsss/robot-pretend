@@ -968,7 +968,7 @@ namespace RobotPretend
             GUI.color = Color.white;
             var st = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true };
             st.normal.textColor = new Color(0.6f, 0.95f, 1f);
-            GUI.Label(r, GameInput.Localize(m_ShowText), st);
+            Lang.Label(r, GameInput.Localize(m_ShowText), st);
         }
     }
 }
