@@ -803,8 +803,9 @@ namespace RobotPretend.EditorTools
             // ---- 감시 카메라: 조립홀 고정(절반 속도) → 숙소 · 보급실 회전 ----
             SecurityCam("Camera_A_Fixed", asm.FromCorner(0.4f, 0.4f, 5.8f), 45f, 0f, sweeping: false, multiplier: 0.5f);
             SecurityCam("Camera_A_North", asm.FromCorner(27.3f, 29.6f, 5.8f), -135f, 0f, sweeping: true, multiplier: 0.7f, sweep: 70f);
-            SecurityCam("Camera_B_Dorm", pods.FromCorner(23.6f, 0.4f, 5.3f), -45f, 2f, sweeping: true, multiplier: 1f, sweep: 90f);
-            SecurityCam("Camera_C_Supply", sup.FromCorner(2.6f, 12.7f, 4.3f), 135f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+            // 앞쪽 챕터(1~3)는 카메라를 줄인다 (은률 2026-12-23): 숙소 · 보급실 카메라는 챕터 4부터
+            SecurityCam("Camera_B_Dorm", pods.FromCorner(23.6f, 0.4f, 5.3f), -45f, 2f, sweeping: true, multiplier: 1f, sweep: 90f).fromChapter = 4;
+            SecurityCam("Camera_C_Supply", sup.FromCorner(2.6f, 12.7f, 4.3f), 135f, 0f, sweeping: true, multiplier: 1f, sweep: 70f).fromChapter = 4;
 
             // ---- 튜토리얼 거울: 조립홀 동쪽, 충전 숙소로 드나드는 문 바로 옆 점검 거울 (작업대에서 숙소·보급실로 가는 길, 서쪽을 본다) ----
             BuildMirror(asm.FromCorner(27.35f, 2.4f), L, 180f);
@@ -1097,7 +1098,7 @@ namespace RobotPretend.EditorTools
             u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
 
             SecurityCam("C2_Camera_Storage_Sweep", st.FromCorner(19.6f, 15.6f, 5.3f), -135f, 3f, sweeping: true, multiplier: 1f, sweep: 80f);
-            SecurityCam("C2_Camera_Storage_Fixed", st.FromCorner(0.4f, 0.4f, 5.3f), 45f, 0f, sweeping: false);
+            SecurityCam("C2_Camera_Storage_Fixed", st.FromCorner(0.4f, 0.4f, 5.3f), 45f, 0f, sweeping: false).fromChapter = 4;
 
             // ---- 도장 부스 (2층): 안개가 뿜어질 때 카메라가 못 본다. 정밀 노즐이 북동쪽 구석에 ----
             var mistGo = new GameObject("C2_PaintMist");
@@ -1296,7 +1297,7 @@ namespace RobotPretend.EditorTools
             u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
             ChargingStation(cw.FromCorner(19.4f, 14f), -90f);
 
-            SecurityCam("C3_Cam_SW", cw.FromCorner(0.4f, 0.4f, 6.3f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 70f);
+            SecurityCam("C3_Cam_SW", cw.FromCorner(0.4f, 0.4f, 6.3f), 45f, 0f, sweeping: true, multiplier: 1f, sweep: 70f).fromChapter = 4;
             SecurityCam("C3_Cam_NE", cw.FromCorner(19.6f, 15.6f, 6.3f), -135f, 4f, sweeping: true, multiplier: 1f, sweep: 70f);
             SecurityCam("C3_Cam_Supervisor", cw.FromCorner(8.5f, 15f, 5.0f), 180f, 0f, sweeping: false);
 
