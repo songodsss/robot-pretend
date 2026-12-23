@@ -653,6 +653,138 @@ namespace RobotPretend.EditorTools
         // 움직이는 것: 문 · 셔터에 팩 문 모델을 자식으로 붙이고(원래 움직임을 따라간다), 컨베이어가 돌아가게 한다.
         // ------------------------------------------------------------------
 
+        // ---------------------------------------------------------------- 점호 · 전수 검사 자리
+        // 바닥에 칠한 선 두 줄뿐이던 점호 자리를 검사대처럼 꾸민다 (보이는 것만, 콜라이더 없음).
+        //  - 대기선: 바닥에 박힌 노란 조명 줄 (게임 신호 색 유지) + 어두운 홈
+        //  - 한 명씩 서는 번호 발판 (1, 2, 3 ...)
+        //  - 줄 위를 지나는 스캔 레일과 한쪽 끝의 오르도 눈 스캐너 (붉은 스캔 빔이 여기서 나오는 것처럼 보인다)
+        // 판정(RollCallZone 크기)과 AI가 걸어 들어가는 길은 건드리지 않는다.
+        public static void DressRollCall(Transform level)
+        {
+            if (level == null) return;
+            EnsureFolder(MatDir);
+            var cue = SavedMat("Roll_Cue", () => MaterialUtil.CreateEmissive(new Color(1f, 0.74f, 0.24f), 1.2f));
+            var trough = SavedMat("Roll_Trough", () => MaterialUtil.CreateLit(new Color(0.09f, 0.10f, 0.11f), 0.5f, 0.6f));
+            var pad = SavedMat("Roll_Pad", () => MaterialUtil.CreateLit(new Color(0.22f, 0.23f, 0.24f), 0.4f, 0.7f));
+            var rim = SavedMat("Roll_PadRim", () => MaterialUtil.CreateLit(new Color(0.55f, 0.46f, 0.24f), 0.3f, 0.4f));
+            var steel = SavedMat("Roll_Steel", () => MaterialUtil.CreateLit(new Color(0.16f, 0.17f, 0.19f), 0.45f, 0.75f));
+            var eye = SavedMat("Roll_Eye", () => MaterialUtil.CreateEmissive(new Color(1f, 0.12f, 0.08f), 3f));
+            var black = SavedMat("Roll_Pupil", () => MaterialUtil.CreateLit(new Color(0.02f, 0.02f, 0.02f), 0.8f, 0f));
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            foreach (var z in level.GetComponentsInChildren<RollCallZone>(true))
+            {
+                var zt = z.transform;
+                float len = Mathf.Max(1f, z.size.x), dep = Mathf.Max(0.8f, z.size.z);
+                var root = new GameObject("RollCallDress").transform;
+                root.SetParent(zt, false);
+                root.position = zt.position;
+                root.rotation = Quaternion.identity;
+
+                // 1) 대기선 → 바닥 조명 줄
+                var lines = new List<Transform>();
+                foreach (Transform c in zt)
+                    if (c.name.Contains("RollLine") || c.name.Contains("RollCallLine")) lines.Add(c);
+                if (lines.Count == 0)
+                {
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        var l = Cube("RollLine_Glow", root, new Vector3(0, 0.012f, side * dep / 2f), new Vector3(len, 0.02f, 0.1f), cue);
+                        lines.Add(l);
+                    }
+                }
+                foreach (var l in lines)
+                {
+                    var r = l.GetComponent<Renderer>();
+                    if (r != null) r.sharedMaterial = cue;
+                    var ls = l.lossyScale;
+                    Cube("RollLine_Trough", root, l.position - root.position + new Vector3(0, -0.004f, 0), new Vector3(ls.x + 0.1f, 0.02f, Mathf.Max(ls.z, 0.1f) + 0.14f), trough);
+                }
+
+                // 2) 번호 발판: 1.5 m마다 한 명
+                int n = Mathf.Max(1, Mathf.FloorToInt(len / 1.5f));
+                float step = len / n;
+                for (int i = 0; i < n; i++)
+                {
+                    float x = -len / 2f + step * (i + 0.5f);
+                    Cube("RollPad", root, new Vector3(x, 0.01f, 0), new Vector3(0.74f, 0.02f, 0.74f), rim);
+                    Cube("RollPad", root, new Vector3(x, 0.014f, 0), new Vector3(0.62f, 0.02f, 0.62f), pad);
+                    if (font != null)
+                    {
+                        var t = new GameObject("RollPadNo").transform;
+                        t.SetParent(root, false);
+                        t.localPosition = new Vector3(x, 0.03f, 0);
+                        t.localRotation = Quaternion.Euler(90f, 0, 0);
+                        var tm = t.gameObject.AddComponent<TextMesh>();
+                        tm.text = (i + 1).ToString("00");
+                        tm.font = font;
+                        tm.fontSize = 64;
+                        tm.characterSize = 0.045f;
+                        tm.anchor = TextAnchor.MiddleCenter;
+                        tm.alignment = TextAlignment.Center;
+                        tm.color = new Color(1f, 0.8f, 0.35f);
+                        t.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                    }
+                }
+
+                // 3) 스캔 레일 + 오르도 눈 스캐너 (빔이 지나가는 높이 바로 위)
+                float railY = 3.2f;
+                Physics.SyncTransforms();
+                if (Physics.Raycast(zt.position + Vector3.up * 0.5f, Vector3.up, out var ceil, 6f, ~0, QueryTriggerInteraction.Ignore))
+                    railY = Mathf.Clamp(ceil.distance + 0.5f - 0.3f, 2.4f, 3.2f); // 낮은 천장이면 그 바로 아래
+                float half = len / 2f + 0.5f;
+                Cube("ScanRail", root, new Vector3(0, railY, 0), new Vector3(len + 1.2f, 0.14f, 0.22f), steel);
+                Cube("ScanRail_Under", root, new Vector3(0, railY - 0.08f, 0), new Vector3(len + 0.8f, 0.02f, 0.05f), eye);
+                foreach (float sx in new[] { -1f, 1f })
+                    Cube("ScanRail_Post", root, new Vector3(sx * half, railY / 2f, 0), new Vector3(0.12f, railY, 0.12f), steel);
+                var unit = new GameObject("OrdoEyeScanner").transform;
+                unit.SetParent(root, false);
+                unit.localPosition = new Vector3(-half + 0.1f, railY - 0.42f, 0);
+                unit.localRotation = Quaternion.Euler(0, 0, -12f); // 줄을 따라 조금 아래를 본다
+                Cube("Housing", unit, Vector3.zero, new Vector3(0.5f, 0.46f, 0.5f), steel);
+                Cube("Hood", unit, new Vector3(0.12f, 0.27f, 0), new Vector3(0.62f, 0.06f, 0.58f), steel);
+                Disc("EyeRing", unit, new Vector3(0.26f, 0, 0), 0.36f, eye);
+                Disc("EyePupil", unit, new Vector3(0.275f, 0, 0), 0.16f, black);
+            }
+        }
+
+        static Material SavedMat(string name, Func<Material> make)
+        {
+            if (s_Mats.TryGetValue(name, out var cached) && cached != null) return cached;
+            var m = make();
+            m.name = "ArtPass_" + name;
+            string path = $"{MatDir}/{m.name}.mat";
+            var old = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (old != null) { old.shader = m.shader; old.CopyPropertiesFromMaterial(m); old.shaderKeywords = m.shaderKeywords; EditorUtility.SetDirty(old); m = old; }
+            else AssetDatabase.CreateAsset(m, path);
+            s_Mats[name] = m;
+            return m;
+        }
+
+        static Transform Cube(string name, Transform parent, Vector3 localPos, Vector3 size, Material m)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.name = name;
+            UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos;
+            g.transform.localScale = size;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            return g.transform;
+        }
+
+        static void Disc(string name, Transform parent, Vector3 localPos, float diameter, Material m)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = name;
+            UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos;
+            g.transform.localRotation = Quaternion.Euler(0, 0, 90f); // 원기둥 축을 +x로
+            g.transform.localScale = new Vector3(diameter, 0.012f, diameter);
+            g.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
         public static void DressMoving(Transform level, Func<string, Material> namedMat)
         {
             if (!PacksPresent) return;

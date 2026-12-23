@@ -236,6 +236,7 @@ namespace RobotPretend.EditorTools
             Glow("Screen", 0.35f, 0.75f, 0.95f, 1.3f);
             Glow("Molten", 1f, 0.45f, 0.08f, 3.2f);
             Glow("BulbGlow", 1f, 0.82f, 0.5f, 2.2f);
+            Glow("CueYellow", 1f, 0.74f, 0.24f, 0.9f); // 점호 · 검사 발자리 앞 표시 (게임 신호 노랑, 은은하게)
             Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
             Clear("FenceNet", 0.16f, 0.17f, 0.19f, 0.45f); // 옥상 · 마당 둘레 철망 (못 가는 곳)
             Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
