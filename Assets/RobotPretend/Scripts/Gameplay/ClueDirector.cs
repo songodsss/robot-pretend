@@ -207,9 +207,11 @@ namespace RobotPretend
             m_Toast += "\n<size=20>J 키: 단서 수첩에서 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
+            // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
+            if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; }
             if (clue.lines != null)
-                foreach (var l in clue.lines)
-                    m_Lines.Enqueue(new Line { speaker = clue.speaker, text = l, seconds = clue.secondsPerLine });
+                for (int i = 0; i < clue.lines.Length; i++)
+                    m_Lines.Enqueue(new Line { speaker = clue.speaker, text = clue.lines[i], seconds = VoiceFiles.LineSeconds(clue.id, i, clue.lines.Length, clue.secondsPerLine) });
 
             bool voiced = VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
             if (!voiced) StoryLines.PlayTempSound(clue.id, clue.Position);
@@ -402,8 +404,8 @@ namespace RobotPretend
             m_Lines.Clear();
             m_CurrentUntil = 0f;
             if (lines != null)
-                foreach (var l in lines)
-                    m_Lines.Enqueue(new Line { speaker = speaker, text = l, seconds = secondsPerLine });
+                for (int i = 0; i < lines.Length; i++)
+                    m_Lines.Enqueue(new Line { speaker = speaker, text = lines[i], seconds = VoiceFiles.LineSeconds(voiceId, i, lines.Length, secondsPerLine) });
             if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, AudioMix.S(0.6f));
         }
 

@@ -96,7 +96,7 @@ namespace RobotPretend
         }
 
         // ---- 녹음 다시 듣기 (기록을 놓쳤거나 기지에 갈 수 없을 때도) ----
-        static string[] s_ReplayLines; static float s_ReplayStart; static int s_ReplayBit;
+        static string[] s_ReplayLines; static float s_ReplayStart, s_ReplaySeconds = 30f; static int s_ReplayBit;
 
         static void Replay(Slot s)
         {
@@ -114,7 +114,7 @@ namespace RobotPretend
                     foreach (var c in Object.FindObjectsByType<ClueTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                         if (c.lines != null && c.unlocks == (Ability)s.bit) { lines = c.lines; file = c.id; break; }
             }
-            s_ReplayLines = lines; s_ReplayStart = Time.unscaledTime; s_ReplayBit = s.bit;
+            s_ReplayLines = lines; s_ReplayStart = Time.unscaledTime; s_ReplaySeconds = Mathf.Max(30f, VoiceFiles.Seconds(file) + 2f); s_ReplayBit = s.bit;
             var clip = VoiceFiles.Find(file);
             if (clip != null) Runner.Play(clip);
             else if (s.kind == Kind.Melody) Runner.Play(StoryLines.HumHalf);
@@ -204,7 +204,7 @@ namespace RobotPretend
                 string t = Open(cur) ? $"{cur.ability} 사용 중. {AbilityHelp(cur)}"
                     : Heard(cur) ? $"F 또는 Enter: 암호 넣기 · R: 녹음 다시 듣기\n{cur.how}"
                     : "이 부위의 암호는 아직 아무도 듣지 못했어요. 녹음을 찾아 보세요.";
-                if (s_ReplayLines != null && s_ReplayBit == cur.bit && Time.unscaledTime - s_ReplayStart < 30f)
+                if (s_ReplayLines != null && s_ReplayBit == cur.bit && Time.unscaledTime - s_ReplayStart < s_ReplaySeconds)
                     t = "<color=#ffbd47>[녹음 다시 듣기]</color>\n" + Lang.T(string.Join("\n", s_ReplayLines));
                 TerminalStyle.Text(new Rect(box.x + 24, box.y + 20, box.width - 48, box.height - 40), t, 22, TerminalStyle.Green, TextAnchor.UpperLeft);
             }

@@ -31,6 +31,9 @@ namespace RobotPretend
             return c;
         }
 
+        /// <summary>목소리 파일의 길이(초). 없으면 0.</summary>
+        public static float Seconds(string id) { var c = Find(id); return c != null ? c.length : 0f; }
+
         /// <summary>목소리 파일이 있으면 재생하고 true.</summary>
         public static bool Play(string id, bool radioFilter = true)
         {
@@ -56,6 +59,52 @@ namespace RobotPretend
             s_Source.volume = AudioMix.Voice;
             s_Source.Play();
             return true;
+        }
+
+        // ---- 자막 시간: 목소리 파일 옆의 timing.txt ("id 초 초 초 ...", 자막 한 줄마다 하나) ----
+        static readonly Dictionary<string, Dictionary<string, float[]>> s_Timing = new Dictionary<string, Dictionary<string, float[]>>();
+
+        static float[] Timing(string id)
+        {
+            string path = (Lang.IsEnglish ? "Voice/en/" : "Voice/") + "timing";
+            if (!s_Timing.TryGetValue(path, out var table))
+            {
+                table = new Dictionary<string, float[]>();
+                var asset = Resources.Load<TextAsset>(path);
+                if (asset != null)
+                    foreach (var row in asset.text.Split('\n'))
+                    {
+                        var p = row.Trim().Split(' ');
+                        if (p.Length < 2 || p[0].StartsWith("#")) continue;
+                        var secs = new float[p.Length - 1];
+                        bool ok = true;
+                        for (int i = 0; i < secs.Length; i++)
+                            ok &= float.TryParse(p[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out secs[i]);
+                        if (ok) table[p[0]] = secs;
+                    }
+                s_Timing[path] = table;
+            }
+            return table.TryGetValue(id, out var v) ? v : null;
+        }
+
+        /// <summary>자막 한 줄을 띄울 시간. 목소리 파일이 있으면 그 줄을 읽는 시간, 없으면 fallback.</summary>
+        public static float LineSeconds(string id, int line, int lineCount, float fallback)
+        {
+            if (string.IsNullOrEmpty(id) || Find(id) == null) return fallback;
+            var t = Timing(id);
+            return t != null && t.Length == lineCount && line >= 0 && line < t.Length ? t[line] : fallback;
+        }
+
+        /// <summary>시작하고 t초 뒤에 띄울 자막 줄 번호. 끝났으면 -1.</summary>
+        public static int LineAt(string id, int lineCount, float fallback, double t)
+        {
+            if (t < 0) return -1;
+            for (int i = 0; i < lineCount; i++)
+            {
+                t -= Mathf.Max(0.5f, LineSeconds(id, i, lineCount, fallback));
+                if (t < 0) return i;
+            }
+            return -1;
         }
 
         public static void Stop()
