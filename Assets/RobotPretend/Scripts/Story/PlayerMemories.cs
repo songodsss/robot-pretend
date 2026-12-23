@@ -244,12 +244,34 @@ namespace RobotPretend
                 Runner.Instance.Flash();
                 var reel = ReelLines(out float per);
                 Runner.Instance.BeginReel(per * reel.Length);
+                // 자막과 같은 순서로 그 사람의 그 챕터 기억 그림
+                var shots = new List<(string[] keys, float start, float dur)>();
+                int li = 1;
+                for (int slot = 0; slot < 4; slot++)
+                {
+                    li++; // "기억 재생. U-xx" 줄
+                    foreach (var m in All)
+                        if (m.slot == slot && !m.afterTwist && m.chapter >= 2 && m.chapter <= 6)
+                        {
+                            shots.Add((MemoryVisual.MemoryKeys(slot, m.chapter), li * per, m.lines.Length * per));
+                            li += m.lines.Length;
+                        }
+                }
+                MemoryVisual.Schedule(shots);
                 ClueDirector.Instance.ReplayLocally("기억 재생", reel, per, false);
                 return;
             }
             if (id != 1) return;
             Runner.Instance.EndReel();
             Runner.Instance.Flash();
+            // 그날 밤 영상 세 개를 자막 길이에 나눠서 (영상이 없으면 첫 장면 사진, 그것도 없으면 자막만)
+            float total = NightLines().Length * NightLineSeconds, third = total / 3f;
+            MemoryVisual.Schedule(new List<(string[] keys, float start, float dur)>
+            {
+                (new[] { "night_1", "night_1_start" }, 0f, third),
+                (new[] { "night_2", "night_2_start" }, third, third),
+                (new[] { "night_3", "night_3_start" }, third * 2f, third),
+            });
             ClueDirector.Instance.ReplayLocally("그날 밤", NightLines(), NightLineSeconds, false);
             StoryLines.Runner.Instance.After(NightVoiceLine * NightLineSeconds + 0.2f, () => VoiceFiles.Play("ch7_night_voice"));
         }
@@ -471,11 +493,13 @@ namespace RobotPretend
                         l2.AddRange(m.lines);
                         m_BusyUntil = Time.time + l2.Count * 3.8f + 1.5f;
                         Flash();
+                        MemoryVisual.Show(MemoryVisual.MemoryKeys(me.Slot, 2), l2.Count * 3.8f);
                         ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false);
                         continue;
                     }
                     m_BusyUntil = Time.time + m.lines.Length * 4f + 1.5f;
                     if (mine) Flash();
+                    MemoryVisual.Show(MemoryVisual.MemoryKeys(m.slot, m.chapter), Mathf.Max(5f, m.lines.Length * 4f));
                     if (ClueDirector.Instance != null)
                         ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine);
                 }
