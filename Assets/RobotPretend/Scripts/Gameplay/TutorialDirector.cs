@@ -151,7 +151,7 @@ namespace RobotPretend
 
             // ---- 2. 지직지직: 잡음과 함께 화면이 깜빡이며 열린다 ----
             CurrentStep = Step.Glitch;
-            SystemText = "펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신";
+            SystemText = "펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신\n(지직) ...근합... (지직)";
             m_Audio.PlayOneShot(m_StaticClip, AudioMix.S(0.8f));
             t = 0f;
             while (t < glitchSeconds)
