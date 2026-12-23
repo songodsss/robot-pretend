@@ -238,14 +238,14 @@ namespace RobotPretend.EditorTools
             Glow("BulbGlow", 1f, 0.82f, 0.5f, 2.2f);
             Glow("CueYellow", 1f, 0.74f, 0.24f, 0.9f); // 점호 · 검사 발자리 앞 표시 (게임 신호 노랑, 은은하게)
             Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
-            Clear("FaceBlur", 1f, 1f, 1f, 1f); // 수면 캡슐 속 얼굴 모자이크 (아래에서 텍스처를 붙인다)
+            Clear("BlurGlass", 1f, 1f, 1f, 1f); // 수면 캡슐 앞 유리 전체를 흐리게 (아래에서 텍스처를 붙인다)
             Clear("FenceNet", 0.16f, 0.17f, 0.19f, 0.45f); // 옥상 · 마당 둘레 철망 (못 가는 곳)
             Clear("Coolant", 0.25f, 0.75f, 0.80f, 0.55f);
             Clear("LabelBack", 0.05f, 0.06f, 0.08f, 0.6f);
             // 경고 줄무늬: 채도를 낮춘 노랑 · 검정 사선에 벗겨진 자국과 때
             // ambientCG 경고 줄무늬(채도 낮춤)가 있으면 그것을, 없으면 직접 만든 줄무늬를 쓴다
-            var fb = HeroLook.FaceBlur();
-            if (fb != null && s_Mats.TryGetValue("FaceBlur", out var fm))
+            var fb = HeroLook.BlurGlass();
+            if (fb != null && s_Mats.TryGetValue("BlurGlass", out var fm))
             {
                 if (fm.HasProperty("_BaseMap")) fm.SetTexture("_BaseMap", fb);
                 if (fm.HasProperty("_MainTex")) fm.SetTexture("_MainTex", fb);
@@ -412,7 +412,7 @@ namespace RobotPretend.EditorTools
                 if (col != null) Object.DestroyImmediate(col);
             }
             var mr = go.GetComponent<MeshRenderer>();
-            if (mr != null && (it.mat == "Glass" || it.mat == "FaceBlur" || it.mat == "LightPanel" || it.mat == "Coolant" || (it.mat ?? "").EndsWith("Glow")))
+            if (mr != null && (it.mat == "Glass" || it.mat == "BlurGlass" || it.mat == "LightPanel" || it.mat == "Coolant" || (it.mat ?? "").EndsWith("Glow")))
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.isStatic = true;
             return go;

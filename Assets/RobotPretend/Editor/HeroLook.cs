@@ -463,21 +463,14 @@ namespace RobotPretend.EditorTools
             }, false, true);
         }
 
-        /// <summary>수면 캡슐 속 사람 얼굴을 가리는 모자이크 (얼굴을 따로 디자인하지 않는다). 칸마다 피부 · 머리색, 가장자리는 부드럽게 사라진다.</summary>
-        public static Texture2D FaceBlur()
+        /// <summary>수면 캡슐 앞 유리 전체를 흐리게: 뿌옇게 번진 얼룩 무늬 (밖에서 안이 보이지 않는다).</summary>
+        public static Texture2D BlurGlass()
         {
-            return MakeTex("FaceBlur", 64, (u, v) =>
+            return MakeTex("BlurGlass", 128, (u, v) =>
             {
-                const int cells = 7;
-                float cu = (Mathf.Floor(u * cells) + 0.5f) / cells, cv = (Mathf.Floor(v * cells) + 0.5f) / cells;
-                float n = Mathf.PerlinNoise(cu * 9.1f + 3f, cv * 9.1f + 7f);
-                var skin = new Color(0.78f, 0.62f, 0.52f);
-                var hair = new Color(0.20f, 0.16f, 0.14f);
-                float hairAmt = Mathf.SmoothStep(0f, 1f, (cv - 0.6f) / 0.25f);
-                var c = Color.Lerp(skin, hair, hairAmt) * (0.85f + n * 0.3f);
-                float dx = (cu - 0.5f) / 0.45f, dy = (cv - 0.5f) / 0.5f;
-                c.a = Mathf.Clamp01((1f - (dx * dx + dy * dy)) * 2.2f);
-                return c;
+                float n = Mathf.PerlinNoise(u * 3.1f + 11f, v * 3.1f + 5f) * 0.6f + Mathf.PerlinNoise(u * 7.3f + 2f, v * 7.3f + 9f) * 0.4f;
+                float g = 0.80f + n * 0.12f;
+                return new Color(g, g + 0.03f, g + 0.05f, 0.95f + n * 0.05f); // 밖에서 안이 보이지 않게 거의 불투명
             }, true);
         }
 
