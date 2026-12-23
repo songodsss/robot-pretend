@@ -923,9 +923,9 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void ResetLocalRpc() { m_KnowStall = false; m_KnowCode = false; m_ReadLocal.Clear(); m_MyTrain = 0; }
 
-        [Rpc(SendTo.Everyone)]
         bool m_RollVoice;
 
+        [Rpc(SendTo.Everyone)]
         void SignalRpc()
         {
             Show("<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요");
