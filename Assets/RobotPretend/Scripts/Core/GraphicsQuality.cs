@@ -23,7 +23,7 @@ namespace RobotPretend
         }
 
         /// <summary>후처리(빛 번짐, 색 보정)를 켤지.</summary>
-        public static bool PostProcessing => Current != Level.Low;
+        public static bool PostProcessing => true; // 색감(톤 매핑)이 빠지면 낮음 화면이 밋밋해서 늘 켠다. 무거운 건 해상도와 그림자로 줄인다
         /// <summary>거울을 몇 프레임마다 다시 그릴지 (0 = 끔).</summary>
         public static int MirrorEvery => Current == Level.Low ? 0 : Current == Level.Medium ? 3 : 1;
         /// <summary>바뀔 때마다 올라간다 (카메라 설정을 다시 챙기라는 신호).</summary>
@@ -45,8 +45,8 @@ namespace RobotPretend
         {
             var lv = Current;
             Version++;
-            float scale = lv == Level.Low ? 0.7f : lv == Level.Medium ? 0.85f : 1f;
-            float shadowDist = lv == Level.Low ? 20f : lv == Level.Medium ? 32f : 45f;
+            float scale = lv == Level.Low ? 0.85f : 1f; // 0.7은 글자와 테두리가 뭉개져 보였다
+            float shadowDist = lv == Level.Low ? 14f : lv == Level.Medium ? 32f : 45f;
 
             // URP 설정 (있으면)
             var rp = GraphicsSettings.currentRenderPipeline;
@@ -62,7 +62,7 @@ namespace RobotPretend
             {
                 if (l == null) continue;
                 if (!s_Original.TryGetValue(l, out var orig)) { orig = l.shadows; s_Original[l] = orig; }
-                bool keep = l.type == LightType.Directional ? lv != Level.Low : lv == Level.High;
+                bool keep = l.type == LightType.Directional || lv == Level.High; // 해 그림자는 낮음에서도 가까운 곳만
                 l.shadows = keep ? orig : LightShadows.None;
             }
 

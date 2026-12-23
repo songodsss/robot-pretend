@@ -138,6 +138,31 @@ namespace RobotPretend
                 if (director.IsAssembling)
                     Bar(new Rect(w / 2 - 300, objBottom + 4, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
 
+                // 중요한 일정이 다가오면 크게 (점호, 펌웨어 정지, 마감, 전수 검사)
+                if (director.IsPlaying)
+                {
+                    int ni = WorkSchedule.IndexAt(director.CycleElapsed) + 1;
+                    if (ni < WorkSchedule.Slots.Length)
+                    {
+                        var upNext = WorkSchedule.Slots[ni];
+                        bool duty = !ChapterDirector.Fugitive;
+                        bool important = upNext.block == WorkSchedule.Block.Firmware1 || upNext.block == WorkSchedule.Block.Firmware2
+                            || (duty && (upNext.block == WorkSchedule.Block.RollCall || upNext.block == WorkSchedule.Block.Closing || upNext.block == WorkSchedule.Block.FullScan));
+                        float left = director.SecondsToNextBlock;
+                        if (important && left <= 45f)
+                        {
+                            int sec = Mathf.CeilToInt(left);
+                            bool urgent = left <= 15f;
+                            float pulse = urgent ? 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
+                            Color c = urgent ? new Color(1f, 0.35f, 0.25f, pulse) : new Color(1f, 0.8f, 0.3f);
+                            var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                            ConnectionMenu.PanelBox(box);
+                            Label(new Rect(box.x, box.y + 4, box.width, 42), $"{upNext.name}까지 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, c);
+                            Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
+                        }
+                    }
+                }
+
                 DrawChapterClear(w, director);
             }
 

@@ -25,6 +25,8 @@ namespace RobotPretend
         public Part device;
         [Tooltip("서쪽 배관 통로 문 막는 자리: 누가 서 있으면 경비가 못 들어온다 (최대 blockSeconds)")]
         public Transform doorBlock;
+        /// <summary>구멍 덮개 안쪽 글씨: 습격 중에만 보인다.</summary>
+        public GameObject coverNote;
         public float blockSeconds = 20f;
         float m_Blocked;
 
@@ -116,6 +118,7 @@ namespace RobotPretend
             m_LastChapter = ch;
 
             bool raid = Raiding;
+            if (coverNote != null && coverNote.activeSelf != raid) coverNote.SetActive(raid);
             if (raid && m_LocalStart < 0f) m_LocalStart = Time.time;
             if (!raid && ch <= Chapter) { m_LocalStart = -1f; m_ServerGuardSent = false; m_GuardIn = false; }
 
