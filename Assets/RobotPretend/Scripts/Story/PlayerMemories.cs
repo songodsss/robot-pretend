@@ -468,6 +468,7 @@ namespace RobotPretend
             void Scan(RobotPlayer me, int ch)
             {
                 if (me.Suspicion != null && (me.Suspicion.IsCaptured || me.Suspicion.IsDetained || me.Suspicion.IsBrainwashed)) return;
+                if (!SafeForMemory(me)) return; // 보이거나 쫓기는 중이면 미룬다 (본 것으로 치지 않아서, 안전해지면 다시 뜬다)
                 for (int i = 0; i < All.Length; i++)
                 {
                     var m = All[i];
@@ -493,16 +494,26 @@ namespace RobotPretend
                         l2.AddRange(m.lines);
                         m_BusyUntil = Time.time + l2.Count * 3.8f + 1.5f;
                         Flash();
-                        MemoryVisual.Show(MemoryVisual.MemoryKeys(me.Slot, 2), l2.Count * 3.8f);
+                        MemoryVisual.Show(MemoryVisual.MemoryKeys(me.Slot, 2), 5f); // 그림은 짧게, 자막은 끝까지
                         ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false);
                         continue;
                     }
                     m_BusyUntil = Time.time + m.lines.Length * 4f + 1.5f;
                     if (mine) Flash();
-                    MemoryVisual.Show(MemoryVisual.MemoryKeys(m.slot, m.chapter), Mathf.Max(5f, m.lines.Length * 4f));
+                    MemoryVisual.Show(MemoryVisual.MemoryKeys(m.slot, m.chapter), Mathf.Clamp(m.lines.Length * 4f, 4f, 6f)); // 플레이 중엔 4~6초, 자막은 끝까지
                     if (ClueDirector.Instance != null)
                         ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine);
                 }
+            }
+
+            /// <summary>기억을 띄워도 어색하지 않은가: 카메라나 경비에게 보이지 않고, 쫓기지 않고, 의심이 높지 않을 때.</summary>
+            static bool SafeForMemory(RobotPlayer me)
+            {
+                var s = me.Suspicion;
+                if (s != null && (s.IsSeen || s.Value01 > 0.6f)) return false;
+                foreach (var g in GuardRobot.All)
+                    if (g != null && g.IsChasing && (g.transform.position - me.transform.position).sqrMagnitude < 30f * 30f) return false;
+                return true;
             }
 
             static Vector3 RecorderPos(int i, Vector3 at, bool empty)

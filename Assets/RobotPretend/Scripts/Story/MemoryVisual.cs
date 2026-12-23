@@ -11,7 +11,7 @@ namespace RobotPretend
     /// </summary>
     public class MemoryVisual : MonoBehaviour
     {
-        struct Shot { public string[] keys; public float start, dur; }
+        struct Shot { public string[] keys; public float start, dur; public bool full; }
 
         static MemoryVisual s_I;
         static MemoryVisual I
@@ -55,7 +55,7 @@ namespace RobotPretend
         {
             if (!Has(keys)) return;
             I.m_Queue.Clear();
-            I.m_Queue.Add(new Shot { keys = keys, start = Time.time, dur = seconds });
+            I.m_Queue.Add(new Shot { keys = keys, start = Time.time, dur = seconds, full = false }); // 플레이 중: 영상도 정한 길이만
             I.Next();
         }
 
@@ -67,7 +67,7 @@ namespace RobotPretend
             if (!any) return;
             I.m_Queue.Clear();
             foreach (var s in shots)
-                if (Has(s.keys)) I.m_Queue.Add(new Shot { keys = s.keys, start = Time.time + s.start, dur = s.dur });
+                if (Has(s.keys)) I.m_Queue.Add(new Shot { keys = s.keys, start = Time.time + s.start, dur = s.dur, full = true });
             I.m_Tex = null;
         }
 
@@ -115,7 +115,7 @@ namespace RobotPretend
                 m_Video.clip = clip;
                 m_Video.Play();
                 m_Tex = m_RT; m_IsVideo = true;
-                m_ShotEnd = Mathf.Max(m_ShotEnd, Time.time + (float)clip.length); // 영상은 끝까지
+                if (s.full) m_ShotEnd = Mathf.Max(m_ShotEnd, Time.time + (float)clip.length); // 장면(챕터 7 등)의 영상은 끝까지
             }
             else { m_Tex = (Texture2D)o; m_IsVideo = false; }
         }
@@ -144,7 +144,8 @@ namespace RobotPretend
             if (dh < H * zoom) { dh = H * zoom; dw = dh * aspect; }
             float pan = m_IsVideo ? 0f : ((m_Seed % 2 == 0 ? 1f : -1f) * (t / len - 0.5f) * (dw - W) * 0.6f);
             // 지직: 가끔 옆으로 튄다
-            bool glitch = !m_IsVideo && Mathf.PerlinNoise(Time.time * 3f, m_Seed) > 0.78f;
+            bool edgeIn = t < 0.5f || m_ShotEnd - Time.time < 0.5f; // 나타나고 사라질 때 지직
+            bool glitch = edgeIn ? Random.value < 0.6f : !m_IsVideo && Mathf.PerlinNoise(Time.time * 3f, m_Seed) > 0.78f;
             float jx = glitch ? Random.Range(-14f, 14f) : 0f;
             GUI.color = new Color(1f, 1f, 1f, alpha * (glitch ? 0.8f : 1f));
             GUI.DrawTexture(new Rect((W - dw) / 2f + pan + jx, (H - dh) / 2f, dw, dh), m_Tex, ScaleMode.StretchToFill);
