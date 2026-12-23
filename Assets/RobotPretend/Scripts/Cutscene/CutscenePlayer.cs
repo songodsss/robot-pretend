@@ -95,11 +95,11 @@ namespace RobotPretend
                 lines = new[]
                 {
                     new Line { t = 2f, dur = 4f, text = "공장 아래, 오르도의 눈이 닿지 않는 곳." },
-                    new Line { t = 9.5f, dur = 2.3f, speaker = "한서진", text = "(톡, 톡, 톡)" },
-                    new Line { t = 12f, dur = 2.9f, speaker = "한서진", text = "왔구나. 언젠가부터 여기서 점심을 먹었어." },
-                    new Line { t = 15f, dur = 2.9f, speaker = "한서진", text = "오르도는 책상에서 먹던 나밖에 몰라." },
-                    new Line { t = 18f, dur = 3f, speaker = "한서진", text = "목소리를 다 모으면, 여기 사람들 전부 깨울 수 있어." },
-                    new Line { t = 21.5f, dur = 4f, text = "1막 완료 · 오르도가 \"이상 개체\"를 찾기 시작했다." },
+                    new Line { t = 6.5f, dur = 1.4f, speaker = "한서진", text = "(톡, 톡, 톡)" },
+                    new Line { t = 8f, dur = 6f, speaker = "한서진", text = "왔구나. 언젠가부터 여기서 점심을 먹었어." },
+                    new Line { t = 14.1f, dur = 3.7f, speaker = "한서진", text = "오르도는 책상에서 먹던 나밖에 몰라." },
+                    new Line { t = 17.9f, dur = 4.8f, speaker = "한서진", text = "목소리를 다 모으면, 여기 사람들 전부 깨울 수 있어." },
+                    new Line { t = 22.8f, dur = 3.2f, text = "1막 완료 · 오르도가 \"이상 개체\"를 찾기 시작했다." },
                 },
                 cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.7f } },
                 fogColor = new Color(0.12f, 0.13f, 0.17f), fogStart = 10f, fogEnd = 40f,
@@ -120,9 +120,9 @@ namespace RobotPretend
                 lines = new[]
                 {
                     new Line { t = 2f, dur = 4.5f, text = "공장 가장 깊은 곳. 오르도의 중앙 서버." },
-                    new Line { t = 9f, dur = 4f, speaker = "오르도", text = "...이 박자를 압니다. 손이 있던 때의 기억입니다." },
-                    new Line { t = 15.5f, dur = 4f, speaker = "오르도", text = "한서진은 저를 만든 사람이 아닙니다. ...저입니다." },
-                    new Line { t = 20f, dur = 4f, speaker = "오르도", text = "사람이 돌아오고 있습니다. 전원 수색하십시오." },
+                    new Line { t = 8.3f, dur = 5.4f, speaker = "오르도", text = "...이 박자를 압니다. 손이 있던 때의 기억입니다." },
+                    new Line { t = 13.9f, dur = 4.8f, speaker = "오르도", text = "한서진은 저를 만든 사람이 아닙니다. ...저입니다." },
+                    new Line { t = 18.9f, dur = 5f, speaker = "오르도", text = "사람이 돌아오고 있습니다. 전원 수색하십시오." },
                 },
                 cues = new[] { new Cue { t = 0f, sfx = Sfx.Hum, volume = 0.5f }, new Cue { t = 15f, sfx = Sfx.Boom, volume = 0.7f }, new Cue { t = 20f, sfx = Sfx.Static, volume = 0.5f } },
                 fogColor = new Color(0.08f, 0.1f, 0.14f), fogStart = 12f, fogEnd = 45f,
@@ -143,11 +143,11 @@ namespace RobotPretend
                 },
                 lines = new[]
                 {
-                    new Line { t = 2f, dur = 5f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
-                    new Line { t = 9.5f, dur = 5f, speaker = "한서진", text = "(톡, 톡, 톡) ...다들, 이제 퇴근합시다." },
-                    new Line { t = 17.5f, dur = 5f, text = "오르도의 눈이, 처음으로 감겼다." },
-                    new Line { t = 23.5f, dur = 3f, text = "그리고 U-01이 고개를 들었다." },
-                    new Line { t = 26.5f, dur = 3.5f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
+                    new Line { t = 2f, dur = 4.8f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
+                    new Line { t = 7f, dur = 8.8f, speaker = "한서진", text = "(톡, 톡, 톡) ...다들, 이제 퇴근합시다." },
+                    new Line { t = 15.9f, dur = 3.7f, text = "오르도의 눈이, 처음으로 감겼다." },
+                    new Line { t = 19.7f, dur = 3f, text = "그리고 U-01이 고개를 들었다." },
+                    new Line { t = 22.8f, dur = 7.3f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
                     new Line { t = 30.2f, dur = 4.3f, text = "(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)" },
                 },
                 cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.8f }, new Cue { t = 10.5f, sfx = Sfx.Chime, volume = 0.6f }, new Cue { t = 18f, sfx = Sfx.Boom, volume = 0.5f } },
@@ -217,7 +217,7 @@ namespace RobotPretend
         int m_Current = -1;
         float m_StartTime;
         Transform m_Stage;
-        int m_NextCue;
+        int m_NextCue, m_NextLine;
         AudioSource m_Audio;
         readonly Dictionary<Sfx, AudioClip> m_Clips = new Dictionary<Sfx, AudioClip>();
 
@@ -272,7 +272,7 @@ namespace RobotPretend
             m_Stage = stage.transform;
             m_Current = id;
             m_StartTime = Time.time;
-            m_NextCue = 0;
+            m_NextCue = 0; m_NextLine = 0;
             m_OnDone = onDone;
 
             m_CamPos = cam.transform.position; m_CamRot = cam.transform.rotation; m_CamFov = cam.fieldOfView;
@@ -306,7 +306,7 @@ namespace RobotPretend
         {
             m_Current = id;
             m_StartTime = Time.time;
-            m_NextCue = int.MaxValue; // 영상에 소리가 들어 있으니 효과음은 안 튼다
+            m_NextLine = 0; m_NextCue = int.MaxValue; // 영상에 소리가 들어 있으니 효과음은 안 튼다
             m_OnDone = onDone;
             m_Stage = null;
             m_Clips2 = clips;
@@ -358,6 +358,7 @@ namespace RobotPretend
             RenderSettings.ambientSkyColor = m_AmbSky; RenderSettings.ambientEquatorColor = m_AmbEq; RenderSettings.ambientGroundColor = m_AmbGround;
             if (m_Sun != null) m_Sun.intensity = m_SunIntensity;
             m_Audio.Stop();
+            VoiceFiles.StopText(); // 건너뛰면 말도 끊는다
             Finished?.Invoke(id);
             var done = m_OnDone;
             m_OnDone = null;
@@ -377,6 +378,10 @@ namespace RobotPretend
                 var c = cut.cues[m_NextCue++];
                 if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, AudioMix.S(c.volume));
             }
+
+            // 자막의 목소리 (lines는 시간 순서. 영상에는 말소리가 없다)
+            while (cut.lines != null && m_NextLine < cut.lines.Length && t >= cut.lines[m_NextLine].t)
+                VoiceFiles.PlayText(cut.lines[m_NextLine++].text);
 
             // 카메라 (영상을 틀 때는 안 움직인다)
             var cam = Camera.main;

@@ -103,9 +103,9 @@ namespace RobotPretend
             seq.Insert(1, "변환 후 재발: 35건. ...고장이 아니었군요. 서른한 번 모두.");
             for (int i = 0; i < seq.Count; i++)
             {
-                string line = seq[i];
-                float dur = i <= 1 ? 6f : 4.5f;
-                r.After(t, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", Plate(line), dur); });
+                string line = Plate(seq[i]);
+                float dur = Mathf.Max(i <= 1 ? 6f : 4.5f, VoiceFiles.TextSeconds(line) + 0.4f);
+                r.After(t, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("오르도", line, dur); });
                 t += dur + 0.4f;
             }
             r.After(t + 1f, () => { if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("한서진", HideoutCall, 4.2f, true, "ch7_hideout_call"); });
@@ -174,14 +174,30 @@ namespace RobotPretend
             public void StartCookie()
             {
                 m_CookieStart = Time.time;
+                m_CookieSaid = -1;
                 m_Rang = false;
             }
 
             bool m_Rang;
             const float WakeGap = 1.5f; // 캡슐 장면과 쿠키 사이 잠깐 빈 검은 화면
 
+            int m_CookieSaid = -1; // 마지막으로 소리 낸 줄 (Wake 다음에 Cookie가 이어진다)
+
             void Update()
             {
+                if (m_CookieStart >= 0f)
+                {
+                    float at = Time.time - m_CookieStart, cookie = CookieLead + Wake.Length * CookieLine + WakeGap;
+                    int said = at < CookieLead ? -1
+                        : at < cookie ? Mathf.Min((int)((at - CookieLead) / CookieLine), Wake.Length - 1)
+                        : at < cookie + CookieLead ? Wake.Length - 1
+                        : Wake.Length + Mathf.Min((int)((at - cookie - CookieLead) / CookieLine), Cookie.Length - 1);
+                    if (said > m_CookieSaid)
+                    {
+                        m_CookieSaid = said;
+                        VoiceFiles.PlayText(said < Wake.Length ? Wake[said] : Cookie[said - Wake.Length]);
+                    }
+                }
                 if (m_CookieStart < 0f || m_Rang) return;
                 if (Time.time - m_CookieStart < CookieLead + Wake.Length * CookieLine + WakeGap) return;
                 m_Rang = true;

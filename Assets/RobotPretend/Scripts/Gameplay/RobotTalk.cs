@@ -226,7 +226,8 @@ namespace RobotPretend
         {
             m_LineSpeaker = speaker;
             m_Line = text;
-            m_LineUntil = Time.time + seconds;
+            float voice = VoiceFiles.PlayText(text); // 목소리 파일이 있으면 다 읽을 때까지 띄운다
+            m_LineUntil = Time.time + Mathf.Max(seconds, voice + 0.3f);
         }
 
         /// <summary>GameHud가 부른다 (1920x1080 가상 화면 기준).</summary>

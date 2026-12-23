@@ -107,6 +107,61 @@ namespace RobotPretend
             return -1;
         }
 
+        // ---- 방송과 짧은 대사: 자막 글로 목소리 파일을 찾는다 (lines.txt: "id<탭>게임 속 한국어 문장") ----
+        static Dictionary<string, string> s_Lines;
+        static AudioSource s_LineSource;
+
+        static AudioClip FindText(string koreanText)
+        {
+            if (string.IsNullOrEmpty(koreanText)) return null;
+            if (s_Lines == null)
+            {
+                s_Lines = new Dictionary<string, string>();
+                var asset = Resources.Load<TextAsset>("Voice/lines");
+                if (asset != null)
+                    foreach (var row in asset.text.Split('\n'))
+                    {
+                        int tab = row.IndexOf('\t');
+                        if (tab > 0 && row[0] != '#') s_Lines[row.Substring(tab + 1).Trim()] = row.Substring(0, tab);
+                    }
+            }
+            if (!s_Lines.TryGetValue(koreanText.Trim(), out var id)) return null;
+            // 챕터 7 반전 뒤의 오르도는 기계음이 벗겨져 한서진 목소리에 가깝다 ({id}_late 파일이 있으면)
+            int ch = ChapterDirector.Current;
+            bool late = Ch7Control.TwistDone || (ch >= 8 && ch != ChapterDirector.TestChapter);
+            var clip = late ? Find(id + "_late") : null;
+            return clip != null ? clip : Find(id);
+        }
+
+        /// <summary>이 자막의 목소리 길이(초). 목소리가 없으면 0.</summary>
+        public static float TextSeconds(string koreanText) { var c = FindText(koreanText); return c != null ? c.length : 0f; }
+
+        /// <summary>이 자막의 목소리가 있으면 재생하고 길이(초)를 돌려준다. 없으면 0. 음성 기록과 따로 나와서 서로 끊지 않는다.</summary>
+        public static float PlayText(string koreanText)
+        {
+            var clip = FindText(koreanText);
+            if (clip == null) return 0f;
+            if (s_LineSource == null)
+            {
+                var go = new GameObject("VoiceLinePlayer");
+                Object.DontDestroyOnLoad(go);
+                s_LineSource = go.AddComponent<AudioSource>();
+                s_LineSource.playOnAwake = false;
+                s_LineSource.spatialBlend = 0f;
+            }
+            s_LineSource.Stop();
+            s_LineSource.clip = clip;
+            // 음성 기록을 듣는 중이면 방송은 작게
+            s_LineSource.volume = AudioMix.Voice * (s_Source != null && s_Source.isPlaying ? 0.45f : 1f);
+            s_LineSource.Play();
+            return clip.length;
+        }
+
+        public static void StopText()
+        {
+            if (s_LineSource != null) s_LineSource.Stop();
+        }
+
         public static void Stop()
         {
             if (s_Source != null) s_Source.Stop();

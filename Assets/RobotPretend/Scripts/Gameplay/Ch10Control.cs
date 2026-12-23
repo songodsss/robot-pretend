@@ -297,11 +297,12 @@ namespace RobotPretend
             if (s_Done == null) s_Done = ToneUtil.Sweep(300f, 900f, 1.5f);
             AudioMix.PlayAt(s_Done, roomCenter, 1f);
             VoiceFiles.Play("ch10_ordo_last");
+            float last = Mathf.Max(8f, VoiceFiles.Seconds("ch10_ordo_last")); // 오르도의 말이 끝난 다음에 시계가 넘어간다
             if (RobotTalk.Instance != null)
-                RobotTalk.Instance.ShowLine("오르도", "축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.", 8f);
-            StartCoroutine(Later(8.5f, "", "(멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)", 6f));
-            StartCoroutine(HumLater(9f));
-            StartCoroutine(Later(15f, "방송탑", "열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.", 5f));
+                RobotTalk.Instance.ShowLine("오르도", "축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.", last);
+            StartCoroutine(Later(last + 0.5f, "", "(멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)", 6f));
+            StartCoroutine(HumLater(last + 1f));
+            StartCoroutine(Later(last + 7f, "방송탑", "열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.", 5f));
         }
 
         System.Collections.IEnumerator HumLater(float wait)
