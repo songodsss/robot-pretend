@@ -22,6 +22,20 @@ namespace RobotPretend
         [Tooltip("0이 아니면: 이 챕터부터 계속 쓰는 추가 점호 자리 (트램 정류장 옆 작업 구역)")]
         public int fromChapter;
 
+        /// <summary>지금 챕터에서 점호로 인정되는 자리 중 가장 가까운 것 (없으면 null).</summary>
+        public static RollCallZone Nearest(Vector3 p)
+        {
+            int ch = ChapterDirector.Current;
+            RollCallZone best = null; float bd = float.MaxValue;
+            foreach (var x in s_List)
+            {
+                if (x == null || !(x.chapter == ch || (x.fromChapter > 0 && ch >= x.fromChapter))) continue;
+                float d = (x.transform.position - p).sqrMagnitude + Mathf.Abs(x.transform.position.y - p.y) * 400f; // 다른 층은 멀게
+                if (d < bd) { bd = d; best = x; }
+            }
+            return best;
+        }
+
         /// <summary>지금 챕터에서 점호로 인정되는 자리 어디든 안에 있는가.</summary>
         public static bool AnyContains(Vector3 p)
         {
