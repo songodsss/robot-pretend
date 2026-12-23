@@ -47,6 +47,11 @@ namespace RobotPretend
         readonly List<Mark> m_Shown = new List<Mark>();
         readonly List<CoopControl.BotJob> m_Jobs = new List<CoopControl.BotJob>();
         float m_NextScan;
+        /// <summary>지금 화면 가운데 쪽에 "쓸 수 있는" 표시가 보이는가 (튜토리얼: 바라보기).</summary>
+        public static bool LookingAtUsable { get; private set; }
+        // 시야가 늘어날 때 한 번씩 알린다
+        static string s_Toast; static float s_ToastUntil;
+        bool m_HideShown, m_PursuerShown;
         GUIStyle m_Name, m_Need;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -63,6 +68,15 @@ namespace RobotPretend
             m_NextScan = Time.unscaledTime + 0.2f;
             m_Shown.Clear();
             m_PursuerOn = false;
+            LookingAtUsable = false;
+            if (Enabled && RobotPlayer.Local != null)
+            {
+                bool hide = Has(Stage.Hide), purs = Has(Stage.Pursuer);
+                int seen = PlayerPrefs.GetInt("vision_toasts", 0);
+                if (hide && !m_HideShown) { m_HideShown = true; if ((seen & 1) == 0) { PlayerPrefs.SetInt("vision_toasts", seen | 1); s_Toast = "시야 갱신: 숨을 수 있는 칸이 표시돼요"; s_ToastUntil = Time.unscaledTime + 6f; } }
+                seen = PlayerPrefs.GetInt("vision_toasts", 0);
+                if (purs && !m_PursuerShown) { m_PursuerShown = true; if ((seen & 2) == 0) { PlayerPrefs.SetInt("vision_toasts", seen | 2); s_Toast = "시야 갱신: 나를 쫓는 경비의 방향이 화면 가장자리에 떠요"; s_ToastUntil = Time.unscaledTime + 6f; } }
+            }
             var me = RobotPlayer.Local;
             var cam = Camera.main;
             var d = ChapterDirector.Instance;
@@ -136,6 +150,7 @@ namespace RobotPretend
                 if (vp.z <= 0.2f || vp.x < -0.05f || vp.x > 1.05f || vp.y < -0.05f || vp.y > 1.05f) continue;
                 if (Blocked(eye, m)) continue;
                 m_Shown.Add(m);
+                if (m.usable && Mathf.Abs(vp.x - 0.5f) < 0.18f && Mathf.Abs(vp.y - 0.5f) < 0.22f) LookingAtUsable = true;
             }
 
             void Add(Vector3 c, Vector3 s, string n, string need, bool usable)
@@ -206,6 +221,13 @@ namespace RobotPretend
         {
             var camG = Camera.main;
             if (camG != null && Event.current.type == EventType.Repaint) DrawPursuer(camG);
+            if (s_Toast != null && Time.unscaledTime < s_ToastUntil)
+            {
+                float sc = Screen.height / 1080f;
+                var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(22 * sc), richText = true };
+                st.normal.textColor = new Color(0.4f, 0.93f, 1f);
+                GUI.Label(new Rect(0, Screen.height * 0.18f, Screen.width, 40 * sc), s_Toast, st);
+            }
             if (m_Shown.Count == 0) return;
             var cam = Camera.main;
             if (cam == null) return;
