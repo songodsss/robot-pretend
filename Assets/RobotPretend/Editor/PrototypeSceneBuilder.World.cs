@@ -47,6 +47,7 @@ namespace RobotPretend.EditorTools
             BuildWorldFloorSigns();
             BuildPackingStations();
             BuildCoopDevices(worldRoot); // 챕터 3~10 협동 장치
+            ArtPass.DressRollCall(worldRoot); // 점호 · 전수 검사 자리: 바닥 조명 줄, 번호 발판, 스캔 레일과 오르도 눈 (맵 스레드 담당, 보이는 것만)
             SignBoards.Finish(worldRoot, s_Rooms); // 글자판마다 실제 판 + 방 입구 이름 판 (떠 있거나 거꾸로 보이는 글자 없게)
             worldRoot.gameObject.AddComponent<WorldCulling>(); // 멀리 있는 방의 렌더러와 불빛을 끈다
         }

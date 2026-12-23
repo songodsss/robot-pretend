@@ -293,11 +293,23 @@ def ordo_ring(cx, cy, cz, normal, R=0.75, screen=(2.6, 1.9)):
         o.append(light((cx + sx * 1.0, cy, cz), RED, 7, 0.9))
     return o
 
-def floor_square(x, z, size=0.7, t=0.06, mat="SafetyYellow"):
-    """바닥에 칠한 네모 테두리 (점호 발자리)."""
-    hs = size / 2
-    return [box((x, 0.015, z - hs), (size, 0.03, t), mat, col=False, name="RollSpot"), box((x, 0.015, z + hs), (size, 0.03, t), mat, col=False, name="RollSpot"),
-            box((x - hs, 0.015, z), (t, 0.03, size), mat, col=False, name="RollSpot"), box((x + hs, 0.015, z), (t, 0.03, size), mat, col=False, name="RollSpot")]
+def floor_square(x, z, size=0.7, t=0.06, mat="SafetyYellow", front=1):
+    """점호 · 검사 발자리: 어두운 금속 발판 + 격자 안판 + 앞쪽 노란 표시 하나 (예전 네모 테두리 대신)."""
+    return [box((x, 0.012, z), (size + 0.12, 0.024, size + 0.12), "DarkSteel", col=False, name="RollSpot"),
+            box((x, 0.02, z), (size - 0.08, 0.02, size - 0.08), "Grate", col=False, name="RollSpot"),
+            box((x, 0.026, z + front * (size / 2 - 0.02)), (size - 0.2, 0.02, 0.06), "CueYellow", col=False, name="RollSpotCue")]
+
+def scan_gantries(x0, x1, zs, y=3.3, labels="ABCDEFGH", label_yaw=90):
+    """검사 줄마다 위를 가로지르는 스캔 아치: 양끝 기둥 + 들보 + 아래로 향한 푸른 스캔 빛 줄. 콜라이더 없음 (줄 사이를 막지 않는다)."""
+    o, L, cx = [], x1 - x0, (x0 + x1) / 2
+    for i, z in enumerate(zs):
+        for px in (x0, x1):
+            o.append(box((px, y / 2, z), (0.16, y, 0.16), "DarkSteel", col=False, name="ScanArchPost"))
+            o.append(box((px, 0.06, z), (0.36, 0.12, 0.36), "DarkSteel", col=False, name="ScanArchFoot"))
+        o.append(box((cx, y, z), (L + 0.2, 0.2, 0.26), "DarkSteel", col=False, name="ScanArchBeam"))
+        o.append(box((cx, y - 0.11, z), (L - 0.3, 0.025, 0.07), "CyanGlow", col=False, name="ScanArchStrip"))
+        o.append(sign(labels[i % len(labels)], (x0 - 0.1, 2.2, z), label_yaw, 0.08, (1, 0.8, 0.35)))
+    return o
 
 def _rot(x, z, yaw, dx, dz):
     a = math.radians(yaw); c, s_ = math.cos(a), math.sin(a)
@@ -368,7 +380,9 @@ def pods():
     for ix in range(17):
         for iz in range(8):
             x, z = 2.0 + ix * 1.25, 1.5 + iz * 1.25
-            it += floor_square(x, z); spots += 1
+            it += floor_square(x, z, front=-1); spots += 1
+    it += scan_gantries(1.1, 22.9, [1.5 + iz * 1.25 for iz in range(8)])
+    it += [light((x, 3.0, 5.9), (0.55, 0.9, 1.0), 6, 0.6) for x in (7, 17)]
     it += [
            marker("crowd", (12, 0.1, 3.0), f"점호 구역 · 로봇 무리 자리 ({spots}칸)", 0)]
     it += [marker("link", (0.8, 0.1, 6), "서쪽 문 → 조립홀 (출근길)", 270), marker("link", (9, 0.1, 29.2), "북쪽 문 → 보급실", 0)]
@@ -537,8 +551,10 @@ def assembly():
     # 북쪽 점호 구역: 발자리 점 (로봇 무리 100대+)
     spots = 0
     for ix in range(20):
-        for iz in range(7):
-            it += floor_square(2.2 + ix * 1.25, 20.5 + iz * 1.25); spots += 1
+        for iz in range(5):
+            it += floor_square(2.2 + ix * 1.25, 23.6 + iz * 1.25); spots += 1
+    it += scan_gantries(1.3, 26.85, [23.6 + iz * 1.25 for iz in range(5)])
+    it += [light((x, 3.0, 26.1), (0.55, 0.9, 1.0), 6, 0.6) for x in (8, 20)]
     it += [
            marker("crowd", (14, 0.1, 24), f"점호 구역 · 로봇 무리 자리 ({spots}칸)", 0)]
     it += ordo_ring(14, 4.0, d - 0.08, "-z", 0.9, (3.2, 2.4)) + [sign("점호 8:00 · 전수 검사 12:00", (14, 2.5, d - 0.2), 180, 0.06, (1, 0.35, 0.3))]
