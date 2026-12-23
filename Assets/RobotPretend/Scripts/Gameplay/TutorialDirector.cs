@@ -19,7 +19,7 @@ namespace RobotPretend
     {
         public static TutorialDirector Instance { get; private set; }
 
-        public enum Step { WaitingForPlayer, Boot, Glitch, VisionOpening, Look, Walk, Mirror, Work, Hands, Outro, Done }
+        public enum Step { WaitingForPlayer, Boot, Glitch, VisionOpening, Look, Walk, Mirror, Vision, Work, Hands, Outro, Done }
 
         [Tooltip("켜면 튜토리얼 없이 바로 시작 (테스트용)")]
         public bool skipTutorial;
@@ -216,6 +216,23 @@ namespace RobotPretend
                 while (waited < 40f && !IsLookingAt(mirror, cam)) { waited += Time.deltaTime; yield return null; }
                 Prompt = null;
                 yield return Say("소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.", 4f);
+            }
+
+            // ---- 6-2. 로봇 시야 (거울을 본 뒤 표시가 켜진다). 화면 글자로만, 시야를 꺼 둔 사람은 건너뛴다 ----
+            CurrentStep = Step.Vision;
+            if (RobotVision.Enabled)
+            {
+                SystemText = "시야 보조 장치 연결됨\n작업 대상 표시: 켜짐";
+                yield return new WaitForSeconds(2.5f);
+                SystemText = null;
+                Prompt = "로봇의 눈은 쓸 수 있는 물건을 표시해 줘요\n청록 괄호가 뜬 물건을 바라보세요";
+                float look = 0f, waitedV = 0f;
+                while (waitedV < 12f && look < 3f) { waitedV += Time.deltaTime; look = RobotVision.LookingAtUsable ? look + Time.deltaTime : 0f; yield return null; }
+                Prompt = "청록 괄호 = 지금 쓸 수 있어요\n회색 점선과 자물쇠 = 아직 못 써요. 필요한 것이 옆에 나와요";
+                yield return new WaitForSeconds(5f);
+                Prompt = "단서와 비밀 길은 표시되지 않아요. 직접 찾아야 해요";
+                yield return new WaitForSeconds(5f);
+                Prompt = null;
             }
 
             // ---- 7. 작업 동작 ----
