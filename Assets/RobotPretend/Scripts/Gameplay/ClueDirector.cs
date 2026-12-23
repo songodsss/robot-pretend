@@ -207,11 +207,18 @@ namespace RobotPretend
             m_Toast += "\n<size=20>J 키: 단서 수첩에서 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
+            // 맨 앞의 괄호 설명 줄은 목소리 파일에 없다: 이름 없이 보여 주고, 그만큼 목소리를 늦춘다
+            float voiceDelay = 0f;
+            bool lead = true;
             if (clue.lines != null)
                 foreach (var l in clue.lines)
-                    m_Lines.Enqueue(new Line { speaker = clue.speaker, text = l, seconds = clue.secondsPerLine });
+                {
+                    bool narr = lead && clue.sound == ClueTrigger.Sound.Recorder && l.StartsWith("(") && !l.StartsWith("(톡");
+                    if (narr) voiceDelay += clue.secondsPerLine; else lead = false;
+                    m_Lines.Enqueue(new Line { speaker = narr ? "" : clue.speaker, text = l, seconds = clue.secondsPerLine });
+                }
 
-            bool voiced = VoiceFiles.Play(clue.id); // Resources/Voice/{id} 가 있으면 진짜 목소리
+            bool voiced = VoiceFiles.Play(clue.id, true, voiceDelay); // Resources/Voice/{id} 가 있으면 진짜 목소리
             if (!voiced) StoryLines.PlayTempSound(clue.id, clue.Position);
 
             AudioClip clip = null;

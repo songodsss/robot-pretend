@@ -2228,13 +2228,21 @@ namespace RobotPretend.EditorTools
             Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);
 
             // 책상 끝에 세워 둔 작은 로봇 다리 한 쌍 (지우 것)
-            var legs = Clue("ch7_e_legs", "작은 로봇 다리", false, ClueTrigger.Mode.Look, lab.FromCorner(6.3f, 1.2f, 1.15f), 1f);
+            var legs = Clue("ch7_e_legs", "지우의 로봇 다리", true, ClueTrigger.Mode.Interact, lab.FromCorner(6.3f, 1.2f, 1.15f), 1.8f);
             legs.chapter = ch;
             legs.place = "연구실 · 책상 끝";
-            legs.lookDistance = 4f;
-            legs.lookAngle = 16f;
-            legs.lookSeconds = 2f;
-            legs.lines = new[] { "(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)" };
+            legs.speaker = "한서진";
+            legs.sound = ClueTrigger.Sound.Recorder;
+            legs.interactVerb = "다리 살펴보기";
+            legs.lines = new[]
+            {
+                "(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)",
+                "(톡, 톡, 톡)",
+                "지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.",
+                "수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.",
+                "오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 자고 있는 널 봐도, 캡슐은 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.",
+                "집에 가고 싶어야 스스로 깨. 내가 고른 한마디도, 그래서 그 말이야.",
+            };
             foreach (float dz in new[] { -0.09f, 0.09f })
             {
                 Box("LegThigh", lab.FromCorner(6.3f, 1.2f + dz, 1.27f), new Vector3(0.07f, 0.17f, 0.07f), "OffWhite", legs.transform, false);
@@ -2321,7 +2329,6 @@ namespace RobotPretend.EditorTools
                     "(긴 유리창 너머로 캡슐이 줄지어 서 있다. 안에서 사람들이 자고 있다.)",
                     "(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)",
                     "(내 얼굴이다. 자고 있다.)",
-                    "(안내문: 수면 중 호흡은 캡슐이 대신함. 스스로 깨어나기 전에 열지 말 것.)",
                 };
             }
             var ordoRed = new Color(1f, 0.2f, 0.15f);
