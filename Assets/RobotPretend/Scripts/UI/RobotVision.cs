@@ -49,6 +49,19 @@ namespace RobotPretend
         float m_NextScan;
         /// <summary>지금 화면 가운데 쪽에 "쓸 수 있는" 표시가 보이는가 (튜토리얼: 바라보기).</summary>
         public static bool LookingAtUsable { get; private set; }
+        /// <summary>그 물건의 이름 (없으면 null).</summary>
+        public static string LookedName { get; private set; }
+        /// <summary>지금 화면에 "쓸 수 있는" 표시가 하나라도 보이는가.</summary>
+        public static bool AnyUsableShown { get; private set; }
+
+        /// <summary>표시 견본: 튜토리얼 설명 칸에 실제와 같은 모양으로 그린다.</summary>
+        public static void DrawSample(Rect r, bool usable)
+        {
+            var old = GUI.color;
+            if (usable) Brackets(r, new Color(0.35f, 1f, 0.95f, 0.95f), 3f);
+            else { var c = new Color(0.75f, 0.75f, 0.8f, 0.95f); Dashed(r, c); Lock(new Vector2(r.xMax - 2f, r.y + 2f), c); }
+            GUI.color = old;
+        }
         // 시야가 늘어날 때 한 번씩 알린다
         static string s_Toast; static float s_ToastUntil;
         bool m_HideShown, m_PursuerShown;
@@ -68,7 +81,7 @@ namespace RobotPretend
             m_NextScan = Time.unscaledTime + 0.2f;
             m_Shown.Clear();
             m_PursuerOn = false;
-            LookingAtUsable = false;
+            LookingAtUsable = false; LookedName = null; AnyUsableShown = false;
             if (Enabled && RobotPlayer.Local != null)
             {
                 bool hide = Has(Stage.Hide), purs = Has(Stage.Pursuer);
@@ -150,7 +163,8 @@ namespace RobotPretend
                 if (vp.z <= 0.2f || vp.x < -0.05f || vp.x > 1.05f || vp.y < -0.05f || vp.y > 1.05f) continue;
                 if (Blocked(eye, m)) continue;
                 m_Shown.Add(m);
-                if (m.usable && Mathf.Abs(vp.x - 0.5f) < 0.18f && Mathf.Abs(vp.y - 0.5f) < 0.22f) LookingAtUsable = true;
+                if (m.usable) AnyUsableShown = true;
+                if (m.usable && !LookingAtUsable && Mathf.Abs(vp.x - 0.5f) < 0.18f && Mathf.Abs(vp.y - 0.5f) < 0.22f) { LookingAtUsable = true; LookedName = m.name; }
             }
 
             void Add(Vector3 c, Vector3 s, string n, string need, bool usable)

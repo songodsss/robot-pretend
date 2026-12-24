@@ -578,6 +578,17 @@ namespace RobotPretend
                 Label(new Rect(w / 2 - 400, 44, 800, promptH - 8f), tut.Prompt, 26, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.5f));
             }
 
+            if (tut.ShowVisionGuide)
+            {
+                // 로봇 시야 표시 설명: 실제 표시와 같은 그림 + 뜻
+                var g = new Rect(w / 2 - 420, 50 + promptH, 840, 92);
+                ConnectionMenu.PanelBox(g);
+                RobotVision.DrawSample(new Rect(g.x + 24, g.y + 20, 52, 52), true);
+                Label(new Rect(g.x + 92, g.y + 6, 310, 80), "<color=#7ffff0>청록 괄호</color>\n지금 쓸 수 있어요", 20, TextAnchor.MiddleLeft);
+                RobotVision.DrawSample(new Rect(g.x + 434, g.y + 20, 52, 52), false);
+                Label(new Rect(g.x + 502, g.y + 6, 326, 80), "<color=#c0c0c8>회색 자물쇠</color>\n아직 못 써요 · 이유가 아래에 떠요", 20, TextAnchor.MiddleLeft);
+            }
+
             if (tut.UnlockToast != null)
                 Label(new Rect(w / 2 - 400, 50 + promptH, 800, 40), $"<color=#66eeff>{tut.UnlockToast}</color>", 22, TextAnchor.MiddleCenter);
 

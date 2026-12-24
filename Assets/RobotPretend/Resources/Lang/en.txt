@@ -1600,9 +1600,6 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
 조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
-청록 괄호가 뜬 물건을 바라보세요	Look at something with cyan brackets
-청록 괄호 = 쓸 수 있어요\n회색 자물쇠 = 아직 못 써요	Cyan brackets = you can use it\nGrey lock = not yet
-단서와 비밀 길은 직접 찾아야 해요	Clues and secret paths are yours to find
 작업대로 돌아가 [Q] [E] [Q] ({0}/2)	Back to your workbench: [Q] [E] [Q] ({0}/2)
 바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요	Fan of light on the floor = what a camera sees\nRunning inside it raises Suspicion
 경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요	Guard robots check nearby robots\nAt full Suspicion you get dragged away
@@ -1685,3 +1682,11 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 점호 중 {0}:{1}	Roll Call {0}:{1}
 줄 안이에요 · 끝날 때까지 서 있기	You're in line · stay until it ends
 노란 점호 줄로 가세요 · {0} m	Go to the yellow Roll Call line · {0} m
+로봇 눈이 켜졌어요\n주변 물건에 이런 표시가 떠요	Your robot eyes are on\nThings around you get marks like these
+청록 괄호가 뜬 물건 하나를\n화면 가운데에 두고 보세요	Find something with cyan brackets\nand look at it in the center of the screen
+작업대 쪽으로 가서 둘러보세요 · {0} m	Walk toward the workbench and look around · {0} m
+주변을 둘러보세요	Look around
+찾았어요: {0}\n가까이 가면 쓰는 키가 화면에 떠요	Found it: {0}\nGet close and the key to use appears on screen
+단서와 비밀 길에는 표시가 안 떠요\n직접 찾아야 해요	Clues and secret paths have no marks\nYou have to find them yourself
+<color=#7ffff0>청록 괄호</color>\n지금 쓸 수 있어요	<color=#7ffff0>Cyan brackets</color>\nYou can use it now
+<color=#c0c0c8>회색 자물쇠</color>\n아직 못 써요 · 이유가 아래에 떠요	<color=#c0c0c8>Grey lock</color>\nNot yet · the reason is shown below it
