@@ -401,10 +401,13 @@ namespace RobotPretend
                 }
             }
             else { m_AutoNextAt = -1f; if (CurrentState != State.Escaped) m_MidpointDone.Clear(); }
-            if (!IsPlaying) return;
+            if (!IsPlaying) { TutorialHold = false; return; }
 
             // 챕터 1 튜토리얼: 기본 조작을 배우는 동안 공장 시계를 멈춘다 (로봇과 컨베이어는 그대로 움직인다)
-            if (ServerHoldTutorialClock()) m_CycleEnd.Value += Time.deltaTime;
+            // 멈춘 시각에 못 박아 둔다: 프레임 시간을 더하는 방식은 한 번 길게 끊기면(맵 불러오기 등) 시계가 새어 나가
+            // 튜토리얼 중에 점호와 그 뒤의 한서진 녹음이 나왔다
+            TutorialHold = ServerHoldTutorialClock();
+            if (TutorialHold) m_CycleEnd.Value = GameClock.Now + cycleSeconds - Ch1WakeAt;
 
             // 12:00 전수 검사: 작업대에 있고 의심이 절반 아래면 통과 (체크포인트)
             if (!m_ScanDone && CycleElapsed >= 12f * 60f)
@@ -638,26 +641,32 @@ namespace RobotPretend
             AnnounceRpc(4, 0);
         }
 
-        /// <summary>챕터 1에서 깨어나는 시각 (사이클 시작 후 초). 첫 펌웨어 업데이트(4:00) 5초 전.</summary>
-        const float Ch1WakeAt = 4f * 60f - 5f;
+        /// <summary>챕터 1에서 깨어나는 시각 (사이클 시작 후 초). 첫 펌웨어 업데이트(4:00) 20초 전: 튜토리얼이 끝나고 큰 카운트다운을 볼 틈을 준다.</summary>
+        const float Ch1WakeAt = 4f * 60f - 20f;
         /// <summary>한 사람이 튜토리얼을 끝낸 뒤 다른 사람을 기다려 주는 최대 시간 (초).</summary>
         const float TutorialWaitMax = 90f;
         float m_TutorialFirstDoneAt = -1f;
+        /// <summary>출발 직후 이만큼은 "튜토리얼 중" 표시가 아직 안 도착했어도 멈춰 둔다 (초).</summary>
+        const float TutorialGrace = 4f;
+        float m_TutorialStartedAt = -100f;
+        /// <summary>서버: 튜토리얼 때문에 공장 시계가 멈춰 있는가. 그동안 AI 동료도 자기 작업대에서 기다린다.</summary>
+        public bool TutorialHold { get; private set; }
 
         /// <summary>서버: 지금 챕터 1 튜토리얼 때문에 시계를 멈춰야 하는가.
         /// 사람 중 누가 아직 기본 조작을 배우는 중이면 멈춘다. 먼저 끝낸 사람이 오래 기다리지 않게 90초까지만.</summary>
         bool ServerHoldTutorialClock()
         {
             if (Chapter != 1 || m_CycleIndex.Value != 0 || m_SkipTutorial.Value) return false;
-            if (CycleElapsed > Ch1WakeAt + 1f) return false; // 이미 지나갔다
+            bool grace = Time.time - m_TutorialStartedAt < TutorialGrace;
+            if (!TutorialHold && !grace && CycleElapsed > Ch1WakeAt + 1f) return false; // 이미 지나갔다
             bool anyLearning = false, anyDone = false;
             foreach (var p in RobotPlayer.All)
             {
                 if (p == null || p.IsBot) continue;
                 if (p.Has(RobotPlayer.Flag.InTutorial)) anyLearning = true; else anyDone = true;
             }
-            if (!anyLearning) return false;
-            if (anyDone)
+            if (!anyLearning) return grace;
+            if (anyDone && !grace)
             {
                 if (m_TutorialFirstDoneAt < 0f) m_TutorialFirstDoneAt = Time.time;
                 if (Time.time - m_TutorialFirstDoneAt > TutorialWaitMax) return false;
@@ -896,6 +905,7 @@ namespace RobotPretend
                 m_ScanDone = false;
                 foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerSetQuota(p.Suspicion.Quota / 2);
                 m_TutorialFirstDoneAt = -1f;
+                m_TutorialStartedAt = Time.time;
             }
             if (SaveGame.ResumeRequested) ServerApplySave();
             m_State.Value = (byte)State.Playing;

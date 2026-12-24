@@ -89,6 +89,9 @@ namespace RobotPretend
             }
             m_FrozeAt = -1f;
 
+            // 누가 아직 튜토리얼 중이면: 앞질러 부품을 나르거나 장치를 만지지 않고, 다른 로봇처럼 자기 작업대에서 일만 한다
+            if (d.TutorialHold) { m_NextThink = Time.time + m_Reaction; DoBench(d, true); Finish(); return; }
+
             // 두드림에 대답
             if (m_KnockAt > 0f && Time.time >= m_KnockAt)
             {

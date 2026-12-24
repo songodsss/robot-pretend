@@ -108,6 +108,8 @@ namespace RobotPretend
                 if (!local.Can(Ability.Move)) return;
             }
 
+            if (inTutorial) tutorial.DrawGuide(local, w, H);
+
             float topUsed = 0f; // 위쪽 칸들이 차지한 곳의 아래 끝 (알림은 그 아래부터 쌓는다)
             // ---- 위: 숨은 기지 (로비) ----
             if (director != null && director.IsSpawned && director.IsInLobby)
@@ -182,6 +184,7 @@ namespace RobotPretend
                         Label(new Rect(box.x, box.y + 46, box.width, 26), status, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
                     }
                     RollCallGuide.DrawMarker(local, w, H);
+                    BenchGuide.Draw(local, w, H);
                 }
 
                 DrawChapterClear(w, director);
@@ -343,10 +346,12 @@ namespace RobotPretend
             }
             if (line != null)
             {
-                var cap = CaptionRect(w, H - 190, 70);
+                // 튜토리얼 목소리 자막이 떠 있으면 그 위로 (오르도 방송 칸보다도 위)
+                float capY = inTutorial && tutorial.VoiceLine != null ? H - 366f : H - 190f;
+                var cap = CaptionRect(w, capY, 70);
                 ConnectionMenu.PanelBox(cap);
                 string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
-                Label(new Rect(cap.x + 20, H - 186, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, capY + 4, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
             }
 
             // ---- 로봇 말투 시험 / 오르도 방송 ----
@@ -572,7 +577,7 @@ namespace RobotPretend
             {
                 var cap = CaptionRect(w, H - 206, 96);
                 ConnectionMenu.PanelBox(cap);
-                Label(new Rect(cap.x + 20, H - 202, cap.width - 40, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, H - 202, cap.width - 40, 30), $"<color=#ffd36b>{tut.VoiceSpeaker}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
                 Label(new Rect(cap.x + 20, H - 172, cap.width - 40, 58), tut.VoiceLine, CaptionSize(tut.VoiceLine, cap.width, 26), TextAnchor.MiddleCenter);
             }
 

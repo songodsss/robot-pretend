@@ -42,7 +42,7 @@ namespace RobotPretend
         const float Range = 14f, NameRange = 7f;
         const int MaxShown = 7;
 
-        struct Mark { public Vector3 center; public Vector3 size; public string name; public string need; public bool usable; public float dist; }
+        struct Mark { public Vector3 center; public Vector3 size; public string name; public string need; public bool usable; public float dist; public bool big; }
         readonly List<Mark> m_All = new List<Mark>();
         readonly List<Mark> m_Shown = new List<Mark>();
         readonly List<CoopControl.BotJob> m_Jobs = new List<CoopControl.BotJob>();
@@ -141,12 +141,15 @@ namespace RobotPretend
                 // 튜토리얼에서 표시를 찾아볼 때는 거울 앞에서도 작업대가 보이게 멀리까지
                 var tut = TutorialDirector.Instance;
                 float benchRange = tut != null && tut.CurrentStep == TutorialDirector.Step.Vision ? Range : 6f;
+                var myBench = WorkAssignment.MyBench;
                 foreach (var w in Workstation.All)
                 {
-                    if (w == null || (w.transform.position - eye).sqrMagnitude > benchRange * benchRange) continue;
+                    if (w == null) continue;
+                    bool mine = w == myBench;
+                    float reach = mine ? Range : benchRange; // 내 작업대는 멀리서도
+                    if ((w.transform.position - eye).sqrMagnitude > reach * reach) continue;
                     bool ok = room == null || WorkAssignment.InAssigned(room, w.transform.position);
-                    bool mine = w == WorkAssignment.MyBench;
-                    Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), mine ? "내 작업대" : "작업대", ok ? null : "배정 구역 아님", ok);
+                    Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), mine ? "내 작업대" : "작업대", ok ? null : "배정 구역 아님", ok, mine);
                 }
             }
             // 챕터 문
@@ -171,11 +174,11 @@ namespace RobotPretend
                 if (m.usable && !LookingAtUsable && Mathf.Abs(vp.x - 0.5f) < 0.18f && Mathf.Abs(vp.y - 0.5f) < 0.22f) { LookingAtUsable = true; LookedName = m.name; }
             }
 
-            void Add(Vector3 c, Vector3 s, string n, string need, bool usable)
+            void Add(Vector3 c, Vector3 s, string n, string need, bool usable, bool big = false)
             {
                 float dist = Vector3.Distance(c, eye);
                 if (dist > Range) return;
-                m_All.Add(new Mark { center = c, size = s, name = n, need = need, usable = usable, dist = dist });
+                m_All.Add(new Mark { center = c, size = s, name = n, need = need, usable = usable, dist = dist, big = big });
             }
         }
 
@@ -265,12 +268,15 @@ namespace RobotPretend
                 if (!near) { float s = 0.6f; r = new Rect(r.center.x - r.width * s * 0.5f, r.center.y - r.height * s * 0.5f, r.width * s, r.height * s); }
                 if (m.usable) Brackets(r, c, near ? 2f : 1.5f);
                 else { Dashed(r, c); Lock(new Vector2(r.xMax - 2f, r.y + 2f), c); }
-                if (!near) continue;
+                if (m.big && BenchGuide.Showing) continue; // 같은 이름이 큰 길잡이로 이미 떠 있다
+                if (!near && !m.big) continue;
+                m_Name.fontSize = Mathf.RoundToInt((m.big ? 30 : 17) * ui);
+                float nameH = (m.big ? 40 : 22) * ui;
                 string txt = m.usable ? $"<color=#7ffff0>{m.name}</color>" : $"<color=#a8a8b0>{m.name}</color>";
-                GUI.color = Color.black; Lang.Label(new Rect(r.center.x - 120 * ui + 1, r.yMax + 3 + 1, 240 * ui, 22 * ui), Strip(txt), m_Name);
-                GUI.color = Color.white; Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3, 240 * ui, 22 * ui), txt, m_Name);
+                GUI.color = Color.black; Lang.Label(new Rect(r.center.x - 120 * ui + 1, r.yMax + 3 + 1, 240 * ui, nameH), Strip(txt), m_Name);
+                GUI.color = Color.white; Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3, 240 * ui, nameH), txt, m_Name);
                 if (!string.IsNullOrEmpty(m.need))
-                    Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3 + 18 * ui, 240 * ui, 20 * ui), m.usable ? $"<color=#ffd36b>{m.need}</color>" : $"<color=#ffb050>{m.need}</color>", m_Need);
+                    Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3 + nameH - 4 * ui, 240 * ui, 20 * ui), m.usable ? $"<color=#ffd36b>{m.need}</color>" : $"<color=#ffb050>{m.need}</color>", m_Need);
             }
             GUI.color = Color.white;
         }

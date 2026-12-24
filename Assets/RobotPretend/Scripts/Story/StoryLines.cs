@@ -22,6 +22,9 @@ namespace RobotPretend
 
         public const string Bell = "오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.";
 
+        /// <summary>점호가 시작될 때 오르도의 인사. 가동 벨과 같은 말, 같은 목소리 (Voice/ordo_rollcall).</summary>
+        public const string RollCallGreeting = "오늘도 수고 많으십니다.";
+
         static readonly string[] TwistOrdo =
         {
             "숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.",
@@ -74,12 +77,14 @@ namespace RobotPretend
             if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; }
             if (HostMigration.KeepProgress) s_LastBlock = d.CurrentBlock; // 방장을 이어받았다: 이미 나온 인사를 또 하지 않는다
 
-            // 가동 시작 벨마다 오르도의 인사 (쫓기는 3막에는 없다)
+            // 가동 시작 벨과 점호마다 오르도의 인사 (쫓기는 3막에는 없다)
             var block = d.CurrentBlock;
             if (block != s_LastBlock)
             {
                 if (block == WorkSchedule.Block.StartBell && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("오르도", Bell, 5f);
+                if (block == WorkSchedule.Block.RollCall && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
+                    RobotTalk.Instance.ServerBroadcastLine("오르도", RollCallGreeting, 4f);
                 s_LastBlock = block;
             }
 

@@ -9,7 +9,8 @@ namespace RobotPretend
     /// 1. 화면이 꺼진 채 로봇이 자동으로 작업한다 (조작 불가).
     /// 2. 지직지직 잡음과 함께 시야가 먼저 열린다.
     /// 3. 나에게만 들리는 목소리가 상황을 알려주고, 한 마디마다 조작이 하나씩 풀린다.
-    ///    둘러보기 → 걷기 → 유리에 비친 내 모습 보기 → 작업 동작 → 손 쓰기
+    ///    둘러보기 → 걷기 → 거울에 비친 내 모습 보기 → 내 작업대에서 작업 동작 → 나사 통 집기 → 카메라와 경비
+    ///    목소리가 말한 것은 바로 다음에 직접 해 보고, 어디 있는지는 화살표가 가리킨다.
     /// 4. 끝나면 챕터 목표가 나온다. 질주/점프 같은 로봇 능력은 음성 기록을 들어야 풀린다.
     ///
     /// 각 플레이어 컴퓨터에서 따로 진행된다 (네트워크 동기화 없음).
@@ -19,7 +20,7 @@ namespace RobotPretend
     {
         public static TutorialDirector Instance { get; private set; }
 
-        public enum Step { WaitingForPlayer, Boot, Glitch, VisionOpening, Look, Walk, Mirror, Vision, Work, Hands, Outro, Done }
+        public enum Step { WaitingForPlayer, Boot, Glitch, VisionOpening, Look, Walk, Mirror, Vision, Work, Hands, Watch, Outro, Done }
 
         [Tooltip("켜면 튜토리얼 없이 바로 시작 (테스트용)")]
         public bool skipTutorial;
@@ -54,6 +55,12 @@ namespace RobotPretend
         public string UnlockToast { get; private set; }
         /// <summary>할 일 칸 아래에 로봇 시야 표시 설명 그림을 보여 주는가.</summary>
         public bool ShowVisionGuide { get; private set; }
+        /// <summary>1인칭 손을 들어 보여 주는가 (목소리가 손 이야기를 할 때. ViewHands가 읽는다).</summary>
+        public bool ShowHands { get; private set; }
+        /// <summary>내 작업대로 가라고 가리키는 중인가.</summary>
+        public bool GuideToBench { get; private set; }
+        /// <summary>목소리 자막에 붙는 이름 (처음 잡음 속 목소리는 아직 누구인지 모른다).</summary>
+        public string VoiceSpeaker => CurrentStep == Step.Glitch ? "???" : speakerName;
 
         RobotPlayer m_StartedFor;
         AudioSource m_Audio;
@@ -120,6 +127,14 @@ namespace RobotPretend
             StaticAmount = 0f;
             VoiceLine = Prompt = SystemText = UnlockToast = null;
             ShowVisionGuide = false;
+            ClearGuides();
+        }
+
+        void ClearGuides()
+        {
+            ShowHands = GuideToBench = ShowVisionGuide = false;
+            Guide(null, null);
+            TutorialItem.Remove();
         }
 
         IEnumerator Run(RobotPlayer player)
@@ -129,6 +144,8 @@ namespace RobotPretend
             var cam = PlayerCamera.Instance;
             var chapter = ChapterDirector.Instance;
             if (skipTutorial || (chapter != null && chapter.SkipTutorialThisRun)) { Finish(); yield break; }
+
+            while (CutscenePlayer.Playing) yield return null; // 오프닝 영상을 아직 보는 중이면 다 보고 나서
 
             float benchYaw = player.transform.eulerAngles.y;
             if (cam != null) cam.SetAutopilot(true, benchYaw);
@@ -154,18 +171,21 @@ namespace RobotPretend
 
             // ---- 2. 지직지직: 잡음과 함께 화면이 깜빡이며 열린다 ----
             CurrentStep = Step.Glitch;
-            SystemText = "펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신\n(지직) ...근합... (지직)";
-            m_Audio.PlayOneShot(m_StaticClip, AudioMix.S(0.8f));
+            SystemText = "펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신";
+            m_Audio.PlayOneShot(m_StaticClip, AudioMix.S(0.45f)); // 잡음은 작게: 그 사이로 목소리 조각이 들려야 한다
+            VoiceLine = "(지직) ...근합... (지직)"; // "퇴근합시다"의 가운데 조각
+            float heard = VoiceFiles.PlayText(VoiceLine);
             t = 0f;
-            while (t < glitchSeconds)
+            while (t < Mathf.Max(glitchSeconds, heard))
             {
-                float k = t / glitchSeconds;
+                float k = Mathf.Clamp01(t / glitchSeconds);
                 StaticAmount = Random.value < 0.25f ? 1f : Mathf.Lerp(0.9f, 0.4f, k);
                 BlackAlpha = Random.value < 0.3f ? 1f : Mathf.Lerp(1f, 0.55f, k);
                 t += Time.deltaTime;
                 yield return null;
             }
             SystemText = null;
+            VoiceLine = null;
 
             // ---- 3. 시야가 먼저 열린다 (몸은 아직 자동) ----
             CurrentStep = Step.VisionOpening;
@@ -182,7 +202,9 @@ namespace RobotPretend
             StaticAmount = 0f;
 
             yield return Say("...들려? 대답은 하지 마. 옆에서 들어.", 4f);
+            ShowHands = true; // 일하던 두 손이 눈앞으로 올라온다
             yield return Say("손이 이상하지? 그건 조금 있다가. 우선 둘러봐. 천천히.", 3.5f);
+            ShowHands = false;
 
             // ---- 4. 둘러보기 ----
             CurrentStep = Step.Look;
@@ -213,12 +235,16 @@ namespace RobotPretend
             if (mirror != null)
             {
                 CurrentStep = Step.Mirror;
+                Guide(() => mirror != null ? mirror.transform.position + Vector3.up * 0.6f : (Vector3?)null, "거울");
                 yield return Say("저기 거울 있지. 놀랄 거야. 그래도 한 번은 봐 둬.", 3.5f);
-                Prompt = "조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요";
+                Prompt = "거울 앞에 서 보세요 · 숙소 문 옆";
                 float waited = 0f;
-                while (waited < 40f && !IsLookingAt(mirror, cam)) { waited += Time.deltaTime; yield return null; }
+                bool looked = false;
+                while (waited < 120f && !(looked = IsLookingAt(mirror, cam))) { waited += Time.deltaTime; yield return null; }
                 Prompt = null;
-                yield return Say("소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.", 4f);
+                Guide(null, null);
+                // 거울을 못 봤으면 놀랐을 때 하는 말은 건너뛴다
+                if (looked) yield return Say("소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.", 4f);
             }
 
             // ---- 6-2. 로봇 시야 (거울을 본 뒤 표시가 켜진다). 화면 글자로만, 시야를 꺼 둔 사람은 건너뛴다 ----
@@ -260,42 +286,129 @@ namespace RobotPretend
                 Prompt = null;
             }
 
-            // ---- 7. 작업 동작 ----
+            // ---- 7. 작업 동작: 내 작업대로 가서 두 번 ----
             CurrentStep = Step.Work;
+            GuideToBench = true;
             yield return Say("카메라가 볼 땐 일해. 조이고, 풀고, 조이고. 지루해 보일수록 안전해.", 4.5f);
             Unlock(Ability.Work);
-            int startCycles = player.WorkCyclesCompleted;
-            while (player != null && player.WorkCyclesCompleted < startCycles + 2)
+            int seenCycles = player.WorkCyclesCompleted, done = 0;
+            while (player != null && done < 2)
             {
-                int done = player.WorkCyclesCompleted - startCycles;
-                Prompt = $"작업대를 보고 [Q] [E] [Q] ({done}/2)";
+                if (player.WorkCyclesCompleted != seenCycles)
+                {
+                    seenCycles = player.WorkCyclesCompleted;
+                    if (player.AtMyBench) done++; // 남의 작업대에서 한 건 세지 않는다 (챕터의 할당량과 같은 규칙)
+                }
+                var bench = WorkAssignment.MyBench;
+                Prompt = bench != null && !player.AtMyBench
+                    ? $"내 작업대로 가세요 · {Mathf.CeilToInt(Vector3.Distance(bench.StandPosition, player.transform.position))} m\n바닥에 파란 고리가 있어요"
+                    : $"내 작업대를 보고 [Q] [E] [Q] ({done}/2)";
                 yield return null;
             }
             Prompt = null;
+            GuideToBench = false;
 
-            // ---- 8. 손 쓰기 ----
+            // ---- 8. 손 쓰기: 작업대 위의 나사 통을 집었다가 내려놓는다 ----
             CurrentStep = Step.Hands;
+            ShowHands = true;
             yield return Say("이제 손도 움직일 거야. 뭐든 집어 봐. 안 볼 때.", 4f);
+            ShowHands = false;
             Unlock(Ability.Interact | Ability.Talk);
+            TutorialItem.Spawn(WorkAssignment.MyBench != null ? WorkAssignment.MyBench : NearestBench(player.transform.position));
+            if (TutorialItem.Position != null)
+            {
+                float tried = 0f;
+                while (player != null && tried < 60f && !TutorialItem.WasPutDown)
+                {
+                    bool held = TutorialItem.IsHeld;
+                    if (held) Guide(null, null); else Guide(() => TutorialItem.Position + Vector3.up * 0.2f, "나사 통");
+                    Prompt = held ? "[F] 다시 내려놓으세요" : "작업대 위 나사 통을 보고 [F]";
+                    tried += Time.deltaTime;
+                    yield return null;
+                }
+            }
+            Prompt = null;
+            Guide(null, null);
+            TutorialItem.Remove();
 
-            // ---- 8-2. 감시 (카메라, 경비 로봇) ----
+            // ---- 8-2. 감시 (카메라, 경비 로봇): 말하는 것을 화살표로 같이 가리킨다 ----
+            CurrentStep = Step.Watch;
+            var eye = NearestCamera(player.transform.position);
+            if (eye != null) Guide(() => eye != null && eye.EyeTransform != null ? eye.EyeTransform.position : (Vector3?)null, "감시 카메라");
             Prompt = "바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요";
             yield return Say("천장에 눈 달린 거, 오르도 카메라야. 바닥에 비친 빛이 보는 자리고.", 5f);
             yield return Say("빛 안에선 옆 로봇을 따라 해. 벽 뒤는 못 봐.", 3.5f);
+            var guard = GuardRobot.Instance;
+            Guide(null, null);
+            if (guard != null) Guide(() => guard != null ? guard.transform.position + Vector3.up * 2.1f : (Vector3?)null, "경비 로봇");
             Prompt = "경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요";
             yield return Say("돌아다니는 경비는 더 까다로워. 가까이 오면 딴짓하지 마.", 4f);
             yield return Say("의심이 쌓이면 끌려가. 꺼내 줄 사람이 있으면 다행이고.", 4f);
-            Prompt = null;
+            Guide(null, null);
 
-            // ---- 9. 마무리 ----
+            // ---- 9. 마무리: 바로 이어질 목표(할당량)와 보급실 기록을 같이 알려 준다 ----
             CurrentStep = Step.Outro;
+            Prompt = "먼저 할 일 · 내 작업대에서 할당량 채우기\n틈이 나면 · 보급실에서 기록 듣기";
             yield return Say("보급실에 내 기록이 하나 있어. 들으면 몸이 좀 풀릴 거야.", 4.5f);
             yield return Say("이 목소리, 너만 듣는 게 아닐 거야. 옆을 잘 봐.", 3.5f);
             Finish();
         }
 
+        static Workstation NearestBench(Vector3 pos)
+        {
+            Workstation best = null; float bd = float.MaxValue;
+            foreach (var w in Workstation.All)
+            {
+                if (w == null) continue;
+                float d = (w.StandPosition - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = w; }
+            }
+            return best;
+        }
+
+        static SecurityCamera NearestCamera(Vector3 pos)
+        {
+            SecurityCamera best = null; float bd = float.MaxValue;
+            foreach (var e in SurveillanceEye.All)
+            {
+                if (!(e is SecurityCamera c) || !c.IsActive) continue;
+                float d = (c.transform.position - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = c; }
+            }
+            return best;
+        }
+
+        System.Func<Vector3?> m_GuideAt;
+        string m_GuideName;
+        void Guide(System.Func<Vector3?> at, string name) { m_GuideAt = at; m_GuideName = name; }
+
+        /// <summary>GameHud가 부른다: 지금 말하는 것(거울, 내 작업대, 카메라 ...)을 화살표로 가리킨다.</summary>
+        public void DrawGuide(RobotPlayer me, float w, float h)
+        {
+            if (FactoryMap.IsOpen || KeyBindMenu.IsOpen) return;
+            if (GuideToBench)
+            {
+                var bench = WorkAssignment.MyBench;
+                if (bench != null && !me.AtMyBench) BenchGuide.DrawAt(bench, me, w, h, true);
+                return;
+            }
+            var at = m_GuideAt != null ? m_GuideAt() : null;
+            if (at != null) GuideMarker.Draw(at.Value, GuideMarker.WithDistance(m_GuideName, at.Value, me.transform.position + Vector3.up), BenchGuide.Blue, w, h, 24);
+        }
+
+        /// <summary>다른 사람이 튼 음성 기록이나 단서 목소리가 나오는 중인가. 두 목소리가 겹치지 않게 끝날 때까지 기다린다.</summary>
+        static bool OtherVoice
+        {
+            get
+            {
+                var d = ChapterDirector.Instance;
+                return (d != null && d.IsSpawned && d.GetVoiceLogLine() != null) || (ClueDirector.Instance != null && ClueDirector.Instance.LinesPlaying);
+            }
+        }
+
         IEnumerator Say(string line, float seconds)
         {
+            for (float w = 0f; w < 45f && OtherVoice; w += Time.deltaTime) yield return null;
             VoiceLine = line;
             m_Audio.PlayOneShot(m_BlipClip, AudioMix.S(0.5f));
             seconds = Mathf.Max(seconds, VoiceFiles.PlayText(line) + 0.3f);
@@ -328,6 +441,7 @@ namespace RobotPretend
             BlackAlpha = 0f;
             StaticAmount = 0f;
             VoiceLine = Prompt = SystemText = null;
+            ClearGuides();
             if (PlayerCamera.Instance != null) PlayerCamera.Instance.SetAutopilot(false, 0f);
         }
 
