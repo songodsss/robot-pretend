@@ -59,7 +59,7 @@ namespace RobotPretend
             m_Cam.clearFlags = CameraClearFlags.SolidColor;
             m_Cam.backgroundColor = new Color(0.55f, 0.57f, 0.6f);
             m_Cam.allowHDR = false; // HDR 버퍼 없이 바로 그려야 렌더 텍스처가 어둡게 눌리지 않는다
-            m_Cam.cullingMask = ~0; // 내 몸(TransparentFX)도 비친다
+            m_Cam.cullingMask = ~(1 << ViewHands.Layer); // 내 몸(TransparentFX)도 비친다. 1인칭 손은 빼고
 
             var mat = GetComponent<Renderer>().material;
             mat.mainTexture = m_Texture;

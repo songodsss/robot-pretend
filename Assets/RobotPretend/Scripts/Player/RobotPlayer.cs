@@ -734,6 +734,9 @@ namespace RobotPretend
 
         void InteractFaced()
         {
+            // 0) 튜토리얼 연습용 나사 통 (이 컴퓨터에만 있다)
+            if (TutorialItem.TryUse(this)) return;
+
             // 1) 들고 있으면: 포장대 앞이면 상자에 담고, 아니면 내려놓기
             foreach (var part in Part.All)
             {
@@ -843,6 +846,8 @@ namespace RobotPretend
 
         string FacedHint()
         {
+            string practice = TutorialItem.Hint(this);
+            if (practice != null) return practice;
             foreach (var part in Part.All)
                 if (part.IsHeldBy(PlayerId))
                     return !part.IsPacked && PackingStation.FindNear(transform.position) != null

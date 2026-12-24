@@ -60,46 +60,7 @@ namespace RobotPretend
             if (zone == null) return;
 
             Vector3 floor = zone.ClosestPoint(p);
-            int dist = Mathf.CeilToInt(Vector3.Distance(floor, p));
-            float dy = floor.y - p.y;
-            string text = dy > 2.2f ? $"점호 줄 {dist} m · 위층" : dy < -2.2f ? $"점호 줄 {dist} m · 아래층" : $"점호 줄 {dist} m";
-
-            Vector3 s = cam.WorldToViewportPoint(floor + Vector3.up * 1.4f);
-            Vector2 at = new Vector2(s.x * w, (1f - s.y) * h);
-            // 위쪽 목표 칸과 아래쪽 상태 칸을 피한 영역
-            var area = new Rect(130f, 330f, w - 260f, h - 330f - 310f);
-            Color c = Amber;
-            c.a = 0.75f + 0.25f * Mathf.Sin(Time.time * 4f);
-            float angle = 90f; // 아래로 뾰족: 바로 이 자리
-            if (s.z <= 0f || !area.Contains(at))
-            {
-                Vector2 mid = area.center;
-                Vector2 dir = at - mid;
-                if (s.z <= 0f) dir = -dir;
-                if (dir.sqrMagnitude < 1f) dir = Vector2.up;
-                dir.Normalize();
-                float k = Mathf.Min(area.width / 2f / Mathf.Max(0.001f, Mathf.Abs(dir.x)), area.height / 2f / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
-                at = mid + dir * k;
-                angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            }
-            Arrow(at, angle, c);
-            var label = new Rect(at.x - 120f, at.y - 62f, 240f, 30f);
-            var old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(label, Texture2D.whiteTexture);
-            GUI.color = old;
-            ConnectionMenu.Label(label, text, 20, TextAnchor.MiddleCenter, Amber);
-        }
-
-        /// <summary>at에 끝이 닿는 세모 화살촉 (angle 0 = 오른쪽, 90 = 아래).</summary>
-        static void Arrow(Vector2 at, float angle, Color c)
-        {
-            var m = GUI.matrix; var old = GUI.color;
-            GUI.matrix = m * Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, angle), Vector3.one);
-            GUI.color = c;
-            const int n = 12;
-            for (int i = 0; i < n; i++) GUI.DrawTexture(new Rect(-(i + 1) * 2f, -(i + 1) * 1.3f, 2f, (i + 1) * 2.6f), Texture2D.whiteTexture);
-            GUI.color = old; GUI.matrix = m;
+            GuideMarker.Draw(floor + Vector3.up * 1.4f, GuideMarker.WithDistance("점호 줄", floor, p), Amber, w, h);
         }
     }
 }

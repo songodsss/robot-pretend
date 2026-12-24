@@ -49,6 +49,7 @@ namespace RobotPretend
             m_Camera = GetComponent<Camera>();
             m_Camera.cullingMask &= ~(1 << LocalBodyLayer);
             m_Camera.nearClipPlane = 0.05f;
+            if (GetComponent<ViewHands>() == null) gameObject.AddComponent<ViewHands>(); // 1인칭 손
         }
 
         public void SetTarget(RobotPlayer target)

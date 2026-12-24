@@ -789,6 +789,7 @@ Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지.	Q, E, Q. I wrote it un
 그래서 아무한테나 안 줘. 너한테는 줄게.	So I don't give it to just anyone. You, I'll give it to.
 할당량까지 채워. 그러면 부품 있는 데가 보일 거야.	Fill your quota too. Then you'll see where the parts are.
 오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.	Thank you for your hard work today. Please move to your assigned workbench.
+오늘도 수고 많으십니다.	Thank you for your hard work today.
 숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.	I searched every place where one would hide something. It was in the places one would not. ...This is not a defect. These are people.
 U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. Your work assignment is terminated. There will be no next assignment.
 전 유닛에 알립니다. U-07을 발견하면 붙잡아 재세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Reconditioning Room.
@@ -1556,7 +1557,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (선반 뒤, 문 옆, 상자 사이, 구석. 누가 웅크렸던 자국이 네 군데 남아 있다.)	(Behind the shelf, beside the door, between the boxes, in the corner. Marks in four places where someone crouched.)
 '오늘도 수고 많으십니다.' 그거 내가 아침마다 하던 인사야. 오르도가 사람을 의자에 앉혀 놓고, 그 말만 계속 들려줘. 그러고 나면 방송만 나와도 줄을 서.	'Thank you for your hard work today.' That was my greeting, every morning. ORDO sits people in the chair and plays them those words, over and over. After that, one broadcast is enough to make them line up.
 <color=#aaaaaa>(선택) 비밀기지 무전기 듣기</color>	<color=#aaaaaa>(optional) Listen to the hideout radio</color>
-펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신\n(지직) ...근합... (지직)	Firmware patch error 0x5EO-JIN\nUnknown voice data received\n(static) ...ock ou... (static)
+(지직) ...근합... (지직)	(static) ...ock ou... (static)
 (불 꺼진 보급실. 네 사람이 저마다 다른 구석에 숨어 있다.)	(The dark Supply Room. Four people hide, each in a different corner.)
 (셋이 함께 문 앞에 선다. 잠금쇠가 풀린다. 문밖에 빨간 불빛이 줄지어 서 있다.)	(The three stand at the door together. The latch opens. Outside, red lights stand in a row.)
 (해가 뜬 공장 마당. 이수연이 압수품 선반에서 찾은 휴대폰을 든다. '집'을 누른다.)	(The factory yard at sunrise. Lee Suyeon holds up the phone from the confiscated items shelf and presses 'Home'.)
@@ -1611,8 +1612,14 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 [↑] [↓] 고르기   [F] 출발	[↑] [↓] Select   [F] Start
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
-조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
-작업대를 보고 [Q] [E] [Q] ({0}/2)	Face your workbench: [Q] [E] [Q] ({0}/2)
+거울 앞에 서 보세요 · 숙소 문 옆	Stand at the mirror · by the dorm door
+내 작업대를 보고 [Q] [E] [Q] ({0}/2)	Face your workbench: [Q] [E] [Q] ({0}/2)
+내 작업대로 가세요 · {0} m\n바닥에 파란 고리가 있어요	Go to your workbench · {0} m\nLook for the blue ring on the floor
+[F] 다시 내려놓으세요	[F] Put it back down
+작업대 위 나사 통을 보고 [F]	Look at the screw tin on the bench: [F]
+[F] 나사 통 집기	[F] Pick up the screw tin
+[F] 내려놓기	[F] Put down
+먼저 할 일 · 내 작업대에서 할당량 채우기\n틈이 나면 · 보급실에서 기록 듣기	First · fill your quota at your workbench\nWhen you can · hear the recording in the Supply Room
 바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요	Fan of light on the floor = what a camera sees\nRunning inside it raises Suspicion
 경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요	Guard robots check nearby robots\nAt full Suspicion you get dragged away
 [Q] [E] 작업	[Q] [E] Work
@@ -1688,9 +1695,13 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 <color=#888888>[Esc] 바꾸기</color>	<color=#888888>[Esc] Change</color>
 [Enter] 튜토리얼 건너뛰기	[Enter] Skip tutorial
 [1] 사람이었음?   [2] 기계   [3] 부품   [4] 위험   [T] 취소	[1] Was human?   [2] Machine   [3] Part   [4] Danger   [T] Cancel
-점호 줄 {0} m	Roll Call line {0} m
-점호 줄 {0} m · 위층	Roll Call line {0} m · upstairs
-점호 줄 {0} m · 아래층	Roll Call line {0} m · downstairs
+점호 줄	Roll Call line
+거울	Mirror
+나사 통	Screw tin
+감시 카메라	Security camera
+경비 로봇	Guard robot
+{0} {1:d} m · 위층	{0} {1} m · upstairs
+{0} {1:d} m · 아래층	{0} {1} m · downstairs
 점호 중 {0}:{1}	Roll Call {0}:{1}
 줄 안이에요 · 끝날 때까지 서 있기	You're in line · stay until it ends
 노란 점호 줄로 가세요 · {0} m	Go to the yellow Roll Call line · {0} m
