@@ -45,6 +45,8 @@ namespace RobotPretend
         public override void OnNetworkSpawn()
         {
             var nm = NetworkManager.Singleton;
+            m_SeenClients.Clear(); m_FirstSeen.Clear(); m_Claims.Clear(); m_Bots.Clear();
+            if (!HostMigration.KeepProgress) ForceFill = false;
             if (IsServer && nm != null) nm.OnClientDisconnectCallback += OnClientLeft;
         }
 
@@ -54,7 +56,35 @@ namespace RobotPretend
             if (nm != null) nm.OnClientDisconnectCallback -= OnClientLeft;
         }
 
-        void OnClientLeft(ulong clientId) { m_NextSync = 0f; m_SeenClients.Remove(clientId); }
+        void OnClientLeft(ulong clientId) { m_NextSync = 0f; m_SeenClients.Remove(clientId); m_FirstSeen.Remove(clientId); m_Claims.Remove(clientId); }
+
+        /// <summary>방장을 이어받은 방: 예전 방장이 빈자리 AI를 켜 두었으면 내 설정과 상관없이 이 판 동안 이어 간다.</summary>
+        public static bool ForceFill;
+        readonly Dictionary<ulong, float> m_FirstSeen = new Dictionary<ulong, float>();
+        readonly Dictionary<ulong, int> m_Claims = new Dictionary<ulong, int>(); // 접속 번호 → 예전 자리
+
+        /// <summary>방장이 바뀐 방에 다시 들어온 사람: "내 자리는 여기였어".</summary>
+        public void ClaimSeat(int slot) => ClaimSeatRpc((byte)Mathf.Clamp(slot, 0, 3));
+
+        [Rpc(SendTo.Server)]
+        void ClaimSeatRpc(byte slot, RpcParams rpcParams = default)
+        {
+            if (slot > 3) return;
+            ulong cid = rpcParams.Receive.SenderClientId;
+            m_Claims[cid] = slot;
+            RobotPlayer mine = null, there = null;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null) continue;
+                if (!p.IsBot && p.OwnerClientId == cid) mine = p;
+                else if (p.Slot == slot) there = p;
+            }
+            if (mine == null || mine.Slot == slot) return;
+            if (there != null && there.IsStandIn) return; // 내 로봇을 AI가 움직이는 중: ServerTakeOver가 돌려준다
+            if (there != null && m_Claims.TryGetValue(there.OwnerClientId, out int c) && c == slot && !there.IsBot) return;
+            if (there != null) there.ServerSetSeat(mine.Slot);
+            mine.ServerSetSeat(slot);
+        }
 
         void Update()
         {
@@ -77,7 +107,7 @@ namespace RobotPretend
                 var p = RobotPlayer.All[i];
                 if (p == null || p.IsBot) continue;
                 // 나간 사람: 로봇은 서버에게 돌아왔는데 번호는 그 사람 것
-                if (p.OwnerClientId == host && p.PlayerId != host)
+                if (p.OwnerClientId == host && RobotPlayer.Local != null && p != RobotPlayer.Local)
                 {
                     if (playing) { p.ServerBecomeStandIn(); Say(p, "나 연결이 끊겼어. 잠깐 내가 알아서 움직일게", true); }
                     else if (p.NetworkObject != null && p.NetworkObject.IsSpawned) p.NetworkObject.Despawn(true);
@@ -87,10 +117,16 @@ namespace RobotPretend
             foreach (var p in new List<RobotPlayer>(RobotPlayer.All))
             {
                 if (p == null || p.IsBot || p.OwnerClientId == host || m_SeenClients.Contains(p.OwnerClientId)) continue;
+                // 방장이 바뀐 직후에는 여럿이 한꺼번에 돌아온다: 누가 어느 자리였는지 들을 때까지 잠깐 기다린다
+                bool claimed = m_Claims.TryGetValue(p.OwnerClientId, out int claim);
+                if (HostMigration.WaitingForFriends && !claimed)
+                {
+                    if (!m_FirstSeen.TryGetValue(p.OwnerClientId, out float seen)) m_FirstSeen[p.OwnerClientId] = seen = Time.time;
+                    if (Time.time - seen < 2f) continue;
+                }
                 m_SeenClients.Add(p.OwnerClientId);
-                if (p.PlayerId != p.OwnerClientId) continue; // 이미 돌려받은 로봇
                 RobotPlayer seat = null;
-                foreach (var q in RobotPlayer.All) if (q != null && q.IsStandIn) { seat = q; break; }
+                foreach (var q in RobotPlayer.All) if (q != null && q.IsStandIn && (seat == null || claimed && q.Slot == claim)) seat = q;
                 if (seat == null) continue;
                 ulong cid = p.OwnerClientId;
                 if (p.NetworkObject != null && p.NetworkObject.IsSpawned) p.NetworkObject.Despawn(true);
@@ -111,11 +147,14 @@ namespace RobotPretend
             bool playing = d != null && d.IsPlaying;
             int standIns = 0;
             foreach (var p in RobotPlayer.All) if (p != null && p.IsStandIn) standIns++;
-            int want = Enabled && playing ? Mathf.Max(0, TeamSize - RobotPlayer.HumanCount - standIns) : 0;
+            int want = (Enabled || ForceFill) && playing ? Mathf.Max(0, TeamSize - RobotPlayer.HumanCount - standIns) : 0;
             while (m_Bots.Count > want)
             {
-                var b = m_Bots[m_Bots.Count - 1];
-                m_Bots.RemoveAt(m_Bots.Count - 1);
+                // 새로 온 사람과 자리가 겹치는 AI부터 비킨다
+                int at = m_Bots.FindIndex(x => RobotPlayer.All.Exists(p => p != null && p != x && p.Slot == x.Slot));
+                if (at < 0) at = m_Bots.Count - 1;
+                var b = m_Bots[at];
+                m_Bots.RemoveAt(at);
                 Part.ServerDropAllHeldBy(b.PlayerId);
                 if (b.NetworkObject != null && b.NetworkObject.IsSpawned) b.NetworkObject.Despawn(true);
             }

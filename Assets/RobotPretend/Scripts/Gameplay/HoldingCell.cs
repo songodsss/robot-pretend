@@ -58,7 +58,9 @@ namespace RobotPretend
         public bool IsNearPanel(Vector3 pos)
         {
             if (panel == null) return false;
-            Vector3 d = panel.position - pos; d.y = 0f;
+            Vector3 d = panel.position - pos;
+            if (Mathf.Abs(d.y) > 3f) return false; // 다른 층
+            d.y = 0f;
             return d.magnitude <= panelRange && RobotPlayer.LooksAt(panel.position);
         }
 

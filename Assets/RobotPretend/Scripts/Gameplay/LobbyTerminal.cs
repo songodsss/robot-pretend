@@ -38,6 +38,16 @@ namespace RobotPretend
             return null;
         }
 
+        /// <summary>숨은 기지 안인가 (단말기 곁이거나 기지 방 안). 챕터 중에도 참이다.</summary>
+        public static bool InHideout(Vector3 pos)
+        {
+            var room = RoomAnchor.Get("hideout");
+            if (room != null && room.Contains(pos)) return true;
+            foreach (var t in s_All)
+                if (Vector3.Distance(t.transform.position, pos) <= t.range + 1f) return true;
+            return false;
+        }
+
         static bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
 
         /// <summary>고를 수 있는 챕터 번호들: 열린 챕터 + (에디터에서) 2막 시험장.</summary>
@@ -56,8 +66,9 @@ namespace RobotPretend
                 var opts = Options();
                 if (m_Selected < 0)
                 {
-                    // 처음 볼 때: 이어하기면 저장된 챕터, 아니면 가장 최근에 열린 챕터
-                    int want = SaveGame.ResumeRequested && SaveGame.Exists ? SaveGame.Load().chapter : ChapterDirector.UnlockedChapters;
+                    // 처음 볼 때: 이어하기면 저장된 챕터, 새 게임이면 챕터 1, 아니면 가장 최근에 열린 챕터
+                    int want = SaveGame.ResumeRequested && SaveGame.Exists ? SaveGame.Load().chapter
+                        : SaveGame.NewGameRequested ? 1 : ChapterDirector.UnlockedChapters;
                     m_Selected = Mathf.Max(0, opts.IndexOf(want));
                 }
                 return Mathf.Clamp(m_Selected, 0, opts.Count - 1);

@@ -166,6 +166,7 @@ namespace RobotPretend
         {
             base.OnNetworkSpawn();
             m_Hidden.OnValueChanged += (a, b) => { if (b != 0) m_HiddenLocalSince = Time.time; };
+            m_HiddenSince = Time.time;
         }
         public static bool LocalHidden => RobotPlayer.Local != null && RobotPlayer.Local.Suspicion != null && RobotPlayer.Local.Suspicion.IsHidden;
 
@@ -773,6 +774,9 @@ namespace RobotPretend
             m_Plate.Value = 0;
             m_KeyCharged.Value = true;
             m_Detained.Value = false;
+            m_Escort.Value = 0;
+            m_Captor.Value = 0;
+            m_Hidden.Value = 0;
             m_Value.Value = 0f;
             m_Record.Value = 0f;
             m_Seen.Value = false;

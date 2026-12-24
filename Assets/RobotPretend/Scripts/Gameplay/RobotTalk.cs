@@ -112,8 +112,9 @@ namespace RobotPretend
             // 대답이 안 온 사람: 시간 초과
             var late = new List<ulong>();
             foreach (var kv in m_Waiting) if (GameClock.Now > kv.Value) late.Add(kv.Key);
-            foreach (var id in late) { m_Waiting.Remove(id); Judge(id, 3); }
+            foreach (var id in late) { m_Waiting.Remove(id); if (!ChapterDirector.Fugitive && CanBeAsked(FindPlayer(id))) Judge(id, 3); }
 
+            if (ChapterDirector.Fugitive) { m_Waiting.Clear(); return; } // 반전 뒤에는 쫓기는 몸: 업무 질문이 없다
             if (GameClock.Now < m_NextAt) return;
             m_NextAt = GameClock.Now + Random.Range(minInterval, maxInterval);
             if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) return;
@@ -122,7 +123,7 @@ namespace RobotPretend
             var pool = new List<(RobotPlayer p, NpcWorker npc)>();
             foreach (var p in RobotPlayer.All)
             {
-                if (p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained || m_Waiting.ContainsKey(p.PlayerId)) continue; // AI 동료에게는 묻지 않는다
+                if (!CanBeAsked(p) || m_Waiting.ContainsKey(p.PlayerId)) continue; // AI 동료에게는 묻지 않는다
                 NpcWorker near = null; float best = askRange;
                 foreach (var n in npcs)
                 {
@@ -144,6 +145,16 @@ namespace RobotPretend
             AskRpc(pick.p.PlayerId, q, npcNumber, Random.Range(0, 6), seconds);
         }
 
+        /// <summary>업무 질문을 받을 수 있는 상태인가: 붙잡혔거나 숨었거나 이름을 적는 중이면 묻지도, 못 했다고 벌주지도 않는다.</summary>
+        static bool CanBeAsked(RobotPlayer p) => p != null && !p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.Suspicion.IsCaptured
+            && !p.Suspicion.IsHidden && !p.IsBrainwashed && !p.Has(RobotPlayer.Flag.InTutorial) && !p.Has2(RobotPlayer.Flag2.Naming);
+
+        static RobotPlayer FindPlayer(ulong id)
+        {
+            foreach (var p in RobotPlayer.All) if (p != null && p.PlayerId == id) return p;
+            return null;
+        }
+
         [Rpc(SendTo.Everyone)]
         void AskRpc(ulong target, int question, int npcNumber, int order, float seconds)
         {
@@ -163,6 +174,7 @@ namespace RobotPretend
 
         void UpdateAnswering()
         {
+            if (!CanBeAsked(RobotPlayer.Local) || ChapterDirector.Fugitive) { m_AskActive = false; return; } // 그사이 붙잡혔거나 숨었다
             int chosen = GameInput.Answer1Pressed ? 0 : GameInput.Answer2Pressed ? 1 : GameInput.Answer3Pressed ? 2 : -1;
             if (chosen < 0)
             {

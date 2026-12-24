@@ -50,6 +50,8 @@ namespace RobotPretend
             public float fadeIn = 1.2f, fadeOut = 1.5f;
             public string music;                // Resources/Music 곡 이름
             public Color ambient = Color.clear; // 투명이면 그대로 둔다
+            public Line[] videoLines;           // 영상으로 틀 때의 자막 (진짜 초). 없으면 lines를 영상 길이에 맞춘다
+            public float videoTail;             // 영상이 끝난 뒤 마지막 장면을 붙들고 자막을 마저 보여 주는 시간 (초)
             public float sun = -1f;             // 해(방향광) 밝기. 음수면 그대로
         }
 
@@ -150,6 +152,17 @@ namespace RobotPretend
                     new Line { t = 22.8f, dur = 7.3f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
                     new Line { t = 30.2f, dur = 4.3f, text = "(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)" },
                 },
+                // 영상은 19초라서 그 길이에 맞추면 자막이 너무 빨리 지나간다: 목소리 길이대로 두고, 끝 장면을 조금 붙든다
+                videoTail = 6f,
+                videoLines = new[]
+                {
+                    new Line { t = 0.7f, dur = 2.7f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
+                    new Line { t = 3.5f, dur = 4.6f, speaker = "한서진", text = "(톡, 톡, 톡) ...다들, 이제 퇴근합시다." },
+                    new Line { t = 8.3f, dur = 2.6f, text = "오르도의 눈이, 처음으로 감겼다." },
+                    new Line { t = 11f, dur = 2.3f, text = "그리고 U-01이 고개를 들었다." },
+                    new Line { t = 13.4f, dur = 5.3f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
+                    new Line { t = 18.8f, dur = 6f, text = "(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)" },
+                },
                 cues = new[] { new Cue { t = 9.4f, sfx = Sfx.Knocks, volume = 0.8f }, new Cue { t = 10.5f, sfx = Sfx.Chime, volume = 0.6f }, new Cue { t = 18f, sfx = Sfx.Boom, volume = 0.5f } },
                 fogColor = new Color(0.95f, 0.78f, 0.58f), fogStart = 60f, fogEnd = 260f,
                 ambient = new Color(0.62f, 0.5f, 0.42f), sun = 0.9f,
@@ -166,7 +179,8 @@ namespace RobotPretend
         public const float Pace = 1.35f;
 
         public static float T => Instance == null ? 0f
-            : Instance.m_Video != null ? Instance.VideoSeconds / Mathf.Max(0.1f, Instance.m_VideoLength) * Cuts[Mathf.Max(0, Instance.m_Current)].length
+            : Instance.m_Video != null ? (Instance.OwnTiming ? Instance.VideoSeconds + Instance.TailSeconds
+                : Instance.VideoSeconds / Mathf.Max(0.1f, Instance.m_VideoLength) * Cuts[Mathf.Max(0, Instance.m_Current)].length)
             : (Time.time - Instance.m_StartTime) * Pace;
 
         /// <summary>
@@ -176,6 +190,13 @@ namespace RobotPretend
         public static readonly string[] VideoNames = { "opening", "hideout", "ordo_memory", "ending" };
         UnityEngine.Video.VideoPlayer m_Video;
         float m_VideoLength;
+        float m_TailAt = -1f;             // 마지막 조각이 끝난 때 (videoTail만큼 그 장면을 붙든다)
+        /// <summary>자막 시간이 영상의 진짜 초를 따르는 컷인가 (엔딩).</summary>
+        bool OwnTiming => m_Video != null && m_Current >= 0 && Cuts[m_Current].videoLines != null;
+        float TailSeconds => m_TailAt < 0f ? 0f : Time.time - m_TailAt;
+        Line[] LinesNow => OwnTiming ? Cuts[m_Current].videoLines : Cuts[m_Current].lines;
+        float LengthNow => OwnTiming ? m_VideoLength + Cuts[m_Current].videoTail : Cuts[m_Current].length;
+        float CueScale => OwnTiming ? m_VideoLength / Mathf.Max(0.1f, Cuts[m_Current].length) : 1f;
         List<UnityEngine.Video.VideoClip> m_Clips2 = new List<UnityEngine.Video.VideoClip>();
         int m_ClipIndex;
 
@@ -224,7 +245,7 @@ namespace RobotPretend
             if (clips.Count == 0) return Cuts[id].length / Pace;
             float sum = 0f;
             foreach (var c in clips) sum += (float)c.length;
-            return sum;
+            return sum + Cuts[id].videoTail;
         }
 
         /// <summary>지금 컷의 배경음악 이름 (Resources/Music)</summary>
@@ -334,7 +355,7 @@ namespace RobotPretend
             m_ClipIndex = 0;
             m_VideoLength = 0f;
             foreach (var c in clips) m_VideoLength += (float)c.length;
-            m_ClipsDone = 0f; m_ClipOver = false; m_BlendStart = -1f;
+            m_ClipsDone = 0f; m_ClipOver = false; m_BlendStart = -1f; m_TailAt = -1f;
             m_LastSeconds = 0f; m_LastMove = Time.time;
             m_Video = MakeVideo(clips[0]);
             m_Video.Play();
@@ -487,19 +508,25 @@ namespace RobotPretend
             var cut = Cuts[m_Current];
             if (m_Video != null) StepVideo();
             float t = T;
-            if (m_Video != null && m_ClipOver) t = cut.length; // 마지막 조각까지 끝났다
-            if (t >= cut.length || GameInput.SkipPressed) { End(true); return; }
+            float length = LengthNow, cueScale = CueScale;
+            var lines = LinesNow;
+            if (m_Video != null && m_ClipOver) // 마지막 조각까지 끝났다
+            {
+                if (OwnTiming) { if (m_TailAt < 0f) m_TailAt = Time.time; t = T; }
+                else t = length;
+            }
+            if (t >= length || GameInput.SkipPressed) { End(true); return; }
 
             // 소리
-            while (cut.cues != null && m_NextCue < cut.cues.Length && t >= cut.cues[m_NextCue].t)
+            while (cut.cues != null && m_NextCue < cut.cues.Length && t >= cut.cues[m_NextCue].t * cueScale)
             {
                 var c = cut.cues[m_NextCue++];
                 if (m_Clips.TryGetValue(c.sfx, out var clip)) m_Audio.PlayOneShot(clip, AudioMix.S(c.volume));
             }
 
             // 자막의 목소리 (lines는 시간 순서. 영상에는 말소리가 없다)
-            while (cut.lines != null && m_NextLine < cut.lines.Length && t >= cut.lines[m_NextLine].t)
-                VoiceFiles.PlayText(cut.lines[m_NextLine++].text);
+            while (lines != null && m_NextLine < lines.Length && t >= lines[m_NextLine].t)
+                VoiceFiles.PlayText(lines[m_NextLine++].text);
 
             // 카메라 (영상을 틀 때는 안 움직인다)
             var cam = Camera.main;
@@ -534,7 +561,7 @@ namespace RobotPretend
             GUI.DrawTexture(new Rect(0, h - 110, w, 110), s_White);
 
             // 페이드 인 / 아웃
-            float fade = Mathf.Max(1f - t / Mathf.Max(0.01f, cut.fadeIn), (t - (cut.length - cut.fadeOut)) / Mathf.Max(0.01f, cut.fadeOut));
+            float fade = Mathf.Max(1f - t / Mathf.Max(0.01f, cut.fadeIn), (t - (LengthNow - cut.fadeOut)) / Mathf.Max(0.01f, cut.fadeOut));
             if (fade > 0f)
             {
                 GUI.color = new Color(0, 0, 0, Mathf.Clamp01(fade));
@@ -543,8 +570,9 @@ namespace RobotPretend
             GUI.color = old;
 
             // 자막
-            if (cut.lines != null)
-                foreach (var l in cut.lines)
+            var lines = LinesNow;
+            if (lines != null)
+                foreach (var l in lines)
                 {
                     if (t < l.t || t > l.t + l.dur) continue;
                     string who = string.IsNullOrEmpty(l.speaker) ? "" : $"<color=#ffd36b>{l.speaker}:</color> ";

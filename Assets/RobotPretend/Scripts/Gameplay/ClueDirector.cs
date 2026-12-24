@@ -153,6 +153,12 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
+            if (!HostMigration.Active)
+            {
+                // 앞 판의 단서가 남지 않게
+                m_Reported.Clear(); m_LookTime.Clear();
+                if (IsServer) ServerReset();
+            }
             m_Found.OnValueChanged += OnFoundChanged;
             m_Found2.OnValueChanged += OnFound2Changed;
         }
@@ -189,7 +195,6 @@ namespace RobotPretend
             }
             // 저장에서 여러 개가 한꺼번에 돌아왔다: 자막 없이 조용히 기록만 (수첩에는 보인다)
             bool restored = m_Restoring || (added & (added - 1)) != 0;
-            m_Restoring = false;
             var all = ClueTrigger.All;
             for (int i = 0; i < 64 && offset + i < all.Count; i++)
             {
@@ -439,9 +444,9 @@ namespace RobotPretend
             if (!IsServer) return;
             m_Restoring = true; // 호스트 자신의 화면에서도 자막을 다시 띄우지 않는다
             m_Found.Value = found;
-            m_Restoring = true;
             m_Found2.Value = found2;
             m_Upgrades.Value = upgrades;
+            m_Restoring = false; // 값이 그대로여서 알림이 안 온 묶음이 있어도, 다음에 찾는 단서는 자막이 나오게
         }
 
         public ulong FoundMask => m_Found.Value;

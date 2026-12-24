@@ -48,8 +48,51 @@ namespace RobotPretend
         public bool QuietLanding => (m_Body.Value & ChapterDirector.QuietLand) != 0 && ClueDirector.Instance != null && (ClueDirector.Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
         /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 처음 접속 번호, 빈자리 AI = 1000+). 이어받아도 바뀌지 않는다.</summary>
         public ulong PlayerId => m_Identity.Value != 0 ? m_Identity.Value - 1 : m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId;
+        // 자리 (+1, 0 = 아직 안 정함). 서버가 빈자리를 골라 준다: 나갔다 다시 들어와도 번호가 겹치지 않는다
+        readonly NetworkVariable<byte> m_Seat = new NetworkVariable<byte>(0);
+        public ulong IdentityRaw => m_Identity.Value;
+        public void ServerSetSeat(int slot) { if (IsServer) m_Seat.Value = (byte)(Mathf.Clamp(slot, 0, 3) + 1); }
+
+        /// <summary>서버: 겹치지 않는 번호와 자리를 정한다 (사람은 앞자리부터, 빈자리 AI는 뒷자리부터).</summary>
+        void ServerPickIdentityAndSeat()
+        {
+            if (m_Identity.Value == 0)
+            {
+                ulong want = (m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId) + 1;
+                bool taken = false; ulong top = 0;
+                foreach (var p in All)
+                {
+                    if (p == null || p == this) continue;
+                    if (p.m_Identity.Value == want) taken = true;
+                    if (p.m_BotIndex.Value == 0 && p.m_Identity.Value > top) top = p.m_Identity.Value;
+                }
+                m_Identity.Value = taken ? top + 1 : want; // 방장이 바뀐 방에서는 접속 번호가 처음부터 다시 매겨진다
+            }
+            if (m_Seat.Value != 0) return;
+            int used = 0, botSeat = -1;
+            foreach (var p in All)
+            {
+                if (p == null || p == this || p.m_Seat.Value == 0) continue;
+                used |= 1 << (p.m_Seat.Value - 1);
+                if (p.m_BotIndex.Value > 0 && (botSeat < 0 || p.m_Seat.Value - 1 < botSeat)) botSeat = p.m_Seat.Value - 1;
+            }
+            int seat = -1;
+            if (m_BotIndex.Value > 0) { for (int i = 3; i >= 0 && seat < 0; i--) if ((used & (1 << i)) == 0) seat = i; }
+            else { for (int i = 0; i < 4 && seat < 0; i++) if ((used & (1 << i)) == 0) seat = i; }
+            if (seat < 0) seat = m_BotIndex.Value == 0 && botSeat >= 0 ? botSeat : (int)(OwnerClientId % 4); // AI가 앉은 자리면 그 AI가 곧 비켜 준다
+            m_Seat.Value = (byte)(seat + 1);
+        }
+
+        /// <summary>서버 (방장 이어받기): 스폰하기 전에 예전 번호와 자리를 정한다. standIn = 아직 안 돌아온 사람 대신 AI가 움직인다.</summary>
+        public void ServerAdopt(ulong identity, int slot, bool standIn)
+        {
+            m_Identity.Value = identity;
+            m_Seat.Value = (byte)(Mathf.Clamp(slot, 0, 3) + 1);
+            if (standIn) m_StandIn.Value = true;
+        }
+
         /// <summary>시작 자리와 번호판에 쓰는 순번 (빈자리 AI는 뒤쪽 자리부터).</summary>
-        public int Slot => m_BotIndex.Value > 0 ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)(PlayerId % 4);
+        public int Slot => m_Seat.Value > 0 ? m_Seat.Value - 1 : m_BotIndex.Value > 0 ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)(PlayerId % 4);
         /// <summary>서버: AI 동료가 장치를 만지는 동안 그 AI (호스트가 대신 보내는 요청을 그 AI의 것으로 본다).</summary>
         public static RobotPlayer ActingBot;
         /// <summary>요청을 보낸 접속 번호 → 게임 안 번호 (돌아와서 이어받은 사람은 예전 번호).</summary>
@@ -342,7 +385,7 @@ namespace RobotPretend
         {
             All.Add(this);
             m_StandIn.OnValueChanged += OnStandInChanged;
-            if (IsServer && m_Identity.Value == 0) m_Identity.Value = (m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId) + 1;
+            if (IsServer) ServerPickIdentityAndSeat();
             if (IsBot)
             {
                 if (IsServer)

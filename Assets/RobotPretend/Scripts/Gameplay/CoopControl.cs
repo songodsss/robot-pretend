@@ -95,6 +95,7 @@ namespace RobotPretend
             var devs = CoopDevice.All;
             m_Fired = new bool[devs.Count];
             if (!IsServer) return;
+            if (HostMigration.KeepProgress && m_Times.Count == devs.Count && m_GroupAt.Count == m_Groups.Count) return; // 방장을 이어받았다: 장치 상태 그대로
             m_Times.Clear(); m_Holders.Clear(); m_GroupAt.Clear();
             for (int i = 0; i < devs.Count; i++) { m_Times.Add(-999); m_Holders.Add(ulong.MaxValue); }
             for (int i = 0; i < m_Groups.Count; i++) m_GroupAt.Add(-1);
@@ -861,7 +862,7 @@ namespace RobotPretend
             if (d == null) return;
 
             int ch = ChapterDirector.Current;
-            if (ch != m_LastChapter) { m_LastChapter = ch; ServerReset(); m_RollVoice = false; }
+            if (ch != m_LastChapter) { m_LastChapter = ch; m_RollVoice = HostMigration.KeepProgress && (d.CycleIndex > 0 || d.CycleElapsed > 8.5f * 60f); if (!HostMigration.KeepProgress) ServerReset(); }
 
             // 챕터 1 준비: 점호 시간이 지나갔고 누군가 할당량을 채웠다
             if (ch == 1 && !m_Prepared.Value)

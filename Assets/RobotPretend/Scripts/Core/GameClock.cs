@@ -10,13 +10,22 @@ namespace RobotPretend
     /// </summary>
     public static class GameClock
     {
+        /// <summary>방장을 이어받았을 때, 예전 방장의 시계에서 이어 가게 더하는 값 (보통 0). 손님은 ChapterDirector에서 받는다.</summary>
+        public static double ServerOffset;
+
         public static double Now
         {
             get
             {
                 var nm = NetworkManager.Singleton;
-                if (nm != null && nm.IsListening) return nm.ServerTime.Time;
-                return Time.timeAsDouble;
+                if (nm != null && nm.IsListening)
+                {
+                    if (nm.IsServer) return nm.ServerTime.Time + ServerOffset;
+                    if (nm.IsConnectedClient && ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
+                        return nm.ServerTime.Time + ChapterDirector.Instance.ClockOffset;
+                    return HostMigration.Active ? HostMigration.FrozenNow : nm.ServerTime.Time;
+                }
+                return HostMigration.Active ? HostMigration.FrozenNow : Time.timeAsDouble;
             }
         }
 

@@ -477,6 +477,12 @@ namespace RobotPretend
             if (!IsServer) return;
             if (m_Agent != null && !m_Agent.enabled) { m_Agent.enabled = true; } // 기지 습격 때 꺼 둔 길 찾기를 되살린다
             m_Target = null;
+            // 끌고 가던 사람은 놓아 준다 (걸어서 다음 챕터로 넘어가면 그 사람만 잠긴 채 남지 않게)
+            RobotPlayer captive = m_Captive, setDown = m_SetDown;
+            m_Captive = null; m_SetDown = null; m_Fooled = 0;
+            m_SearchLocker.Value = -1; m_OpenAt = -1f;
+            if (captive != null && captive.Suspicion != null) captive.Suspicion.ServerReleaseCapture("경비가 다른 곳으로 불려 갔어요");
+            if (setDown != null && setDown.Suspicion != null) setDown.Suspicion.ServerReleaseCapture("경비가 다른 곳으로 불려 갔어요");
             m_IdleTimer = 0f; m_PauseLeft = 0f; m_WantCharge = false;
             m_Battery.Value = 1f;
             SetMode(Mode.Idle);
@@ -555,8 +561,9 @@ namespace RobotPretend
             }
             if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh) MoveStraight(targetPos, chaseSpeed);
 
-            Vector3 flat = targetPos - transform.position; flat.y = 0f;
-            if (flat.magnitude < catchDistance)
+            Vector3 flat = targetPos - transform.position;
+            bool sameFloor = Mathf.Abs(flat.y) < 2f; flat.y = 0f; // 위아래 층에서는 붙잡지 못한다
+            if (sameFloor && flat.magnitude < catchDistance)
             {
                 StartEscort(m_Target);
                 m_Target = null;
@@ -617,6 +624,8 @@ namespace RobotPretend
 
         void SetMode(Mode m)
         {
+            // 끌고 가다 펌웨어로 멈춘 채 다른 일로 넘어가면 다시 걸을 수 있게
+            if (m != Mode.Escort && m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && m_Agent.isStopped) m_Agent.isStopped = false;
             if (m_Mode.Value != (byte)m) m_Mode.Value = (byte)m;
         }
 

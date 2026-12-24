@@ -132,7 +132,7 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) ServerReset();
+            if (IsServer && !HostMigration.KeepProgress) ServerReset();
         }
 
         /// <summary>서버 전용: 챕터를 새로 시작할 때.</summary>
@@ -161,7 +161,7 @@ namespace RobotPretend
         void ServerUpdate()
         {
             bool playing = Active;
-            if (playing && !m_WasPlaying) { ServerReset(); m_KidnapAt = GameClock.Now + kidnapDelay; }
+            if (playing && !m_WasPlaying) { if (!HostMigration.KeepProgress) ServerReset(); m_KidnapAt = GameClock.Now + kidnapDelay; }
             m_WasPlaying = playing;
             if (!playing) return;
 

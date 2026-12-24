@@ -241,10 +241,63 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            if (IsServer)
+            {
+                m_ClockOffset.Value = GameClock.ServerOffset;
+                if (!HostMigration.KeepProgress) ServerClearLastSession();
+            }
             m_State.OnValueChanged += OnStateChanged;
             m_TeamAbilities.OnValueChanged += OnTeamAbilitiesChanged;
             m_VoiceLogStart.OnValueChanged += OnVoiceLogStarted;
+        }
+
+        /// <summary>방장을 이어받은 방의 시계 차이 (GameClock).</summary>
+        public double ClockOffset => m_ClockOffset.Value;
+        readonly NetworkVariable<double> m_ClockOffset = new NetworkVariable<double>(0);
+        /// <summary>방장이 나가면 누가 이어받을지 찾는 명단 "자리=주소;" (IP 접속일 때만. HostMigration).</summary>
+        public string Roster => m_Roster.Value.ToString();
+        readonly NetworkVariable<Unity.Collections.FixedString512Bytes> m_Roster = new NetworkVariable<Unity.Collections.FixedString512Bytes>(default);
+        float m_RosterAt;
+
+        /// <summary>서버: 방을 새로 열었다. 같은 게임을 켜 둔 채 앞에서 하던 판의 상태가 남지 않게 처음 값으로.</summary>
+        void ServerClearLastSession()
+        {
+            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_State.Value = (byte)State.Lobby;
+            m_Chapter.Value = 1;
+            m_Delivered.Value = 0; m_Assembly.Value = 0f;
+            m_HatchOpen.Value = false; m_GateKeyUsed.Value = false;
+            m_VoiceLogStart.Value = -1; m_VoiceLogHeard.Value = false;
+            m_CycleIndex.Value = 0; m_CheckpointCycle.Value = 0; m_CheckpointAt.Value = -1;
+            m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue;
+            m_SkipTutorial.Value = false;
+            m_Roster.Value = default;
+            m_PendingStart = 0; m_AutoNextAt = -1f; m_ScanDone = false; m_StartCycleLeft = -1f;
+            m_StartSnap.Clear();
+            ServerForgetBodies();
+        }
+
+        void ServerForgetBodies()
+        {
+            m_Heard.Value = 0; m_BodyOpen.Value = 0; m_TeamAbilities.Value = 0;
+            System.Array.Clear(m_SlotBody, 0, m_SlotBody.Length);
+            m_BotUnlockAt.Clear();
+        }
+
+        /// <summary>서버: 나간 방장 대신 이어받았다 (HostMigration). 네트워크 값은 이미 돌아왔고, 예전 방장만 알던 것을 다시 맞춘다.</summary>
+        public void ServerAfterTakeover(ushort[] slotBody)
+        {
+            if (!IsServer) return;
+            m_ClockOffset.Value = GameClock.ServerOffset;
+            for (int i = 0; i < 4 && slotBody != null && i < slotBody.Length; i++) m_SlotBody[i] = slotBody[i];
+            m_SkipTutorial.Value = true;
+            m_ScanDone = CycleElapsed >= 12f * 60f;
+            m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue;
+            m_AutoNextAt = -1f; m_PendingStart = 0;
+            m_StartSnap.Clear(); m_StartCycleLeft = -1f;
+            foreach (var g in GuardRobot.All) if (g != null) g.ServerReset();
+            Part.ServerRefreshCarryStates();
+            if (IsPlaying) ServerSave(cleared: false); // 이제 이 컴퓨터에서 이어 할 수 있게
         }
 
         public override void OnNetworkDespawn()
@@ -252,6 +305,18 @@ namespace RobotPretend
             m_TeamAbilities.OnValueChanged -= OnTeamAbilitiesChanged;
             m_State.OnValueChanged -= OnStateChanged;
             m_VoiceLogStart.OnValueChanged -= OnVoiceLogStarted;
+        }
+
+        // 챕터 3 중간 컷신을 다 본(건너뛴) 사람. 모두 보면 32초를 채우지 않고 바로 넘어간다
+        readonly HashSet<ulong> m_MidpointDone = new HashSet<ulong>();
+        [Rpc(SendTo.Server)]
+        void MidpointDoneRpc(RpcParams rpcParams = default) => m_MidpointDone.Add(rpcParams.Receive.SenderClientId);
+        bool ServerMidpointSeenByAll()
+        {
+            if (CutscenePlayer.Playing) return false;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && !p.IsBot && !m_MidpointDone.Contains(p.OwnerClientId)) return false;
+            return true;
         }
 
         void OnVoiceLogStarted(double previous, double current)
@@ -262,9 +327,10 @@ namespace RobotPretend
 
         void OnStateChanged(byte previous, byte current)
         {
-            if ((State)previous == State.Lobby && (State)current == State.Playing)
+            bool walkedOn = (State)previous == State.Escaped && Chapter > 1; // 걸어서 다음 챕터로 넘어왔다
+            if (((State)previous == State.Lobby || walkedOn && (Chapter == 4 || Chapter == 5)) && (State)current == State.Playing)
             {
-                m_Toast = ChapterTitle + " · 출발";
+                m_Toast = walkedOn ? ChapterTitle : ChapterTitle + " · 출발";
                 m_ToastUntil = Time.time + 3f;
                 if (Chapter == 5)
                 {
@@ -278,7 +344,7 @@ namespace RobotPretend
                 }
             }
             // 챕터 3 (1막 마지막)을 깨면 숨은 기지 컷신
-            if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint);
+            if ((State)current == State.Escaped && Chapter == 3) CutscenePlayer.Play(CutscenePlayer.Midpoint, () => { if (IsSpawned) MidpointDoneRpc(); });
             if ((State)current == State.Escaped && Chapter == Ch10Control.Chapter) CutscenePlayer.Play(CutscenePlayer.Ending, StoryLines.PlayCookie);
         }
 
@@ -300,6 +366,12 @@ namespace RobotPretend
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
+            if (Time.time >= m_RosterAt)
+            {
+                m_RosterAt = Time.time + 2f;
+                var roster = new Unity.Collections.FixedString512Bytes(HostMigration.ServerBuildRoster());
+                if (!m_Roster.Value.Equals(roster)) m_Roster.Value = roster;
+            }
             ServerBodyTick();
             StoryLines.ServerTick(this);
             if (m_PendingStart > 0 && Time.time >= m_PendingStartAt) ServerFinishPendingStart(); // 컷신이 안 끝나도 시간이 되면 출발
@@ -308,8 +380,8 @@ namespace RobotPretend
             if (CurrentState == State.Escaped && Chapter >= 1 && Chapter < ChapterCount)
             {
                 bool walkOn = Chapter + 1 <= connectedChapters; // 다음 구역이 같은 공장 안: 걸어서 간다
-                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (Chapter == 3 ? autoNextAfterCutscene : walkOn ? connectedNextSeconds : autoNextSeconds);
-                else if (Time.time >= m_AutoNextAt)
+                if (m_AutoNextAt < 0f) m_AutoNextAt = Time.time + (Chapter == 3 ? Mathf.Max(autoNextAfterCutscene, CutscenePlayer.RealLength(CutscenePlayer.Midpoint) + 8f) : walkOn ? connectedNextSeconds : autoNextSeconds);
+                else if (Time.time >= m_AutoNextAt || Chapter == 3 && ServerMidpointSeenByAll())
                 {
                     m_AutoNextAt = -1f;
                     bool ride = walkOn && rideChapters != null && System.Array.IndexOf(rideChapters, Chapter + 1) >= 0;
@@ -317,7 +389,7 @@ namespace RobotPretend
                     ServerStartChapter(Chapter + 1, teleport: !walkOn || ride, keepRoutine: walkOn);
                 }
             }
-            else m_AutoNextAt = -1f;
+            else { m_AutoNextAt = -1f; if (CurrentState != State.Escaped) m_MidpointDone.Clear(); }
             if (!IsPlaying) return;
 
             // 챕터 1 튜토리얼: 기본 조작을 배우는 동안 공장 시계를 멈춘다 (로봇과 컨베이어는 그대로 움직인다)
@@ -365,7 +437,7 @@ namespace RobotPretend
             ServerUpdateRescue();
             // 열쇠 목소리 녹음기: 숨은 기지(단말기 옆)에서 다시 충전
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion != null && !p.Suspicion.KeyCharged && (Ch8Raid.HideoutLost ? ChargingStation.IsNear(p.transform.position) : LobbyTerminal.FindNear(p.transform.position) != null)) // 기지가 들킨 뒤로는 공장 충전기에서
+                if (p.Suspicion != null && !p.Suspicion.KeyCharged && (Ch8Raid.HideoutLost ? ChargingStation.IsNear(p.transform.position) : LobbyTerminal.InHideout(p.transform.position))) // 기지가 들킨 뒤로는 공장 충전기에서
                     p.Suspicion.ServerSetKeyCharged(true);
             if (AllPlayersDetained())
             {
@@ -472,7 +544,7 @@ namespace RobotPretend
         bool AllPlayersDetained()
         {
             // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
-            if (RobotPlayer.HumanCount == 0) return false;
+            if (RobotPlayer.HumanCount == 0 || HostMigration.WaitingForFriends) return false; // 방장이 바뀐 직후: 친구들이 돌아올 시간을 준다
             foreach (var p in RobotPlayer.All)
                 if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && !p.Suspicion.IsCaptured))) return false;
             return true;
@@ -764,8 +836,23 @@ namespace RobotPretend
         /// <summary>조립을 끝내도 바로 끝나지 않고, 열린 문(해치) 너머로 걸어 들어가야 끝나는 챕터인가.</summary>
         bool HasExitDoor => !(Chapter == Ch8Raid.Chapter && Ch8Raid.Instance != null) && (ChapterGate.For(Chapter) != null || (Chapter == 1 && Ch1Hatch.Instance != null)); // 챕터 8은 기지 습격에서 끝난다
 
+        /// <summary>신규 배정으로 첫 챕터를 시작한다: 예전 진행이 섞이지 않게 비운다 (깬 챕터 기록은 남는다).</summary>
+        void ServerBeginNewGame()
+        {
+            SaveGame.BeginNew();
+            ServerForgetBodies();
+            foreach (var p in RobotPlayer.All) if (p != null) p.ServerSetBody(0);
+            if (ClueDirector.Instance != null) { ClueDirector.Instance.ServerReset(); ClueDirector.Instance.ServerSetNames(""); }
+            NewGameRpc();
+        }
+
+        /// <summary>모두: 이 컴퓨터에만 있는 진행(떠올린 기억, 가 본 지도)도 처음부터.</summary>
+        [Rpc(SendTo.Everyone)]
+        void NewGameRpc() => SaveGame.ClearPersonal();
+
         void ServerStartChapter(int chapter, bool teleport = true, bool keepRoutine = false)
         {
+            if (SaveGame.NewGameRequested && !SaveGame.ResumeRequested) ServerBeginNewGame();
             m_Chapter.Value = (byte)(chapter == TestChapter ? TestChapter : Mathf.Clamp(chapter, 1, ChapterCount));
             ServerResetChapterState();
             // 능력은 자동으로 풀지 않는다 (사람마다 몸 화면에서 직접). 지난 챕터의 기록을 놓쳤어도
@@ -854,7 +941,11 @@ namespace RobotPretend
             d.bodyOpen |= m_BodyOpen.Value;
             if (d.slotBody == null || d.slotBody.Length != 4) d.slotBody = new int[4];
             for (int i = 0; i < 4; i++) d.slotBody[i] |= m_SlotBody[i];
-            if (cleared)
+            // 방장을 이어받은 친구: 자기 저장이 이 방보다 앞서 있으면 이어하기 지점은 건드리지 않는다
+            bool keepOwn = HostMigration.TookOver && d.chapter > (cleared ? Chapter + 1 : Chapter);
+            if (HostMigration.TookOver) for (int c = 1; c < Chapter && c <= ChapterCount; c++) d.clearedMask |= 1 << c;
+            if (keepOwn) { if (cleared) d.clearedMask |= 1 << Chapter; }
+            else if (cleared)
             {
                 d.clearedMask |= 1 << Chapter;
                 d.chapter = Mathf.Min(Chapter + 1, ChapterCount); // 다음 챕터부터 이어하기

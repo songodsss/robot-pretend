@@ -133,6 +133,16 @@ namespace RobotPretend
             m_NextKnockout = GameClock.Now + 12f;
         }
 
+        /// <summary>서버: 방장을 이어받았다. 진행은 그대로 두고, 예전 방장만 알던 시계를 다시 맞춘다.</summary>
+        void ServerResumeTimers()
+        {
+            m_NamesSaid = 0;
+            while (m_NamesSaid < Names.Length && m_Progress.Value >= (m_NamesSaid + 1f) / (Names.Length + 1.5f)) m_NamesSaid++;
+            if (m_NamesSaid == Names.Length && !BroadcastDone) m_NameAsk.Value = true;
+            m_NameAskAt = m_AwakeAt = Time.time;
+            m_NextKnockout = GameClock.Now + 12f;
+        }
+
         bool InRoom(Vector3 p)
         {
             Vector3 d = p - roomCenter;
@@ -145,7 +155,9 @@ namespace RobotPretend
             for (int i = 0; i < relays.Length; i++)
             {
                 if (relays[i] == null) continue;
-                Vector3 d = relays[i].position - pos; d.y = 0f;
+                Vector3 d = relays[i].position - pos;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= useRange && RobotPlayer.LooksAt(relays[i].position)) return i;
             }
             return -1;
@@ -193,7 +205,9 @@ namespace RobotPretend
         public void ServerHeardKnock(Vector3 pos)
         {
             if (!IsServer || !Active || !BroadcastDone || m_Awake.Value || u01 == null) return;
-            Vector3 d = u01.transform.position - pos; d.y = 0f;
+            Vector3 d = u01.transform.position - pos;
+            if (Mathf.Abs(d.y) > 3f) return; // 다른 층
+            d.y = 0f;
             if (d.magnitude > knockRange) return;
             m_Awake.Value = true;
             m_AwakeAt = Time.time;
@@ -212,7 +226,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying) { if (HostMigration.KeepProgress) ServerResumeTimers(); else ServerReset(); }
             m_WasPlaying = playing;
             // 공장 문: 맡은 사람이 자리를 비워도 막히지 않게 20초 뒤에는 저절로 풀린다
             if (playing && m_Awake.Value && !m_DoorOpen.Value && Time.time - m_AwakeAt > 20f) ServerOpenDoor();

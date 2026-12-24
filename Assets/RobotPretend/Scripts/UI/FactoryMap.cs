@@ -53,6 +53,14 @@ namespace RobotPretend
                 if (int.TryParse(f, out var n)) m_Floors.Add(n);
         }
 
+        /// <summary>새 게임: 가 본 방과 층을 잊는다.</summary>
+        public static void ForgetVisited()
+        {
+            PlayerPrefs.DeleteKey(PrefKey);
+            PlayerPrefs.DeleteKey(FloorKey);
+            if (s_Inst != null) { s_Inst.m_Visited.Clear(); s_Inst.m_Floors.Clear(); }
+        }
+
         void Scan()
         {
             m_Rooms.Clear();

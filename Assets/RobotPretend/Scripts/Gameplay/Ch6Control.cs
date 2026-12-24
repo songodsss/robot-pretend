@@ -113,7 +113,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying && !HostMigration.KeepProgress) ServerReset();
             m_WasPlaying = playing;
             if (!playing) return;
             ServerGate();

@@ -80,7 +80,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying && !HostMigration.KeepProgress) ServerReset();
             m_WasPlaying = playing;
             if (!playing || m_SealOpen.Value) return;
 
@@ -89,7 +89,9 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
             {
                 if (p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsSeen || authZone == null) continue;
-                Vector3 d = p.transform.position - authZone.position; d.y = 0f;
+                Vector3 d = p.transform.position - authZone.position;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= authRadius) { someone = true; break; }
             }
             if (!someone) { if (m_AuthStart.Value >= 0) m_AuthStart.Value = -1; return; }

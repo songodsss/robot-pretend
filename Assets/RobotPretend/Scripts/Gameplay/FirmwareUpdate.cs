@@ -21,7 +21,7 @@ namespace RobotPretend
         public float maxInterval = 90f;
         public float warningSeconds = 3f;
         public float frozenSeconds = 8f;
-        [Tooltip("켜면 12분 시간표(4:00, 약 10:30)에 맞춰 업데이트한다. 끄면 예전처럼 무작위 간격.")]
+        [Tooltip("켜면 12분 시간표(WorkSchedule의 펌웨어 칸)에 맞춰 업데이트한다. 끄면 예전처럼 무작위 간격.")]
         public bool followSchedule = true;
         int m_FiredMask;
         int m_FiredCycle = -1;
@@ -82,6 +82,15 @@ namespace RobotPretend
             {
                 if (CurrentPhase != Phase.Idle) SetPhase(Phase.Idle, 0f);
                 return;
+            }
+
+            // 방장을 이어받았다: 이번 사이클에 이미 한 업데이트를 또 하지 않는다
+            if (HostMigration.KeepProgress && director != null)
+            {
+                m_FiredCycle = director.CycleIndex;
+                m_FiredMask = 0;
+                for (int w = 0; w < 2; w++)
+                    if (director.CycleElapsed >= WorkSchedule.FirmwareSecond(w, director.CycleIndex) - warningSeconds) m_FiredMask |= 1 << w;
             }
 
             double now = GameClock.Now;

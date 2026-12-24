@@ -72,6 +72,7 @@ namespace RobotPretend
             PlayerMemories.ServerTick();
             int ch = ChapterDirector.Current;
             if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; }
+            if (HostMigration.KeepProgress) s_LastBlock = d.CurrentBlock; // 방장을 이어받았다: 이미 나온 인사를 또 하지 않는다
 
             // 가동 시작 벨마다 오르도의 인사 (쫓기는 3막에는 없다)
             var block = d.CurrentBlock;

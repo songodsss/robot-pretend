@@ -26,7 +26,8 @@ namespace RobotPretend
 
         float m_TotalTime;
         float[] m_SegStart;
-        double m_FrozenAt = -1;
+        double m_Shown = -1, m_LastNow;   // 지금 보여 주는 시각 (멈춰 있던 만큼 늦다가 서서히 따라잡는다)
+        const float CatchUp = 1.75f;
         AudioSource m_Hum;
 
         public override Transform EyeTransform => eye != null ? eye : transform;
@@ -65,9 +66,13 @@ namespace RobotPretend
         {
             if (m_SegStart == null) return;
             bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
-            if (frozen && m_FrozenAt < 0) m_FrozenAt = GameClock.Now;
-            if (!frozen) m_FrozenAt = -1;
-            double now = m_FrozenAt >= 0 ? m_FrozenAt : GameClock.Now;
+            // 멈췄다가 풀리면 순간이동하지 않고, 조금 빨리 날아서 원래 자리(모든 컴퓨터가 같은 시계)를 따라잡는다
+            double clock = GameClock.Now;
+            double step = System.Math.Max(0.0, clock - m_LastNow);
+            m_LastNow = clock;
+            if (m_Shown < 0 || m_Shown > clock || clock - m_Shown > 30.0) m_Shown = clock;
+            else if (!frozen) m_Shown = System.Math.Min(clock, m_Shown + step * CatchUp);
+            double now = m_Shown;
 
             float t = Mathf.Repeat((float)now + phaseOffset, m_TotalTime);
             int i = 0;

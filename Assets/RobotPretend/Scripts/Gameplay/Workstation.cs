@@ -25,7 +25,9 @@ namespace RobotPretend
         {
             foreach (var w in All)
             {
-                Vector3 d = w.StandPosition - pos; d.y = 0f;
+                Vector3 d = w.StandPosition - pos;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= w.radius) return w;
             }
             return null;
@@ -36,7 +38,9 @@ namespace RobotPretend
         {
             foreach (var w in All)
             {
-                Vector3 d = w.StandPosition - who.transform.position; d.y = 0f;
+                Vector3 d = w.StandPosition - who.transform.position;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= w.radius && who.IsFacing(w.transform.position)) return w;
             }
             return null;

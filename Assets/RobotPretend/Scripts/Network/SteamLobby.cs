@@ -284,9 +284,39 @@ namespace RobotPretend
             // 내가 손님인데 방장과 끊겼으면 로비에서도 나온다
             if (!nm.IsServer && clientId == nm.LocalClientId)
             {
+                if (HostMigration.OnLostHost()) return; // 로비에 남아 있어야 다음 방장을 찾을 수 있다
                 LeaveLobby();
                 if (UsingSteam) Status = "친구의 방과 연결이 끊겼어요.";
             }
+        }
+
+        // ---- 방장 이어받기 (HostMigration) ----
+
+        /// <summary>방장이 나간 뒤 이 로비에서 내가 할 일. Steam이 로비 주인을 남은 사람에게 저절로 넘긴다.</summary>
+        public MigrationRole NextRole()
+        {
+            if (!IsReady || !InLobby || !m_Lobby.IsValid()) return MigrationRole.None;
+            CSteamID owner = SteamMatchmaking.GetLobbyOwner(m_Lobby);
+            if (!owner.IsValid()) return MigrationRole.Wait;
+            if (owner == SteamUser.GetSteamID()) return MigrationRole.Host;
+            // 새 주인은 방을 다 연 뒤에 rp_host를 자기 번호로 바꾼다
+            return ulong.TryParse(SteamMatchmaking.GetLobbyData(m_Lobby, "rp_host"), out ulong h) && h == owner.m_SteamID ? MigrationRole.Join : MigrationRole.Wait;
+        }
+
+        /// <summary>새 방장: 방을 다 열었다. 친구들이 나에게 접속하게 한다.</summary>
+        public void AnnounceAsHost()
+        {
+            if (!IsReady || !InLobby) return;
+            SteamMatchmaking.SetLobbyData(m_Lobby, "rp_host", SteamUser.GetSteamID().m_SteamID.ToString());
+        }
+
+        /// <summary>지금 로비 주인에게 접속한다.</summary>
+        public bool ConnectToOwner(NetworkManager nm)
+        {
+            if (!IsReady || !InLobby) return false;
+            UseSteamTransport(nm);
+            m_SteamTransport.ConnectToSteamID = SteamMatchmaking.GetLobbyOwner(m_Lobby).m_SteamID;
+            return nm.StartClient();
         }
 
         void LeaveLobby()
@@ -305,7 +335,13 @@ namespace RobotPretend
         }
 #else
         public void OnSessionEnded() { UsingSteam = false; }
+        public MigrationRole NextRole() => MigrationRole.None;
+        public void AnnounceAsHost() { }
+        public bool ConnectToOwner(NetworkManager nm) => false;
 #endif
+
+        /// <summary>None = 로비가 없다, Wait = 아직 정해지는 중, Host = 내가 새 방장, Join = 새 방장에게 접속.</summary>
+        public enum MigrationRole { None, Wait, Host, Join }
 
         /// <summary>로비를 만드는 중인가 (메뉴에 "잠깐만요" 표시용).</summary>
         public bool IsBusy

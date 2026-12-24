@@ -36,7 +36,7 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             var nm = NetworkManager.Singleton;
             bool resultScreen = director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby;
-            if (resultScreen && nm != null && nm.IsHost)
+            if (resultScreen && !director.AutoContinues && nm != null && nm.IsHost)
             {
                 if (GameInput.RestartPressed) director.RestartRpc();
                 else if (GameInput.ReturnToBasePressed) director.ReturnToLobbyRpc();
@@ -282,7 +282,7 @@ namespace RobotPretend
             else if (someoneBrainwashed && !local.IsBrainwashed)
                 Banner(w, 0, sus != null && sus.KeyCharged
                     ? "동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요"
-                    : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
+                    : Ch8Raid.HideoutLost ? "동료가 재세뇌됐어요!\n녹음기부터 충전기에서 충전하세요" : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
             {
                 var cellLine = HoldingCell.Instance;
@@ -348,7 +348,8 @@ namespace RobotPretend
             if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
 
             // ---- 결과 ----
-            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
+            bool clearCard = director != null && director.AutoContinues && Time.time - m_ClearShownAt < ClearSeconds; // 챕터 완료 카드가 떠 있는 동안은 겹치지 않게
+            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby && !clearCard)
             {
                 bool win = director.CurrentState == ChapterDirector.State.Escaped;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
@@ -356,7 +357,7 @@ namespace RobotPretend
                     win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
                 var nm = NetworkManager.Singleton;
                 string sub = win && director.AutoContinues
-                    ? "저장됐어요 · 다음 구역으로 이어서 갑니다..."
+                    ? director.Chapter == 3 ? "저장됐어요 · 동료가 영상을 다 보면 이어서 갑니다..." : "저장됐어요 · 다음 구역으로 이어서 갑니다..."
                     : nm != null && nm.IsHost ? "[R] 다시 하기   [B] 숨은 기지로" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
@@ -680,6 +681,7 @@ namespace RobotPretend
             "방송탑 꼭대기에서 열쇠 목소리 방송 지키기",
         };
         float m_ClearShownAt = -100f;
+        const float ClearSeconds = 7f;
         int m_ClearChapter;
         bool m_WasEscaped;
 
@@ -691,7 +693,7 @@ namespace RobotPretend
             int ch = m_ClearChapter;
             if (ch < 1 || ch >= ChapterDirector.ChapterCount) return; // 마지막 챕터는 엔딩 컷신이 맡는다
             float t = Time.time - m_ClearShownAt;
-            const float Show = 7f;
+            const float Show = ClearSeconds;
             if (t < 0f || t > Show) return;
             float a = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((Show - t) / 0.8f);
 
