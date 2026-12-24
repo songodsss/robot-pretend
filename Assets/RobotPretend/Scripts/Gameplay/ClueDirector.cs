@@ -57,7 +57,7 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         // 이 컴퓨터에서 재생할 자막 줄
-        struct Line { public string speaker; public string text; public float seconds; }
+        struct Line { public string speaker; public string text; public float seconds; public string voice; }
         readonly Queue<Line> m_Lines = new Queue<Line>();
         Line m_Current;
         float m_CurrentUntil;
@@ -208,7 +208,7 @@ namespace RobotPretend
             m_ToastUntil = Time.time + 5f;
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
-            if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; }
+            if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; VoiceFiles.StopMemory(); }
             // 맨 앞의 괄호 설명 줄은 목소리 파일에 없다: 이름 없이 보여 주고, 그만큼 목소리를 늦춘다
             float voiceDelay = 0f;
             bool lead = true;
@@ -247,6 +247,7 @@ namespace RobotPretend
             {
                 m_Current = m_Lines.Dequeue();
                 m_CurrentUntil = Time.time + m_Current.seconds;
+                if (m_Current.voice != null) VoiceFiles.PlayMemory(m_Current.voice);
             }
 
             if (!IsSpawned) return;
@@ -387,7 +388,8 @@ namespace RobotPretend
         void SayRpc(string voiceId, string speaker, string joined, float secondsPerLine)
         {
             var lines = joined.Split('\n');
-            ReplayLocally(speaker, lines, secondsPerLine, true, string.IsNullOrEmpty(voiceId) ? null : voiceId);
+            bool noFile = string.IsNullOrEmpty(voiceId);
+            ReplayLocally(speaker, lines, secondsPerLine, true, noFile ? null : voiceId, noFile ? PlayerMemories.SharedVoiceKeys(lines) : null);
         }
 
         /// <summary>아무 컴퓨터: 내 기억을 무전기로 모두에게 (서버를 거쳐).</summary>
@@ -407,9 +409,11 @@ namespace RobotPretend
         void SceneRpc(int id) => PlayerMemories.PlayScene(id);
 
         /// <summary>단서 수첩에서 "다시 듣기": 이 컴퓨터에서만 자막을 다시 띄운다.</summary>
-        public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null)
+        /// <param name="voiceKeys">줄마다 따로 있는 목소리 (플레이어 네 사람의 기억). lines.txt에서 찾는 글이고, 목소리가 없는 줄은 자막만 나온다.</param>
+        public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null, string[] voiceKeys = null)
         {
             m_Lines.Clear();
+            VoiceFiles.StopMemory();
             m_CurrentUntil = 0f;
             float voiceDelay = 0f; // 맨 앞의 괄호 설명 줄만큼 (PlayLocally와 같다)
             bool lead = VoiceFiles.Find(voiceId) != null;
@@ -419,7 +423,9 @@ namespace RobotPretend
                     bool narr = lead && lines[i].StartsWith("(") && !lines[i].StartsWith("(톡");
                     float seconds = narr ? secondsPerLine : VoiceFiles.LineSeconds(voiceId, i, lines.Length, secondsPerLine);
                     if (narr) voiceDelay += seconds; else lead = false;
-                    m_Lines.Enqueue(new Line { speaker = narr ? "" : speaker, text = lines[i], seconds = seconds });
+                    string key = voiceKeys != null && i < voiceKeys.Length ? voiceKeys[i] : null;
+                    if (key != null) seconds = VoiceFiles.MemorySeconds(key, seconds);
+                    m_Lines.Enqueue(new Line { speaker = narr ? "" : speaker, text = lines[i], seconds = seconds, voice = key });
                 }
             VoiceFiles.Play(voiceId, true, voiceDelay);
             if (recorderSound) m_Audio.PlayOneShot(m_RecorderClip, AudioMix.S(0.6f));

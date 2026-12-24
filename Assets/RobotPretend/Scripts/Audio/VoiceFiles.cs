@@ -111,7 +111,7 @@ namespace RobotPretend
         static Dictionary<string, string> s_Lines;
         static AudioSource s_LineSource;
 
-        static AudioClip FindText(string koreanText)
+        static string IdOf(string koreanText)
         {
             if (string.IsNullOrEmpty(koreanText)) return null;
             if (s_Lines == null)
@@ -125,7 +125,13 @@ namespace RobotPretend
                         if (tab > 0 && row[0] != '#') s_Lines[row.Substring(tab + 1).Trim()] = row.Substring(0, tab);
                     }
             }
-            if (!s_Lines.TryGetValue(koreanText.Trim(), out var id)) return null;
+            return s_Lines.TryGetValue(koreanText.Trim(), out var id) ? id : null;
+        }
+
+        static AudioClip FindText(string koreanText)
+        {
+            string id = IdOf(koreanText);
+            if (id == null) return null;
             // 챕터 7 반전 뒤의 오르도는 기계음이 벗겨져 한서진 목소리에 가깝다 ({id}_late 파일이 있으면)
             int ch = ChapterDirector.Current;
             bool late = Ch7Control.TwistDone || (ch >= 8 && ch != ChapterDirector.TestChapter);
@@ -155,6 +161,47 @@ namespace RobotPretend
             s_LineSource.volume = AudioMix.Voice * (s_Source != null && s_Source.isPlaying ? 0.45f : 1f);
             s_LineSource.Play();
             return clip.length;
+        }
+
+        // ---- 플레이어 네 사람의 기억과 그날 밤 대화 (방송이나 음성 기록을 끊지 않게 따로) ----
+        static AudioSource s_MemorySource;
+
+        /// <summary>이 줄을 띄울 시간. 장면이 모든 컴퓨터에서 같이 끝나야 해서 한국어와 영어 중 긴 쪽에 맞춘다. 목소리가 없으면 fallback.</summary>
+        public static float MemorySeconds(string key, float fallback)
+        {
+            string id = IdOf(key);
+            if (id == null) return fallback;
+            float longest = Mathf.Max(LengthAt("Voice/" + id), LengthAt("Voice/en/" + id));
+            return longest > 0f ? Mathf.Max(fallback, longest + 0.4f) : fallback;
+        }
+
+        static float LengthAt(string path)
+        {
+            if (!s_Cache.TryGetValue(path, out var c)) s_Cache[path] = c = Resources.Load<AudioClip>(path);
+            return c != null ? c.length : 0f;
+        }
+
+        public static void PlayMemory(string key)
+        {
+            var clip = FindText(key);
+            if (clip == null) return;
+            if (s_MemorySource == null)
+            {
+                var go = new GameObject("VoiceMemoryPlayer");
+                Object.DontDestroyOnLoad(go);
+                s_MemorySource = go.AddComponent<AudioSource>();
+                s_MemorySource.playOnAwake = false;
+                s_MemorySource.spatialBlend = 0f;
+            }
+            s_MemorySource.Stop();
+            s_MemorySource.clip = clip;
+            s_MemorySource.volume = AudioMix.Voice;
+            s_MemorySource.Play();
+        }
+
+        public static void StopMemory()
+        {
+            if (s_MemorySource != null) s_MemorySource.Stop();
         }
 
         public static void StopText()

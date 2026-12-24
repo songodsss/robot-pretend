@@ -94,31 +94,31 @@ namespace RobotPretend
 
         static readonly Memory[] All =
         {
-            M(0, 2, "ch2_a_label", "사진 찍을 때 웃지 말랬는데 웃었다. 옆에서 선배가 웃겨서."),
-            M(0, 4, "ch4_f_confiscated", "이수연 선배 거다. 아침마다 커피를 두 잔 뽑아 왔다. 하나는 내 거."),
-            M(0, 5, "ch5_b_schedule", "어느 날 커피가 한 잔도 없었다. 선배는 나한테 유닛 번호를 물었다."),
-            M(0, 6, "ch6_a_checkpoint", "네 명이면 된다. 방은 내가 골랐다. 안에서 잠그면 아무도 못 연다고 했다."),
+            M(0, 2, "ch2_a_label", "웃지 말랬는데, 결국 웃었네. 옆에서 선배가 자꾸 웃기니까."),
+            M(0, 4, "ch4_f_confiscated", "이거, 이수연 선배 건데. 맨날 아침에 커피 두 잔씩 뽑아 왔었는데. 하나는 나 준다고."),
+            M(0, 5, "ch5_b_schedule", "그날은 커피가 한 잔도 없었어. 선배가 나한테 유닛 번호를 묻더라."),
+            M(0, 6, "ch6_a_checkpoint", "네 명이면 된다고 했어. 방도 내가 골랐고. 안에서 잠그면 아무도 못 연다고, 내가 그랬는데."),
 
-            M(1, 2, "ch2_a_label", "(사원증 옆에 방문증 반쪽이 있다.)", "금방 나올 거라고 했다. 차에 시동도 안 껐다."),
-            M(1, 3, "ch3_d_sky", "목이 저렇게 꺾이는 애를 안다. 별 보다가 맨날 넘어졌다."),
-            M(1, 4, "ch4_a_yard", "담 밑에 개구멍이 있다. 들어올 때 봐 뒀다. 둘이 나가려고."),
-            M(1, 6, "ch6_f_visitors", "(명부에 새 줄이 보인다. \"용무: 조립팀 직원 김도윤(동생) 만나러 옴.\" 이름 칸은 번져 있다.)", "10분만 달라고 했다. 도윤이는 끝까지 나를 유닛이라고 불렀다."),
+            M(1, 2, "ch2_a_label", "(사원증 옆에 방문증 반쪽이 있다.)", "금방 나올 줄 알았지. 차 시동도 안 끄고 왔는데."),
+            M(1, 3, "ch3_d_sky", "목이 저렇게 꺾이는 애, 나 아는데. 별 보다가 맨날 넘어졌어."),
+            M(1, 4, "ch4_a_yard", "담 밑에 개구멍 있어. 들어올 때 봐 뒀지. 둘이 나가려고."),
+            M(1, 6, "ch6_f_visitors", "(명부에 새 줄이 보인다. \"용무: 조립팀 직원 김도윤(동생) 만나러 옴.\" 이름 칸은 번져 있다.)", "10분만 달라고 했어. 근데 도윤이는, 끝까지 나를 유닛이라고 부르더라."),
 
-            M(2, 2, "ch2_a_label", "모자를 벗고 찍으라고 했다. 안 벗었다. 머리가 눌려서."),
-            M(2, 4, "ch4_f_confiscated", "이 이름표들, 내 글씨다."),
-            M(2, 5, "ch5_d_card", "열쇠가 하나 빈다. 내가 가져갔다. 처음으로 시킨 일을 안 했다."),
-            M(2, 6, "log6", "정호 선배 자리. 선배 이름표도 내가 걷었다. 웃으면서 주더라."),
-            new Memory { slot = 2, chapter = 7, anchor = "room:crawl_hideout", afterTwist = true, lines = new[] { "모퉁이를 돌자 빨간 불빛이 있었다. 나는 그 방으로 돌아간 적이 없다." } },
+            M(2, 2, "ch2_a_label", "모자 벗고 찍으라는데, 끝까지 안 벗었지. 머리가 눌려서."),
+            M(2, 4, "ch4_f_confiscated", "이 이름표들, 다 내 글씨잖아."),
+            M(2, 5, "ch5_d_card", "열쇠 하나가 비네. 그거, 내가 가져갔어. 시킨 일을 안 한 건 그때가 처음이야."),
+            M(2, 6, "log6", "박정호 선배 자리네. 선배 이름표도 내가 걷었는데. 웃으면서 주더라."),
+            new Memory { slot = 2, chapter = 7, anchor = "room:crawl_hideout", afterTwist = true, lines = new[] { "모퉁이를 도니까 빨간 불빛이 있었어. 나, 그 방으로 돌아간 적 없어." } },
 
-            M(3, 2, "ch2_a_label", "엄마가 한 장 더 뽑아 달라고 했다. 냉장고에 붙인다고."),
-            M(3, 3, "ch3_a_logbook", "Q, E, Q. 잊어버릴까 봐 작업대 밑에 적어 놨다."),
-            M(3, 5, "ch5_c_ordolog", "야간 근무 때마다 무전이 왔다. 신입, 밥은 먹었어? 그 목소리만 들리면 마음이 놓였다."),
-            M(3, 6, "ch6_a_checkpoint", "밖에서 그 목소리가 불렀다. 두드린다고 했는데, 안 두드렸다. 그래도 열었다. ...그 사람은 돌아온 적이 없다."),
+            M(3, 2, "ch2_a_label", "엄마가 한 장 더 뽑아 달랬는데. 냉장고에 붙인다고."),
+            M(3, 3, "ch3_a_logbook", "Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지."),
+            M(3, 5, "ch5_c_ordolog", "야간 근무 때마다 무전이 왔어. 신입, 밥은 먹었어? 그 목소리만 들리면 마음이 놓였는데."),
+            M(3, 6, "ch6_a_checkpoint", "밖에서 그 목소리가 불렀어. 두드린다고 했는데, 안 두드렸어. 그래도 내가 열었어. ...그 사람, 돌아온 적 없는데."),
 
             // 챕터 3, 캣워크에 처음 올라섰을 때 (네 사람 모두 저마다). 저장 비트가 밀리지 않게 맨 뒤에 둔다.
             Call(0), Call(1), Call(2), Call(3),
             // 챕터 6 음성 기록 #6 앞, 정유진만 (자막만). 저장 비트 때문에 맨 뒤.
-            new Memory { slot = 0, chapter = 6, anchor = "log6", quiet = true, lines = new[] { "이 목소리, 안다. 선배 옆자리에 앉던 사람이다." } },
+            new Memory { slot = 0, chapter = 6, anchor = "log6", quiet = true, lines = new[] { "이 목소리, 아는데. 선배 옆자리에 앉던 사람이잖아." } },
         };
 
         static Memory Call(int slot) => new Memory { slot = slot, chapter = 3, anchor = "room:catwalk", lines = new[] { "(아래에서 누가 부르는 소리가 겹쳐 들린다.)", "누군가 · (지직) 씨, 퇴근 안 해요?", "내 목소리 · ...나를 불렀어. 분명히." } };
@@ -147,22 +147,71 @@ namespace RobotPretend
             return o;
         }
 
-        /// <summary>챕터 7 기억 재생: 네 사람의 기억을 U-07, 11, 15, 19 순서로 (한 사람 20초쯤).</summary>
+        // ---------------- 목소리 (Resources/Voice/lines.txt) ----------------
+
+        /// <summary>그 줄의 목소리를 찾는 글. "내 목소리 · ..."는 네 사람이 같은 말을 하니까 "U-07 · ..."처럼 번호를 붙인다. 괄호 설명은 null.</summary>
+        static string VoiceKey(string line, int slot)
+        {
+            const string mine = "내 목소리 · ";
+            if (string.IsNullOrEmpty(line) || line.StartsWith("(") || slot < 0 || slot >= Units.Length) return null;
+            return line.StartsWith(mine) ? $"{Units[slot]} · {line.Substring(mine.Length)}" : line;
+        }
+
+        static string[] VoiceKeys(IList<string> lines, int slot)
+        {
+            var keys = new string[lines.Count];
+            for (int i = 0; i < keys.Length; i++) keys[i] = VoiceKey(lines[i], slot);
+            return keys;
+        }
+
+        /// <summary>무전기로 받은 기억: 글을 보고 누구 기억인지 알아낸다. 기억이 아니면 null (자막만).</summary>
+        public static string[] SharedVoiceKeys(string[] lines)
+        {
+            if (lines == null) return null;
+            foreach (var m in All)
+                if (System.Array.IndexOf(lines, m.lines[m.lines.Length - 1]) >= 0 && !m.anchor.StartsWith("room:catwalk"))
+                    return VoiceKeys(lines, m.slot);
+            return null;
+        }
+
+        /// <summary>목소리 길이까지 넣은 자막 시간의 합 (ClueDirector.ReplayLocally와 같은 계산).</summary>
+        static float TotalSeconds(string[] keys, float perLine)
+        {
+            float t = 0f;
+            foreach (var k in keys) t += VoiceFiles.MemorySeconds(k, perLine);
+            return t;
+        }
+
+        /// <summary>챕터 7 기억 재생: 네 사람의 기억을 U-07, 11, 15, 19 순서로 (한 사람 20초쯤, 목소리가 길면 더).</summary>
         const float ReelPerSlot = 20f;
-        static string[] ReelLines(out float perLine)
+        static string[] ReelLines(out float perLine, out string[] keys)
         {
             var list = new List<string> { "(케이블 네 개가 깨움 장치에 꽂힌다. 화면이 하나로 이어진다.)" };
+            var voice = new List<string> { null };
             for (int slot = 0; slot < 4; slot++)
             {
                 list.Add($"깨움 장치 · 기억 재생. {Units[slot]}, {NameOf(slot)}.");
+                voice.Add(null);
                 foreach (var m in All)
                     if (m.slot == slot && !m.afterTwist && !m.quiet && m.chapter >= 2 && m.chapter <= 6)
-                        foreach (var l in m.lines) list.Add($"{NameOf(slot)} · {l}");
+                        foreach (var l in m.lines) { list.Add($"{NameOf(slot)} · {l}"); voice.Add(VoiceKey(l, slot)); }
             }
             perLine = (ReelPerSlot * 4f + 4f) / list.Count;
+            keys = voice.ToArray();
             return list.ToArray();
         }
-        const int NightVoiceLine = 5;
+
+        /// <summary>그날 밤 대화의 목소리: 이름은 플레이어가 정하니까 번호로 찾는다.</summary>
+        static string[] NightKeys()
+        {
+            var keys = new string[Night.Length];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                int dot = Night[i].IndexOf(" · ");
+                if (Night[i][0] == '{' && dot > 0) keys[i] = Units[Night[i][1] - '0'] + Night[i].Substring(dot);
+            }
+            return keys;
+        }
         const float NightLineSeconds = 4.2f;
 
         // ---------------- 누가 어느 자리를 맡았나 ----------------
@@ -233,10 +282,10 @@ namespace RobotPretend
             if (inside >= humans || Time.time - s_FirstInHideout > 20f)
             {
                 // 먼저 네 사람의 기억을 차례로, 끝나면 그날 밤 장면
-                ReelLines(out float per);
+                ReelLines(out float per, out var reelKeys);
                 s_ReelOn = true;
                 s_SkipVotes.Clear();
-                s_ReelEndAt = Time.time + per * ReelLines(out _).Length + 0.5f;
+                s_ReelEndAt = Time.time + TotalSeconds(reelKeys, per) + 0.5f;
                 ClueDirector.Instance.ServerScene(2);
             }
         }
@@ -248,38 +297,41 @@ namespace RobotPretend
             if (id == 2)
             {
                 Runner.Instance.Flash();
-                var reel = ReelLines(out float per);
-                Runner.Instance.BeginReel(per * reel.Length);
+                var reel = ReelLines(out float per, out var keys);
+                Runner.Instance.BeginReel(TotalSeconds(keys, per));
+                float at = VoiceFiles.MemorySeconds(keys[0], per);
                 // 자막과 같은 순서로 그 사람의 그 챕터 기억 그림
                 var shots = new List<(string[] keys, float start, float dur)>();
                 int li = 1;
                 for (int slot = 0; slot < 4; slot++)
                 {
-                    li++; // "기억 재생. U-xx" 줄
+                    at += VoiceFiles.MemorySeconds(keys[li++], per); // "기억 재생. U-xx" 줄
                     foreach (var m in All)
                         if (m.slot == slot && !m.afterTwist && !m.quiet && m.chapter >= 2 && m.chapter <= 6)
                         {
-                            shots.Add((MemoryVisual.MemoryKeys(slot, m.chapter), li * per, m.lines.Length * per));
-                            li += m.lines.Length;
+                            float dur = 0f;
+                            for (int n = 0; n < m.lines.Length; n++) dur += VoiceFiles.MemorySeconds(keys[li++], per);
+                            shots.Add((MemoryVisual.MemoryKeys(slot, m.chapter), at, dur));
+                            at += dur;
                         }
                 }
                 MemoryVisual.Schedule(shots);
-                ClueDirector.Instance.ReplayLocally("기억 재생", reel, per, false);
+                ClueDirector.Instance.ReplayLocally("기억 재생", reel, per, false, null, keys);
                 return;
             }
             if (id != 1) return;
             Runner.Instance.EndReel();
             Runner.Instance.Flash();
             // 그날 밤 영상 세 개를 자막 길이에 나눠서 (영상이 없으면 첫 장면 사진, 그것도 없으면 자막만)
-            float total = NightLines().Length * NightLineSeconds, third = total / 3f;
+            var nightKeys = NightKeys();
+            float total = TotalSeconds(nightKeys, NightLineSeconds), third = total / 3f;
             MemoryVisual.Schedule(new List<(string[] keys, float start, float dur)>
             {
                 (new[] { "night_1", "night_1_start" }, 0f, third),
                 (new[] { "night_2", "night_2_start" }, third, third),
                 (new[] { "night_3", "night_3_start" }, third * 2f, third),
             });
-            ClueDirector.Instance.ReplayLocally("그날 밤", NightLines(), NightLineSeconds, false);
-            StoryLines.Runner.Instance.After(NightVoiceLine * NightLineSeconds + 0.2f, () => VoiceFiles.Play("ch7_night_voice"));
+            ClueDirector.Instance.ReplayLocally("그날 밤", NightLines(), NightLineSeconds, false, null, nightKeys);
         }
 
         // ---------------- 이 컴퓨터: 기억 떠올리기, 녹음기, 무전기 ----------------
@@ -348,9 +400,10 @@ namespace RobotPretend
                 m_NameMemory = memoryIndex;
                 Flash();
                 var intro = fromBox ? BoxIntro(me.Slot) : new[] { "(사원증 발급 창구. 기억이 다시 떠오른다.)", "내 목소리 · 내 이름은..." };
+                var introKeys = VoiceKeys(intro, me.Slot);
                 m_BusyUntil = Time.time + 9999f;
-                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("기억", intro, CardLine, false);
-                StoryLines.Runner.Instance.After(intro.Length * CardLine + 0.3f, () =>
+                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally("기억", intro, CardLine, false, null, introKeys);
+                StoryLines.Runner.Instance.After(TotalSeconds(introKeys, CardLine) + 0.3f, () =>
                 {
                     NamingOpen = true;
                     m_Typed = PlayerPrefs.GetString("my_name", "");
@@ -429,8 +482,9 @@ namespace RobotPretend
                 if (ClueDirector.Instance != null) ClueDirector.Instance.SendMyName(name);
                 var after = new List<string> { $"창구 직원 · 다 됐습니다. {name} 씨. 환영합니다.", "내 목소리 · ...맞아. 그 이름이었어." };
                 if (m_NameMemory >= 0) foreach (var l in All[m_NameMemory].lines) after.Add(l);
-                m_BusyUntil = Time.time + after.Count * 4f + 1f;
-                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally($"기억 · {name}", after.ToArray(), 4f, false);
+                var afterKeys = VoiceKeys(after, slot);
+                m_BusyUntil = Time.time + TotalSeconds(afterKeys, 4f) + 1f;
+                if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally($"기억 · {name}", after.ToArray(), 4f, false, null, afterKeys);
             }
 
             Vector3? AnchorPos(Memory m)
@@ -498,17 +552,19 @@ namespace RobotPretend
                         // 사원증 기억(끊김) + 내 사진 기억
                         var l2 = new List<string>(CardIntro(me.Slot));
                         l2.AddRange(m.lines);
-                        m_BusyUntil = Time.time + l2.Count * 3.8f + 1.5f;
+                        var keys2 = VoiceKeys(l2, me.Slot);
+                        m_BusyUntil = Time.time + TotalSeconds(keys2, 3.8f) + 1.5f;
                         Flash();
                         MemoryVisual.Show(MemoryVisual.MemoryKeys(me.Slot, 2), 5f); // 그림은 짧게, 자막은 끝까지
-                        ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false);
+                        ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false, null, keys2);
                         continue;
                     }
-                    m_BusyUntil = Time.time + m.lines.Length * 4f + 1.5f;
+                    var keys = VoiceKeys(m.lines, m.slot);
+                    m_BusyUntil = Time.time + TotalSeconds(keys, 4f) + 1.5f;
                     if (mine) Flash();
                     if (!m.quiet) MemoryVisual.Show(MemoryVisual.MemoryKeys(m.slot, m.chapter), Mathf.Clamp(m.lines.Length * 4f, 4f, 6f)); // 플레이 중엔 4~6초, 자막은 끝까지
                     if (ClueDirector.Instance != null)
-                        ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine);
+                        ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine, null, keys);
                 }
             }
 
@@ -575,7 +631,7 @@ namespace RobotPretend
                 m_NearRadio = true;
                 if (GameInput.InteractPressed && Time.time >= m_BusyUntil && ClueDirector.Instance != null)
                 {
-                    m_BusyUntil = Time.time + lines.Count * 4f + 1f;
+                    m_BusyUntil = Time.time + TotalSeconds(VoiceKeys(lines, me.Slot), 4f) + 1f;
                     ClueDirector.Instance.Share($"무전기 · {TeamName(me.Slot) ?? Units[me.Slot]}의 기억", lines.ToArray());
                 }
             }
