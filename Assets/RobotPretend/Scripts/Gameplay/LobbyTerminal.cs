@@ -34,7 +34,7 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             if (director == null || !director.IsSpawned || !director.IsInLobby) return null;
             foreach (var t in s_All)
-                if (Vector3.Distance(t.transform.position, pos) <= t.range) return t;
+                if (Vector3.Distance(t.transform.position, pos) <= t.range && RobotPlayer.LooksAt(t.transform.position)) return t;
             return null;
         }
 

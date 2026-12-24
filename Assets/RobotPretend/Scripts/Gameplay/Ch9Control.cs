@@ -95,7 +95,7 @@ namespace RobotPretend
             {
                 if (consoles[i] == null) continue;
                 Vector3 d = consoles[i].position - pos; d.y *= 0.5f;
-                if (d.magnitude <= useRange) return i;
+                if (d.magnitude <= useRange && RobotPlayer.LooksAt(consoles[i].position)) return i;
             }
             return -1;
         }

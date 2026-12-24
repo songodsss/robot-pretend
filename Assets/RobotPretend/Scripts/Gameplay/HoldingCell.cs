@@ -59,7 +59,7 @@ namespace RobotPretend
         {
             if (panel == null) return false;
             Vector3 d = panel.position - pos; d.y = 0f;
-            return d.magnitude <= panelRange;
+            return d.magnitude <= panelRange && RobotPlayer.LooksAt(panel.position);
         }
 
         public static bool AnyoneDetained()

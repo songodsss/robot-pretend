@@ -26,7 +26,7 @@ namespace RobotPretend
         public GameObject keyInsertedVisual;
 
         public bool NeedsKey => keyReader != null;
-        public bool IsNearReader(Vector3 pos) => keyReader != null && Vector3.Distance(pos, keyReader.position) < 2.2f;
+        public bool IsNearReader(Vector3 pos) => keyReader != null && Vector3.Distance(pos, keyReader.position) < 2.2f && RobotPlayer.LooksAt(keyReader.position);
 
         public static ChapterGate ReaderNear(Vector3 pos)
         {

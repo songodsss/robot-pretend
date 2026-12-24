@@ -138,9 +138,12 @@ namespace RobotPretend
             if (!ChapterDirector.Fugitive)
             {
                 string room = WorkAssignment.Mine;
+                // 튜토리얼에서 표시를 찾아볼 때는 거울 앞에서도 작업대가 보이게 멀리까지
+                var tut = TutorialDirector.Instance;
+                float benchRange = tut != null && tut.CurrentStep == TutorialDirector.Step.Vision ? Range : 6f;
                 foreach (var w in Workstation.All)
                 {
-                    if (w == null || (w.transform.position - eye).sqrMagnitude > 36f) continue;
+                    if (w == null || (w.transform.position - eye).sqrMagnitude > benchRange * benchRange) continue;
                     bool ok = room == null || WorkAssignment.InAssigned(room, w.transform.position);
                     Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), "작업대", ok ? null : "배정 구역 아님", ok);
                 }

@@ -388,7 +388,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 정찰: 조립홀 서쪽 끝 비상 정지 레버 찾기 (경비 로봇 순찰길)	Scout: find the emergency stop lever at the west end of the Assembly Hall (on the guard's route)
 정찰: 충전 숙소 북동쪽 구석 사물함 찾기	Scout: find the lockers in the northeast corner of the Charging Dorm
 작업 효율 우수. 충전 시간을 앞당깁니다.	Excellent work efficiency. Charging Time will begin early.
-배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대 앞에서 Q→E→Q)	Finish your quota at your assigned workbench (half was done before you woke · Q→E→Q at the bench)
+배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)	Finish your quota at your assigned workbench (half was done before you woke · face the bench and press the keys shown)
 펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)	Hold still when a Firmware Update comes (hands off when the screen turns blue)
 로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)	When a robot talks to you, answer like a robot (number keys 1~3)
 버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)	Watch a robot with a habit for 3 s (humming, tapping its fingers...)
@@ -594,7 +594,7 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 배정된 작업대로 걸어가세요	Walk to your assigned workbench
 가는 길에 주변을 훑어볼 수 있어요	You can look around on the way
 조립 블록 1	Assembly Block 1
-작업대에서 Q→E→Q	Q→E→Q at the workbench
+작업대를 보고 화면에 뜬 키 순서대로	Face the workbench and press the keys shown
 카메라가 고개를 돌리는 틈에 탐색	Explore while the cameras look away
 운반 교대	Delivery Round
 걸어 다녀도 되는 시간	Walking around is allowed
@@ -1600,7 +1600,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
 조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
-작업대로 돌아가 [Q] [E] [Q] ({0}/2)	Back to your workbench: [Q] [E] [Q] ({0}/2)
+작업대를 보고 [Q] [E] [Q] ({0}/2)	Face your workbench: [Q] [E] [Q] ({0}/2)
 바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요	Fan of light on the floor = what a camera sees\nRunning inside it raises Suspicion
 경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요	Guard robots check nearby robots\nAt full Suspicion you get dragged away
 [Q] [E] 작업	[Q] [E] Work
@@ -1647,7 +1647,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 경비가 쫓아와요! 시야에서 벗어나세요	A guard is chasing you! Get out of its sight
 경비가 누군가를 쫓고 있어요	A guard is chasing someone
 경비 로봇 충전 중 · 약 {0}초	Guard robot charging · about {0} s
-[Q] [E] [Q] 조이기	[Q] [E] [Q] Tighten
+{0} 조이기	{0} Tighten
 [R] 다시 하기   [B] 숨은 기지로	[R] Retry   [B] To the hideout
 화면을 클릭하면 시작해요	Click the screen to start
 [H] 조작법	[H] Controls

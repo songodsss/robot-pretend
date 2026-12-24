@@ -316,7 +316,7 @@ namespace RobotPretend
             int role = me != null ? RoleOf(me) : 0;
             var items = new (int bit, string text)[]
             {
-                (TrainQuota, "배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대 앞에서 Q→E→Q)"),
+                (TrainQuota, "배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)"),
                 (TrainFirmware, "펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)"),
                 (TrainTalk, "로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)"),
                 (TrainHabit, "버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)"),
@@ -422,7 +422,7 @@ namespace RobotPretend
 
         // ---------------- 상호작용 ----------------
 
-        bool Near(Transform t, Vector3 p) => t != null && (t.position - p).sqrMagnitude < range * range && Mathf.Abs(t.position.y - p.y) < 2.2f;
+        bool Near(Transform t, Vector3 p) => t != null && (t.position - p).sqrMagnitude < range * range && Mathf.Abs(t.position.y - p.y) < 2.2f && RobotPlayer.LooksAt(t.position);
         static int Ch => ChapterDirector.Current;
 
         public string GetHint(RobotPlayer me)

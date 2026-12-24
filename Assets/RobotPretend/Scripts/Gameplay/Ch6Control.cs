@@ -162,7 +162,7 @@ namespace RobotPretend
         {
             if (vaultPanel == null) return false;
             Vector3 d = vaultPanel.position - pos; d.y *= 0.5f;
-            return d.magnitude <= useRange;
+            return d.magnitude <= useRange && RobotPlayer.LooksAt(vaultPanel.position);
         }
 
         RobotPlayer PlayerById(ulong id)

@@ -187,7 +187,7 @@ namespace RobotPretend
         {
             if (t == null) return false;
             Vector3 d = t.position - pos; d.y *= 0.5f;
-            return d.magnitude <= useRange;
+            return d.magnitude <= useRange && RobotPlayer.LooksAt(t.position);
         }
 
         public string GetHint(RobotPlayer me)

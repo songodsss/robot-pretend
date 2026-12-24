@@ -187,10 +187,10 @@ namespace RobotPretend
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 182));
             if (sus != null && director != null && director.IsPlaying && !inTutorial && !ChapterDirector.Fugitive)
             {
-                // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 Q→E→Q 한 번 = 1개)
+                // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 작업 동작 한 번 = 1개)
                 ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
-                string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.workQuota} 완료</color>"
-                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>";
+                string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.Quota} 완료</color>"
+                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.Quota}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>";
                 Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
             }
             Label(new Rect(bx, by, 400, 30), $"나: {local.TeamName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
@@ -318,7 +318,7 @@ namespace RobotPretend
             int workStep = -1;
             if (local.NextWorkKey != '\0')
             {
-                hint = (hint != null ? hint + "\n" : "") + "[Q] [E] [Q] 조이기";
+                hint = (hint != null ? hint + "\n" : "") + $"{local.WorkKeysText} 조이기";
                 workStep = local.WorkStep;
             }
             if (local.Has(RobotPlayer.Flag.Charging)) hint = "<color=#66eeff>충전 중...</color>" + (hint != null ? "\n" + hint : "");

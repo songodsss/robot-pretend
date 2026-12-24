@@ -67,7 +67,7 @@ namespace RobotPretend
             foreach (var p in Part.All)
             {
                 if (p == null || !p.rackLocked || p.IsHeld || p.IsDelivered) continue;
-                if ((p.transform.position - me.transform.position).magnitude <= 2.2f)
+                if ((p.transform.position - me.transform.position).magnitude <= 2.2f && RobotPlayer.LooksAt(p.transform.position))
                     return $"랙이 뜨거워요 · 냉각까지 {Mathf.CeilToInt(SecondsToCool)}초";
             }
             return null;

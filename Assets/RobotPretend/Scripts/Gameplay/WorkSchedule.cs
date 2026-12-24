@@ -28,13 +28,13 @@ namespace RobotPretend
         public static readonly Slot[] Slots =
         {
             S(Block.StartBell, Kind.Move, 0f, 0.5f, "가동 시작 벨", "배정된 작업대로 걸어가세요", "가는 길에 주변을 훑어볼 수 있어요"),
-            S(Block.Assembly1, Kind.Work, 0.5f, 3f, "조립 블록 1", "작업대에서 Q→E→Q", "카메라가 고개를 돌리는 틈에 탐색"),
+            S(Block.Assembly1, Kind.Work, 0.5f, 3f, "조립 블록 1", "작업대를 보고 화면에 뜬 키 순서대로", "카메라가 고개를 돌리는 틈에 탐색"),
             S(Block.Delivery, Kind.Move, 3f, 4f, "운반 교대", "걸어 다녀도 되는 시간", "부품을 옮기기 좋은 때. 달리면 안 돼요"),
             S(Block.Firmware1, Kind.Stop, 4f, 4.3f, "펌웨어 업데이트", "모두 정지", "오르도도 잠깐 눈을 감아요"),
-            S(Block.Assembly2, Kind.Work, 4.3f, 7f, "조립 블록 2", "작업대에서 Q→E→Q", "부품 찾기, 보급실 쪽 탐색"),
+            S(Block.Assembly2, Kind.Work, 4.3f, 7f, "조립 블록 2", "작업대를 보고 화면에 뜬 키 순서대로", "부품 찾기, 보급실 쪽 탐색"),
             S(Block.Charging, Kind.Rest, 7f, 8f, "충전 시간", "필요한 만큼 충전 (다 차면 움직여도 돼요)", "모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK"),
             S(Block.RollCall, Kind.Call, 8f, 8.5f, "점호", "노란 점호 줄 안에 서세요", "자리에 없으면 의심이 크게 올라요"),
-            S(Block.Assembly3, Kind.Work, 8.5f, 10.5f, "조립 블록 3", "작업대에서 Q→E→Q", "부품이 모였다면 조립을 시작할 때"),
+            S(Block.Assembly3, Kind.Work, 8.5f, 10.5f, "조립 블록 3", "작업대를 보고 화면에 뜬 키 순서대로", "부품이 모였다면 조립을 시작할 때"),
             S(Block.Firmware2, Kind.Stop, 10.5f, 10.8f, "펌웨어 업데이트", "모두 정지", "조립 중이어도 멈춰야 해요"),
             S(Block.Closing, Kind.Move, 10.8f, 12f, "마감 경보", "자기 작업대로 돌아가세요", "작업대 밖에 있으면 검사에서 걸려요"),
             S(Block.FullScan, Kind.Stop, 12f, CycleMinutes, "전수 검사", "작업대에서 가만히", "불량 의심 절반 이상이면 수용 케이지로"),

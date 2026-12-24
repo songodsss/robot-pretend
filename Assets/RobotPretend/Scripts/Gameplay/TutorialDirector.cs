@@ -268,7 +268,7 @@ namespace RobotPretend
             while (player != null && player.WorkCyclesCompleted < startCycles + 2)
             {
                 int done = player.WorkCyclesCompleted - startCycles;
-                Prompt = $"작업대로 돌아가 [Q] [E] [Q] ({done}/2)";
+                Prompt = $"작업대를 보고 [Q] [E] [Q] ({done}/2)";
                 yield return null;
             }
             Prompt = null;

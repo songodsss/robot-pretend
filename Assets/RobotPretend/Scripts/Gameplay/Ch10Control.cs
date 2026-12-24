@@ -146,7 +146,7 @@ namespace RobotPretend
             {
                 if (relays[i] == null) continue;
                 Vector3 d = relays[i].position - pos; d.y = 0f;
-                if (d.magnitude <= useRange) return i;
+                if (d.magnitude <= useRange && RobotPlayer.LooksAt(relays[i].position)) return i;
             }
             return -1;
         }

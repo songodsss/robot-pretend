@@ -794,7 +794,7 @@ namespace RobotPretend
             {
                 m_CycleEnd.Value = GameClock.Now + cycleSeconds - Ch1WakeAt;
                 m_ScanDone = false;
-                foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerSetQuota(p.Suspicion.workQuota / 2);
+                foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerSetQuota(p.Suspicion.Quota / 2);
                 m_TutorialFirstDoneAt = -1f;
             }
             if (SaveGame.ResumeRequested) ServerApplySave();

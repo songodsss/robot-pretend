@@ -313,7 +313,7 @@ namespace RobotPretend
                 var c = all[i];
                 if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
-                if (d <= c.radius && d < bestDist) { bestDist = d; best = c; index = i; }
+                if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
             return best;
         }

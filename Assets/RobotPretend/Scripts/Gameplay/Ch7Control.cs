@@ -117,7 +117,7 @@ namespace RobotPretend
             {
                 if (sockets[i] == null) continue;
                 Vector3 d = sockets[i].position - pos; d.y *= 0.5f;
-                if (d.magnitude <= useRange) return i;
+                if (d.magnitude <= useRange && RobotPlayer.LooksAt(sockets[i].position)) return i;
             }
             return -1;
         }

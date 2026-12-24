@@ -61,7 +61,7 @@ namespace RobotPretend
         {
             int ch = ChapterDirector.Current;
             foreach (var v in s_All)
-                if (v.chapter == ch && Vector3.Distance(v.transform.position, pos) <= range) return v;
+                if (v.chapter == ch && Vector3.Distance(v.transform.position, pos) <= range && RobotPlayer.LooksAt(v.transform.position)) return v;
             return null;
         }
     }
