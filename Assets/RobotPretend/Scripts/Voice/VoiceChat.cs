@@ -36,6 +36,7 @@ namespace RobotPretend
         // ---- 보내는 쪽 ----
         string m_Device;
         AudioClip m_MicClip;
+        bool m_Mine; // 이 컴퓨터 사람의 로봇인가 (마이크를 켠 로봇)
         int m_MicReadPos;
         readonly List<float> m_Pending = new List<float>(FrameSamples * 4);
         readonly float[] m_Frame = new float[FrameSamples];
@@ -70,14 +71,18 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
-            if (IsOwner) StartMicrophone();
+            // AI 동료는 서버 것이라 IsOwner지만 마이크를 켜면 안 된다 (방장 마이크와 같은 장치라 서로 끊는다).
+            // 대신 듣기를 준비해 둔다: 나간 친구가 돌아와 이 로봇을 이어받으면 바로 들린다
+            if (IsOwner && !m_Player.IsBot) StartMicrophone();
             else SetupPlayback();
         }
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner && m_MicClip != null) Microphone.End(m_Device);
-            if (IsOwner) VoiceMemory.Clear(); // 접속이 끝나면 녹음 기억을 지운다
+            if (!m_Mine) return; // AI 동료나 남의 로봇이 사라질 때는 내 마이크와 녹음 기억을 건드리지 않는다
+            m_Mine = false;
+            if (m_MicClip != null) { Microphone.End(m_Device); m_MicClip = null; }
+            VoiceMemory.Clear(); // 접속이 끝나면 녹음 기억을 지운다
         }
 
         // =====================================================================
@@ -89,6 +94,7 @@ namespace RobotPretend
 
         void StartMicrophone()
         {
+            m_Mine = true;
             if (Microphone.devices == null || Microphone.devices.Length == 0)
             {
                 Debug.Log("[RobotPretend] 마이크가 없어요. 음성채팅 없이 진행합니다 (V 키는 '말하는 척'으로 동작).");
