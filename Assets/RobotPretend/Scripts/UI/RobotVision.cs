@@ -145,7 +145,8 @@ namespace RobotPretend
                 {
                     if (w == null || (w.transform.position - eye).sqrMagnitude > benchRange * benchRange) continue;
                     bool ok = room == null || WorkAssignment.InAssigned(room, w.transform.position);
-                    Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), "작업대", ok ? null : "배정 구역 아님", ok);
+                    bool mine = w == WorkAssignment.MyBench;
+                    Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), mine ? "내 작업대" : "작업대", ok ? null : "배정 구역 아님", ok);
                 }
             }
             // 챕터 문

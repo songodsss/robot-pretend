@@ -388,7 +388,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 정찰: 조립홀 서쪽 끝 비상 정지 레버 찾기 (경비 로봇 순찰길)	Scout: find the emergency stop lever at the west end of the Assembly Hall (on the guard's route)
 정찰: 충전 숙소 북동쪽 구석 사물함 찾기	Scout: find the lockers in the northeast corner of the Charging Dorm
 작업 효율 우수. 충전 시간을 앞당깁니다.	Excellent work efficiency. Charging Time will begin early.
-배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)	Finish your quota at your assigned workbench (half was done before you woke · face the bench and press the keys shown)
+배정된 작업대(바닥의 파란 고리)에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)	Finish your quota at your assigned workbench, the blue ring on the floor (half was done before you woke · face the bench and press the keys shown)
 펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)	Hold still when a Firmware Update comes (hands off when the screen turns blue)
 로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)	When a robot talks to you, answer like a robot (number keys 1~3)
 버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)	Watch a robot with a habit for 3 s (humming, tapping its fingers...)
@@ -587,7 +587,7 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 {0}. 작업대는 정상이었습니다. 위치를 다시 변경합니다.	{0}. The workbench was normal. Your location is being changed again.
 (U-01이 공구함을 닫고 떠난다. 작업대에 '점검 완료' 딱지가 붙어 있다.)	(U-01 closes its toolbox and leaves. There's an 'Inspection complete' sticker on the workbench.)
 (또 U-01이다. 점검표의 고장 칸은 비어 있다.)	(U-01 again. The fault box on the checklist is blank.)
-새 작업 배정 · {0}\n그 구역 작업대(바닥의 파란 고리)에서 일하세요	New work assignment · {0}\nWork at a bench in that area (blue ring on the floor)
+새 작업 배정 · {0}\n바닥에 파란 고리가 있는 내 작업대에서 일하세요	New work assignment · {0}\nWork at your bench, marked by the blue ring on the floor
 <color=#9fe8ff>배정 구역</color> · {0}	<color=#9fe8ff>Assigned area</color> · {0}
 <color=#ffb050>(지금 구역 밖: 오래 있으면 의심이 올라요)</color>	<color=#ffb050>(outside your area: staying too long raises Suspicion)</color>
 가동 시작 벨	Start Bell
@@ -1634,7 +1634,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.	You were reconditioned. Every sound is muffled.\nWait for a teammate to wake you.
 <color=#999999>[O] 접기</color>	<color=#999999>[O] Collapse</color>
 <color=#999999>[O] 펴기</color>	<color=#999999>[O] Expand</color>
-작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at a workbench in Assembly Blocks</color>
+작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 내 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at your workbench in Assembly Blocks</color>
 <color=#88aa99>[V] 말하기</color>	<color=#88aa99>[V] Talk</color>
 동료가 구하는 중... {0}%	A teammate is rescuing you... {0}%
 재세뇌까지 {0}초!\n동료가 제어판에서 구할 수 있어요	Reconditioning in {0} s!\nA teammate can free you at the control panel
@@ -1691,4 +1691,5 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 <color=#7ffff0>청록 괄호</color>\n지금 쓸 수 있어요	<color=#7ffff0>Cyan brackets</color>\nYou can use it now
 <color=#c0c0c8>회색 자물쇠</color>\n아직 못 써요 · 이유가 아래에 떠요	<color=#c0c0c8>Grey lock</color>\nNot yet · the reason is shown below it
 {0} 나사 {1}/{2}	{0} Screw {1}/{2}
-부품 완성 · 다음 부품이 오는 중	Part done · next part on the way
+{0} 내 작업대가 아니라 안 세요	{0} Not your bench, won't count
+내 작업대	My workbench

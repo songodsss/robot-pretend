@@ -190,7 +190,7 @@ namespace RobotPretend
                 // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 작업 동작 한 번 = 1개)
                 ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
                 string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.Quota} 완료</color>"
-                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.Quota}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>";
+                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.Quota}</color>  <color=#aaaaaa>· 조립 블록에 내 작업대에서</color>";
                 Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
             }
             Label(new Rect(bx, by, 400, 30), $"나: {local.TeamName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
@@ -318,10 +318,9 @@ namespace RobotPretend
             int workStep = -1;
             if (local.NextWorkKey != '\0')
             {
-                hint = (hint != null ? hint + "\n" : "") + (local.Has(RobotPlayer.Flag.InTutorial) ? $"{local.WorkKeysText} 조이기" : $"{local.WorkKeysText} 나사 {local.ScrewNumber}/{RobotPlayer.ScrewsPerPart}");
+                hint = (hint != null ? hint + "\n" : "") + (local.Has(RobotPlayer.Flag.InTutorial) ? $"{local.WorkKeysText} 조이기" : !local.AtMyBench ? $"{local.WorkKeysText} 내 작업대가 아니라 안 세요" : $"{local.WorkKeysText} 나사 {local.ScrewNumber}/{RobotPlayer.ScrewsPerPart}");
                 workStep = local.WorkStep;
             }
-            else if (local.WaitingForPart) hint = (hint != null ? hint + "\n" : "") + "부품 완성 · 다음 부품이 오는 중";
             if (local.Has(RobotPlayer.Flag.Charging)) hint = "<color=#66eeff>충전 중...</color>" + (hint != null ? "\n" + hint : "");
             bool asking = RobotTalk.Instance != null && RobotTalk.Instance.IsAsking;
             if (hint != null && !asking) DrawInteractPrompt(w, hint, workStep);

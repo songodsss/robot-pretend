@@ -631,7 +631,7 @@ namespace RobotPretend
 
         /// <summary>서버 전용: 체크포인트에서 다시. 게이지는 기록선으로 돌아가고 기록은 남는다.</summary>
         // ---- 작업 할당량: 사이클마다 조립 블록에 작업대에서 정해진 개수 이상 만들어야 한다 ----
-        [Tooltip("챕터 1에서 사이클마다 만들어야 하는 부품 수 (나사 3개 = 부품 1개)")]
+        [Tooltip("챕터 1에서 사이클마다 만들어야 하는 부품 수 (나사 4개 = 부품 1개)")]
         public int workQuota = 6;
         /// <summary>이번 챕터의 할당량: 1막에서 2막으로 갈수록 늘어난다 (6 → 8 → 10 → 12). 반전 뒤에는 할당량이 없다.</summary>
         public int Quota { get { int ch = ChapterDirector.Current; return workQuota + (ch >= 6 ? 6 : ch >= 4 ? 4 : ch >= 2 ? 2 : 0); } }
@@ -650,6 +650,7 @@ namespace RobotPretend
             if (dir == null || !dir.IsPlaying || m_Detained.Value) return;
             if (dir.CurrentSlot.kind != WorkSchedule.Kind.Work) return;
             if (Workstation.FindNear(transform.position) == null) return;
+            if (!WorkAssignment.AtBench(WorkAssignment.AssignedBench(m_Player.PlayerId), transform.position)) return; // 남의 작업대에서 만든 건 세지 않는다
             if (m_QuotaDone.Value < 250) m_QuotaDone.Value++;
         }
 

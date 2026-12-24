@@ -239,15 +239,13 @@ namespace RobotPretend
         char[] m_WorkPattern = { 'Q', 'E', 'Q' };
         static int WorkLength => ChapterDirector.Current >= 4 ? 5 : ChapterDirector.Current >= 2 ? 4 : 3;
 
-        // 부품 하나 = 나사 3개. 다 조이면 컨베이어가 다음 부품을 가져올 때까지 잠깐 기다린다 (한꺼번에 몰아서 끝내지 못하게)
-        public const int ScrewsPerPart = 3;
-        const float NextPartSeconds = 5f;
+        // 부품 하나 = 나사 4개 (나사마다 키 순서가 바뀐다)
+        public const int ScrewsPerPart = 4;
         int m_Screws;
-        float m_NextPartAt;
         /// <summary>지금 부품에서 조이고 있는 나사가 몇 번째인가 (1부터).</summary>
         public int ScrewNumber => m_Screws + 1;
-        /// <summary>작업대를 보고 다음 부품을 기다리는 중인가.</summary>
-        public bool WaitingForPart => Time.time < m_NextPartAt && Can(Ability.Work) && Workstation.FindFaced(this) != null;
+        /// <summary>내가 배정받은 작업대 앞인가. 다른 작업대에서는 일하는 척만 되고 부품은 세지 않는다.</summary>
+        public bool AtMyBench => WorkAssignment.AtBench(WorkAssignment.MyBench, transform.position);
 
         void NextWorkPattern()
         {
@@ -307,7 +305,7 @@ namespace RobotPretend
         /// <summary>작업 동작 가운데 지금 누를 차례 (0부터).</summary>
         public int WorkStep => m_WorkIndex;
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대 앞이 아니거나 작업대를 보고 있지 않으면 '\0'.</summary>
-        public char NextWorkKey => Can(Ability.Work) && Time.time >= m_NextPartAt && Workstation.FindFaced(this) != null ? m_WorkPattern[m_WorkIndex] : '\0';
+        public char NextWorkKey => Can(Ability.Work) && Workstation.FindFaced(this) != null ? m_WorkPattern[m_WorkIndex] : '\0';
 
         /// <summary>
         /// 이 능력을 지금 쓸 수 있는가.
@@ -576,7 +574,6 @@ namespace RobotPretend
                 return;
             }
             if (Workstation.FindFaced(this) == null) return; // 등지고는 일할 수 없다
-            if (Time.time < m_NextPartAt) return; // 다음 부품이 오는 중
 
             char pressed = '\0';
             if (GameInput.WorkQPressed) pressed = 'Q';
@@ -642,11 +639,9 @@ namespace RobotPretend
                     WorkCyclesCompleted++;
                     NextWorkPattern();
                     if (IsBot) { if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc(); } // AI는 동료를 도울 시간이 남게 나사 하나로 친다
-                    else if (!Has(Flag.InTutorial) && ++m_Screws >= ScrewsPerPart)
+                    else if (!Has(Flag.InTutorial) && AtMyBench && ++m_Screws >= ScrewsPerPart)
                     {
                         m_Screws = 0;
-                        m_NextPartAt = Time.time + NextPartSeconds;
-                        m_WorkingUntil = m_NextPartAt + 1f; // 기다리는 동안도 일하는 모습이다
                         if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc();
                     }
                 }

@@ -542,6 +542,8 @@ namespace RobotPretend
 
         Workstation PickBench()
         {
+            var own = WorkAssignment.AssignedBench(m_Me.PlayerId);
+            if (own != null) return own; // 자기 작업대에서 만든 것만 할당량에 들어간다
             string room = WorkAssignment.AssignedRoom(m_Me.PlayerId);
             Workstation best = null; float bestD = float.MaxValue;
             Vector3 me = m_Me.transform.position;
