@@ -168,7 +168,6 @@ Steam 친구 초대	Invite Steam friends
 그리고 U-01이 고개를 들었다.	And U-01 raised its head.
 ...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Jiwoo.
 (공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)	(The factory doors open. The robot that only ever stared at the ceiling walks outside and looks up at the real sky.)
-Enter: 건너뛰기	Enter: skip
 김도윤	Kim Doyun
 ...왔어? 차 시동 안 껐지.	...You came? You left the car running, didn't you.
 (잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 아침이다.)	(The latch opens. No one is standing outside. It is morning.)
@@ -192,17 +191,11 @@ Enter: 건너뛰기	Enter: skip
 방송탑	Broadcast Tower
 열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.	Key Voice transmission complete. ...Someone is standing outside the control booth.
 [F] 내 이름 말하기	[F] Say my name
-[F] 공장 문 잠금쇠 풀기	[F] Unlatch the factory door
 방송 멈춤 · 중계기를 다시 켜세요	Broadcast halted · restart the relay
 열쇠 목소리 방송 중	Broadcasting the Key Voice
 나 끌려왔어. 게이트 암호는 {0}야. 레버 두 개 같이 당겨 줘	They took me. The gate code is {0}. Pull both levers together
 개체 하나 재세뇌 대상으로 지정. 스캔 게이트 통제를 시작합니다.	One unit has been selected for reconditioning. Scan gate control is now in effect.
-1~4로 암호 입력 중 ([F] 취소)	Entering code with 1~4 ([F] cancel)
-[F] 스캔 게이트 암호 입력	[F] Enter the scan gate code
 관제 콘솔 재가동 중 ({0}초)	Control console rebooting ({0}s)
-[F] 관제 콘솔: 카메라 10초 정지 + 게이트 암호 보기	[F] Control console: freeze cameras for 10 s + see the gate code
-[F] 비상 정지 레버 A 당기기 (B와 동시에)	[F] Pull emergency stop lever A (at the same time as B)
-[F] 비상 정지 레버 B 당기기 (A와 동시에)	[F] Pull emergency stop lever B (at the same time as A)
 스캔 게이트 열림	Scan gate open
 암호 오류. 오르도에게 기록됐어요 (불량 의심 +15)	Wrong code. ORDO logged it (Suspicion +15)
 관제 콘솔: 카메라 {0}초 정지 (관제실 안 카메라는 그대로)	Control console: cameras frozen for {0} s (except the ones in the Control Room)
@@ -215,9 +208,6 @@ Enter: 건너뛰기	Enter: skip
 검문소	Checkpoint
 시간표에 없는 이동. 정지. 기록 운반 시간에 다시 오십시오.	Movement not on schedule. Halt. Return during the records transport period.
 보관소 금고 무단 개방. 전 구역 경보. 출구를 봉쇄합니다.	Archive vault opened without authorization. Alert in all sectors. Sealing the exits.
-금고 패널: 무엇을 재생해야 하는지 몰라요 (먼저 색인 단말기를 조사하세요)	Vault panel: you don't know what to play yet (check the index terminal first)
-기록 조각 재생 중... 아무에게도 보이면 안 돼요	Playing record fragments... no one may see you
-[F] 기록 조각을 순서대로 재생 (#1 → #2 → #3 → #5, 6초 동안 안 보여야 함)	[F] Play the record fragments in order (#1 → #2 → #3 → #5, stay unseen for 6 s)
 #1 "일, 팔, 공, 공"	#1 "One, eight, zero, zero"
 #2 "준비, ...땅"	#2 "Ready, set... go"
 #3 "꼬마야, 꼬마야, 뒤를 돌아라"	#3 "Teddy bear, teddy bear, turn around"
@@ -271,7 +261,6 @@ Enter: 건너뛰기	Enter: skip
 카메라 앞에서 쓰면 불량 의심이 크게 올라요	Using it in front of a camera raises Suspicion sharply
 전수 검사 통과 ({0}명)\n걸린 동료는 수용 케이지에 있어요	Full Inspection passed ({0} players)\nThose who failed are in the Holding Cage
 전수 검사에 모두 걸렸어요...	Everyone failed the Full Inspection...
-동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요	A teammate was reconditioned. They're standing somewhere in the crowd as an ordinary robot\nGuess the place from the sounds they hear, and play the Key Voice (Y) to a robot with no habits at all
 절전 모드 · 충전 시간을 건너뜁니다	Power-saving mode · skipping Charging Time
 U-01 정비 승강기가 지하 2층으로 내려갑니다...	The U-01 service elevator is heading down to B2...
 전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요	Full Inspection · the other robots are stuck at their benches\nThe guard is sweeping empty hallways, so hide or go to the hideout
@@ -388,7 +377,6 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 단서 발견:	Clue found:
 숨은 단서 발견:	Hidden clue found:
 업그레이드: 배터리 용량 +20%	Upgrade: battery capacity +20%
-<size=20>J 키: 단서 수첩에서 다시 보기</size>	<size=20>J key: see it again in the clue journal</size>
 녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Maintenance Room.
 지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.	A camera is watching. Take it out where it can't see.
 아직은 아무 일도 일어나지 않아요.	Nothing happens yet.
@@ -441,23 +429,12 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 [F] {0} 보기	[F] Look at: {0}
 [F] {0} 열기	[F] Open: {0}
 {0} · 방금 썼어요	{0} · just used
-[F] {0} (경비 로봇을 끌어요)	[F] {0} (lures the guard robot)
-{0}을 붙잡고 있어요 (떠나면 {1}초 뒤 닫힘)	Holding: {0} (shuts {1} s after you leave)
-[F] {0} 붙잡기 (곁에 있는 동안 열림)	[F] Hold: {0} (open while you stay near)
 {0} · 풀림	{0} · released
 [F] {0} 켜기	[F] Turn on: {0}
-[F] 오르도 화면 단말기 보기 (칩 보관 칸 번호)	[F] Look at the ORDO screen terminal (chip locker number)
 [F] {0}번 칸 사물함 열기	[F] Open locker no. {0}
-잠긴 사물함 · 몇 번 칸인지 모르면 열 수 없어요	Locked lockers · you can't open one without knowing the number
 비상 정지 레버 · 방금 당겼어요	Emergency stop lever · just pulled
-[F] 비상 정지 레버 당기기 (경비 로봇을 라인 끝으로)	[F] Pull the emergency stop lever (sends the guard to the end of the line)
-[F] 기록 단말기 보기 (재고 위치)	[F] Look at the records terminal (stock locations)
 [F] 선반 {0} 칸 열기	[F] Open shelf {0}
-잠긴 선반 칸 · 재고 번호를 모르면 열 수 없어요	Locked shelf · you can't open it without the stock number
 안개 콘솔 · 뿜는 중	Mist console · spraying
-[F] 도장 안개 뿜기 (카메라 8초 가림)	[F] Spray paint mist (blinds cameras for 8 s)
-적재대 문을 붙잡고 있어요 (떠나면 20초 뒤 닫힘)	Holding the loading door open (shuts 20 s after you leave)
-[F] 적재대 문 열기 (곁에 서 있는 동안 열림)	[F] Open the loading door (open while you stand here)
 (목표 칸에 메모해 뒀어요)	(noted in your objectives)
 동료에게 알려 주세요	Tell your teammates
 오르도 재고 화면\n카드 판독 칩 · 보관 위치: 충전 숙소 <b>{0}번 칸</b>	ORDO Stock Screen\nCard reader chip · stored in: Charging Dorm <b>locker {0}</b>
@@ -493,13 +470,11 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 9 · 방송탑	9 · Broadcast Tower
 10 · 열쇠 목소리	10 · The Key Voice
 [F] {0} 출발	[F] Start {0}
-[F] 단말기 보기 (출발은 방장만)	[F] View terminal (only the host can start)
 출발은 방장만 할 수 있어요.	Only the host can start.
 기지 단말기 :: 챕터 선택	HIDEOUT TERMINAL :: CHAPTER SELECT
 {0} 챕터 {1}	{0} Chapter {1}
 ■ 챕터 {0} · 잠김	■ Chapter {0} · locked
 {0} 2막 시험장 (에디터)	{0} Act 2 Test Bay (editor)
-W/S 고르기 · [F] 출발	W/S select · [F] start
 [F] 출발	[F] Start
 방장이 출발하길 기다리는 중	Waiting for the host to start
 미끼 반응 확인. 해당 개체를 추적합니다.	Bait response confirmed. Tracking the unit.
@@ -575,24 +550,17 @@ UNIT {0} :: 작업 프로토콜 실행 중	UNIT {0} :: RUNNING WORK PROTOCOL
 펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신	Firmware patch error 0x5EO-JIN\nUnknown voice data received
 ...들려? 대답은 하지 마. 옆에서 들어.	...Can you hear me? Don't answer. They'll hear you.
 손이 이상하지? 그건 조금 있다가. 우선 둘러봐. 천천히.	Your hands feel wrong, don't they? We'll get to that. Look around first. Take it slow.
-마우스를 움직여 주위를 둘러보세요	Move the mouse to look around
 이제 걸어 봐. 옆 로봇 걸음에 맞춰서.	Now walk. Match the robot next to you.
-WASD로 걸어 보세요	Walk with WASD
 저기 거울 있지. 놀랄 거야. 그래도 한 번은 봐 둬.	See the mirror over there? It'll be a shock. Look anyway, just once.
-조립홀 동쪽, 숙소로 가는 문 옆 점검 거울 앞에 서 보세요	Stand at the inspection mirror by the dorm door, on the east side of the Assembly Hall
 소리 지르고 싶으면 속으로만 해. ...돌아가는 방법은 만들어 뒀어.	If you want to scream, do it on the inside. ...I made a way back for you.
 카메라가 볼 땐 일해. 조이고, 풀고, 조이고. 지루해 보일수록 안전해.	Work while the cameras are looking. Tighten, loosen, tighten. The more boring you look, the safer you are.
-작업대로 돌아가 Q → E → Q 순서로 누르세요 ({0}/2)	Go back to your workbench and press Q → E → Q in order ({0}/2)
 이제 손도 움직일 거야. 뭐든 집어 봐. 안 볼 때.	Your hands should work now. Pick something up. When no one's looking.
-바닥에 비친 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰거나 수상하게 움직이면 불량 의심이 올라요	The fan of light on the floor = where a camera is looking\nRunning or acting oddly inside it raises Suspicion
 천장에 눈 달린 거, 오르도 카메라야. 바닥에 비친 빛이 보는 자리고.	The thing with an eye on the ceiling is one of ORDO's cameras. The light on the floor is where it's looking.
 빛 안에선 옆 로봇을 따라 해. 벽 뒤는 못 봐.	In the light, copy the robot next to you. It can't see behind walls.
-경비 로봇은 돌아다니며 가까운 로봇을 살펴요\n불량 의심이 가득 차면 수용 칸으로 끌려가요 (동료가 꺼내 줄 수 있어요)	Guard robots walk around and check nearby robots\nWhen Suspicion is full, you're dragged to a holding cell (teammates can get you out)
 돌아다니는 경비는 더 까다로워. 가까이 오면 딴짓하지 마.	The guard that walks around is pickier. When it's close, just do your job.
 의심이 쌓이면 끌려가. 꺼내 줄 사람이 있으면 다행이고.	If suspicion builds up, they take you away. If someone's there to get you out, you're lucky.
 보급실에 내 기록이 하나 있어. 들으면 몸이 좀 풀릴 거야.	I left a log in the Supply Room. Listen to it and your body should loosen up a little.
 이 목소리, 너만 듣는 게 아닐 거야. 옆을 잘 봐.	You might not be the only one hearing this voice. Take a good look beside you.
-조작 해제:	Control unlocked:
 음성 기록 #1	Voice Log #1
 이게 들리면, 내가 걱정하던 일이 벌어진 거야.	If you can hear this, the thing I was afraid of has happened.
 네가 누군지 난 몰라. 여기 오기 전엔 사람이었다는 것만 알아.	I don't know who you are. I only know you were a person before you came here.
@@ -658,7 +626,6 @@ NetworkManager가 씬에 없어요. 메뉴 Robot Pretend > 챕터 1 씬 만들�
 {0} 에 접속하는 중...	Connecting to {0}...
 취소	Cancel
 로봇인 척하기	PRETEND TO BE A ROBOT
-(가제) · 2~4인 협동 · 챕터 1 프로토타입	(working title) · co-op for 2-4 players · Chapter 1 prototype
 ORDO 작업 단말기 v0.1  ::  UNIT U-07	ORDO WORK TERMINAL v0.1  ::  UNIT U-07
 > 작업 명령을 선택하십시오	> SELECT A WORK COMMAND
 작업 재개	Resume Work
@@ -676,7 +643,6 @@ ORDO 작업 단말기 v0.1  ::  UNIT U-07	ORDO WORK TERMINAL v0.1  ::  UNIT U-07
 Steam 친구와 방 만들기	Create a room with Steam friends
 추천	Recommended
 Steam 꺼짐	Steam is off
-Steam: {0} · 방을 만들면 초대창이 떠요 (게임 중 I 키)	Steam: {0} · an invite window opens when you create a room (I key in game)
 Steam을 켜고 게임을 다시 켜면 친구 초대를 쓸 수 있어요	Start Steam and relaunch the game to invite friends
 IP로 방 만들기	Create a room by IP
 포트 {0}	Port {0}
@@ -695,7 +661,6 @@ IP로 참가하기	Join by IP
 참가를 시작하지 못했어요.	Couldn't start joining.
 같은 컴퓨터: 127.0.0.1 · 같은 와이파이: 호스트의 내부 IP	Same computer: 127.0.0.1 · same Wi-Fi: the host's local IP
 > 기록 영상	> RECORDINGS
-재생 · Enter로 건너뛰기	Play · Enter to skip
 아직 못 본 영상	Not seen yet
 > 유닛 환경 설정	> UNIT SETTINGS
 음성 출력  {0}%  <size=15>(전체 소리)</size>	Audio Output  {0}%  <size=15>(master volume)</size>
@@ -710,7 +675,6 @@ IP로 참가하기	Join by IP
 화면 품질: {0}	Graphics: {0}
 렉이 있으면 낮춤	Lower it if the game lags
 AI 동료로 빈자리 채우기 · 방장 설정	Fill empty slots with AI teammates · host setting
-배경음악은 게임 중 {0} 키로 끄고 켜요. 조작법은 게임 중 {1} 키.	Toggle music with the {0} key in game. For controls, press the {1} key.
 정말 지울까요? 한 번 더 누르면 지워져요	Really delete it? Press once more to delete
 기억 소거 (저장 지우기)	Erase Memory (delete save)
 UnityTransport가 없어요.	UnityTransport is missing.
@@ -727,19 +691,10 @@ Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는
 방에 들어가지 못했어요. 방이 가득 찼거나 닫혔을 수 있어요.	Couldn't enter the room. It may be full or closed.
 내가 만든 방에는 참가할 수 없어요.	You can't join a room you created.
 친구의 방에 접속하지 못했어요.	Couldn't connect to your friend's room.
-[F] {0} 운반 상자에 포장하기	[F] Pack into a carry box: {0}
-[F] {0} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)	[F] Put down: {0}  (too heavy alone. A teammate has to take the other side)
 [F] 상자 내려놓기   [1~5] 소지품	[F] Put down the box   [1~5] items
 [F] 내려놓기   [1~5] 소지품	[F] Put down   [1~5] items
 포장대에서 상자에 담으면 덜 수상해요	Box it at a packing station to look less suspicious
-[F] {0} 잡기 (둘이 들어야 함)	[F] Grab: {0} (needs two people)
 [F] {0} 줍기	[F] Pick up: {0}
-[F] 잠긴 동료 풀어 주기 (누르고 3초 곁에 있기)	[F] Free the captured teammate (press, then stay close for 3 s)
-[F] 숨는 칸에 들어가기	[F] Get into the hiding spot
-[F] 재세뇌실 비상 정지 (동료 구출)	[F] Emergency stop in the Reconditioning Room (rescue teammate)
-[F] 수용 케이지 열기 (동료 구출)	[F] Open the Holding Cage (rescue teammate)
-[F] 카드 리더에 출입 해킹기 꽂기	[F] Plug the Access Breaker into the card reader
-카드 리더 · 출입 권한 없음 (보급실에서 출입 해킹기를 먼저 조립하세요)	Card reader · no access (build the Access Breaker in the Supply Room first)
 [F] 음성 기록 듣기	[F] Listen to the voice log
 열쇠 목소리	Key Voice
 (…들려? 일어나. 여기서 나가야 해.) 동료가 깨어났다!	(...Can you hear me? Wake up. We have to get out of here.) Your teammate is awake!
@@ -764,9 +719,6 @@ Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는
 {0} 풀려남 · {1}	{0} freed · {1}
 동료가 잠긴 몸을 풀었어요	A teammate released the locked body
 통신 방해로 비행 로봇이 놓쳤어요	The flying robot dropped them because of the jam
-숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)	Hiding · [F] get out · [K] knock (the guard might hear)
-<color=#ffb050>너무 오래 숨어 있어요. 의심이 조금씩 올라요</color>	<color=#ffb050>You've been hiding too long. Suspicion is slowly rising</color>
-<size=15><color=#aaaaaa>펌웨어 업데이트 때 멈추지 않아도 돼요 · {0}초</color></size>	<size=15><color=#aaaaaa>No need to freeze for Firmware Updates in here · {0}s</color></size>
 수용 구역으로 끌려가는 중...	Being dragged to the holding area...
 경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>	A guard is dragging you away\n<size=17>Teammates can lure the guard off with noise, or free you during a Firmware Update</size>
 경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>	The guard put you down for a moment\n<size=17>A teammate can free you by pressing F and staying close for 3 s</size>
@@ -830,8 +782,6 @@ Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지.	Q, E, Q. I wrote it un
 동료에게만 보여요. 오르도는 계속 번호로 불러요.	Only your teammates see it. ORDO keeps calling you by number.
 [F] {0} 상자 열기	[F] Open the {0} box
 건너뛰기에 동의했어요 · 모두 동의하면 넘어가요	You agreed to skip · it skips once everyone agrees
-[Enter] 건너뛰기에 동의 (모두 동의하면 넘어가요)	[Enter] Agree to skip (skips once everyone agrees)
-[F] 무전기로 내 기억 틀기 (기지에 있는 모두가 들어요)	[F] Play my memory on the radio (everyone in the hideout hears it)
 점호 넘겼네. 이 목소리는 '정상'으로 찍힌 몸에서만 나와.	You passed Roll Call. This voice only plays in bodies marked 'normal'.
 금방 들킬 사람한테 길을 알려 주면, 오르도가 그 길을 막아 버려. 그럼 다음 사람은 기회도 없어.	If I show the way to someone who's about to get caught, ORDO blocks it. Then the next person never gets a chance.
 그래서 아무한테나 안 줘. 너한테는 줄게.	So I don't give it to just anyone. You, I'll give it to.
@@ -903,8 +853,6 @@ A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 �
 숫자 키 1~7로 음 고르기 · P 들어 보기 · Backspace 지우기 · Enter 확인	Pick notes with keys 1~7 · P listen · Backspace delete · Enter confirm
 (Space로 두드리기)	(tap with Space)
 들은 박자대로 Space를 두드려요 · 빠르기는 상관없어요 · 멈추면 바로 확인해요	Tap Space in the rhythm you heard · speed doesn't matter · it checks when you stop
-새 암호를 들었어요 · J 수첩 → 몸 → {0}	You heard a new code · J journal → Body → {0}
-몸 제한 해제: {0} · 카메라 앞에서 쓰면 의심이 크게 올라요	Body limit released: {0} · using it in front of a camera raises Suspicion sharply
 정비실 책상	Maintenance Room desk
 보관실 안쪽 선반	Back shelves of Parts Storage
 캣워크 서쪽 사다리 위	Up the ladder, west end of the Catwalk
@@ -926,7 +874,6 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 지하 1층	B1
 옥상	Roof
 공장 지도 ·	FACTORY MAP ·
-↑↓ / 휠: 층 넘기기    Tab: 닫기	↑↓ / wheel: change floor    Tab: close
 계단	Stairs
 운반차	Tram
 동쪽	east
@@ -941,18 +888,13 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 계단 · 승강기	Stairs · elevator
 운반차 정류장	Tram stop
 <color=#ff6a5a>개체 기록 손상</color>\n챕터 {0} 시작 지점 기록으로 복원 중	<color=#ff6a5a>UNIT RECORD CORRUPTED</color>\nRestoring from the start of Chapter {0}
-재세뇌됐어요. 앞이 보이지 않고, 먹먹한 소리만 들려요.\n동료가 열쇠 목소리로 깨워 줄 때까지 아무것도 할 수 없어요.	You were reconditioned. You can't see, and every sound is muffled.\nYou can't do anything until a teammate wakes you with the Key Voice.
 전수 검사까지 {0}:{1}	Full Inspection in {0}:{1}
 <color=#7FE8FF>[{0}]</color> {1}  <color=#888888>(다음까지 {2}:{3})</color>	<color=#7FE8FF>[{0}]</color> {1}  <color=#888888>(next in {2}:{3})</color>
-<color=#777777>[{0}] 접기</color>	<color=#777777>[{0}] collapse</color>
-<color=#777777>[{0}] 전체 목표 펴기</color>	<color=#777777>[{0}] show all objectives</color>
 {0}까지 {1}:{2}	{0} in {1}:{2}
 <color=#88ff99>작업 할당량 {0}/{1} 완료</color>	<color=#88ff99>Work quota {0}/{1} complete</color>
-작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 전수 검사 전까지 조립 블록에 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at a workbench during Assembly Blocks, before the Full Inspection</color>
 나: {0}	You: {0}
 <color=#888888>마이크 없음</color>	<color=#888888>No microphone</color>
 <color=#ff7766>● 말하는 중</color>	<color=#ff7766>● Talking</color>
-<color=#88aa99>V: 말하기</color>	<color=#88aa99>V: talk</color>
 <color=#88aa99>자동 음성</color>	<color=#88aa99>Open mic</color>
 배터리	Battery
 <color=#ff5544>경비 로봇이 보고 있음!</color>	<color=#ff5544>A guard robot is watching!</color>
@@ -966,54 +908,18 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 펌웨어 업데이트 {0}초 전 - 멈출 준비!	Firmware Update in {0} s - get ready to freeze!
 펌웨어 업데이트 중 - 움직이지 마세요! ({0})	Firmware Update - don't move! ({0})
 움직일 수 있는 동료가 없어요! 이 챕터의 시작 지점으로 돌아가요...	No teammates can move! Returning to the start of this chapter...
-동료가 제어판을 조작하고 있어요... {0}%	A teammate is working the control panel... {0}%
-재세뇌실 의자에 묶였어요! 재세뇌까지 {0}초\n동료가 제어판을 3초 조작하면 풀려나요	You're strapped to the reconditioning chair! Reconditioning in {0} s\nA teammate can free you by working the control panel for 3 s
-불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요	You were judged defective and locked in the Holding Cage.\nA teammate can free you by working the panel beside the cage for 3 s
-제어판 조작 중... {0}% (패널 앞에서 떠나면 끊겨요)	Working the control panel... {0}% (stops if you walk away)
-동료가 재세뇌됐어요! 습관이 하나도 없는 로봇을 찾아 Y (열쇠 목소리)\n엉뚱한 로봇에 틀면 큰 소리가 나요	A teammate was reconditioned! Find the robot with no habits at all and press Y (Key Voice)\nThe wrong robot will make a loud noise
-동료가 재세뇌됐어요! 열쇠 목소리 녹음기가 비었어요. 숨은 기지에서 충전해야 해요	A teammate was reconditioned! The Key Voice recorder is empty. Recharge it at the hideout
-동료가 재세뇌실에! {0}초 안에 제어판에서 F (3초 조작)	A teammate is in the Reconditioning Room! Press F at the control panel within {0} s (takes 3 s)
-동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)	A teammate is locked in the Holding Cage! Press F at the panel beside it (takes 3 s)
-경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요	A guard robot is chasing you! Get out of its sight
-경비 로봇이 누군가를 쫓고 있어요	A guard robot is chasing someone
-경비 로봇이 충전대에서 충전 중이에요 · 눈이 꺼져 있어요 (약 {0}초)	The guard robot is charging · its eye is off (about {0} s)
-<color=#88ff99>작업 중</color>	<color=#88ff99>Working</color>
 작업대	Workbench
-{0}: 다음 키 [{1}]  (Q → E → Q 순서로 나사 조이기)	{0}: next key [{1}]  (tighten screws: Q → E → Q)
 <color=#66eeff>충전 중...</color>	<color=#66eeff>Charging...</color>
 {0} 완료	{0} complete
 전수 검사에 걸렸어요	You failed the Full Inspection
 저장됐어요 · 다음 구역으로 이어서 갑니다...	Saved · continuing to the next area...
-R 다시 하기 · B 숨은 기지로 돌아가기	R restart · B back to the hideout
 호스트가 고르길 기다리는 중...	Waiting for the host to choose...
-화면을 클릭하면 조작을 시작해요 (Esc: 마우스 풀기)	Click the screen to take control (Esc: release mouse)
-H: 조작법	H: controls
-조작법 (H로 닫기)	CONTROLS (H to close)
-WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)	WASD  walk (robot speed) · Mouse  look around (first person)
-Shift  질주 - 음성 기록으로 해제, 배터리 소모	Shift  sprint - unlocked by a voice log, uses battery
-Space  낮은 점프 (음성 기록 #3 뒤엔 높이 뛰기, 배터리 소모)	Space  low hop (High Jump after voice log #3, uses battery)
-Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게	Ctrl  dash - unlocked by voice log #2, very suspicious in front of cameras
-Shift+Space  슈퍼점프 · G  통신 방해 (#5) · X  스캔 위장 (#6)	Shift+Space  Super Jump · G  Comms Jam (#5) · X  Scan Disguise (#6)
-Y  열쇠 목소리 녹음기 (재세뇌된 동료를 깨움, 한 번 쓰면 기지에서 충전)	Y  Key Voice recorder (wakes a reconditioned teammate, one use, recharge at the hideout)
-J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)	J  clue journal (found clues, replay voice logs)
-K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)	K  knock three times (only robots that were human answer)   T  vision memo (only you see it)
-F  부품 줍기 / 내려놓기 / 음성 기록 듣기	F  pick up / put down parts / listen to voice logs
-Q, E  작업대에서 나사 조이기 (Q→E→Q)	Q, E  tighten screws at a workbench (Q→E→Q)
-V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)	V  hold to talk (proximity voice chat, louder when closer)
-Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악 · I  Steam 친구 초대(방장)	Esc  release mouse · Enter  skip tutorial · M  music · I  invite Steam friends (host)
-<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>	<color=#aaccff>When a camera is watching, act like an ordinary robot!\nWhen a Firmware Update warning appears, freeze at once.\nHeavy batteries need two people holding F.\nFree caught teammates with F at the cage panel.</color>
 숨은 기지	Hideout
 모인 동료 {0}/4	Teammates here {0}/4
-· [I] Steam 친구 초대	· [I] Invite Steam friends
-각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요	Press [F] at the terminal by the Awakening Device to choose a chapter and start
-방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요	Waiting for the host to start from the terminal... Look around the hideout in the meantime
 <color=#7FE8FF>작업 재개:	<color=#7FE8FF>Resume work:
-<color=#7fd8ff>보조 유닛 배치 (AI 동료로 빈자리 채우기): {0}</color>	<color=#7fd8ff>Support Units (fill empty slots with AI teammates): {0}</color>
-<color=#888888>· Esc → 오른쪽 위에서 바꾸기</color>	<color=#888888>· Esc → change it at the top right</color>
 출입\n해킹기	Access\nBreaker
 손: <color=#ffd36b>{0}</color>	Hands: <color=#ffd36b>{0}</color>
 <color=#ffd36b>{0}</color>  <color=#888888>· 나에게만 들림</color>	<color=#ffd36b>{0}</color>  <color=#888888>· only you can hear this</color>
-Enter: 튜토리얼 건너뛰기	Enter: skip tutorial
 <color=#777777>끝낸 일 {0}개</color>	<color=#777777>{0} done</color>
 다음 할 일	Next
 계단실 문이 열렸다. 작업대 하나가 비었지만, 아직 아무도 세어 보지 않았다.	The stairwell door is open. One workbench is empty now, but no one has counted yet.
@@ -1076,7 +982,6 @@ AI 동료	AI teammates
 너무 멀어요	Too far away
 메모 지움	Memo erased
 (로봇)	(robot)
-1 사람이었음?   2 기계   3 부품   4 위험      T 취소	1 Was human?   2 Machine   3 Part   4 Danger      T cancel
 통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.	Checking for communication noise. Do not respond to the voice being played. Responding units will be logged.
 감독 모니터	overseer monitor
 열쇠 사물함 · 앞 두 자리 3-8 (임시 문구)	Key locker · first two digits 3-8
@@ -1626,9 +1531,6 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 {0} {1:d}곳을 {2}초 안에 함께 켜면 {3} ({4}/{5})	Turn on {1} switches like the {0} within {2} s of each other and {3} ({4}/{5})
 {0}월 {1}일 {2}	{0}/{1} {2}
 시야 보조 장치 연결됨\n작업 대상 표시: 켜짐	Vision assist connected\nWork target markers: ON
-로봇의 눈은 쓸 수 있는 물건을 표시해 줘요\n청록 괄호가 뜬 물건을 바라보세요	Your robot eyes mark things you can use\nLook at something with cyan brackets
-청록 괄호 = 지금 쓸 수 있어요\n회색 점선과 자물쇠 = 아직 못 써요. 필요한 것이 옆에 나와요	Cyan brackets = ready to use\nGray dashes and a lock = not yet. What you need is shown beside it
-단서와 비밀 길은 표시되지 않아요. 직접 찾아야 해요	Clues and secret paths are never marked. Find them yourself
 시야 갱신: 숨을 수 있는 칸이 표시돼요	Vision updated: hiding spots are now marked
 시야 갱신: 나를 쫓는 경비의 방향이 화면 가장자리에 떠요	Vision updated: guards chasing you show at the edge of the screen
 깨어난 이유	Why You Woke Up
@@ -1670,3 +1572,110 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)	(Beyond the long window, capsules stand in rows. Their glass is fogged. You can't see inside.)
 (번호 옆 불빛이 천천히 깜빡인다. 숨 쉬는 속도다. ...내가 자고 있다.)	(The light by the number blinks slowly, at the pace of breathing. ...I'm asleep in there.)
 지하 1층의 빈방을 폐쇄했습니다. 이제 돌아갈 곳은 작업대뿐입니다.	The empty room on B1 has been closed. The only place left to return to is your workbench.
+[Enter] 건너뛰기	[Enter] Skip
+[F] 공장 문 열기	[F] Open the factory door
+[1~4] 암호 입력   [F] 취소	[1~4] Enter code   [F] Cancel
+[F] 게이트 암호 입력	[F] Enter the gate code
+[F] 카메라 10초 정지 + 게이트 암호 보기	[F] Freeze cameras for 10 s + see the gate code
+[F] 레버 A 당기기 · B와 동시에	[F] Pull lever A · together with B
+[F] 레버 B 당기기 · A와 동시에	[F] Pull lever B · together with A
+금고 패널 · 색인 단말기를 먼저 조사하세요	Vault panel · check the index terminal first
+재생 중... 들키면 안 돼요	Playing... don't be seen
+[F] 기록 조각 재생 · 6초 동안 들키지 않기	[F] Play the fragments · stay unseen for 6 s
+동료가 재세뇌돼 로봇 무리 속에 서 있어요\n들리는 소리로 찾아서, 습관 없는 로봇 앞에서 [Y]	A teammate was reconditioned and is standing in the robot crowd\nFind them by the sounds they hear, then [Y] at the robot with no habits
+<size=20>[J] 다시 보기</size>	<size=20>[J] See it again</size>
+[F] {0} · 경비 유인	[F] {0} · lures the guard
+{0} 붙잡는 중 · 떠나면 {1}초 뒤 닫혀요	Holding: {0} · closes {1} s after you leave
+[F] {0} 붙잡기 · 곁에 있으면 열려요	[F] Hold: {0} · open while you stay
+[F] 오르도 화면 보기 · 칩 칸 번호	[F] View the ORDO screen · chip locker number
+잠긴 사물함 · 칸 번호가 필요해요	Locked locker · you need its number
+[F] 비상 정지 레버 · 경비 유인	[F] Emergency stop lever · lures the guard
+[F] 기록 단말기 보기 · 재고 위치	[F] View the records terminal · stock locations
+잠긴 선반 · 재고 번호가 필요해요	Locked shelf · you need the stock number
+[F] 도장 안개 · 카메라 8초 가림	[F] Paint mist · blinds cameras for 8 s
+적재대 문 붙잡는 중 · 떠나면 20초 뒤 닫혀요	Holding the loading door · closes 20 s after you leave
+[F] 적재대 문 붙잡기 · 곁에 있으면 열려요	[F] Hold the loading door · open while you stay
+단말기 · 출발은 방장만 할 수 있어요	Terminal · only the host can start
+[W] [S] 고르기   [F] 출발	[W] [S] Select   [F] Start
+마우스로 둘러보세요	Look around with the mouse
+[WASD] 걸어 보세요	[WASD] Walk around
+조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
+청록 괄호가 뜬 물건을 바라보세요	Look at something with cyan brackets
+청록 괄호 = 쓸 수 있어요\n회색 자물쇠 = 아직 못 써요	Cyan brackets = you can use it\nGrey lock = not yet
+단서와 비밀 길은 직접 찾아야 해요	Clues and secret paths are yours to find
+작업대로 돌아가 [Q] [E] [Q] ({0}/2)	Back to your workbench: [Q] [E] [Q] ({0}/2)
+바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요	Fan of light on the floor = what a camera sees\nRunning inside it raises Suspicion
+경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요	Guard robots check nearby robots\nAt full Suspicion you get dragged away
+[Q] [E] 작업	[Q] [E] Work
+[F] 손 쓰기	[F] Use hands
+[V] 말하기	[V] Talk
+Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} · the invite window opens with the room · in game [I]
+재생	Play
+게임 중   [M] 음악   [H] 조작법	In game   [M] Music   [H] Controls
+[F] 상자에 담기	[F] Pack into a box
+[F] {0} 놓기 · 동료가 반대쪽을 잡아야 해요	[F] Put down: {0} · a teammate must take the other side
+[F] {0} 잡기 · 둘이서	[F] Grab: {0} · two people
+[F] 동료 풀어 주기 · 3초	[F] Free teammate · 3 s
+[F] 숨기	[F] Hide
+[F] 동료 구하기 · 3초	[F] Rescue teammate · 3 s
+[F] 출입 해킹기 꽂기	[F] Plug in the Access Breaker
+카드 리더 · 보급실에서 출입 해킹기부터 조립하세요	Card reader · build the Access Breaker in the Supply Room first
+[F] 나가기   [K] 두드리기 · 경비도 들어요	[F] Get out   [K] Knock · the guard hears it too
+<color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>	<color=#ffb050>Hidden too long · Suspicion rising</color>
+<size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {0}초</color></size>	<size=15><color=#aaaaaa>No need to freeze in here · {0} s</color></size>
+[Enter] 건너뛰기 · 모두 동의하면 넘어가요	[Enter] Skip · once everyone agrees
+[F] 무전기로 내 기억 틀기 · 모두가 들어요	[F] Play my memory on the radio · everyone hears it
+[Shift] 질주 해제 · 카메라 조심	[Shift] Sprint unlocked · mind the cameras
+[Space] 높이 뛰기 해제 · 카메라 조심	[Space] High Jump unlocked · mind the cameras
+[Ctrl] 대시 해제 · 카메라 조심	[Ctrl] Dash unlocked · mind the cameras
+[Shift] + [Space] 슈퍼점프 해제 · 카메라 조심	[Shift] + [Space] Super Jump unlocked · mind the cameras
+[G] 통신 방해 해제 · 카메라 조심	[G] Comms Jam unlocked · mind the cameras
+[X] 스캔 위장 해제	[X] Scan Disguise unlocked
+조용한 착지 해제	Quiet Landing unlocked
+새 암호를 들었어요 · [J] 몸 → {0}	You heard a new code · [J] Body → {0}
+[↑] [↓] 층   [Tab] 닫기	[↑] [↓] Floor   [Tab] Close
+재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.	You were reconditioned. Every sound is muffled.\nWait for a teammate to wake you.
+<color=#999999>[O] 접기</color>	<color=#999999>[O] Collapse</color>
+<color=#999999>[O] 펴기</color>	<color=#999999>[O] Expand</color>
+작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at a workbench in Assembly Blocks</color>
+<color=#88aa99>[V] 말하기</color>	<color=#88aa99>[V] Talk</color>
+동료가 구하는 중... {0}%	A teammate is rescuing you... {0}%
+재세뇌까지 {0}초!\n동료가 제어판에서 구할 수 있어요	Reconditioning in {0} s!\nA teammate can free you at the control panel
+수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요	You're locked in the Holding Cage\nA teammate can free you at the panel beside it
+구하는 중... {0}% · 떠나지 마세요	Rescuing... {0}% · stay here
+동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요	A teammate was reconditioned! [Y] at the robot with no habits\nThe wrong robot will make a loud noise
+동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요	A teammate was reconditioned!\nRecharge your recorder at the hideout first
+동료가 재세뇌실에! {0}초 안에 제어판 [F]	Teammate in the Reconditioning Room! Control panel [F] within {0} s
+동료가 갇혔어요! 케이지 패널 [F]	A teammate is locked up! Cage panel [F]
+경비가 쫓아와요! 시야에서 벗어나세요	A guard is chasing you! Get out of its sight
+경비가 누군가를 쫓고 있어요	A guard is chasing someone
+경비 로봇 충전 중 · 약 {0}초	Guard robot charging · about {0} s
+[Q] [E] [Q] 조이기	[Q] [E] [Q] Tighten
+[R] 다시 하기   [B] 숨은 기지로	[R] Retry   [B] To the hideout
+화면을 클릭하면 시작해요	Click the screen to start
+[H] 조작법	[H] Controls
+[WASD] 걷기	[WASD] Walk
+[Space] 점프	[Space] Jump
+[K] 두드리기	[K] Knock
+[T] 메모	[T] Memo
+[J] 수첩	[J] Journal
+[Tab] 지도	[Tab] Map
+[O] 목표	[O] Objectives
+[M] 음악	[M] Music
+[Esc] 마우스 풀기	[Esc] Free mouse
+[I] 친구 초대	[I] Invite friends
+[Shift] 질주	[Shift] Sprint
+[Ctrl] 대시	[Ctrl] Dash
+[Shift] + [Space] 슈퍼점프	[Shift] + [Space] Super Jump
+[G] 통신 방해	[G] Comms Jam
+[X] 스캔 위장	[X] Scan Disguise
+[Y] 동료 깨우기	[Y] Wake teammate
+조작법	Controls
+[H] 닫기	[H] Close
+카메라 앞에서는 평범한 로봇처럼!	In front of cameras, act like an ordinary robot!
+단말기에서 [F] 출발   [I] 친구 초대	Start at the terminal [F]   [I] Invite friends
+단말기에서 [F] 출발	Start at the terminal [F]
+<color=#7fd8ff>AI 동료: {0}</color>	<color=#7fd8ff>AI teammates: {0}</color>
+<color=#888888>[Esc] 바꾸기</color>	<color=#888888>[Esc] Change</color>
+[Enter] 튜토리얼 건너뛰기	[Enter] Skip tutorial
+[1] 사람이었음?   [2] 기계   [3] 부품   [4] 위험   [T] 취소	[1] Was human?   [2] Machine   [3] Part   [4] Danger   [T] Cancel

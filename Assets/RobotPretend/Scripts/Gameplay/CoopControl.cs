@@ -440,8 +440,8 @@ namespace RobotPretend
                     {
                         case CoopDevice.Kind.Read: return $"[F] {d.label} 보기";
                         case CoopDevice.Kind.Lock: return m_Times[i] > 0 ? null : GroupDone(d.group) ? $"[F] {d.label} 열기" : null; // 잠긴 건 로봇 시야 표시가 미리 보여 준다
-                        case CoopDevice.Kind.Distract: return GameClock.Now - m_Times[i] < d.seconds + 5f ? $"{d.label} · 방금 썼어요" : $"[F] {d.label} (경비 로봇을 끌어요)";
-                        case CoopDevice.Kind.Hold: return m_Holders[i] == me.PlayerId ? $"{d.label}을 붙잡고 있어요 (떠나면 {d.seconds:0}초 뒤 닫힘)" : $"[F] {d.label} 붙잡기 (곁에 있는 동안 열림)";
+                        case CoopDevice.Kind.Distract: return GameClock.Now - m_Times[i] < d.seconds + 5f ? $"{d.label} · 방금 썼어요" : $"[F] {d.label} · 경비 유인";
+                        case CoopDevice.Kind.Hold: return m_Holders[i] == me.PlayerId ? $"{d.label} 붙잡는 중 · 떠나면 {d.seconds:0}초 뒤 닫혀요" : $"[F] {d.label} 붙잡기 · 곁에 있으면 열려요";
                         case CoopDevice.Kind.Switch: return GroupDone(d.group) && d.effect == CoopDevice.Effect.Ch10Ready ? $"{d.label} · 풀림" : $"[F] {d.label} 켜기";
                     }
                 }
@@ -449,16 +449,16 @@ namespace RobotPretend
             }
             if (Ch == 1)
             {
-                if (Near(stallTerminal, p)) return "[F] 오르도 화면 단말기 보기 (칩 보관 칸 번호)";
-                if (Near(stallLocker, p) && !m_StallOpen.Value) return m_KnowStall ? $"[F] {stallNumber}번 칸 사물함 열기" : "잠긴 사물함 · 몇 번 칸인지 모르면 열 수 없어요";
-                if (Near(estopLever, p)) return GameClock.Now - m_LeverAt.Value < LeverSeconds + 5f ? "비상 정지 레버 · 방금 당겼어요" : "[F] 비상 정지 레버 당기기 (경비 로봇을 라인 끝으로)";
+                if (Near(stallTerminal, p)) return "[F] 오르도 화면 보기 · 칩 칸 번호";
+                if (Near(stallLocker, p) && !m_StallOpen.Value) return m_KnowStall ? $"[F] {stallNumber}번 칸 사물함 열기" : "잠긴 사물함 · 칸 번호가 필요해요";
+                if (Near(estopLever, p)) return GameClock.Now - m_LeverAt.Value < LeverSeconds + 5f ? "비상 정지 레버 · 방금 당겼어요" : "[F] 비상 정지 레버 · 경비 유인";
             }
             else if (Ch == 2)
             {
-                if (Near(recordsTerminal, p)) return "[F] 기록 단말기 보기 (재고 위치)";
-                if (Near(shelfSlot, p) && !m_ShelfOpen.Value) return m_KnowCode ? $"[F] 선반 {stockCode} 칸 열기" : "잠긴 선반 칸 · 재고 번호를 모르면 열 수 없어요";
-                if (Near(mistConsole, p)) return MistForced || GameClock.Now < m_MistFrom.Value ? "안개 콘솔 · 뿜는 중" : "[F] 도장 안개 뿜기 (카메라 8초 가림)";
-                if (Near(dockConsole, p)) return m_DockHolder.Value == me.PlayerId ? "적재대 문을 붙잡고 있어요 (떠나면 20초 뒤 닫힘)" : "[F] 적재대 문 열기 (곁에 서 있는 동안 열림)";
+                if (Near(recordsTerminal, p)) return "[F] 기록 단말기 보기 · 재고 위치";
+                if (Near(shelfSlot, p) && !m_ShelfOpen.Value) return m_KnowCode ? $"[F] 선반 {stockCode} 칸 열기" : "잠긴 선반 · 재고 번호가 필요해요";
+                if (Near(mistConsole, p)) return MistForced || GameClock.Now < m_MistFrom.Value ? "안개 콘솔 · 뿜는 중" : "[F] 도장 안개 · 카메라 8초 가림";
+                if (Near(dockConsole, p)) return m_DockHolder.Value == me.PlayerId ? "적재대 문 붙잡는 중 · 떠나면 20초 뒤 닫혀요" : "[F] 적재대 문 붙잡기 · 곁에 있으면 열려요";
             }
             return null;
         }

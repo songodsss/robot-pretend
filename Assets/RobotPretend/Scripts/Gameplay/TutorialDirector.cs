@@ -185,7 +185,7 @@ namespace RobotPretend
             CurrentStep = Step.Look;
             if (cam != null) cam.SetAutopilot(false, benchYaw);
             Unlock(Ability.Look);
-            Prompt = "마우스를 움직여 주위를 둘러보세요";
+            Prompt = "마우스로 둘러보세요";
             float lookedDegrees = 0f;
             float lastYaw = cam != null ? cam.Yaw : 0f;
             while (lookedDegrees < 150f && cam != null)
@@ -200,7 +200,7 @@ namespace RobotPretend
             CurrentStep = Step.Walk;
             yield return Say("이제 걸어 봐. 옆 로봇 걸음에 맞춰서.", 3.5f);
             Unlock(Ability.Move);
-            Prompt = "WASD로 걸어 보세요";
+            Prompt = "[WASD] 걸어 보세요";
             Vector3 start = player.transform.position;
             while (player != null && Vector3.Distance(start, player.transform.position) < 3f) yield return null;
             Prompt = null;
@@ -211,7 +211,7 @@ namespace RobotPretend
             {
                 CurrentStep = Step.Mirror;
                 yield return Say("저기 거울 있지. 놀랄 거야. 그래도 한 번은 봐 둬.", 3.5f);
-                Prompt = "조립홀 동쪽, 숙소로 가는 문 옆 점검 거울 앞에 서 보세요";
+                Prompt = "조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요";
                 float waited = 0f;
                 while (waited < 40f && !IsLookingAt(mirror, cam)) { waited += Time.deltaTime; yield return null; }
                 Prompt = null;
@@ -225,12 +225,12 @@ namespace RobotPretend
                 SystemText = "시야 보조 장치 연결됨\n작업 대상 표시: 켜짐";
                 yield return new WaitForSeconds(2.5f);
                 SystemText = null;
-                Prompt = "로봇의 눈은 쓸 수 있는 물건을 표시해 줘요\n청록 괄호가 뜬 물건을 바라보세요";
+                Prompt = "청록 괄호가 뜬 물건을 바라보세요";
                 float look = 0f, waitedV = 0f;
                 while (waitedV < 12f && look < 3f) { waitedV += Time.deltaTime; look = RobotVision.LookingAtUsable ? look + Time.deltaTime : 0f; yield return null; }
-                Prompt = "청록 괄호 = 지금 쓸 수 있어요\n회색 점선과 자물쇠 = 아직 못 써요. 필요한 것이 옆에 나와요";
+                Prompt = "청록 괄호 = 쓸 수 있어요\n회색 자물쇠 = 아직 못 써요";
                 yield return new WaitForSeconds(5f);
-                Prompt = "단서와 비밀 길은 표시되지 않아요. 직접 찾아야 해요";
+                Prompt = "단서와 비밀 길은 직접 찾아야 해요";
                 yield return new WaitForSeconds(5f);
                 Prompt = null;
             }
@@ -243,7 +243,7 @@ namespace RobotPretend
             while (player != null && player.WorkCyclesCompleted < startCycles + 2)
             {
                 int done = player.WorkCyclesCompleted - startCycles;
-                Prompt = $"작업대로 돌아가 Q → E → Q 순서로 누르세요 ({done}/2)";
+                Prompt = $"작업대로 돌아가 [Q] [E] [Q] ({done}/2)";
                 yield return null;
             }
             Prompt = null;
@@ -254,10 +254,10 @@ namespace RobotPretend
             Unlock(Ability.Interact | Ability.Talk);
 
             // ---- 8-2. 감시 (카메라, 경비 로봇) ----
-            Prompt = "바닥에 비친 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰거나 수상하게 움직이면 불량 의심이 올라요";
+            Prompt = "바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요";
             yield return Say("천장에 눈 달린 거, 오르도 카메라야. 바닥에 비친 빛이 보는 자리고.", 5f);
             yield return Say("빛 안에선 옆 로봇을 따라 해. 벽 뒤는 못 봐.", 3.5f);
-            Prompt = "경비 로봇은 돌아다니며 가까운 로봇을 살펴요\n불량 의심이 가득 차면 수용 칸으로 끌려가요 (동료가 꺼내 줄 수 있어요)";
+            Prompt = "경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요";
             yield return Say("돌아다니는 경비는 더 까다로워. 가까이 오면 딴짓하지 마.", 4f);
             yield return Say("의심이 쌓이면 끌려가. 꺼내 줄 사람이 있으면 다행이고.", 4f);
             Prompt = null;
@@ -285,9 +285,11 @@ namespace RobotPretend
             if ((Unlocked & a) == a) return;
             Unlocked |= a;
             var names = new System.Collections.Generic.List<string>();
-            foreach (Ability one in new[] { Ability.Look, Ability.Move, Ability.Work, Ability.Interact, Ability.Talk })
-                if ((a & one) != 0) names.Add(AbilityNames.Korean(one));
-            UnlockToast = "조작 해제: " + string.Join(", ", names);
+            // 둘러보기와 걷기는 할 일 칸이 바로 알려 주니까 또 적지 않는다
+            if ((a & Ability.Work) != 0) names.Add("[Q] [E] 작업");
+            if ((a & Ability.Interact) != 0) names.Add("[F] 손 쓰기");
+            if ((a & Ability.Talk) != 0) names.Add("[V] 말하기");
+            UnlockToast = names.Count > 0 ? string.Join("   ", names) : null;
             m_ToastUntil = Time.time + 3f;
             m_Audio.PlayOneShot(m_UnlockClip, AudioMix.S(0.4f));
         }

@@ -351,12 +351,12 @@ namespace RobotPretend
             if (meP != null && !meP.IsBot)
             {
                 string ask = m_NameAsk.Value && !NamedSlot(meP.Slot) ? "[F] 내 이름 말하기"
-                    : m_Awake.Value && !m_DoorOpen.Value && CanOpenDoor(meP) && NearDoor(meP.transform.position) ? "[F] 공장 문 잠금쇠 풀기" : null;
+                    : m_Awake.Value && !m_DoorOpen.Value && CanOpenDoor(meP) && NearDoor(meP.transform.position) ? "[F] 공장 문 열기" : null;
                 if (ask != null)
                 {
                     var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(22 * Screen.height / 1080f), richText = true };
                     st.normal.textColor = new Color(1f, 0.9f, 0.6f);
-                    Lang.Label(new Rect(0, Screen.height * 0.6f, Screen.width, 40), GameInput.Localize(ask), st);
+                    KeyCap.Label(new Rect(0, Screen.height * 0.6f, Screen.width, 40), ask, st);
                 }
             }
             if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };

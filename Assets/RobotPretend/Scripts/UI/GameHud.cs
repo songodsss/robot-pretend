@@ -84,7 +84,7 @@ namespace RobotPretend
                 GUI.DrawTexture(new Rect(0, 0, w, H), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 Label(new Rect(0, H / 2 - 60, w, 40), "…………", 30, TextAnchor.MiddleCenter, new Color(0.4f, 0.4f, 0.45f));
-                Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 앞이 보이지 않고, 먹먹한 소리만 들려요.\n동료가 열쇠 목소리로 깨워 줄 때까지 아무것도 할 수 없어요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
+                Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
                 return;
             }
 
@@ -133,7 +133,7 @@ namespace RobotPretend
                     $"<color=#7FE8FF>[{slot.name}]</color> {(ChapterDirector.Fugitive ? FugitiveHint(slot) : slot.task)}  <color=#888888>(다음까지 {nxt / 60:0}:{nxt % 60:00})</color>", 16, TextAnchor.MiddleLeft);
                 Label(new Rect(px + 16, 64, panelW - 32, objH), objective, (int)fs, TextAnchor.UpperLeft);
                 Label(new Rect(px + 16, 64 + objH, panelW - 32, 20),
-                    open ? $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 접기</color>" : $"<color=#777777>[{GameInput.Label(GameInput.Act.Objective)}] 전체 목표 펴기</color>", 13, TextAnchor.MiddleRight);
+                    open ? "<color=#999999>[O] 접기</color>" : "<color=#999999>[O] 펴기</color>", 13, TextAnchor.MiddleRight);
                 float objBottom = 64 + objH + 24;
 
                 if (director.IsAssembling)
@@ -175,7 +175,7 @@ namespace RobotPretend
                 // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 Q→E→Q 한 번 = 1개)
                 ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
                 string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.workQuota} 완료</color>"
-                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 전수 검사 전까지 조립 블록에 작업대에서</color>";
+                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>";
                 Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
             }
             Label(new Rect(bx, by, 400, 30), $"나: {local.TeamName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
@@ -184,7 +184,7 @@ namespace RobotPretend
             {
                 string mic = !voice.HasMicrophone ? "<color=#888888>마이크 없음</color>"
                     : voice.IsSpeaking ? "<color=#ff7766>● 말하는 중</color>"
-                    : (voice.pushToTalk ? "<color=#88aa99>V: 말하기</color>" : "<color=#88aa99>자동 음성</color>");
+                    : (voice.pushToTalk ? "<color=#88aa99>[V] 말하기</color>" : "<color=#88aa99>자동 음성</color>");
                 Label(new Rect(bx + 200, by, 200, 30), mic, 18, TextAnchor.MiddleRight);
             }
             Label(new Rect(bx, by + 36, 120, 26), "배터리", 20, TextAnchor.MiddleLeft);
@@ -244,18 +244,18 @@ namespace RobotPretend
             {
                 var cellLine = HoldingCell.Instance;
                 if (rescue >= 0f)
-                    Banner(w, 0, $"동료가 제어판을 조작하고 있어요... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
+                    Banner(w, 0, $"동료가 구하는 중... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
                 else if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 0, $"재세뇌실 의자에 묶였어요! 재세뇌까지 {Mathf.CeilToInt(cellLine.LimitSeconds - sus.DetainedSeconds)}초\n동료가 제어판을 3초 조작하면 풀려나요", new Color(1f, 0.3f, 0.3f), 96);
+                    Banner(w, 0, $"재세뇌까지 {Mathf.CeilToInt(cellLine.LimitSeconds - sus.DetainedSeconds)}초!\n동료가 제어판에서 구할 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else
-                    Banner(w, 0, "불량 유닛으로 판정돼 수용 케이지에 갇혔어요.\n동료가 케이지 옆 패널을 3초 조작하면 풀려나요", new Color(1f, 0.4f, 0.4f), 96);
+                    Banner(w, 0, "수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요", new Color(1f, 0.4f, 0.4f), 96);
             }
             else if (rescue >= 0f)
-                Banner(w, 0, $"제어판 조작 중... {Mathf.RoundToInt(rescue * 100f)}% (패널 앞에서 떠나면 끊겨요)", new Color(0.5f, 1f, 0.7f));
+                Banner(w, 0, $"구하는 중... {Mathf.RoundToInt(rescue * 100f)}% · 떠나지 마세요", new Color(0.5f, 1f, 0.7f));
             else if (someoneBrainwashed && !local.IsBrainwashed)
                 Banner(w, 0, sus != null && sus.KeyCharged
-                    ? "동료가 재세뇌됐어요! 습관이 하나도 없는 로봇을 찾아 Y (열쇠 목소리)\n엉뚱한 로봇에 틀면 큰 소리가 나요"
-                    : "동료가 재세뇌됐어요! 열쇠 목소리 녹음기가 비었어요. 숨은 기지에서 충전해야 해요", new Color(1f, 0.55f, 0.35f), 96);
+                    ? "동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요"
+                    : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
             {
                 var cellLine = HoldingCell.Instance;
@@ -263,19 +263,19 @@ namespace RobotPretend
                 {
                     float worst = 0f;
                     foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.LimitSeconds - worst)}초 안에 제어판에서 F (3초 조작)", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.LimitSeconds - worst)}초 안에 제어판 [F]", new Color(1f, 0.45f, 0.3f));
                 }
                 else
-                    Banner(w, 0, "동료가 수용 케이지에 갇혔어요! 케이지 옆 패널에서 F (3초 조작)", new Color(1f, 0.6f, 0.3f));
+                    Banner(w, 0, "동료가 갇혔어요! 케이지 패널 [F]", new Color(1f, 0.6f, 0.3f));
             }
             else if (guard != null && guard.IsChasing)
                 Banner(w, 0, sus != null && sus.Value >= SuspicionMeter.Max
-                    ? "경비 로봇이 당신을 쫓고 있어요! 시야에서 벗어나세요"
-                    : "경비 로봇이 누군가를 쫓고 있어요", new Color(1f, 0.55f, 0.3f));
+                    ? "경비가 쫓아와요! 시야에서 벗어나세요"
+                    : "경비가 누군가를 쫓고 있어요", new Color(1f, 0.55f, 0.3f));
             else if (WorkAssignment.Banner != null)
                 Banner(w, 0, WorkAssignment.Banner, new Color(0.55f, 0.9f, 1f), 96);
             else if (guard != null && guard.IsCharging)
-                Banner(w, 0, $"경비 로봇이 충전대에서 충전 중이에요 · 눈이 꺼져 있어요 (약 {Mathf.CeilToInt(guard.ChargeSecondsLeft)}초)", new Color(0.55f, 0.9f, 1f));
+                Banner(w, 0, $"경비 로봇 충전 중 · 약 {Mathf.CeilToInt(guard.ChargeSecondsLeft)}초", new Color(0.55f, 0.9f, 1f));
 
             // ---- 새 능력 알림 ----
             string toast = director != null ? director.Toast : null;
@@ -286,15 +286,15 @@ namespace RobotPretend
 
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
-            char next = local.NextWorkKey;
-            if (next != '\0')
+            int workStep = -1;
+            if (local.NextWorkKey != '\0')
             {
-                string work = local.Has(RobotPlayer.Flag.Working) ? "<color=#88ff99>작업 중</color>" : "작업대";
-                hint = (hint != null ? hint + "\n" : "") + $"{work}: 다음 키 [{next}]  (Q → E → Q 순서로 나사 조이기)";
+                hint = (hint != null ? hint + "\n" : "") + "[Q] [E] [Q] 조이기";
+                workStep = local.WorkStep;
             }
-            if (local.Has(RobotPlayer.Flag.Charging)) hint = (hint != null ? hint + "\n" : "") + "<color=#66eeff>충전 중...</color>";
+            if (local.Has(RobotPlayer.Flag.Charging)) hint = "<color=#66eeff>충전 중...</color>" + (hint != null ? "\n" + hint : "");
             bool asking = RobotTalk.Instance != null && RobotTalk.Instance.IsAsking;
-            if (hint != null && !asking) DrawInteractPrompt(w, hint);
+            if (hint != null && !asking) DrawInteractPrompt(w, hint, workStep);
 
             // ---- 맨 아래 가운데: 소지품 칸 1~5 ----
             DrawHotbar(w, local, director);
@@ -327,82 +327,111 @@ namespace RobotPretend
                 var nm = NetworkManager.Singleton;
                 string sub = win && director.AutoContinues
                     ? "저장됐어요 · 다음 구역으로 이어서 갑니다..."
-                    : nm != null && nm.IsHost ? "R 다시 하기 · B 숨은 기지로 돌아가기" : "호스트가 고르길 기다리는 중...";
+                    : nm != null && nm.IsHost ? "[R] 다시 하기   [B] 숨은 기지로" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
 
             // ---- 마우스 / 도움말 ----
             if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled)
-                Label(new Rect(w / 2 - 400, H / 2 - 20, 800, 40), "화면을 클릭하면 조작을 시작해요 (Esc: 마우스 풀기)", 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 0.7f));
+                Label(new Rect(w / 2 - 400, H / 2 - 20, 800, 40), "화면을 클릭하면 시작해요", 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 0.7f));
 
             if (inTutorial) return;
-            if (m_ShowHelp) DrawHelp(w);
-            else Label(new Rect(w - 260, H - 40, 240, 30), "H: 조작법", 18, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
+            if (m_ShowHelp) DrawHelp(w, local, someoneBrainwashed && sus != null && sus.KeyCharged);
+            else Label(new Rect(w - 260, H - 40, 240, 30), "[H] 조작법", 18, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
         }
 
-        void DrawHelp(float w)
+        /// <summary>조작법: 지금 쓸 수 있는 키만, 키 그림과 한 단어로. 못 푼 능력은 보여 주지 않는다 (뒷이야기도 안 새게).</summary>
+        void DrawHelp(float w, RobotPlayer local, bool canWake)
         {
-            var r = new Rect(w - 470, H - 530, 450, 500);
+            var keys = m_HelpKeys;
+            keys.Clear();
+            keys.Add("[WASD] 걷기");
+            keys.Add("[Space] 점프");
+            keys.Add("[F] 손 쓰기");
+            keys.Add("[Q] [E] 작업");
+            keys.Add("[V] 말하기");
+            keys.Add("[K] 두드리기");
+            keys.Add("[T] 메모");
+            keys.Add("[J] 수첩");
+            keys.Add("[Tab] 지도");
+            keys.Add("[O] 목표");
+            keys.Add("[M] 음악");
+            keys.Add("[Esc] 마우스 풀기");
+            if (SteamLobby.Instance != null && SteamLobby.Instance.InLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost) keys.Add("[I] 친구 초대");
+            int basic = keys.Count;
+            if (local.Can(Ability.Run)) keys.Add("[Shift] 질주");
+            if (local.Can(Ability.Dash)) keys.Add("[Ctrl] 대시");
+            if (local.Can(Ability.SuperJump)) keys.Add("[Shift] + [Space] 슈퍼점프");
+            if (local.Can(Ability.Jam)) keys.Add("[G] 통신 방해");
+            if (local.Can(Ability.Disguise)) keys.Add("[X] 스캔 위장");
+            if (canWake) keys.Add("[Y] 동료 깨우기");
+
+            const float row = 36f, col = 225f;
+            int basicRows = (basic + 1) / 2, powers = keys.Count - basic;
+            float height = 56f + basicRows * row + (powers > 0 ? 10f + powers * row : 0f) + 46f;
+            var r = new Rect(w - 500, H - 30 - height, 480, height);
             ConnectionMenu.PanelBox(r);
-            Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 34), "조작법 (H로 닫기)", 24, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
-            Label(new Rect(r.x + 20, r.y + 52, r.width - 40, r.height - 60),
-                "WASD  걷기 (로봇 속도) · 마우스  둘러보기 (1인칭)\n" +
-                "Shift  질주 - 음성 기록으로 해제, 배터리 소모\n" +
-                "Space  낮은 점프 (음성 기록 #3 뒤엔 높이 뛰기, 배터리 소모)\n" +
-                "Ctrl  대시 - 음성 기록 #2로 해제, 카메라 앞에선 의심 크게\n" +
-                "Shift+Space  슈퍼점프 · G  통신 방해 (#5) · X  스캔 위장 (#6)\n" +
-                "Y  열쇠 목소리 녹음기 (재세뇌된 동료를 깨움, 한 번 쓰면 기지에서 충전)\n" +
-                "J  단서 수첩 (찾은 단서, 음성 기록 다시 듣기)\n" +
-                "K  톡톡톡 두드리기 (사람이었던 로봇만 대답)   T  시야 메모 (나만 보임)\n" +
-                "F  부품 줍기 / 내려놓기 / 음성 기록 듣기\n" +
-                "Q, E  작업대에서 나사 조이기 (Q→E→Q)\n" +
-                "V  누르고 말하기 (근접 음성채팅, 가까울수록 크게)\n" +
-                "Esc  마우스 풀기 · Enter  튜토리얼 건너뛰기 · M  음악 · I  Steam 친구 초대(방장)\n\n" +
-                "<color=#aaccff>카메라가 볼 때는 평범한 로봇처럼!\n펌웨어 업데이트 경고가 뜨면 즉시 멈추기.\n무거운 배터리는 둘이 함께 F로 잡아야 해요.\n잡힌 동료는 케이지 패널에서 F로 구출.</color>",
-                19, TextAnchor.UpperLeft);
+            Label(new Rect(r.x + 20, r.y + 10, 240, 36), "조작법", 22, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
+            Label(new Rect(r.xMax - 180, r.y + 10, 160, 36), "[H] 닫기", 17, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
+            float y = r.y + 54f;
+            for (int i = 0; i < basic; i++)
+                Label(new Rect(r.x + 20 + i % 2 * col, y + i / 2 * row, col - 10f, row), keys[i], 19, TextAnchor.MiddleLeft);
+            y += basicRows * row + 10f;
+            for (int i = basic; i < keys.Count; i++, y += row)
+                Label(new Rect(r.x + 20, y, r.width - 40, row), keys[i], 19, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
+            Label(new Rect(r.x + 20, r.yMax - 42, r.width - 40, 32), "카메라 앞에서는 평범한 로봇처럼!", 18, TextAnchor.MiddleLeft, new Color(0.67f, 0.8f, 1f));
         }
+        readonly System.Collections.Generic.List<string> m_HelpKeys = new System.Collections.Generic.List<string>();
 
         void DrawLobby(float w, ChapterDirector director)
         {
-            ConnectionMenu.PanelBox(new Rect(w / 2 - 520, 12, 1040, 150));
-            Label(new Rect(w / 2 - 500, 18, 600, 34), "숨은 기지", 26, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.45f));
-            int count = RobotPlayer.All.Count;
-            Label(new Rect(w / 2 + 100, 18, 400, 34), $"모인 동료 {count}/4", 24, TextAnchor.MiddleRight);
             var nm = NetworkManager.Singleton;
             bool host = nm != null && nm.IsHost;
+            bool resume = host && SaveGame.ResumeRequested;
+            float height = resume ? 146f : 116f;
+            ConnectionMenu.PanelBox(new Rect(w / 2 - 400, 12, 800, height));
+            Label(new Rect(w / 2 - 380, 18, 400, 34), "숨은 기지", 26, TextAnchor.MiddleLeft, new Color(1f, 0.75f, 0.45f));
+            Label(new Rect(w / 2 + 80, 18, 300, 34), $"모인 동료 {RobotPlayer.All.Count}/4", 22, TextAnchor.MiddleRight);
             var steam = SteamLobby.Instance;
-            string invite = host && steam != null && steam.InLobby ? " · [I] Steam 친구 초대" : "";
-            string text = host
-                ? "각성 장치 옆 단말기에서 [F]를 누르면 챕터를 골라 출발해요" + invite
-                : "방장이 단말기에서 출발하길 기다리는 중... 그동안 기지를 둘러보세요";
-            if (host && SaveGame.ResumeRequested) text += "\n<color=#7FE8FF>작업 재개: " + SaveGame.Summary() + "</color>";
-            text += $"\n<color=#7fd8ff>보조 유닛 배치 (AI 동료로 빈자리 채우기): {(CoopBots.Enabled ? "켜짐" : "꺼짐")}</color>" + (host ? "  <color=#888888>· Esc → 오른쪽 위에서 바꾸기</color>" : "");
-            Label(new Rect(w / 2 - 500, 56, 1000, 96), text, 20, TextAnchor.UpperLeft);
+            string todo = !host ? "방장이 출발하길 기다리는 중"
+                : steam != null && steam.InLobby ? "단말기에서 [F] 출발   [I] 친구 초대" : "단말기에서 [F] 출발";
+            float y = 54f;
+            Label(new Rect(w / 2 - 380, y, 760, 36), todo, 22, TextAnchor.MiddleLeft);
+            y += 36f;
+            if (resume) { Label(new Rect(w / 2 - 380, y, 760, 30), "<color=#7FE8FF>작업 재개: " + SaveGame.Summary() + "</color>", 18, TextAnchor.MiddleLeft); y += 30f; }
+            Label(new Rect(w / 2 - 380, y, 760, 32), $"<color=#7fd8ff>AI 동료: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}</color>" + (host ? "   <color=#888888>[Esc] 바꾸기</color>" : ""), 17, TextAnchor.MiddleLeft);
         }
 
         float m_StackY = 150f;
 
-        /// <summary>가운데 알림 한 줄. y는 무시하고 앞 알림 바로 아래에 쌓는다.</summary>
-        /// <summary>상호작용 안내: 화면 가운데 조준점 아래에 눈에 띄는 버튼 모양으로 (대화창과 안 겹치게).</summary>
+        /// <summary>
+        /// 상호작용 안내: 화면 가운데 조준점 아래에 (대화창과 안 겹치게). 칸 너비는 글 길이에 맞춘다.
+        /// workStep: 0 이상이면 마지막 줄이 작업대 안내이고, 그 차례의 키만 밝다.
+        /// </summary>
         static GUIStyle s_Measure;
-        void DrawInteractPrompt(float w, string hint)
+        void DrawInteractPrompt(float w, string hint, int workStep)
         {
-            hint = Lang.T(hint);
-            string[] lines = hint.Split('\n');
-            // 글 길이에 맞춰 칸 높이를 잰다 (두 줄로 넘어가도 잘리지 않게)
-            if (s_Measure == null) s_Measure = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
-            float boxW = 860f, innerW = boxW - 40f;
+            if (s_Measure == null) s_Measure = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter };
+            string[] lines = Lang.T(hint).Split('\n');
+            const float MaxW = 820f;
             var heights = new float[lines.Length];
-            float boxH = 20f;
+            float innerW = 200f, boxH = 20f;
             for (int i = 0; i < lines.Length; i++)
             {
+                if (i > 0) lines[i] = "<color=#bbbbbb>" + lines[i] + "</color>";
+                lines[i] = GameInput.Localize(lines[i]);
                 s_Measure.fontSize = i == 0 ? 26 : 19;
-                string plain = System.Text.RegularExpressions.Regex.Replace(GameInput.Localize(lines[i]), "<[^>]+>", "");
-                heights[i] = Mathf.Max(i == 0 ? 34f : 26f, s_Measure.CalcHeight(new GUIContent(plain), innerW) + 4f);
+                s_Measure.wordWrap = false;
+                var content = new GUIContent(lines[i]);
+                float need = KeyCap.Width(lines[i], s_Measure);
+                if (need < 0f) need = s_Measure.CalcSize(content).x + 4f;
+                innerW = Mathf.Max(innerW, Mathf.Min(MaxW, need));
+                // 한 줄에 안 들어가는 글은 두 줄로 넘어가도 잘리지 않게
+                s_Measure.wordWrap = true;
+                heights[i] = need > MaxW ? s_Measure.CalcHeight(content, MaxW) + 4f : i == 0 ? 42f : 32f;
                 boxH += heights[i];
             }
-            float y = H * 0.58f;
-            var r = new Rect(w / 2 - boxW / 2, y, boxW, boxH);
+            var r = new Rect(w / 2 - innerW / 2 - 24f, H * 0.58f, innerW + 48f, boxH);
             ConnectionMenu.PanelBox(r);
             // 왼쪽 강조 띠 (살짝 깜빡인다)
             var oc = GUI.color;
@@ -412,11 +441,11 @@ namespace RobotPretend
             float ly = r.y + 10f;
             for (int i = 0; i < lines.Length; i++)
             {
-                string t = lines[i];
-                // [F] 같은 키 표시를 크게, 금색으로
-                t = System.Text.RegularExpressions.Regex.Replace(t, @"\[([^\]]{1,6})\]", "<color=#ffd36b><b>[$1]</b></color>");
-                if (i > 0) t = "<color=#bbbbbb>" + t + "</color>";
-                Label(new Rect(r.x + 20, ly, innerW, heights[i]), t, i == 0 ? 26 : 19, TextAnchor.MiddleCenter);
+                var line = new Rect(r.x + 24f, ly, innerW, heights[i]);
+                s_Measure.fontSize = i == 0 ? 26 : 19;
+                s_Measure.normal.textColor = Color.white;
+                int step = workStep >= 0 && i == lines.Length - 1 ? workStep : -1;
+                if (!KeyCap.Draw(line, lines[i], s_Measure, step)) Lang.Label(line, lines[i], s_Measure);
                 ly += heights[i];
             }
         }
@@ -493,16 +522,18 @@ namespace RobotPretend
                 Label(new Rect(w / 2 - 540, H - 172, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
             }
 
+            float promptH = 60f;
             if (tut.Prompt != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 40, 840, 60));
-                Label(new Rect(w / 2 - 400, 44, 800, 52), tut.Prompt, 26, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.5f));
+                promptH = tut.Prompt.IndexOf('\n') >= 0 ? 88f : 60f;
+                ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 40, 840, promptH));
+                Label(new Rect(w / 2 - 400, 44, 800, promptH - 8f), tut.Prompt, 26, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.5f));
             }
 
             if (tut.UnlockToast != null)
-                Label(new Rect(w / 2 - 400, 110, 800, 40), $"<color=#66eeff>{tut.UnlockToast}</color>", 22, TextAnchor.MiddleCenter);
+                Label(new Rect(w / 2 - 400, 50 + promptH, 800, 40), $"<color=#66eeff>{tut.UnlockToast}</color>", 22, TextAnchor.MiddleCenter);
 
-            Label(new Rect(w - 360, H - 40, 340, 30), "Enter: 튜토리얼 건너뛰기", 16, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.5f));
+            Label(new Rect(w - 360, H - 40, 340, 30), "[Enter] 튜토리얼 건너뛰기", 16, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.5f));
         }
 
         void Bar(Rect r, float t, Color c)

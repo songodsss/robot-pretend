@@ -50,8 +50,11 @@ namespace RobotPretend
         public static void Text(Rect r, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool translate = true)
         {
             Init();
-            if (translate) text = Lang.T(text);
+            if (translate) text = GameInput.Localize(text);
             s_Text.fontSize = size;
+            s_Text.alignment = anchor;
+            s_Text.normal.textColor = color;
+            if (translate && KeyCap.Draw(r, text, s_Text)) return; // [F] 같은 키는 키 그림으로
             s_Text.fontSize = Lang.FitSize(r, text, s_Text);
             s_Text.alignment = anchor;
             // 글자 그림자: 밝은 배경이나 지직거림 위에서도 잘 읽히게 (색 태그는 빼고 검게 한 번 먼저)

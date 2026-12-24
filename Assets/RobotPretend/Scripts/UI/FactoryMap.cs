@@ -170,7 +170,7 @@ namespace RobotPretend
             Outline(panel, new Color(0.35f, 0.4f, 0.45f, 0.8f));
 
             Lang.Label(new Rect(panel.x + 14, panel.y + 6, 400, 26), "공장 지도 · " + FloorName[m_Floor], m_Title);
-            Lang.Label(new Rect(panel.xMax - 380, panel.y + 6, 366, 26), "↑↓ / 휠: 층 넘기기    Tab: 닫기", m_Small);
+            KeyCap.Label(new Rect(panel.xMax - 380, panel.y + 6, 366, 26), "[↑] [↓] 층   [Tab] 닫기", m_Small);
 
             var area = new Rect(panel.x + 16, panel.y + 40, panel.width - 32, panel.height - 80);
             float s = Mathf.Min(area.width / m_World.width, area.height / m_World.height);

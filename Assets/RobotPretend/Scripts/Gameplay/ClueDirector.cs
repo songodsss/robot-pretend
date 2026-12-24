@@ -204,7 +204,7 @@ namespace RobotPretend
         {
             m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + $"  ({FoundCount}/{Total})";
             if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
-            m_Toast += "\n<size=20>J 키: 단서 수첩에서 다시 보기</size>";
+            m_Toast += "\n<size=20>[J] 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
