@@ -24,8 +24,11 @@ namespace RobotPretend
         const float AisleWest = 1.0f;      // 서쪽 벽과 작업대 끝 사이 통로
         const float DoorZ = 6.0f;          // 조립홀 동쪽 문 = 충전 숙소 서쪽 문 (z 4.5~7.5)
         const float DoorOutX = 28.4f;      // 문을 막 지난 숙소 쪽 자리 (여기서 사라진다)
-        static readonly float[] RollRowZ = { 20.0f, 20.9f }; // 점호 대기선(z 19.6~22.8) 안 두 줄
-        const float RollX0 = 4f, RollX1 = 24f;
+        static readonly float[] RollRowZ = { 19.95f, 22.45f }; // 점호 대기선(z 19.6~22.8) 안 앞뒤 두 줄. 가운데(번호 발판)는 플레이어와 작업 로봇 자리
+        const float RollX0 = 4f;
+        static readonly float[] RollX1 = { 24f, 20f };       // 뒷줄 동쪽 끝은 나르는 로봇(NpcWorker) 자리
+        const float PacerClearZ = 23.3f;   // 점호 때 서성이던 로봇이 물러서는 곳 (대기선 북쪽 밖)
+        const float PacerMove = 4f;        // 물러서고 돌아오는 데 걸리는 시간
 
         // ---- 충전 숙소 (rooms.json 모서리 좌표) ----
         const float DormDoorX = 0.4f;
@@ -115,6 +118,25 @@ namespace RobotPretend
             float len = 0f;
             for (int s = 0; s < pts.Count - 1; s++) len += Vector3.Distance(pts[s], pts[s + 1]);
             return len;
+        }
+
+        /// <summary>점호 때 북쪽 빈터를 서성이던 로봇이 멈춰 서는 정도 (0 = 평소처럼 걷기, 1 = 줄 뒤에 서 있기).</summary>
+        public static float PacerHold(CrowdRobots crowd, float t)
+        {
+            if (crowd.name != AssemblyCrowd) return 0f;
+            float a = SlotStart(WorkSchedule.Block.RollCall), b = SlotEnd(WorkSchedule.Block.RollCall);
+            return Mathf.Min(Mathf.Clamp01((t - (a - PacerMove)) / PacerMove), Mathf.Clamp01((b + PacerMove - t) / PacerMove));
+        }
+
+        /// <summary>서성이던 로봇이 점호 줄을 비켜 서는 자리 (로컬 좌표).</summary>
+        public static Vector3 PacerSpot(CrowdRobots crowd, Vector3 local, float hold)
+        {
+            var asm = RoomAnchor.Get("assembly");
+            if (asm == null) return local;
+            Vector3 world = crowd.transform.TransformPoint(local);
+            float z = asm.Corner.z + PacerClearZ;
+            if (world.z < z) world.z = Mathf.Lerp(world.z, z, hold);
+            return crowd.transform.InverseTransformPoint(world);
         }
 
         static float SlotStart(WorkSchedule.Block b)
@@ -211,7 +233,7 @@ namespace RobotPretend
             for (int n = 0; n < work.Count; n++)
             {
                 int col = n / 2, row = n % 2;
-                float x = cols > 1 ? Mathf.Lerp(RollX0, RollX1, col / (float)(cols - 1)) : (RollX0 + RollX1) * 0.5f;
+                float x = cols > 1 ? Mathf.Lerp(RollX0, RollX1[row], col / (float)(cols - 1)) : (RollX0 + RollX1[row]) * 0.5f;
                 slot[work[n]] = new Vector2(x, RollRowZ[row]);
             }
 

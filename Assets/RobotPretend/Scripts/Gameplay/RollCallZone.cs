@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RobotPretend
 {
-    /// <summary>점호 때 서야 하는 자리 (조립 라인 가운데 통로). 이 상자 안에 있으면 된다.</summary>
+    /// <summary>점호 때 서야 하는 자리 (챕터 1은 조립홀 북쪽 빈터의 노란 줄). 이 상자 안에 있으면 된다.</summary>
     public class RollCallZone : MonoBehaviour
     {
         static readonly System.Collections.Generic.List<RollCallZone> s_List = new System.Collections.Generic.List<RollCallZone>();
@@ -54,6 +54,14 @@ namespace RobotPretend
                 foreach (var x in s_List) if (x.chapter == ch || (x.fromChapter > 0 && ch >= x.fromChapter)) return true;
                 return false;
             }
+        }
+
+        /// <summary>이 자리 안에서 p에 가장 가까운 바닥 점 (가장자리에서 조금 안쪽).</summary>
+        public Vector3 ClosestPoint(Vector3 p)
+        {
+            Vector3 l = transform.InverseTransformPoint(p);
+            float hx = Mathf.Max(0f, size.x / 2f - 0.6f), hz = Mathf.Max(0f, size.z / 2f - 0.6f);
+            return transform.TransformPoint(new Vector3(Mathf.Clamp(l.x, -hx, hx), 0f, Mathf.Clamp(l.z, -hz, hz)));
         }
 
         void OnEnable() { s_List.Add(this); }

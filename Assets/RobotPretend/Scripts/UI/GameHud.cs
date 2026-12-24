@@ -159,9 +159,20 @@ namespace RobotPretend
                             var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
                             ConnectionMenu.PanelBox(box);
                             Label(new Rect(box.x, box.y + 4, box.width, 42), $"{upNext.name}까지 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, c);
-                            Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
+                            Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.block == WorkSchedule.Block.RollCall ? RollCallGuide.StatusText(local, out _) : upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
                         }
                     }
+                    if (RollCallGuide.InCall)
+                    {
+                        // 점호 중: 줄 안에 있는지 바로 알 수 있게
+                        int sec = Mathf.CeilToInt(director.SecondsToNextBlock);
+                        string status = RollCallGuide.StatusText(local, out bool inside);
+                        var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                        ConnectionMenu.PanelBox(box);
+                        Label(new Rect(box.x, box.y + 4, box.width, 42), $"점호 중 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, inside ? new Color(0.45f, 1f, 0.6f) : new Color(1f, 0.35f, 0.25f));
+                        Label(new Rect(box.x, box.y + 46, box.width, 26), status, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
+                    }
+                    RollCallGuide.DrawMarker(local, w, H);
                 }
 
                 DrawChapterClear(w, director);

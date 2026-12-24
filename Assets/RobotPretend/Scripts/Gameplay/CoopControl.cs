@@ -331,7 +331,7 @@ namespace RobotPretend
                 sb.Append(ok ? $"\n  <color=#88ff99>✓</color> <color=#aaaaaa>{text}</color>" : $"\n  ○ {text}");
                 if (!ok && next == null) next = text;
             }
-            sb.Append(next != null ? $"\n<color=#9fe8ff>다음 할 일</color> · {next}" : "\n<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기");
+            sb.Append(next != null ? $"\n<color=#9fe8ff>다음 할 일</color> · {next}" : "\n<color=#9fe8ff>다음 할 일</color> · 점호 때 조립홀 북쪽 노란 줄에 서기");
             return sb.ToString();
         }
 

@@ -32,6 +32,7 @@ namespace RobotPretend
         readonly Dictionary<ulong, float> m_SayReadyAt = new Dictionary<ulong, float>();
 
         // 무전 (내 화면)
+        const float LineSeconds = 12f;
         struct Line { public string text; public float at; }
         readonly List<Line> m_Lines = new List<Line>();
 
@@ -209,16 +210,25 @@ namespace RobotPretend
         void OnGUI()
         {
             if (RobotPlayer.Local == null || ChapterDirector.Instance == null || !ChapterDirector.Instance.IsPlaying) return;
-            if (KeyBindMenu.IsOpen || FactoryMap.IsOpen) return;
-            float y = Screen.height - 92;
+            if (KeyBindMenu.IsOpen || FactoryMap.IsOpen || CutscenePlayer.Playing) return;
+            // 왼쪽 아래 내 상태 칸과 할당량 칸 바로 위에, GameHud와 같은 세로 1080 기준으로 쌓는다 (새 말이 아래)
+            float scale = Screen.height / 1080f;
+            var old = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float y = 1080f - 262f;
             for (int i = m_Lines.Count - 1; i >= 0; i--)
             {
-                float age = Time.time - m_Lines[i].at;
-                if (age > 7f) continue;
-                float a = Mathf.Clamp01(7f - age);
-                ConnectionMenu.Label(new Rect(20, y, 700, 26), $"<color=#7fd8ff>{m_Lines[i].text}</color>", 16, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, a));
-                y -= 26;
+                float left = LineSeconds - (Time.time - m_Lines[i].at);
+                if (left <= 0f) continue;
+                float a = Mathf.Clamp01(left);
+                y -= 56f;
+                var prev = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, a);
+                ConnectionMenu.PanelBox(new Rect(18f, y, 440f, 52f));
+                GUI.color = prev;
+                ConnectionMenu.Label(new Rect(30f, y + 2f, 416f, 48f), m_Lines[i].text, 18, TextAnchor.MiddleLeft, new Color(0.5f, 0.85f, 1f, a));
             }
+            GUI.matrix = old;
         }
     }
 }

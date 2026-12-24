@@ -397,7 +397,7 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 내 일 ·	My task ·
 <color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요	<color=#ffd36b>Act like a robot</color> · get through the first Roll Call (8:00) without suspicion and Han Seojin's signal opens
 <color=#9fe8ff>다음 할 일</color> · {0}	<color=#9fe8ff>Next</color> · {0}
-<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line in the middle of the assembly lines at Roll Call
+<color=#9fe8ff>다음 할 일</color> · 점호 때 조립홀 북쪽 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line at the north end of the Assembly Hall at Roll Call
 <color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기	<color=#9fe8ff>Part locations</color>: circuit board = behind the crates, northeast Assembly Hall · signal antenna = Supply Room · card reader chip = Charging Dorm locker · power cell = charger at the south of the dorm
 <color=#aaaaaa>배우기 · 작은 부품은 숫자 1~5로 소지품 칸에 넣었다 꺼내요 · 포장대에서 F로 상자에 담으면 덜 수상해요 · 보급실 기록을 들으면 Shift로 달릴 수 있어요</color>	<color=#aaaaaa>Learn · keys 1~5 stash and take out small parts · box parts at a packing station with F to look less suspicious · hear the Supply Room log to run with Shift</color>
 역할 예시 · 한 명은 레버로 경비를 끌고, 한 명은 기판을, 한 명은 단말기 번호를 읽어 사물함을, 한 명은 포장대에서 상자에 담아 옮겨요	Sample roles · one pulls the lever to lure the guard, one gets the circuit board, one reads the terminal and opens the locker, one boxes parts at the packing station
@@ -608,7 +608,7 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 필요한 만큼 충전 (다 차면 움직여도 돼요)	Charge as much as you need (you can move once full)
 모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK	When everyone is fully charged, power-saving mode skips ahead. The charging noise makes it a good time to plan
 점호	Roll Call
-조립 라인 가운데 통로에 한 줄로 서세요	Line up in the central aisle of the assembly lines
+노란 점호 줄 안에 서세요	Stand inside the yellow Roll Call line
 자리에 없으면 의심이 크게 올라요	Being absent raises Suspicion sharply
 조립 블록 3	Assembly Block 3
 부품이 모였다면 조립을 시작할 때	If you have the parts, it's time to build
@@ -1679,3 +1679,9 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 <color=#888888>[Esc] 바꾸기</color>	<color=#888888>[Esc] Change</color>
 [Enter] 튜토리얼 건너뛰기	[Enter] Skip tutorial
 [1] 사람이었음?   [2] 기계   [3] 부품   [4] 위험   [T] 취소	[1] Was human?   [2] Machine   [3] Part   [4] Danger   [T] Cancel
+점호 줄 {0} m	Roll Call line {0} m
+점호 줄 {0} m · 위층	Roll Call line {0} m · upstairs
+점호 줄 {0} m · 아래층	Roll Call line {0} m · downstairs
+점호 중 {0}:{1}	Roll Call {0}:{1}
+줄 안이에요 · 끝날 때까지 서 있기	You're in line · stay until it ends
+노란 점호 줄로 가세요 · {0} m	Go to the yellow Roll Call line · {0} m

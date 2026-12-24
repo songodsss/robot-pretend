@@ -547,7 +547,7 @@ namespace RobotPretend
                 n++;
             }
             if (n == 0) return;
-            float skip = SecondsToNextBlock - 1.5f;
+            float skip = SecondsToNextBlock - 15f; // 점호 줄까지 걸어갈 시간은 남긴다
             if (skip < 3f) return;
             m_CycleEnd.Value -= skip;
             AnnounceRpc(4, 0);

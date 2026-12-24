@@ -164,6 +164,7 @@ namespace RobotPretend
             Matrix4x4 root = transform.localToWorldMatrix;
             float tNow = 0f;
             bool shifts = m_Plan != null && CrowdShifts.Active(out tNow);
+            float hold = shifts ? CrowdShifts.PacerHold(this, tNow) : 0f;
             int draw = 0;
 
             for (int i = 0; i < Count; i++)
@@ -187,12 +188,18 @@ namespace RobotPretend
                 if (len > 0f)
                 {
                     // 걷는 로봇: 왕복. 끝에서 뒤로 돈다 (로봇답게 뚝)
-                    m_Walk[i] += m_Dir[i] * walkSpeed * dt;
+                    if (hold <= 0f) m_Walk[i] += m_Dir[i] * walkSpeed * dt;
                     if (m_Walk[i] > len) { m_Walk[i] = len; m_Dir[i] = -1; }
                     if (m_Walk[i] < 0f) { m_Walk[i] = 0f; m_Dir[i] = 1; }
                     pos += rot * Vector3.forward * m_Walk[i];
                     if (m_Dir[i] < 0) rot *= Quaternion.Euler(0f, 180f, 0f);
-                    bob = Mathf.Abs(Mathf.Sin(m_Phase[i] * 6.5f)) * 0.04f;
+                    bob = hold >= 1f ? 0f : Mathf.Abs(Mathf.Sin(m_Phase[i] * 6.5f)) * 0.04f;
+                    if (hold > 0f)
+                    {
+                        // 점호: 서성이던 로봇도 줄 뒤로 물러나 북쪽(오르도 눈)을 보고 선다
+                        pos = CrowdShifts.PacerSpot(this, pos, hold);
+                        rot = Quaternion.Slerp(rot, Quaternion.Inverse(transform.rotation), hold);
+                    }
                 }
                 else
                 {
