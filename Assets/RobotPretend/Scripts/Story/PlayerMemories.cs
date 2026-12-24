@@ -228,6 +228,9 @@ namespace RobotPretend
         static bool Seen(int i) { if (s_Seen < 0) s_Seen = PlayerPrefs.GetInt("memories_seen", 0); return (s_Seen & (1 << i)) != 0; }
         static void MarkSeen(int i) { Seen(i); s_Seen |= 1 << i; PlayerPrefs.SetInt("memories_seen", s_Seen); PlayerPrefs.Save(); }
 
+        /// <summary>새 게임: 기억을 처음부터 다시 떠올리게.</summary>
+        public static void ForgetSeen() { s_Seen = 0; PlayerPrefs.DeleteKey("memories_seen"); PlayerPrefs.Save(); }
+
         /// <summary>내 자리의 기억 중 본 것 (무전기로 나누기용).</summary>
         static List<string> MyLines(int slot)
         {
@@ -320,6 +323,7 @@ namespace RobotPretend
                 return;
             }
             if (id != 1) return;
+            s_LastCh = ChapterDirector.Current; s_NightDone = true; // 나중에 내가 방장을 이어받아도 다시 틀지 않게
             Runner.Instance.EndReel();
             Runner.Instance.Flash();
             // 그날 밤 영상 세 개를 자막 길이에 나눠서 (영상이 없으면 첫 장면 사진, 그것도 없으면 자막만)

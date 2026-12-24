@@ -132,7 +132,7 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) ServerReset();
+            if (IsServer && !HostMigration.KeepProgress) ServerReset();
         }
 
         /// <summary>서버 전용: 챕터를 새로 시작할 때.</summary>
@@ -161,7 +161,7 @@ namespace RobotPretend
         void ServerUpdate()
         {
             bool playing = Active;
-            if (playing && !m_WasPlaying) { ServerReset(); m_KidnapAt = GameClock.Now + kidnapDelay; }
+            if (playing && !m_WasPlaying) { if (!HostMigration.KeepProgress) ServerReset(); m_KidnapAt = GameClock.Now + kidnapDelay; }
             m_WasPlaying = playing;
             if (!playing) return;
 
@@ -187,7 +187,7 @@ namespace RobotPretend
         {
             if (t == null) return false;
             Vector3 d = t.position - pos; d.y *= 0.5f;
-            return d.magnitude <= useRange;
+            return d.magnitude <= useRange && RobotPlayer.LooksAt(t.position);
         }
 
         public string GetHint(RobotPlayer me)
@@ -400,19 +400,22 @@ namespace RobotPretend
             float w = 900 * ui;
             float x = (Screen.width - w) / 2f;
 
+            float top = (GameHud.TopFree + 4f) * ui; // 목표 칸과 알림 아래
+            if (CamerasFrozen) top += 40f * ui;
+
             bool detained = me.Suspicion != null && me.Suspicion.IsDetained;
             if (detained && m_Phase.Value == 1)
             {
                 GUI.color = new Color(1f, 0.55f, 0.45f);
-                Lang.Label(new Rect(x, 150 * ui, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
-                Lang.Label(new Rect(x, 190 * ui, w, 60 * ui), CodeText, m_Big);
+                Lang.Label(new Rect(x, top, w, 40 * ui), "재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요", m_Style);
+                Lang.Label(new Rect(x, top + 40 * ui, w, 60 * ui), CodeText, m_Big);
                 GUI.color = Color.white;
-                Lang.Label(new Rect(x, 252 * ui, w, 60 * ui), GameInput.Localize("동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요"), m_Style);
+                Lang.Label(new Rect(x, top + 102 * ui, w, 60 * ui), GameInput.Localize("동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요"), m_Style);
             }
             else if (m_CodeRevealedHere && !GateOpen && Near(console, me.transform.position))
             {
-                Lang.Label(new Rect(x, 190 * ui, w, 40 * ui), "관제 콘솔 · 스캔 게이트 암호", m_Style);
-                Lang.Label(new Rect(x, 230 * ui, w, 60 * ui), CodeText, m_Big);
+                Lang.Label(new Rect(x, top, w, 40 * ui), "관제 콘솔 · 스캔 게이트 암호", m_Style);
+                Lang.Label(new Rect(x, top + 40 * ui, w, 60 * ui), CodeText, m_Big);
             }
 
             if (m_Entering)
@@ -426,7 +429,7 @@ namespace RobotPretend
             {
                 float left = (float)(m_FreezeUntil.Value - GameClock.Now);
                 GUI.color = new Color(0.5f, 0.95f, 1f);
-                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), $"카메라 정지 {Mathf.CeilToInt(left)}초", m_Style);
+                Lang.Label(new Rect(x, top - 40 * ui, w, 36 * ui), $"카메라 정지 {Mathf.CeilToInt(left)}초", m_Style);
                 GUI.color = Color.white;
             }
 

@@ -38,6 +38,17 @@ namespace RobotPretend
         /// <summary>메뉴에서 "작업 재개"를 골랐다: 다음에 여는 방은 저장된 진행을 이어받는다.</summary>
         public static bool ResumeRequested;
 
+        /// <summary>메뉴에서 "신규 배정"을 골랐다: 챕터를 시작하는 순간 예전 진행(단서, 능력, 이어하기 지점)을 비운다.</summary>
+        public static bool NewGameRequested;
+
+        /// <summary>새 게임을 시작한다: 깬 챕터 기록만 남기고 비운다.</summary>
+        public static void BeginNew()
+        {
+            NewGameRequested = false;
+            var fresh = new Data { clearedMask = Exists ? Load().clearedMask : 0 };
+            Write(fresh);
+        }
+
         public static bool Exists => SaveFiles.Has(FileName, Key);
 
         public static Data Load()
@@ -62,9 +73,17 @@ namespace RobotPretend
         public static void Delete()
         {
             SaveFiles.Delete(FileName, Key);
-            VisionMemo.ClearAll();
+            ClearPersonal();
             s_Cache = null;
             ResumeRequested = false;
+        }
+
+        /// <summary>이 컴퓨터에만 있는 진행: 떠올린 기억과 가 본 지도.</summary>
+        public static void ClearPersonal()
+        {
+            VisionMemo.ClearAll();
+            PlayerMemories.ForgetSeen();
+            FactoryMap.ForgetVisited();
         }
 
         // 본 컷신은 저장 지우기와 상관없이 따로 기억한다 (메뉴 "기록 영상"에서 다시 보기)

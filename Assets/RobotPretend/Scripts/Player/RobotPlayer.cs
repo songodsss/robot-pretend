@@ -48,8 +48,51 @@ namespace RobotPretend
         public bool QuietLanding => (m_Body.Value & ChapterDirector.QuietLand) != 0 && ClueDirector.Instance != null && (ClueDirector.Instance.Upgrades & ClueUpgrade.SuperJumpQuiet) != 0;
         /// <summary>게임 안에서 쓰는 사람 번호 (사람 = 처음 접속 번호, 빈자리 AI = 1000+). 이어받아도 바뀌지 않는다.</summary>
         public ulong PlayerId => m_Identity.Value != 0 ? m_Identity.Value - 1 : m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId;
+        // 자리 (+1, 0 = 아직 안 정함). 서버가 빈자리를 골라 준다: 나갔다 다시 들어와도 번호가 겹치지 않는다
+        readonly NetworkVariable<byte> m_Seat = new NetworkVariable<byte>(0);
+        public ulong IdentityRaw => m_Identity.Value;
+        public void ServerSetSeat(int slot) { if (IsServer) m_Seat.Value = (byte)(Mathf.Clamp(slot, 0, 3) + 1); }
+
+        /// <summary>서버: 겹치지 않는 번호와 자리를 정한다 (사람은 앞자리부터, 빈자리 AI는 뒷자리부터).</summary>
+        void ServerPickIdentityAndSeat()
+        {
+            if (m_Identity.Value == 0)
+            {
+                ulong want = (m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId) + 1;
+                bool taken = false; ulong top = 0;
+                foreach (var p in All)
+                {
+                    if (p == null || p == this) continue;
+                    if (p.m_Identity.Value == want) taken = true;
+                    if (p.m_BotIndex.Value == 0 && p.m_Identity.Value > top) top = p.m_Identity.Value;
+                }
+                m_Identity.Value = taken ? top + 1 : want; // 방장이 바뀐 방에서는 접속 번호가 처음부터 다시 매겨진다
+            }
+            if (m_Seat.Value != 0) return;
+            int used = 0, botSeat = -1;
+            foreach (var p in All)
+            {
+                if (p == null || p == this || p.m_Seat.Value == 0) continue;
+                used |= 1 << (p.m_Seat.Value - 1);
+                if (p.m_BotIndex.Value > 0 && (botSeat < 0 || p.m_Seat.Value - 1 < botSeat)) botSeat = p.m_Seat.Value - 1;
+            }
+            int seat = -1;
+            if (m_BotIndex.Value > 0) { for (int i = 3; i >= 0 && seat < 0; i--) if ((used & (1 << i)) == 0) seat = i; }
+            else { for (int i = 0; i < 4 && seat < 0; i++) if ((used & (1 << i)) == 0) seat = i; }
+            if (seat < 0) seat = m_BotIndex.Value == 0 && botSeat >= 0 ? botSeat : (int)(OwnerClientId % 4); // AI가 앉은 자리면 그 AI가 곧 비켜 준다
+            m_Seat.Value = (byte)(seat + 1);
+        }
+
+        /// <summary>서버 (방장 이어받기): 스폰하기 전에 예전 번호와 자리를 정한다. standIn = 아직 안 돌아온 사람 대신 AI가 움직인다.</summary>
+        public void ServerAdopt(ulong identity, int slot, bool standIn)
+        {
+            m_Identity.Value = identity;
+            m_Seat.Value = (byte)(Mathf.Clamp(slot, 0, 3) + 1);
+            if (standIn) m_StandIn.Value = true;
+        }
+
         /// <summary>시작 자리와 번호판에 쓰는 순번 (빈자리 AI는 뒤쪽 자리부터).</summary>
-        public int Slot => m_BotIndex.Value > 0 ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)(PlayerId % 4);
+        public int Slot => m_Seat.Value > 0 ? m_Seat.Value - 1 : m_BotIndex.Value > 0 ? Mathf.Max(1, 4 - m_BotIndex.Value) : (int)(PlayerId % 4);
         /// <summary>서버: AI 동료가 장치를 만지는 동안 그 AI (호스트가 대신 보내는 요청을 그 AI의 것으로 본다).</summary>
         public static RobotPlayer ActingBot;
         /// <summary>요청을 보낸 접속 번호 → 게임 안 번호 (돌아와서 이어받은 사람은 예전 번호).</summary>
@@ -217,12 +260,69 @@ namespace RobotPretend
         static AudioClip s_KnockClip;
         Vector3 m_DashDir;
 
-        // 작업대 동작 (Q → E → Q 반복)
-        static readonly char[] s_WorkPattern = { 'Q', 'E', 'Q' };
+        // ---- 바라보고 있는 것만 만질 수 있다 ----
+        const float LookHalfAngle = 60f;
+        /// <summary>F 안내를 찾거나 F를 처리하는 동안의 사람 플레이어. 그때만 장치 찾기 함수들이 방향까지 따진다 (AI와 서버 판정은 거리만).</summary>
+        static RobotPlayer s_Looker;
+
+        /// <summary>지금 F를 쓰려는 사람이 이쪽을 보고 있는가 (그런 사람이 없으면 언제나 true).</summary>
+        public static bool LooksAt(Vector3 target) => s_Looker == null || s_Looker.IsFacing(target);
+
+        /// <summary>화면이 이쪽을 향해 있는가. 발밑처럼 아주 가까우면 방향은 따지지 않는다.</summary>
+        public bool IsFacing(Vector3 target)
+        {
+            Vector3 to = target - transform.position; to.y = 0f;
+            if (to.sqrMagnitude < 0.25f) return true;
+            float yaw = !IsBot && PlayerCamera.Instance != null ? PlayerCamera.Instance.Yaw : transform.eulerAngles.y;
+            return Vector3.Angle(Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, to) <= LookHalfAngle;
+        }
+
+        // 작업대 동작: 화면에 뜬 순서대로 Q와 E를 누른다. 튜토리얼에서는 늘 Q → E → Q,
+        // 그 뒤로는 하나 만들 때마다 순서가 바뀌고, 챕터가 올라가면 길어진다
+        char[] m_WorkPattern = { 'Q', 'E', 'Q' };
+        static int WorkLength => ChapterDirector.Current >= 4 ? 5 : ChapterDirector.Current >= 2 ? 4 : 3;
+
+        // 부품 하나 = 나사 4개 (나사마다 키 순서가 바뀐다)
+        public const int ScrewsPerPart = 4;
+        int m_Screws;
+        /// <summary>지금 부품에서 조이고 있는 나사가 몇 번째인가 (1부터).</summary>
+        public int ScrewNumber => m_Screws + 1;
+        /// <summary>내가 배정받은 작업대 앞인가. 다른 작업대에서는 일하는 척만 되고 부품은 세지 않는다.</summary>
+        public bool AtMyBench => WorkAssignment.AtBench(WorkAssignment.MyBench, transform.position);
+
+        void NextWorkPattern()
+        {
+            if (Has(Flag.InTutorial)) { m_WorkPattern = new[] { 'Q', 'E', 'Q' }; return; }
+            string before = new string(m_WorkPattern);
+            var next = new char[WorkLength];
+            for (int tries = 0; tries < 20; tries++)
+            {
+                bool q = false, e = false;
+                for (int i = 0; i < next.Length; i++)
+                {
+                    next[i] = Random.value < 0.5f ? 'Q' : 'E';
+                    if (next[i] == 'Q') q = true; else e = true;
+                }
+                if (q && e && new string(next) != before) break; // 한 키만 이어지거나 방금 것과 같은 순서는 피한다
+            }
+            m_WorkPattern = next;
+        }
+
+        /// <summary>지금 만드는 것의 키 순서를 화면 글자로: "[Q] [E] [Q]".</summary>
+        public string WorkKeysText
+        {
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (char c in m_WorkPattern) { if (sb.Length > 0) sb.Append(' '); sb.Append('[').Append(c).Append(']'); }
+                return sb.ToString();
+            }
+        }
+
         int m_WorkIndex;
         float m_WorkingUntil;
 
-        /// <summary>Q→E→Q를 끝까지 성공한 횟수 (튜토리얼용).</summary>
+        /// <summary>작업 동작을 끝까지 성공한 횟수 (튜토리얼용).</summary>
         public int WorkCyclesCompleted { get; private set; }
 
         public float Battery => m_Battery.Value;
@@ -245,10 +345,10 @@ namespace RobotPretend
         public string TeamName => PlayerMemories.TeamName(Slot) ?? UnitName;
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
-        /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
-        /// <summary>작업 동작 Q→E→Q 가운데 지금 누를 차례 (0~2).</summary>
+        /// <summary>작업 동작 가운데 지금 누를 차례 (0부터).</summary>
         public int WorkStep => m_WorkIndex;
-        public char NextWorkKey => Can(Ability.Work) && Workstation.FindNear(transform.position) != null ? s_WorkPattern[m_WorkIndex] : '\0';
+        /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대 앞이 아니거나 작업대를 보고 있지 않으면 '\0'.</summary>
+        public char NextWorkKey => Can(Ability.Work) && Workstation.FindFaced(this) != null ? m_WorkPattern[m_WorkIndex] : '\0';
 
         /// <summary>
         /// 이 능력을 지금 쓸 수 있는가.
@@ -285,7 +385,7 @@ namespace RobotPretend
         {
             All.Add(this);
             m_StandIn.OnValueChanged += OnStandInChanged;
-            if (IsServer && m_Identity.Value == 0) m_Identity.Value = (m_BotIndex.Value > 0 ? 1000UL + m_BotIndex.Value : OwnerClientId) + 1;
+            if (IsServer) ServerPickIdentityAndSeat();
             if (IsBot)
             {
                 if (IsServer)
@@ -317,7 +417,7 @@ namespace RobotPretend
         {
             All.Remove(this);
             m_StandIn.OnValueChanged -= OnStandInChanged;
-            if (Local == this) Local = null;
+            if (Local == this) { Local = null; if (m_Muffle != null) m_Muffle.enabled = false; } // 재세뇌된 채 나가도 타이틀 소리는 먹먹하지 않게
         }
 
         /// <summary>1인칭이라 내 몸은 내 화면에서 숨긴다 (거울에는 비친다).</summary>
@@ -516,6 +616,7 @@ namespace RobotPretend
                 m_WorkIndex = 0;
                 return;
             }
+            if (Workstation.FindFaced(this) == null) return; // 등지고는 일할 수 없다
 
             char pressed = '\0';
             if (GameInput.WorkQPressed) pressed = 'Q';
@@ -528,7 +629,7 @@ namespace RobotPretend
         public void BotWorkStep()
         {
             if (Workstation.FindNear(transform.position) == null) { m_WorkIndex = 0; return; }
-            ProcessWorkKey(s_WorkPattern[m_WorkIndex]);
+            ProcessWorkKey(m_WorkPattern[m_WorkIndex]);
         }
 
         /// <summary>AI 동료: F를 누른 것처럼 (단서, 음성 기록, 기지 단말기는 건드리지 않는다).</summary>
@@ -572,14 +673,20 @@ namespace RobotPretend
 
         void ProcessWorkKey(char pressed)
         {
-            if (pressed == s_WorkPattern[m_WorkIndex])
+            if (pressed == m_WorkPattern[m_WorkIndex])
             {
-                m_WorkIndex = (m_WorkIndex + 1) % s_WorkPattern.Length;
+                m_WorkIndex = (m_WorkIndex + 1) % m_WorkPattern.Length;
                 m_WorkingUntil = Time.time + 1.6f;
                 if (m_WorkIndex == 0)
                 {
                     WorkCyclesCompleted++;
-                    if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc();
+                    NextWorkPattern();
+                    if (IsBot) { if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc(); } // AI는 동료를 도울 시간이 남게 나사 하나로 친다
+                    else if (!Has(Flag.InTutorial) && AtMyBench && ++m_Screws >= ScrewsPerPart)
+                    {
+                        m_Screws = 0;
+                        if (m_Suspicion != null) m_Suspicion.ReportWorkCycleRpc();
+                    }
                 }
             }
             else
@@ -618,6 +725,12 @@ namespace RobotPretend
 
         void HandleInteract()
         {
+            s_Looker = IsBot ? null : this;
+            try { InteractFaced(); } finally { s_Looker = null; }
+        }
+
+        void InteractFaced()
+        {
             // 1) 들고 있으면: 포장대 앞이면 상자에 담고, 아니면 내려놓기
             foreach (var part in Part.All)
             {
@@ -634,7 +747,7 @@ namespace RobotPretend
             float bestDist = interactRange;
             foreach (var part in Part.All)
             {
-                if (!part.CanBeGrabbed) continue;
+                if (!part.CanBeGrabbed || !LooksAt(part.transform.position)) continue;
                 float d = Vector3.Distance(transform.position, part.transform.position);
                 if (d < bestDist) { bestDist = d; best = part; }
             }
@@ -645,15 +758,15 @@ namespace RobotPretend
             }
 
             // 여기부터는 장치를 만지는 일: 다른 사람에게 버튼 누르는 동작이 보인다
-            if (!string.IsNullOrEmpty(GetInteractHint())) m_PressUntil = Time.time + 0.9f;
+            if (!string.IsNullOrEmpty(FacedHint())) m_PressUntil = Time.time + 0.9f;
 
-            // 2-a) 숨는 칸 (챕터 2부터)
-            var locker = HideLocker.FreeNear(transform.position);
-            if (locker != null && Carry != CarryKind.HeavyAlone && Carry != CarryKind.HeavyPair && m_Suspicion != null) { m_Suspicion.HideRpc(locker.id); return; }
-
-            // 2-b) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기)
+            // 2-a) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기). 사물함 옆이어도 안내(FacedHint)와 같은 순서로 동료가 먼저
             var captive = FreeableCaptiveNear();
             if (captive != null) { captive.Suspicion.FreeRpc(); return; }
+
+            // 2-b) 숨는 칸
+            var locker = HideLocker.FreeNear(transform.position);
+            if (locker != null && Carry != CarryKind.HeavyAlone && Carry != CarryKind.HeavyPair && m_Suspicion != null) { m_Suspicion.HideRpc(locker.id); return; }
 
             // 3) 수용 케이지에 갇힌 동료 구출
             var cage = HoldingCell.Instance;
@@ -721,6 +834,12 @@ namespace RobotPretend
         /// <summary>HUD에 띄울 "F: ..." 안내 문구.</summary>
         public string GetInteractHint()
         {
+            s_Looker = IsBot ? null : this;
+            try { return FacedHint(); } finally { s_Looker = null; }
+        }
+
+        string FacedHint()
+        {
             foreach (var part in Part.All)
                 if (part.IsHeldBy(PlayerId))
                     return !part.IsPacked && PackingStation.FindNear(transform.position) != null
@@ -732,7 +851,7 @@ namespace RobotPretend
                             : $"[F] 내려놓기   [1~5] 소지품" + (PlayerPrefs.GetInt("tip_pack", 0) == 0 ? "\n포장대에서 상자에 담으면 덜 수상해요" : "");
 
             foreach (var part in Part.All)
-                if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)
+                if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange && LooksAt(part.transform.position))
                     return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 · 둘이서" : $"[F] {part.DisplayName} 줍기";
 
             if (FreeableCaptiveNear() != null) return "[F] 동료 풀어 주기 · 3초";
@@ -970,7 +1089,7 @@ namespace RobotPretend
             foreach (var p in All)
             {
                 if (p == null || p == this || p.Suspicion == null || !p.Suspicion.CanBeFreed) continue;
-                if (Vector3.Distance(p.transform.position, transform.position) < 2.2f) return p;
+                if (Vector3.Distance(p.transform.position, transform.position) < 2.2f && LooksAt(p.transform.position)) return p;
             }
             return null;
         }

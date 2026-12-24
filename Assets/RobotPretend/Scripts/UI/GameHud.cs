@@ -28,6 +28,12 @@ namespace RobotPretend
         void Update()
         {
             if (GameInput.HelpPressed) m_ShowHelp = !m_ShowHelp;
+            // OnGUI는 한 프레임에 여러 번 불려서 거기서 누름을 세면 폈다가 바로 접힌다
+            if (GameInput.Pressed(GameInput.Act.Objective) && !BodyUnlock.Typing && !PlayerMemories.Runner.NamingOpen)
+            {
+                m_ObjOpen = !(m_ObjOpen || Time.time < m_ObjPeekUntil); // 잠깐 펴져 있을 때 누르면 접는다
+                m_ObjPeekUntil = 0f;
+            }
 
             var local = RobotPlayer.Local;
             if (local != null && m_HelpAutoHideAt < 0f) m_HelpAutoHideAt = Time.time + 20f;
@@ -36,7 +42,7 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             var nm = NetworkManager.Singleton;
             bool resultScreen = director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby;
-            if (resultScreen && nm != null && nm.IsHost)
+            if (resultScreen && !director.AutoContinues && nm != null && nm.IsHost)
             {
                 if (GameInput.RestartPressed) director.RestartRpc();
                 else if (GameInput.ReturnToBasePressed) director.ReturnToLobbyRpc();
@@ -102,6 +108,7 @@ namespace RobotPretend
                 if (!local.Can(Ability.Move)) return;
             }
 
+            float topUsed = 0f; // 위쪽 칸들이 차지한 곳의 아래 끝 (알림은 그 아래부터 쌓는다)
             // ---- 위: 숨은 기지 (로비) ----
             if (director != null && director.IsSpawned && director.IsInLobby)
             {
@@ -112,7 +119,6 @@ namespace RobotPretend
             {
                 // 목표 칸: 평소엔 접혀서 한두 줄, 지시서 키(기본 O)로 펴고 접는다. 내용이 바뀌면 잠깐 펴서 보여 준다
                 string fullObjective = director.GetObjectiveText() ?? "";
-                if (GameInput.Pressed(GameInput.Act.Objective)) { m_ObjOpen = !m_ObjOpen; m_ObjPeekUntil = 0f; }
                 string key = System.Text.RegularExpressions.Regex.Replace(fullObjective, @"\d+:\d\d|\(\d+/\d+\)|\d+%", "");
                 if (key != m_ObjLastKey) { if (m_ObjLastKey != null) m_ObjPeekUntil = Time.time + 6f; m_ObjLastKey = key; }
                 bool open = m_ObjOpen || Time.time < m_ObjPeekUntil;
@@ -135,6 +141,7 @@ namespace RobotPretend
                 Label(new Rect(px + 16, 64 + objH, panelW - 32, 20),
                     open ? "<color=#999999>[O] 접기</color>" : "<color=#999999>[O] 펴기</color>", 13, TextAnchor.MiddleRight);
                 float objBottom = 64 + objH + 24;
+                topUsed = objBottom + (director.IsAssembling ? 22f : 4f);
 
                 if (director.IsAssembling)
                     Bar(new Rect(w / 2 - 300, objBottom + 4, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
@@ -157,11 +164,24 @@ namespace RobotPretend
                             float pulse = urgent ? 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
                             Color c = urgent ? new Color(1f, 0.35f, 0.25f, pulse) : new Color(1f, 0.8f, 0.3f);
                             var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                            topUsed = box.yMax;
                             ConnectionMenu.PanelBox(box);
                             Label(new Rect(box.x, box.y + 4, box.width, 42), $"{upNext.name}까지 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, c);
-                            Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
+                            Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.block == WorkSchedule.Block.RollCall ? RollCallGuide.StatusText(local, out _) : upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
                         }
                     }
+                    if (RollCallGuide.InCall)
+                    {
+                        // 점호 중: 줄 안에 있는지 바로 알 수 있게
+                        int sec = Mathf.CeilToInt(director.SecondsToNextBlock);
+                        string status = RollCallGuide.StatusText(local, out bool inside);
+                        var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                            topUsed = box.yMax;
+                        ConnectionMenu.PanelBox(box);
+                        Label(new Rect(box.x, box.y + 4, box.width, 42), $"점호 중 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, inside ? new Color(0.45f, 1f, 0.6f) : new Color(1f, 0.35f, 0.25f));
+                        Label(new Rect(box.x, box.y + 46, box.width, 26), status, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
+                    }
+                    RollCallGuide.DrawMarker(local, w, H);
                 }
 
                 DrawChapterClear(w, director);
@@ -172,10 +192,10 @@ namespace RobotPretend
             ConnectionMenu.PanelBox(new Rect(bx - 12, by - 12, 440, 182));
             if (sus != null && director != null && director.IsPlaying && !inTutorial && !ChapterDirector.Fugitive)
             {
-                // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 Q→E→Q 한 번 = 1개)
+                // 이번 사이클 작업 할당량 (조립 블록에 작업대에서 작업 동작 한 번 = 1개)
                 ConnectionMenu.PanelBox(new Rect(bx - 12, by - 56, 440, 38));
-                string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.workQuota} 완료</color>"
-                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.workQuota}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>";
+                string q = sus.QuotaMet ? $"<color=#88ff99>작업 할당량 {sus.QuotaDone}/{sus.Quota} 완료</color>"
+                                        : $"작업 할당량 <color=#ffd36b>{sus.QuotaDone}/{sus.Quota}</color>  <color=#aaaaaa>· 조립 블록에 내 작업대에서</color>";
                 Label(new Rect(bx, by - 52, 420, 30), q, 17, TextAnchor.MiddleLeft);
             }
             Label(new Rect(bx, by, 400, 30), $"나: {local.TeamName}", 22, TextAnchor.MiddleLeft, new Color(0.6f, 1f, 1f));
@@ -206,29 +226,41 @@ namespace RobotPretend
                 }
                 string seen = sus.IsSeen ? (sus.SeenByGuard ? "<color=#ff5544>경비 로봇이 보고 있음!</color>" : "<color=#ff5544>감시 카메라에 찍히는 중!</color>") : "<color=#88aa99>안 보이는 곳</color>";
                 string why = SuspicionMeter.ReasonText(sus.CurrentReason);
-                if (why != null) Label(new Rect(bx, by + 134, 420, 28), $"<color=#ffb070>▲ 의심 상승: {why}</color>", 18, TextAnchor.MiddleLeft);
+                if (why != null) Label(new Rect(bx, by + 134, 420, 28), ChapterDirector.Fugitive ? $"<color=#ffb070>▲ 추적 상승: {why}</color>" : $"<color=#ffb070>▲ 의심 상승: {why}</color>", 18, TextAnchor.MiddleLeft);
                 float jam = local.JamSecondsHere;
                 if (local.IsDisguised) seen += $"  <color=#7fffd4>스캔 위장 {Mathf.CeilToInt(local.DisguiseSecondsLeft)}초</color>";
                 else if (jam > 0f) seen += $"  <color=#66e6ff>통신 방해 {Mathf.CeilToInt(jam)}초</color>";
                 Label(new Rect(bx, by + 106, 400, 30), seen, 20, TextAnchor.MiddleLeft);
             }
 
-            // ---- 오른쪽 위: 동료 ----
+            // ---- 오른쪽 위: 동료가 잡혔거나 잡히기 직전일 때만 크게 ----
+            // 게이지를 늘 보여 주지 않는다: 평소 상태는 서로 말로 알려야 한다
             float py = 140;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == local || p.Suspicion == null) continue;
-                ConnectionMenu.PanelBox(new Rect(w - 300, py, 280, 50));
-                Label(new Rect(w - 290, py + 4, 120, 22), p.TeamName, 18, TextAnchor.MiddleLeft);
-                Bar(new Rect(w - 170, py + 10, 140, 10), p.Suspicion.Value01, new Color(1f, 0.5f, 0.2f));
-                string state = p.Suspicion.IsDetained ? "잡힘" : p.Suspicion.IsSeen ? "감시 중" : "";
-                Label(new Rect(w - 290, py + 26, 260, 22), state, 16, TextAnchor.MiddleLeft, new Color(1f, 0.5f, 0.4f));
-                py += 58;
+                if (p == null || p == local || p.Suspicion == null) continue;
+                bool caught = p.Suspicion.IsCaptured || p.Suspicion.IsDetained;
+                // 경계에서 깜빡거리지 않게, 켜지는 값과 꺼지는 값을 다르게
+                if (p.Suspicion.Value01 >= DangerOn) m_InDanger.Add(p);
+                else if (p.Suspicion.Value01 < DangerOff) m_InDanger.Remove(p);
+                if (p.IsBrainwashed || (!caught && !m_InDanger.Contains(p))) continue;
+                float beat = 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * (caught ? 2.5f : 5f)));
+                Color c = caught ? new Color(1f, 0.3f, 0.25f) : new Color(1f, 0.65f, 0.2f);
+                var box = new Rect(w - 360, py, 340, 72);
+                ConnectionMenu.PanelBox(box);
+                var oldColor = GUI.color;
+                GUI.color = new Color(c.r, c.g, c.b, beat);
+                GUI.DrawTexture(new Rect(box.x, box.y, 8, box.height), m_White);
+                GUI.color = oldColor;
+                Label(new Rect(box.x + 22, box.y, 190, box.height), p.TeamName, 26, TextAnchor.MiddleLeft);
+                Label(new Rect(box.x + 212, box.y, 114, box.height), caught ? "잡힘" : "위험", 32, TextAnchor.MiddleRight, new Color(c.r, c.g, c.b, beat));
+                py += 80;
             }
+            m_InDanger.RemoveWhere(p => p == null);
 
             // ---- 가운데: 경고 · 알림 ----
             // 알림들은 위에서부터 차례로 쌓는다 (예전엔 칸마다 높이를 정해 둬서 둘이 동시에 뜨면 겹쳤다)
-            m_StackY = 150f;
+            m_StackY = Mathf.Max(150f, topUsed + 8f);
             if (fw != null && fw.IsWarning)
                 Banner(w, 0, $"펌웨어 업데이트 {Mathf.CeilToInt(fw.SecondsLeftInPhase)}초 전 - 멈출 준비!", new Color(1f, 0.85f, 0.2f));
             else if (fw != null && fw.IsFrozen)
@@ -255,7 +287,7 @@ namespace RobotPretend
             else if (someoneBrainwashed && !local.IsBrainwashed)
                 Banner(w, 0, sus != null && sus.KeyCharged
                     ? "동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요"
-                    : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
+                    : Ch8Raid.HideoutLost ? "동료가 재세뇌됐어요!\n녹음기부터 충전기에서 충전하세요" : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
             {
                 var cellLine = HoldingCell.Instance;
@@ -284,12 +316,14 @@ namespace RobotPretend
             string clueToast = clues != null ? clues.Toast : null;
             if (clueToast != null) Banner(w, 0, clueToast, new Color(1f, 0.85f, 0.45f), 72);
 
+            TopFree = m_StackY;
+
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
             int workStep = -1;
             if (local.NextWorkKey != '\0')
             {
-                hint = (hint != null ? hint + "\n" : "") + "[Q] [E] [Q] 조이기";
+                hint = (hint != null ? hint + "\n" : "") + (local.Has(RobotPlayer.Flag.InTutorial) ? $"{local.WorkKeysText} 조이기" : !local.AtMyBench ? $"{local.WorkKeysText} 내 작업대가 아니라 안 세요" : $"{local.WorkKeysText} 나사 {local.ScrewNumber}/{RobotPlayer.ScrewsPerPart}");
                 workStep = local.WorkStep;
             }
             if (local.Has(RobotPlayer.Flag.Charging)) hint = "<color=#66eeff>충전 중...</color>" + (hint != null ? "\n" + hint : "");
@@ -309,16 +343,18 @@ namespace RobotPretend
             }
             if (line != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 190, 1120, 70));
+                var cap = CaptionRect(w, H - 190, 70);
+                ConnectionMenu.PanelBox(cap);
                 string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
-                Label(new Rect(w / 2 - 540, H - 186, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, H - 186, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
             }
 
             // ---- 로봇 말투 시험 / 오르도 방송 ----
             if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
 
             // ---- 결과 ----
-            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby)
+            bool clearCard = director != null && director.AutoContinues && Time.time - m_ClearShownAt < ClearSeconds; // 챕터 완료 카드가 떠 있는 동안은 겹치지 않게
+            if (director != null && director.IsSpawned && !director.IsPlaying && !director.IsInLobby && !clearCard)
             {
                 bool win = director.CurrentState == ChapterDirector.State.Escaped;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 400, 840, 220));
@@ -326,13 +362,13 @@ namespace RobotPretend
                     win ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f));
                 var nm = NetworkManager.Singleton;
                 string sub = win && director.AutoContinues
-                    ? "저장됐어요 · 다음 구역으로 이어서 갑니다..."
+                    ? director.Chapter == 3 ? "저장됐어요 · 동료가 영상을 다 보면 이어서 갑니다..." : "저장됐어요 · 다음 구역으로 이어서 갑니다..."
                     : nm != null && nm.IsHost ? "[R] 다시 하기   [B] 숨은 기지로" : "호스트가 고르길 기다리는 중...";
                 Label(new Rect(w / 2 - 400, 520, 800, 60), sub, 24, TextAnchor.MiddleCenter);
             }
 
             // ---- 마우스 / 도움말 ----
-            if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled)
+            if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled && !PauseMenu.IsOpen)
                 Label(new Rect(w / 2 - 400, H / 2 - 20, 800, 40), "화면을 클릭하면 시작해요", 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 0.7f));
 
             if (inTutorial) return;
@@ -356,7 +392,7 @@ namespace RobotPretend
             keys.Add("[Tab] 지도");
             keys.Add("[O] 목표");
             keys.Add("[M] 음악");
-            keys.Add("[Esc] 마우스 풀기");
+            keys.Add("[Esc] 메뉴");
             if (SteamLobby.Instance != null && SteamLobby.Instance.InLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost) keys.Add("[I] 친구 초대");
             int basic = keys.Count;
             if (local.Can(Ability.Run)) keys.Add("[Shift] 질주");
@@ -403,6 +439,23 @@ namespace RobotPretend
         }
 
         float m_StackY = 150f;
+        /// <summary>위쪽에서 목표 칸과 알림이 끝나고 비어 있는 첫 높이 (세로 1080 기준). 챕터별 안내 글은 여기부터 쓴다.</summary>
+        public static float TopFree { get; private set; } = 150f;
+
+        /// <summary>아래 가운데 자막 칸. 왼쪽 아래 내 상태 칸(오른쪽 끝 458)과 겹치지 않는 너비로.</summary>
+        public static Rect CaptionRect(float w, float y, float height)
+        {
+            float width = Mathf.Clamp(w - 2f * 470f, 800f, 1120f);
+            return new Rect(w / 2f - width / 2f, y, width, height);
+        }
+
+        /// <summary>자막 글씨 크기: 두 줄에 안 들어갈 만큼 길면 조금 작게.</summary>
+        public static int CaptionSize(string text, float width, int size) =>
+            !Lang.IsEnglish && text != null && text.Length * size > (width - 40f) * 1.9f ? Mathf.RoundToInt(size * 0.82f) : size;
+
+        // 동료 위험 표시: 의심이 이만큼 차면 켜지고, 이 아래로 내려가면 꺼진다
+        const float DangerOn = 0.8f, DangerOff = 0.7f;
+        readonly System.Collections.Generic.HashSet<RobotPlayer> m_InDanger = new System.Collections.Generic.HashSet<RobotPlayer>();
 
         /// <summary>
         /// 상호작용 안내: 화면 가운데 조준점 아래에 (대화창과 안 겹치게). 칸 너비는 글 길이에 맞춘다.
@@ -517,9 +570,10 @@ namespace RobotPretend
 
             if (tut.VoiceLine != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 206, 1120, 96));
-                Label(new Rect(w / 2 - 540, H - 202, 1080, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
-                Label(new Rect(w / 2 - 540, H - 172, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
+                var cap = CaptionRect(w, H - 206, 96);
+                ConnectionMenu.PanelBox(cap);
+                Label(new Rect(cap.x + 20, H - 202, cap.width - 40, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, H - 172, cap.width - 40, 58), tut.VoiceLine, CaptionSize(tut.VoiceLine, cap.width, 26), TextAnchor.MiddleCenter);
             }
 
             float promptH = 60f;
@@ -528,6 +582,17 @@ namespace RobotPretend
                 promptH = tut.Prompt.IndexOf('\n') >= 0 ? 88f : 60f;
                 ConnectionMenu.PanelBox(new Rect(w / 2 - 420, 40, 840, promptH));
                 Label(new Rect(w / 2 - 400, 44, 800, promptH - 8f), tut.Prompt, 26, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.5f));
+            }
+
+            if (tut.ShowVisionGuide)
+            {
+                // 로봇 시야 표시 설명: 실제 표시와 같은 그림 + 뜻
+                var g = new Rect(w / 2 - 420, 50 + promptH, 840, 92);
+                ConnectionMenu.PanelBox(g);
+                RobotVision.DrawSample(new Rect(g.x + 24, g.y + 20, 52, 52), true);
+                Label(new Rect(g.x + 92, g.y + 6, 310, 80), "<color=#7ffff0>청록 괄호</color>\n지금 쓸 수 있어요", 20, TextAnchor.MiddleLeft);
+                RobotVision.DrawSample(new Rect(g.x + 434, g.y + 20, 52, 52), false);
+                Label(new Rect(g.x + 502, g.y + 6, 326, 80), "<color=#c0c0c8>회색 자물쇠</color>\n아직 못 써요 · 이유가 아래에 떠요", 20, TextAnchor.MiddleLeft);
             }
 
             if (tut.UnlockToast != null)
@@ -621,6 +686,7 @@ namespace RobotPretend
             "방송탑 꼭대기에서 열쇠 목소리 방송 지키기",
         };
         float m_ClearShownAt = -100f;
+        const float ClearSeconds = 7f;
         int m_ClearChapter;
         bool m_WasEscaped;
 
@@ -632,7 +698,7 @@ namespace RobotPretend
             int ch = m_ClearChapter;
             if (ch < 1 || ch >= ChapterDirector.ChapterCount) return; // 마지막 챕터는 엔딩 컷신이 맡는다
             float t = Time.time - m_ClearShownAt;
-            const float Show = 7f;
+            const float Show = ClearSeconds;
             if (t < 0f || t > Show) return;
             float a = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((Show - t) / 0.8f);
 
@@ -661,7 +727,9 @@ namespace RobotPretend
                 case WorkSchedule.Block.FullScan: return "로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요";
                 case WorkSchedule.Block.Delivery: return "운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요";
                 case WorkSchedule.Block.Charging: return "충전 시간 · 경비도 충전하러 가요";
-                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)";
+                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task
+                    : Ch8Raid.HideoutLost ? "로봇들은 작업 중 · 우리는 작업 의무 없음 (안 보이는 곳에 있으면 추적이 내려가요)"
+                    : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 추적이 내려가요)";
             }
         }
 

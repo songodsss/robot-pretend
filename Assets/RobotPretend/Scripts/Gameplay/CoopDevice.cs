@@ -46,7 +46,7 @@ namespace RobotPretend
         public bool Near(Vector3 p)
         {
             Vector3 d = transform.position - p;
-            return d.x * d.x + d.z * d.z < range * range && d.y > -1.5f && d.y < 2.6f;
+            return d.x * d.x + d.z * d.z < range * range && d.y > -1.5f && d.y < 2.6f && RobotPlayer.LooksAt(transform.position);
         }
     }
 }

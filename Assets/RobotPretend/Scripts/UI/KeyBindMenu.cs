@@ -9,19 +9,6 @@ namespace RobotPretend
     public class KeyBindMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        static readonly Rect s_ButtonRect = new Rect(-330, 20, 310, 50); // 오른쪽 위 (x는 화면 오른쪽 기준)
-
-        /// <summary>게임 중 열기 버튼 위에 마우스가 있는가 (그 클릭으로 마우스가 다시 잠기지 않게).</summary>
-        public static bool BlocksClick
-        {
-            get
-            {
-                if (IsOpen) return true;
-                var m = GameInput.MousePosition;
-                var r = new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y, s_ButtonRect.width, s_ButtonRect.height + 116);
-                return r.Contains(new Vector2(m.x, Screen.height - m.y));
-            }
-        }
         static KeyBindMenu s_Instance;
 
         int m_Waiting = -1;          // 새 키를 기다리는 조작
@@ -83,25 +70,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            // 게임 중: 마우스를 풀면(Esc) 오른쪽 위에 열기 버튼
-            if (!IsOpen)
-            {
-                if (RobotPlayer.Local != null && Cursor.lockState != CursorLockMode.Locked && !ClueJournal.IsOpen)
-                {
-                    GUI.depth = 0;
-                    if (TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y, s_ButtonRect.width, s_ButtonRect.height), "입력 배선 변경", true, "키 바꾸기")) Open();
-                    if (TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y + 116, s_ButtonRect.width, s_ButtonRect.height), $"화면 품질: {GraphicsQuality.Names[(int)GraphicsQuality.Current]}", true, "렉이면 낮춤"))
-                        GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 2) % 3);
-                    var nm = Unity.Netcode.NetworkManager.Singleton;
-                    if (nm != null && nm.IsHost
-                        && TerminalStyle.Item(new Rect(Screen.width + s_ButtonRect.x, s_ButtonRect.y + 58, s_ButtonRect.width, s_ButtonRect.height), $"보조 유닛: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "AI 동료"))
-                    {
-                        CoopBots.Enabled = !CoopBots.Enabled;
-                        if (CoopBots.Instance != null) CoopBots.Instance.ServerSync();
-                    }
-                }
-                return;
-            }
+            if (!IsOpen) return; // 게임 중에는 메뉴(PauseMenu)에서 연다
 
             GUI.depth = -10;
             float w = Mathf.Min(980, Screen.width - 40), h = Mathf.Min(860, Screen.height - 40);

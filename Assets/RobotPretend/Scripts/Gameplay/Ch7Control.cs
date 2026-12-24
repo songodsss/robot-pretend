@@ -80,7 +80,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying && !HostMigration.KeepProgress) ServerReset();
             m_WasPlaying = playing;
             if (!playing || m_SealOpen.Value) return;
 
@@ -89,7 +89,9 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
             {
                 if (p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsSeen || authZone == null) continue;
-                Vector3 d = p.transform.position - authZone.position; d.y = 0f;
+                Vector3 d = p.transform.position - authZone.position;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= authRadius) { someone = true; break; }
             }
             if (!someone) { if (m_AuthStart.Value >= 0) m_AuthStart.Value = -1; return; }
@@ -117,7 +119,7 @@ namespace RobotPretend
             {
                 if (sockets[i] == null) continue;
                 Vector3 d = sockets[i].position - pos; d.y *= 0.5f;
-                if (d.magnitude <= useRange) return i;
+                if (d.magnitude <= useRange && RobotPlayer.LooksAt(sockets[i].position)) return i;
             }
             return -1;
         }
@@ -220,7 +222,7 @@ namespace RobotPretend
             if (m_Twist.Value)
             {
                 GUI.color = new Color(1f, 0.35f, 0.3f);
-                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
+                Lang.Label(new Rect(x, (GameHud.TopFree + 4f) * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
                 GUI.color = Color.white;
             }
         }

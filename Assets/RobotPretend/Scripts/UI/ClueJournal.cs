@@ -98,7 +98,7 @@ namespace RobotPretend
                 if (log == null) continue;
                 m_Entries.Add(new Entry
                 {
-                    title = log.title, speaker = "한서진", place = ch == 1 ? "정비실 책상" : ch == 2 ? "보관실 안쪽 선반" : ch == 3 ? "캣워크 서쪽 사다리 위" : "",
+                    title = log.title, speaker = "한서진", place = ch == 1 ? "보급실 책상" : ch == 2 ? "보관실 안쪽 선반" : ch == 3 ? "캣워크 서쪽 벽 작은 문 안" : "",
                     lines = log.lines, seconds = log.secondsPerLine,
                     found = ch < current || (director != null && director.VoiceLogHeard), main = true, isLog = true,
                     reward = log.unlocks != Ability.None ? "능력: " + AbilityNames.Korean(log.unlocks) : null,

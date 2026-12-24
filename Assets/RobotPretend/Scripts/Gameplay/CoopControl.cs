@@ -95,6 +95,7 @@ namespace RobotPretend
             var devs = CoopDevice.All;
             m_Fired = new bool[devs.Count];
             if (!IsServer) return;
+            if (HostMigration.KeepProgress && m_Times.Count == devs.Count && m_GroupAt.Count == m_Groups.Count) return; // 방장을 이어받았다: 장치 상태 그대로
             m_Times.Clear(); m_Holders.Clear(); m_GroupAt.Clear();
             for (int i = 0; i < devs.Count; i++) { m_Times.Add(-999); m_Holders.Add(ulong.MaxValue); }
             for (int i = 0; i < m_Groups.Count; i++) m_GroupAt.Add(-1);
@@ -316,7 +317,7 @@ namespace RobotPretend
             int role = me != null ? RoleOf(me) : 0;
             var items = new (int bit, string text)[]
             {
-                (TrainQuota, "배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대 앞에서 Q→E→Q)"),
+                (TrainQuota, "배정된 작업대(바닥의 파란 고리)에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)"),
                 (TrainFirmware, "펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)"),
                 (TrainTalk, "로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)"),
                 (TrainHabit, "버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)"),
@@ -331,7 +332,7 @@ namespace RobotPretend
                 sb.Append(ok ? $"\n  <color=#88ff99>✓</color> <color=#aaaaaa>{text}</color>" : $"\n  ○ {text}");
                 if (!ok && next == null) next = text;
             }
-            sb.Append(next != null ? $"\n<color=#9fe8ff>다음 할 일</color> · {next}" : "\n<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기");
+            sb.Append(next != null ? $"\n<color=#9fe8ff>다음 할 일</color> · {next}" : "\n<color=#9fe8ff>다음 할 일</color> · 점호 때 조립홀 북쪽 노란 줄에 서기");
             return sb.ToString();
         }
 
@@ -422,7 +423,7 @@ namespace RobotPretend
 
         // ---------------- 상호작용 ----------------
 
-        bool Near(Transform t, Vector3 p) => t != null && (t.position - p).sqrMagnitude < range * range && Mathf.Abs(t.position.y - p.y) < 2.2f;
+        bool Near(Transform t, Vector3 p) => t != null && (t.position - p).sqrMagnitude < range * range && Mathf.Abs(t.position.y - p.y) < 2.2f && RobotPlayer.LooksAt(t.position);
         static int Ch => ChapterDirector.Current;
 
         public string GetHint(RobotPlayer me)
@@ -861,7 +862,7 @@ namespace RobotPretend
             if (d == null) return;
 
             int ch = ChapterDirector.Current;
-            if (ch != m_LastChapter) { m_LastChapter = ch; ServerReset(); m_RollVoice = false; }
+            if (ch != m_LastChapter) { m_LastChapter = ch; m_RollVoice = HostMigration.KeepProgress && (d.CycleIndex > 0 || d.CycleElapsed > 8.5f * 60f); if (!HostMigration.KeepProgress) ServerReset(); }
 
             // 챕터 1 준비: 점호 시간이 지나갔고 누군가 할당량을 채웠다
             if (ch == 1 && !m_Prepared.Value)

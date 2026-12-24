@@ -34,6 +34,7 @@ namespace RobotPretend
         {
             get
             {
+                if (HostMigration.Active) return false; // 이어받는 동안은 게임 화면 그대로
                 var nm = NetworkManager.Singleton;
                 return nm == null || !nm.IsListening || RobotPlayer.Local == null;
             }

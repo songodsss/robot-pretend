@@ -153,6 +153,12 @@ namespace RobotPretend
 
         public override void OnNetworkSpawn()
         {
+            if (!HostMigration.Active)
+            {
+                // 앞 판의 단서가 남지 않게
+                m_Reported.Clear(); m_LookTime.Clear();
+                if (IsServer) ServerReset();
+            }
             m_Found.OnValueChanged += OnFoundChanged;
             m_Found2.OnValueChanged += OnFound2Changed;
         }
@@ -189,7 +195,6 @@ namespace RobotPretend
             }
             // 저장에서 여러 개가 한꺼번에 돌아왔다: 자막 없이 조용히 기록만 (수첩에는 보인다)
             bool restored = m_Restoring || (added & (added - 1)) != 0;
-            m_Restoring = false;
             var all = ClueTrigger.All;
             for (int i = 0; i < 64 && offset + i < all.Count; i++)
             {
@@ -314,7 +319,7 @@ namespace RobotPretend
                 var c = all[i];
                 if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
-                if (d <= c.radius && d < bestDist) { bestDist = d; best = c; index = i; }
+                if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
             return best;
         }
@@ -327,7 +332,7 @@ namespace RobotPretend
             if (!LocalConditionsMet(clue, me))
             {
                 if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
-                    m_Toast = "녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
+                    m_Toast = "녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
                 else if (clue.requireUnseen)
                     m_Toast = "지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.";
                 else
@@ -439,9 +444,9 @@ namespace RobotPretend
             if (!IsServer) return;
             m_Restoring = true; // 호스트 자신의 화면에서도 자막을 다시 띄우지 않는다
             m_Found.Value = found;
-            m_Restoring = true;
             m_Found2.Value = found2;
             m_Upgrades.Value = upgrades;
+            m_Restoring = false; // 값이 그대로여서 알림이 안 온 묶음이 있어도, 다음에 찾는 단서는 자막이 나오게
         }
 
         public ulong FoundMask => m_Found.Value;

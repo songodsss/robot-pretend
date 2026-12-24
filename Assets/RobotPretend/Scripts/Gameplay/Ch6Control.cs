@@ -113,7 +113,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying && !HostMigration.KeepProgress) ServerReset();
             m_WasPlaying = playing;
             if (!playing) return;
             ServerGate();
@@ -162,7 +162,7 @@ namespace RobotPretend
         {
             if (vaultPanel == null) return false;
             Vector3 d = vaultPanel.position - pos; d.y *= 0.5f;
-            return d.magnitude <= useRange;
+            return d.magnitude <= useRange && RobotPlayer.LooksAt(vaultPanel.position);
         }
 
         RobotPlayer PlayerById(ulong id)
@@ -275,7 +275,7 @@ namespace RobotPretend
             if (m_VaultOpen.Value)
             {
                 GUI.color = new Color(1f, 0.4f, 0.3f);
-                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), (pushBackInside != null ? "경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지" : "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요"), m_Style);
+                Lang.Label(new Rect(x, (GameHud.TopFree + 4f) * ui, w, 36 * ui), (pushBackInside != null ? "경보! 카메라가 예민해졌어요 · 릴을 3층 연구실 복도 차단문까지" : "경보! 카메라가 예민해졌어요 · 상층 비상구가 열렸어요"), m_Style);
                 GUI.color = Color.white;
             }
             else if (InGate(me.transform.position + me.transform.forward * 2f) || (gateZone != null && Vector3.Distance(me.transform.position, gateZone.position) < 5f))
@@ -283,7 +283,7 @@ namespace RobotPretend
                 string s = QueueTime ? "<color=#66ff88>기록 운반 시간: 지금은 검문소를 지나갈 수 있어요</color>"
                     : me.IsDisguised ? "<color=#7fffd4>스캔 위장 중: 정상 유닛으로 찍혀요</color>"
                     : "검문소: 기록 운반 시간(운반 교대)에만 통과 · 스캔 위장(X)이면 언제든";
-                Lang.Label(new Rect(x, 150 * ui, w, 36 * ui), s, m_Style);
+                Lang.Label(new Rect(x, (GameHud.TopFree + 4f) * ui, w, 36 * ui), s, m_Style);
             }
         }
     }

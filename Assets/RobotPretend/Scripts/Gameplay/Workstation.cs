@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RobotPretend
 {
     /// <summary>
-    /// 작업대. 앞에 서서 Q → E → Q 순서로 누르면 "나사 조이기" 작업을 하는 척할 수 있다.
+    /// 작업대. 앞에 서서 바라보며 화면에 뜬 순서대로 Q와 E를 누르면 "나사 조이기" 작업을 하는 척할 수 있다.
     /// 카메라 앞에서 제대로 작업하면 의심이 내려가고, 틀리면 오른다.
     /// </summary>
     public class Workstation : MonoBehaviour
@@ -25,8 +25,23 @@ namespace RobotPretend
         {
             foreach (var w in All)
             {
-                Vector3 d = w.StandPosition - pos; d.y = 0f;
+                Vector3 d = w.StandPosition - pos;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= w.radius) return w;
+            }
+            return null;
+        }
+
+        /// <summary>이 플레이어가 앞에 서서 바라보고 있는 작업대 (없으면 null).</summary>
+        public static Workstation FindFaced(RobotPlayer who)
+        {
+            foreach (var w in All)
+            {
+                Vector3 d = w.StandPosition - who.transform.position;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
+                if (d.magnitude <= w.radius && who.IsFacing(w.transform.position)) return w;
             }
             return null;
         }

@@ -377,7 +377,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 단서 발견:	Clue found:
 숨은 단서 발견:	Hidden clue found:
 업그레이드: 배터리 용량 +20%	Upgrade: battery capacity +20%
-녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Maintenance Room.
+녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Supply Room.
 지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.	A camera is watching. Take it out where it can't see.
 아직은 아무 일도 일어나지 않아요.	Nothing happens yet.
 <color=#ff8866>(카메라가 보고 있어요)</color>	<color=#ff8866>(a camera is watching)</color>
@@ -388,7 +388,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 정찰: 조립홀 서쪽 끝 비상 정지 레버 찾기 (경비 로봇 순찰길)	Scout: find the emergency stop lever at the west end of the Assembly Hall (on the guard's route)
 정찰: 충전 숙소 북동쪽 구석 사물함 찾기	Scout: find the lockers in the northeast corner of the Charging Dorm
 작업 효율 우수. 충전 시간을 앞당깁니다.	Excellent work efficiency. Charging Time will begin early.
-배정된 작업대에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대 앞에서 Q→E→Q)	Finish your quota at your assigned workbench (half was done before you woke · Q→E→Q at the bench)
+배정된 작업대(바닥의 파란 고리)에서 할당량 마저 채우기 (깨어나기 전에 반쯤 해 뒀어요 · 작업대를 보고 화면에 뜬 키 순서대로)	Finish your quota at your assigned workbench, the blue ring on the floor (half was done before you woke · face the bench and press the keys shown)
 펌웨어 업데이트가 오면 그 자리에 멈춰 있기 (화면이 파래지면 손 떼기)	Hold still when a Firmware Update comes (hands off when the screen turns blue)
 로봇이 말을 걸면 로봇 말투로 대답하기 (숫자 키 1~3)	When a robot talks to you, answer like a robot (number keys 1~3)
 버릇이 있는 로봇을 3초 지켜보기 (콧노래, 손가락 두드리기 등)	Watch a robot with a habit for 3 s (humming, tapping its fingers...)
@@ -397,7 +397,7 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 내 일 ·	My task ·
 <color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요	<color=#ffd36b>Act like a robot</color> · get through the first Roll Call (8:00) without suspicion and Han Seojin's signal opens
 <color=#9fe8ff>다음 할 일</color> · {0}	<color=#9fe8ff>Next</color> · {0}
-<color=#9fe8ff>다음 할 일</color> · 점호 때 조립 라인 가운데 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line in the middle of the assembly lines at Roll Call
+<color=#9fe8ff>다음 할 일</color> · 점호 때 조립홀 북쪽 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line at the north end of the Assembly Hall at Roll Call
 <color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기	<color=#9fe8ff>Part locations</color>: circuit board = behind the crates, northeast Assembly Hall · signal antenna = Supply Room · card reader chip = Charging Dorm locker · power cell = charger at the south of the dorm
 <color=#aaaaaa>배우기 · 작은 부품은 숫자 1~5로 소지품 칸에 넣었다 꺼내요 · 포장대에서 F로 상자에 담으면 덜 수상해요 · 보급실 기록을 들으면 Shift로 달릴 수 있어요</color>	<color=#aaaaaa>Learn · keys 1~5 stash and take out small parts · box parts at a packing station with F to look less suspicious · hear the Supply Room log to run with Shift</color>
 역할 예시 · 한 명은 레버로 경비를 끌고, 한 명은 기판을, 한 명은 단말기 번호를 읽어 사물함을, 한 명은 포장대에서 상자에 담아 옮겨요	Sample roles · one pulls the lever to lure the guard, one gets the circuit board, one reads the terminal and opens the locker, one boxes parts at the packing station
@@ -472,6 +472,8 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 [F] {0} 출발	[F] Start {0}
 출발은 방장만 할 수 있어요.	Only the host can start.
 기지 단말기 :: 챕터 선택	HIDEOUT TERMINAL :: CHAPTER SELECT
+기지 단말기	Hideout Terminal
+챕터 {0}	Chapter {0}
 {0} 챕터 {1}	{0} Chapter {1}
 ■ 챕터 {0} · 잠김	■ Chapter {0} · locked
 {0} 2막 시험장 (에디터)	{0} Act 2 Test Bay (editor)
@@ -587,14 +589,14 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 {0}. 작업대는 정상이었습니다. 위치를 다시 변경합니다.	{0}. The workbench was normal. Your location is being changed again.
 (U-01이 공구함을 닫고 떠난다. 작업대에 '점검 완료' 딱지가 붙어 있다.)	(U-01 closes its toolbox and leaves. There's an 'Inspection complete' sticker on the workbench.)
 (또 U-01이다. 점검표의 고장 칸은 비어 있다.)	(U-01 again. The fault box on the checklist is blank.)
-새 작업 배정 · {0}\n그 구역 작업대(바닥의 파란 고리)에서 일하세요	New work assignment · {0}\nWork at a bench in that area (blue ring on the floor)
+새 작업 배정 · {0}\n바닥에 파란 고리가 있는 내 작업대에서 일하세요	New work assignment · {0}\nWork at your bench, marked by the blue ring on the floor
 <color=#9fe8ff>배정 구역</color> · {0}	<color=#9fe8ff>Assigned area</color> · {0}
 <color=#ffb050>(지금 구역 밖: 오래 있으면 의심이 올라요)</color>	<color=#ffb050>(outside your area: staying too long raises Suspicion)</color>
 가동 시작 벨	Start Bell
 배정된 작업대로 걸어가세요	Walk to your assigned workbench
 가는 길에 주변을 훑어볼 수 있어요	You can look around on the way
 조립 블록 1	Assembly Block 1
-작업대에서 Q→E→Q	Q→E→Q at the workbench
+작업대를 보고 화면에 뜬 키 순서대로	Face the workbench and press the keys shown
 카메라가 고개를 돌리는 틈에 탐색	Explore while the cameras look away
 운반 교대	Delivery Round
 걸어 다녀도 되는 시간	Walking around is allowed
@@ -603,12 +605,12 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 모두 정지	Everybody freeze
 오르도도 잠깐 눈을 감아요	ORDO closes its eyes for a moment too
 조립 블록 2	Assembly Block 2
-부품 찾기, 정비실 쪽 탐색	Find parts, explore near the Maintenance Room
+부품 찾기, 보급실 쪽 탐색	Find parts, explore near the Supply Room
 충전 시간	Charging Time
 필요한 만큼 충전 (다 차면 움직여도 돼요)	Charge as much as you need (you can move once full)
 모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK	When everyone is fully charged, power-saving mode skips ahead. The charging noise makes it a good time to plan
 점호	Roll Call
-조립 라인 가운데 통로에 한 줄로 서세요	Line up in the central aisle of the assembly lines
+노란 점호 줄 안에 서세요	Stand inside the yellow Roll Call line
 자리에 없으면 의심이 크게 올라요	Being absent raises Suspicion sharply
 조립 블록 3	Assembly Block 3
 부품이 모였다면 조립을 시작할 때	If you have the parts, it's time to build
@@ -853,9 +855,9 @@ A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 �
 숫자 키 1~7로 음 고르기 · P 들어 보기 · Backspace 지우기 · Enter 확인	Pick notes with keys 1~7 · P listen · Backspace delete · Enter confirm
 (Space로 두드리기)	(tap with Space)
 들은 박자대로 Space를 두드려요 · 빠르기는 상관없어요 · 멈추면 바로 확인해요	Tap Space in the rhythm you heard · speed doesn't matter · it checks when you stop
-정비실 책상	Maintenance Room desk
+보급실 책상	Supply Room desk
 보관실 안쪽 선반	Back shelves of Parts Storage
-캣워크 서쪽 사다리 위	Up the ladder, west end of the Catwalk
+캣워크 서쪽 벽 작은 문 안	Inside the small door on the west wall of the Catwalk
 능력:	Ability:
 단서 수첩  ::  U-07 개인 기록 (오르도 몰래)	CLUE JOURNAL  ::  U-07 PERSONAL RECORD (KEEP FROM ORDO)
 찾은 단서 {0}/{1}	Clues found {0}/{1}
@@ -901,6 +903,7 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 <color=#ff5544>감시 카메라에 찍히는 중!</color>	<color=#ff5544>A camera has you in view!</color>
 <color=#88aa99>안 보이는 곳</color>	<color=#88aa99>Out of sight</color>
 <color=#ffb070>▲ 의심 상승: {0}</color>	<color=#ffb070>▲ Suspicion rising: {0}</color>
+<color=#ffb070>▲ 추적 상승: {0}</color>	<color=#ffb070>▲ Tracking rising: {0}</color>
 <color=#7fffd4>스캔 위장 {0}초</color>	<color=#7fffd4>Scan Disguise {0}s</color>
 <color=#66e6ff>통신 방해 {0}초</color>	<color=#66e6ff>Comms Jam {0}s</color>
 잡힘	Caught
@@ -947,10 +950,19 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요	The robots are being inspected · the guard is searching the empty areas
 운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요	Delivery Round · robots are out in the hallways, so it's easy to blend in
 충전 시간 · 경비도 충전하러 가요	Charging Time · the guard goes to charge too
-로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)	The robots are working · we no longer have to (resting at the hideout lowers the gauge)
+로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 추적이 내려가요)	The robots are working · we no longer have to (resting at the hideout lowers Tracking)
+로봇들은 작업 중 · 우리는 작업 의무 없음 (안 보이는 곳에 있으면 추적이 내려가요)	The robots are working · we no longer have to (staying out of sight lowers Tracking)
 취소했어요	Cancelled
 <color=#ffb050>{0} 키는 이미 '{1}'에 쓰여요.</color> 맞바꿀까요?	<color=#ffb050>The {0} key is already used for '{1}'.</color> Swap them?
 렉이면 낮춤	Lower if laggy
+> 메뉴	> MENU
+게임은 멈추지 않아요	The game does not pause
+계속하기	Continue
+타이틀로 나가기	Leave to title
+정말 나갈까요? 한 번 더 누르면 나가요	Really leave? Press again to leave
+'작업 재개'로 마지막 저장부터 이어서 할 수 있어요 · 친구들은 계속해요	Use 'Resume Work' to continue from the last save · your friends keep playing
+'작업 재개'로 마지막 저장부터 이어서 할 수 있어요	Use 'Resume Work' to continue from the last save
+내 로봇은 AI가 움직여요 · 방에 다시 들어오면 돌려받아요	AI will move your robot · rejoin the room to take it back
 보조 유닛: {0}	Support Units: {0}
 AI 동료	AI teammates
 > 입력 배선 변경  ·  키 바꾸기	> REWIRE INPUTS  ·  CHANGE KEYS
@@ -1596,14 +1608,11 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 적재대 문 붙잡는 중 · 떠나면 20초 뒤 닫혀요	Holding the loading door · closes 20 s after you leave
 [F] 적재대 문 붙잡기 · 곁에 있으면 열려요	[F] Hold the loading door · open while you stay
 단말기 · 출발은 방장만 할 수 있어요	Terminal · only the host can start
-[W] [S] 고르기   [F] 출발	[W] [S] Select   [F] Start
+[↑] [↓] 고르기   [F] 출발	[↑] [↓] Select   [F] Start
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
 조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
-청록 괄호가 뜬 물건을 바라보세요	Look at something with cyan brackets
-청록 괄호 = 쓸 수 있어요\n회색 자물쇠 = 아직 못 써요	Cyan brackets = you can use it\nGrey lock = not yet
-단서와 비밀 길은 직접 찾아야 해요	Clues and secret paths are yours to find
-작업대로 돌아가 [Q] [E] [Q] ({0}/2)	Back to your workbench: [Q] [E] [Q] ({0}/2)
+작업대를 보고 [Q] [E] [Q] ({0}/2)	Face your workbench: [Q] [E] [Q] ({0}/2)
 바닥의 부채꼴 빛 = 감시 카메라가 보는 곳\n그 안에서 뛰면 의심이 올라요	Fan of light on the floor = what a camera sees\nRunning inside it raises Suspicion
 경비 로봇은 가까운 로봇을 살펴요\n의심이 가득 차면 끌려가요	Guard robots check nearby robots\nAt full Suspicion you get dragged away
 [Q] [E] 작업	[Q] [E] Work
@@ -1637,7 +1646,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.	You were reconditioned. Every sound is muffled.\nWait for a teammate to wake you.
 <color=#999999>[O] 접기</color>	<color=#999999>[O] Collapse</color>
 <color=#999999>[O] 펴기</color>	<color=#999999>[O] Expand</color>
-작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at a workbench in Assembly Blocks</color>
+작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 내 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at your workbench in Assembly Blocks</color>
 <color=#88aa99>[V] 말하기</color>	<color=#88aa99>[V] Talk</color>
 동료가 구하는 중... {0}%	A teammate is rescuing you... {0}%
 재세뇌까지 {0}초!\n동료가 제어판에서 구할 수 있어요	Reconditioning in {0} s!\nA teammate can free you at the control panel
@@ -1650,7 +1659,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 경비가 쫓아와요! 시야에서 벗어나세요	A guard is chasing you! Get out of its sight
 경비가 누군가를 쫓고 있어요	A guard is chasing someone
 경비 로봇 충전 중 · 약 {0}초	Guard robot charging · about {0} s
-[Q] [E] [Q] 조이기	[Q] [E] [Q] Tighten
+{0} 조이기	{0} Tighten
 [R] 다시 하기   [B] 숨은 기지로	[R] Retry   [B] To the hideout
 화면을 클릭하면 시작해요	Click the screen to start
 [H] 조작법	[H] Controls
@@ -1662,7 +1671,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 [Tab] 지도	[Tab] Map
 [O] 목표	[O] Objectives
 [M] 음악	[M] Music
-[Esc] 마우스 풀기	[Esc] Free mouse
+[Esc] 메뉴	[Esc] Menu
 [I] 친구 초대	[I] Invite friends
 [Shift] 질주	[Shift] Sprint
 [Ctrl] 대시	[Ctrl] Dash
@@ -1679,3 +1688,32 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 <color=#888888>[Esc] 바꾸기</color>	<color=#888888>[Esc] Change</color>
 [Enter] 튜토리얼 건너뛰기	[Enter] Skip tutorial
 [1] 사람이었음?   [2] 기계   [3] 부품   [4] 위험   [T] 취소	[1] Was human?   [2] Machine   [3] Part   [4] Danger   [T] Cancel
+점호 줄 {0} m	Roll Call line {0} m
+점호 줄 {0} m · 위층	Roll Call line {0} m · upstairs
+점호 줄 {0} m · 아래층	Roll Call line {0} m · downstairs
+점호 중 {0}:{1}	Roll Call {0}:{1}
+줄 안이에요 · 끝날 때까지 서 있기	You're in line · stay until it ends
+노란 점호 줄로 가세요 · {0} m	Go to the yellow Roll Call line · {0} m
+로봇 눈이 켜졌어요\n주변 물건에 이런 표시가 떠요	Your robot eyes are on\nThings around you get marks like these
+청록 괄호가 뜬 물건 하나를\n화면 가운데에 두고 보세요	Find something with cyan brackets\nand look at it in the center of the screen
+작업대 쪽으로 가서 둘러보세요 · {0} m	Walk toward the workbench and look around · {0} m
+주변을 둘러보세요	Look around
+찾았어요: {0}\n가까이 가면 쓰는 키가 화면에 떠요	Found it: {0}\nGet close and the key to use appears on screen
+단서와 비밀 길에는 표시가 안 떠요\n직접 찾아야 해요	Clues and secret paths have no marks\nYou have to find them yourself
+<color=#7ffff0>청록 괄호</color>\n지금 쓸 수 있어요	<color=#7ffff0>Cyan brackets</color>\nYou can use it now
+<color=#c0c0c8>회색 자물쇠</color>\n아직 못 써요 · 이유가 아래에 떠요	<color=#c0c0c8>Grey lock</color>\nNot yet · the reason is shown below it
+{0} 나사 {1}/{2}	{0} Screw {1}/{2}
+{0} 내 작업대가 아니라 안 세요	{0} Not your bench, won't count
+내 작업대	My workbench
+챕터를 시작하면 이어하던 기록이 지워져요	Starting a chapter will erase your current progress
+이어받을 준비를 하는 중...	Getting ready to take over...
+방을 이어받지 못했어요. 방장이 '작업 재개'로 다시 열면 이어서 할 수 있어요.	Couldn't take over the room. The host can reopen it with 'Resume Work' to continue.
+내가 방장을 이어받는 중...	You are becoming the host...
+새 방장에게 다시 접속하는 중...	Reconnecting to the new host...
+누가 방장을 이어받을지 정하는 중...	Choosing the new host...
+방장에게 다시 접속해 보는 중...	Trying to reach the host again...
+방장이 나갔어요 · 이어서 할게요	The host left · Keeping the game going
+[Esc] 그만두고 메뉴로	[Esc] Quit to menu
+경비가 다른 곳으로 불려 갔어요	The guard was called away
+동료가 재세뇌됐어요!\n녹음기부터 충전기에서 충전하세요	A teammate was reconditioned!\nRecharge your recorder at a charger first
+저장됐어요 · 동료가 영상을 다 보면 이어서 갑니다...	Saved · Moving on once everyone has finished the video...

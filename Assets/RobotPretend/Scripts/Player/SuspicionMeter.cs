@@ -166,6 +166,7 @@ namespace RobotPretend
         {
             base.OnNetworkSpawn();
             m_Hidden.OnValueChanged += (a, b) => { if (b != 0) m_HiddenLocalSince = Time.time; };
+            m_HiddenSince = Time.time;
         }
         public static bool LocalHidden => RobotPlayer.Local != null && RobotPlayer.Local.Suspicion != null && RobotPlayer.Local.Suspicion.IsHidden;
 
@@ -533,7 +534,9 @@ namespace RobotPretend
                 if (carry == CarryKind.Small && carryMul > 0f) { rate += carryingSmallPerSecond * carryMul; Consider(carryReason, carryingSmallPerSecond * carryMul); }
                 else if ((carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) && carryMul > 0f) { rate += carryingHeavyPerSecond * carryMul; Consider(carryReason, carryingHeavyPerSecond * carryMul); }
 
-                if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
+                // 점호 줄은 발판이 1.5 m 간격이라 붙어 설 수밖에 없다: 점호 중 줄 안에서는 모여 있음을 세지 않는다
+                bool inRollLine = !fugitive && block == WorkSchedule.Block.RollCall && RollCallZone.AnyContains(transform.position);
+                if (!inRollLine && IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
                 // 작업 배정 (챕터 2부터): 배정 구역의 작업대만 인정. 구역 안을 걷는 건 덜, 구역 밖은 더 수상하다.
                 string assigned = WorkAssignment.AssignedRoom(m_Player.PlayerId);
@@ -631,16 +634,18 @@ namespace RobotPretend
 
         /// <summary>서버 전용: 체크포인트에서 다시. 게이지는 기록선으로 돌아가고 기록은 남는다.</summary>
         // ---- 작업 할당량: 사이클마다 조립 블록에 작업대에서 정해진 개수 이상 만들어야 한다 ----
-        [Tooltip("사이클마다 만들어야 하는 부품 수 (Q→E→Q 한 번 = 1개)")]
+        [Tooltip("챕터 1에서 사이클마다 만들어야 하는 부품 수 (나사 4개 = 부품 1개)")]
         public int workQuota = 6;
+        /// <summary>이번 챕터의 할당량: 1막에서 2막으로 갈수록 늘어난다 (6 → 8 → 10 → 12). 반전 뒤에는 할당량이 없다.</summary>
+        public int Quota { get { int ch = ChapterDirector.Current; return workQuota + (ch >= 6 ? 6 : ch >= 4 ? 4 : ch >= 2 ? 2 : 0); } }
         [Tooltip("전수 검사 때 할당량을 못 채웠으면 오르는 의심")]
         public float quotaMissPenalty = 20f;
         readonly NetworkVariable<byte> m_QuotaDone = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public int QuotaDone => m_QuotaDone.Value;
-        public bool QuotaMet => m_QuotaDone.Value >= workQuota;
+        public bool QuotaMet => m_QuotaDone.Value >= Quota;
 
-        /// <summary>작업대에서 Q→E→Q를 한 번 끝냈다 (조립 블록 중에만 할당량에 센다).</summary>
+        /// <summary>작업대에서 부품 하나를 끝냈다 (조립 블록 중에만 할당량에 센다).</summary>
         [Rpc(SendTo.Server)]
         public void ReportWorkCycleRpc()
         {
@@ -648,6 +653,7 @@ namespace RobotPretend
             if (dir == null || !dir.IsPlaying || m_Detained.Value) return;
             if (dir.CurrentSlot.kind != WorkSchedule.Kind.Work) return;
             if (Workstation.FindNear(transform.position) == null) return;
+            if (!WorkAssignment.AtBench(WorkAssignment.AssignedBench(m_Player.PlayerId), transform.position)) return; // 남의 작업대에서 만든 건 세지 않는다
             if (m_QuotaDone.Value < 250) m_QuotaDone.Value++;
         }
 
@@ -770,6 +776,9 @@ namespace RobotPretend
             m_Plate.Value = 0;
             m_KeyCharged.Value = true;
             m_Detained.Value = false;
+            m_Escort.Value = 0;
+            m_Captor.Value = 0;
+            m_Hidden.Value = 0;
             m_Value.Value = 0f;
             m_Record.Value = 0f;
             m_Seen.Value = false;

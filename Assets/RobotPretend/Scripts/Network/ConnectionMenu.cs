@@ -51,6 +51,12 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>메뉴에 한 줄 띄운다 (이어받기를 못 했을 때).</summary>
+        public static void ShowStatus(string text)
+        {
+            foreach (var m in FindObjectsByType<ConnectionMenu>(FindObjectsSortMode.None)) { m.m_Status = text; m.m_Page = Page.Main; }
+        }
+
         void OnConnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
@@ -63,6 +69,7 @@ namespace RobotPretend
             if (nm == null) return;
             if (!nm.IsServer && clientId == nm.LocalClientId)
             {
+                if (HostMigration.OnLostHost()) return; // 방장이 나갔다: 남은 사람끼리 이어받는다
                 var steam = SteamLobby.Instance;
                 m_Status = steam != null && steam.UsingSteam
                     ? "친구의 방과 연결이 끊겼어요."
@@ -72,7 +79,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (CutscenePlayer.Playing) return;
+            if (CutscenePlayer.Playing || HostMigration.Active) return;
             var nm = NetworkManager.Singleton;
             if (nm == null)
             {
@@ -108,7 +115,7 @@ namespace RobotPretend
         const string PrefVolume = "rp_volume";
         const string PrefSensitivity = "rp_sensitivity";
 
-        void ApplySettings()
+        static void ApplySettings()
         {
             AudioListener.volume = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
             if (PlayerCamera.Instance != null)
@@ -178,9 +185,9 @@ namespace RobotPretend
             float y = r.y + 110;
             // 저장 기능이 아직 없어서 비활성
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "작업 재개", SaveGame.Exists, SaveGame.Summary()))
-            { m_Status = ""; SaveGame.ResumeRequested = true; m_Page = Page.NewGame; }
+            { m_Status = ""; SaveGame.ResumeRequested = true; SaveGame.NewGameRequested = false; m_Page = Page.NewGame; }
             y += 60;
-            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; SaveGame.ResumeRequested = false; m_Page = Page.NewGame; }
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "신규 배정", true, "새 게임 · 방 만들기")) { m_Status = ""; SaveGame.ResumeRequested = false; SaveGame.NewGameRequested = true; m_Page = Page.NewGame; }
             y += 60;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "동료 호출", true, "친구 방에 참가")) { m_Status = ""; m_Page = Page.Join; }
             y += 60;
@@ -223,6 +230,8 @@ namespace RobotPretend
         {
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34),
                 SaveGame.ResumeRequested ? "> 작업 재개 :: " + SaveGame.Summary() : "> 신규 배정 :: 숨은 기지에서 동료를 모읍니다", 22, TerminalStyle.Green);
+            if (!SaveGame.ResumeRequested && SaveGame.Exists)
+                TerminalStyle.Text(new Rect(r.x + 24, r.y + 80, r.width - 48, 28), "챕터를 시작하면 이어하던 기록이 지워져요", 17, TerminalStyle.Amber);
             float y = r.y + 110;
             var steam = SteamLobby.Instance;
             bool steamReady = steam != null && steam.IsReady;
@@ -291,11 +300,9 @@ namespace RobotPretend
             if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) m_Page = Page.Main;
         }
 
-        void DrawPageSettings(Rect r)
+        /// <summary>소리 크기와 마우스 감도 칸 (타이틀 설정과 게임 중 메뉴가 같이 쓴다).</summary>
+        public static void DrawSoundAndMouse(Rect r, ref float y)
         {
-            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
-            float y = r.y + 116;
-
             float vol = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
             TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"음성 출력  {Mathf.RoundToInt(vol * 100)}%  <size=15>(전체 소리)</size>", 22, TerminalStyle.Amber);
             float nv = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), vol, 0f, 1f);
@@ -318,6 +325,14 @@ namespace RobotPretend
             float ns = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), sens, 0.5f, 6f);
             if (!Mathf.Approximately(ns, sens)) { PlayerPrefs.SetFloat(PrefSensitivity, ns); ApplySettings(); }
             y += 64;
+        }
+
+        void DrawPageSettings(Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
+            float y = r.y + 116;
+
+            DrawSoundAndMouse(r, ref y);
 
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
             y += 62;

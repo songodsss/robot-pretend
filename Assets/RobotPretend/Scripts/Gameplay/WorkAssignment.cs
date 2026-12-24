@@ -7,6 +7,7 @@ namespace RobotPretend
     /// <summary>
     /// 작업 배정. 챕터 2부터는 챕터를 시작할 때와 점호가 끝날 때마다 오르도가 사람마다 작업 구역을 새로 정해 준다.
     /// 구역은 챕터가 진행될수록 목표 근처로 바뀌고, 플레이어마다 다를 수 있다 (챕터 1은 조립홀 고정).
+    /// 챕터 1을 포함해 사람마다 자기 작업대가 하나씩 정해지고, 그 작업대에서 만든 부품만 할당량에 들어간다.
     /// 배정 구역의 작업대에서만 작업대로 인정되고, 구역 안을 걷는 건 덜 수상하며, 구역 밖에 오래 있으면 더 수상하다.
     /// </summary>
     public class WorkAssignment : NetworkBehaviour
@@ -39,6 +40,8 @@ namespace RobotPretend
         public static string NameOf(string room) => room != null && Names.TryGetValue(room, out var n) ? n : room;
 
         readonly Dictionary<ulong, string> m_Server = new Dictionary<ulong, string>();
+        readonly Dictionary<ulong, Workstation> m_ServerBench = new Dictionary<ulong, Workstation>();
+        Workstation m_MyBench;
         string m_Mine;
         int m_Round, m_LastChapter = -1;
         bool m_WasRollCall;
@@ -56,6 +59,25 @@ namespace RobotPretend
             var w = Instance;
             if (w == null || !w.IsServer || ChapterDirector.Current < 2 || ChapterDirector.Fugitive) return null;
             return w.m_Server.TryGetValue(clientId, out var r) ? r : null;
+        }
+
+        /// <summary>이 컴퓨터의 플레이어가 배정받은 작업대 (없으면 null = 어디서 일해도 된다).</summary>
+        public static Workstation MyBench => Instance != null && !ChapterDirector.Fugitive ? Instance.m_MyBench : null;
+
+        /// <summary>서버: 그 사람이 배정받은 작업대 (없으면 null = 어디서 일해도 된다).</summary>
+        public static Workstation AssignedBench(ulong clientId)
+        {
+            var w = Instance;
+            if (w == null || !w.IsServer || ChapterDirector.Fugitive) return null;
+            return w.m_ServerBench.TryGetValue(clientId, out var b) ? b : null;
+        }
+
+        /// <summary>그 위치가 이 작업대 앞인가 (배정이 없으면 참).</summary>
+        public static bool AtBench(Workstation bench, Vector3 pos)
+        {
+            if (bench == null) return true;
+            Vector3 d = bench.StandPosition - pos;
+            return Mathf.Abs(d.y) < 2.5f && new Vector2(d.x, d.z).magnitude <= bench.radius + 0.2f;
         }
 
         /// <summary>그 위치가 배정받은 방 안인가 (배정이 없으면 참).</summary>
@@ -77,8 +99,14 @@ namespace RobotPretend
             bool roll = d.CurrentBlock == WorkSchedule.Block.RollCall;
             bool rollEnded = m_WasRollCall && !roll;
             m_WasRollCall = roll;
-            if (ch != m_LastChapter) { m_LastChapter = ch; m_Round = 0; ServerAssign(ch); }
+            if (ch != m_LastChapter) { m_LastChapter = ch; m_Round = 0; m_ServerBench.Clear(); ServerAssign(ch); }
             else if (rollEnded) { m_Round++; ServerAssign(ch); }
+            else
+            {
+                // 도중에 들어온 사람도 자기 작업대를 받는다
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && !m_ServerBench.ContainsKey(p.PlayerId)) { ServerAssign(ch, true); break; }
+            }
         }
 
         /// <summary>서버: 챕터 처음으로 돌아갔다 → 첫 배정부터 다시.</summary>
@@ -86,18 +114,24 @@ namespace RobotPretend
         {
             if (!IsServer) return;
             m_Round = 0;
+            m_ServerBench.Clear();
             ServerAssign(ChapterDirector.Current);
         }
 
-        void ServerAssign(int ch)
+        /// <summary>newOnly = 아직 자리가 없는 사람에게만 (다른 사람 자리는 그대로).</summary>
+        void ServerAssign(int ch, bool newOnly = false)
         {
-            m_Server.Clear();
+            if (!newOnly) m_Server.Clear();
             var plan = ch >= 0 && ch < Plan.Length ? Plan[ch] : null;
             var ids = new List<ulong>();
             foreach (var p in RobotPlayer.All) if (p != null) ids.Add(p.PlayerId);
             ids.Sort();
+            // 나간 사람 자리는 비운다. 챕터 1은 방이 바뀌지 않으니 점호가 끝나도 자기 자리를 그대로 쓴다
+            foreach (var id in new List<ulong>(m_ServerBench.Keys))
+                if (!ids.Contains(id) || (!newOnly && plan != null)) m_ServerBench.Remove(id);
             for (int i = 0; i < ids.Count; i++)
             {
+                if (newOnly && m_ServerBench.ContainsKey(ids[i])) continue;
                 string room = null;
                 if (plan != null)
                 {
@@ -107,15 +141,41 @@ namespace RobotPretend
                     if (RoomAnchor.Get(room) == null) room = plan[0];
                 }
                 if (room != null) m_Server[ids[i]] = room;
-                AssignRpc(ids[i], room ?? "");
+                if (!m_ServerBench.TryGetValue(ids[i], out var bench) || bench == null)
+                    m_ServerBench[ids[i]] = bench = PickBench(room ?? "assembly", RobotPlayer.All.Find(p => p != null && p.PlayerId == ids[i]));
+                AssignRpc(ids[i], room ?? "", bench != null, bench != null ? bench.StandPosition : Vector3.zero);
             }
         }
 
+        /// <summary>서버: 그 방에서 아직 주인이 없는 가장 가까운 작업대. 모자라면 같이 쓴다.</summary>
+        Workstation PickBench(string room, RobotPlayer who)
+        {
+            var anchor = RoomAnchor.Get(room);
+            Vector3 from = who != null ? who.transform.position : Vector3.zero;
+            Workstation best = null; float bd = float.MaxValue;
+            foreach (var w in Workstation.All)
+            {
+                if (w == null || (anchor != null && !anchor.Contains(w.StandPosition, 0.3f))) continue;
+                float d = (w.StandPosition - from).sqrMagnitude + (m_ServerBench.ContainsValue(w) ? 1e6f : 0f);
+                if (d < bd) { bd = d; best = w; }
+            }
+            return best;
+        }
+
         [Rpc(SendTo.Everyone)]
-        void AssignRpc(ulong target, string room)
+        void AssignRpc(ulong target, string room, bool hasBench, Vector3 benchPos)
         {
             var me = RobotPlayer.Local;
             if (me == null || me.PlayerId != target) return;
+            // 작업대 목록의 순서는 컴퓨터마다 다를 수 있어서 자리 위치로 찾는다
+            m_MyBench = null; float bd = 1f;
+            if (hasBench)
+                foreach (var w in Workstation.All)
+                {
+                    if (w == null) continue;
+                    float dd = (w.StandPosition - benchPos).sqrMagnitude;
+                    if (dd < bd) { bd = dd; m_MyBench = w; }
+                }
             string before = m_Mine;
             m_Mine = string.IsNullOrEmpty(room) ? null : room;
             m_ShowUntil = m_Mine != null ? Time.time + 6f : 0f;
@@ -150,7 +210,7 @@ namespace RobotPretend
         }
         /// <summary>새 배정 알림 (HUD가 띄운다).</summary>
         public static string Banner => Instance != null && Instance.m_Mine != null && Time.time < Instance.m_ShowUntil
-            ? $"새 작업 배정 · {NameOf(Instance.m_Mine)}\n그 구역 작업대(바닥의 파란 고리)에서 일하세요" : null;
+            ? $"새 작업 배정 · {NameOf(Instance.m_Mine)}\n바닥에 파란 고리가 있는 내 작업대에서 일하세요" : null;
 
         /// <summary>목표 칸에 붙는 한 줄.</summary>
         public static string ObjectiveLine
@@ -165,27 +225,17 @@ namespace RobotPretend
             }
         }
 
-        /// <summary>배정 구역의 가장 가까운 작업대 앞에 파란 고리를 띄운다 (내 화면에만).</summary>
+        /// <summary>내 작업대 앞에 파란 고리를 띄운다 (내 화면에만).</summary>
         void UpdateMarker()
         {
-            if (m_Mine == null) { if (m_Marker != null) m_Marker.SetActive(false); return; }
+            var bench = MyBench;
+            if (bench == null) { if (m_Marker != null) m_Marker.SetActive(false); return; }
             if (m_Marker == null)
             {
-                var me = RobotPlayer.Local;
-                var room = RoomAnchor.Get(m_Mine);
-                if (me == null || room == null) return;
-                Workstation best = null; float bd = float.MaxValue;
-                foreach (var w in Workstation.All)
-                {
-                    if (w == null || !room.Contains(w.StandPosition, 0.3f)) continue;
-                    float dd = (w.StandPosition - me.transform.position).sqrMagnitude;
-                    if (dd < bd) { bd = dd; best = w; }
-                }
-                if (best == null) return;
                 m_Marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 m_Marker.name = "AssignMarker";
                 Destroy(m_Marker.GetComponent<Collider>());
-                m_Marker.transform.position = best.StandPosition + Vector3.up * 0.02f;
+                m_Marker.transform.position = bench.StandPosition + Vector3.up * 0.02f;
                 m_Marker.transform.localScale = new Vector3(1.2f, 0.01f, 1.2f);
                 m_Marker.GetComponent<Renderer>().sharedMaterial = MaterialUtil.CreateEmissive(new Color(0.3f, 0.85f, 1f), 1.6f);
             }

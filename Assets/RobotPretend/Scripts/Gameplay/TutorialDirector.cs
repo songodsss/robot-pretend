@@ -52,6 +52,8 @@ namespace RobotPretend
         public string SystemText { get; private set; }
         /// <summary>방금 풀린 조작 (잠깐 표시).</summary>
         public string UnlockToast { get; private set; }
+        /// <summary>할 일 칸 아래에 로봇 시야 표시 설명 그림을 보여 주는가.</summary>
+        public bool ShowVisionGuide { get; private set; }
 
         RobotPlayer m_StartedFor;
         AudioSource m_Audio;
@@ -117,6 +119,7 @@ namespace RobotPretend
             BlackAlpha = 1f;
             StaticAmount = 0f;
             VoiceLine = Prompt = SystemText = UnlockToast = null;
+            ShowVisionGuide = false;
         }
 
         IEnumerator Run(RobotPlayer player)
@@ -225,13 +228,35 @@ namespace RobotPretend
                 SystemText = "시야 보조 장치 연결됨\n작업 대상 표시: 켜짐";
                 yield return new WaitForSeconds(2.5f);
                 SystemText = null;
-                Prompt = "청록 괄호가 뜬 물건을 바라보세요";
+                // 표시 모양을 그림으로 먼저 보여 주고, 직접 하나 찾아보게 한다
+                ShowVisionGuide = true;
+                Prompt = "로봇 눈이 켜졌어요\n주변 물건에 이런 표시가 떠요";
+                yield return new WaitForSeconds(5f);
                 float look = 0f, waitedV = 0f;
-                while (waitedV < 12f && look < 3f) { waitedV += Time.deltaTime; look = RobotVision.LookingAtUsable ? look + Time.deltaTime : 0f; yield return null; }
-                Prompt = "청록 괄호 = 쓸 수 있어요\n회색 자물쇠 = 아직 못 써요";
-                yield return new WaitForSeconds(5f);
-                Prompt = "단서와 비밀 길은 직접 찾아야 해요";
-                yield return new WaitForSeconds(5f);
+                string found = null;
+                while (player != null && waitedV < 45f && look < 1.5f)
+                {
+                    waitedV += Time.deltaTime;
+                    if (RobotVision.LookingAtUsable) { look += Time.deltaTime; found = RobotVision.LookedName; }
+                    if (RobotVision.AnyUsableShown) Prompt = "청록 괄호가 뜬 물건 하나를\n화면 가운데에 두고 보세요";
+                    else
+                    {
+                        // 근처에 표시가 뜰 물건이 없으면 가까운 작업대로 부른다
+                        float best = float.MaxValue;
+                        foreach (var w in Workstation.All)
+                            if (w != null) best = Mathf.Min(best, Vector3.Distance(w.transform.position, player.transform.position));
+                        Prompt = best < 100f ? $"작업대 쪽으로 가서 둘러보세요 · {Mathf.CeilToInt(best)} m" : "주변을 둘러보세요";
+                    }
+                    yield return null;
+                }
+                if (look >= 1.5f && found != null)
+                {
+                    Prompt = $"찾았어요: {found}\n가까이 가면 쓰는 키가 화면에 떠요";
+                    yield return new WaitForSeconds(4f);
+                }
+                ShowVisionGuide = false;
+                Prompt = "단서와 비밀 길에는 표시가 안 떠요\n직접 찾아야 해요";
+                yield return new WaitForSeconds(4f);
                 Prompt = null;
             }
 
@@ -243,7 +268,7 @@ namespace RobotPretend
             while (player != null && player.WorkCyclesCompleted < startCycles + 2)
             {
                 int done = player.WorkCyclesCompleted - startCycles;
-                Prompt = $"작업대로 돌아가 [Q] [E] [Q] ({done}/2)";
+                Prompt = $"작업대를 보고 [Q] [E] [Q] ({done}/2)";
                 yield return null;
             }
             Prompt = null;

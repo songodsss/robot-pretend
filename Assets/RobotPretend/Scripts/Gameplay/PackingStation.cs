@@ -26,7 +26,7 @@ namespace RobotPretend
                 if (Mathf.Abs(d.y) > 1.6f) continue;
                 d.y = 0f;
                 float dist = d.magnitude;
-                if (dist < s.range && dist < bestDist) { bestDist = dist; best = s; }
+                if (dist < s.range && dist < bestDist && RobotPlayer.LooksAt(s.transform.position)) { bestDist = dist; best = s; }
             }
             return best;
         }

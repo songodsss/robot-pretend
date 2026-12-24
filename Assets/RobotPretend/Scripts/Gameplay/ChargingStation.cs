@@ -17,7 +17,9 @@ namespace RobotPretend
         {
             foreach (var c in All)
             {
-                Vector3 d = c.transform.position - pos; d.y = 0f;
+                Vector3 d = c.transform.position - pos;
+                if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
+                d.y = 0f;
                 if (d.magnitude <= c.radius) return true;
             }
             return false;

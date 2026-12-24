@@ -95,7 +95,7 @@ namespace RobotPretend
             {
                 if (consoles[i] == null) continue;
                 Vector3 d = consoles[i].position - pos; d.y *= 0.5f;
-                if (d.magnitude <= useRange) return i;
+                if (d.magnitude <= useRange && RobotPlayer.LooksAt(consoles[i].position)) return i;
             }
             return -1;
         }
@@ -157,7 +157,7 @@ namespace RobotPretend
             UpdateVisuals();
             if (!IsSpawned || !IsServer) return;
             bool playing = Active;
-            if (playing && !m_WasPlaying) ServerReset();
+            if (playing && !m_WasPlaying && !HostMigration.KeepProgress) ServerReset();
             m_WasPlaying = playing;
             if (!playing || !m_Unlocked.Value || liftTop == null) return;
 
