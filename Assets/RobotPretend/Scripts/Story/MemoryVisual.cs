@@ -33,6 +33,8 @@ namespace RobotPretend
         bool m_IsVideo;
         float m_ShotStart, m_ShotEnd;
         int m_Seed;
+        bool m_Covered;           // 이어지는 장면들 사이: 게임 화면이 비치지 않게 검은 바탕을 유지한다
+        bool m_FromCovered;       // 지금 장면이 앞 장면에서 바로 이어졌다
         VideoPlayer m_Video;
         RenderTexture m_RT;
         Texture2D m_Noise;
@@ -55,6 +57,7 @@ namespace RobotPretend
         {
             if (!Has(keys)) return;
             I.m_Queue.Clear();
+            I.m_Covered = false;
             I.m_Queue.Add(new Shot { keys = keys, start = Time.time, dur = seconds, full = false }); // 플레이 중: 영상도 정한 길이만
             I.Next();
         }
@@ -68,10 +71,11 @@ namespace RobotPretend
             I.m_Queue.Clear();
             foreach (var s in shots)
                 if (Has(s.keys)) I.m_Queue.Add(new Shot { keys = s.keys, start = Time.time + s.start, dur = s.dur, full = true });
-            I.m_Tex = null;
+            I.Clear(); // 앞 장면이 덮고 있었다면 검은 바탕은 그대로 둔다
+            if (I.m_Queue[0].start <= Time.time) I.Next();
         }
 
-        public static void Stop() { if (s_I != null) { s_I.m_Queue.Clear(); s_I.Clear(); } }
+        public static void Stop() { if (s_I != null) { s_I.m_Queue.Clear(); s_I.m_Covered = false; s_I.Clear(); } }
 
         static readonly Dictionary<string, Object> s_Cache = new Dictionary<string, Object>();
         static Object Load(string key)
@@ -88,6 +92,7 @@ namespace RobotPretend
         {
             if (m_Tex != null && Time.time >= m_ShotEnd) Clear();
             if (m_Tex == null && m_Queue.Count > 0 && Time.time >= m_Queue[0].start) Next();
+            if (m_Tex == null && m_Queue.Count == 0) m_Covered = false;
         }
 
         void Next()
@@ -98,6 +103,8 @@ namespace RobotPretend
             Object o = null;
             foreach (var k in s.keys) { o = Load(k); if (o != null) break; }
             if (o == null) return;
+            m_FromCovered = m_Covered;
+            m_Covered = s.full;
             m_ShotStart = Time.time; m_ShotEnd = Time.time + Mathf.Max(1f, s.dur); m_Seed = Random.Range(0, 1000);
             if (o is VideoClip clip)
             {
@@ -111,6 +118,7 @@ namespace RobotPretend
                 }
                 int w = (int)clip.width > 0 ? (int)clip.width : 1280, h = (int)clip.height > 0 ? (int)clip.height : 720;
                 if (m_RT == null || m_RT.width != w || m_RT.height != h) { if (m_RT != null) m_RT.Release(); m_RT = new RenderTexture(w, h, 0); }
+                ClearToBlack(m_RT); // 앞 영상의 마지막 장면이 잠깐 보이지 않게
                 m_Video.targetTexture = m_RT;
                 m_Video.clip = clip;
                 m_Video.Play();
@@ -118,6 +126,14 @@ namespace RobotPretend
                 if (s.full) m_ShotEnd = Mathf.Max(m_ShotEnd, Time.time + (float)clip.length); // 장면(챕터 7 등)의 영상은 끝까지
             }
             else { m_Tex = (Texture2D)o; m_IsVideo = false; }
+        }
+
+        public static void ClearToBlack(RenderTexture rt)
+        {
+            var old = RenderTexture.active;
+            RenderTexture.active = rt;
+            GL.Clear(false, true, Color.black);
+            RenderTexture.active = old;
         }
 
         void Clear()
@@ -128,13 +144,24 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (m_Tex == null) return;
+            if (m_Tex == null && !m_Covered) return;
             GUI.depth = 50; // 자막(단서 자막, 로봇 대화)보다 뒤
+            if (m_Tex == null) // 다음 장면을 기다리는 사이
+            {
+                var c = GUI.color;
+                GUI.color = Color.black;
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = c;
+                return;
+            }
             float t = Time.time - m_ShotStart, len = Mathf.Max(1f, m_ShotEnd - m_ShotStart);
-            float alpha = Mathf.Clamp01(t / 0.8f) * Mathf.Clamp01((m_ShotEnd - Time.time) / 0.8f);
+            float fadeIn = Mathf.Clamp01(t / 0.8f), fadeOut = Mathf.Clamp01((m_ShotEnd - Time.time) / 0.8f);
+            float alpha = fadeIn * fadeOut;
+            // 검은 바탕은 장면 묶음의 맨 처음과 맨 끝에서만 서서히 나타나고 사라진다
+            float back = (m_FromCovered ? 1f : fadeIn) * (m_Covered && m_Queue.Count > 0 ? 1f : fadeOut);
             var old = GUI.color;
             float W = Screen.width, H = Screen.height;
-            GUI.color = new Color(0f, 0f, 0f, alpha);
+            GUI.color = new Color(0f, 0f, 0f, back);
             GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
 
             // 화면에 맞추고, 사진은 천천히 다가가며 옆으로 흐른다

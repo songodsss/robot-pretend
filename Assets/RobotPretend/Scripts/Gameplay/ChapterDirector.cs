@@ -718,7 +718,7 @@ namespace RobotPretend
             if (chapter == 1 && !SaveGame.ResumeRequested && !SaveGame.IsCutsceneSeen(CutscenePlayer.Opening))
             {
                 m_PendingStart = chapter;
-                m_PendingStartAt = Time.time + CutscenePlayer.RealLength(CutscenePlayer.Opening) + 0.5f;
+                m_PendingStartAt = Time.time + CutscenePlayer.RealLength(CutscenePlayer.Opening) + 8f; // 안전장치. 보통은 컷신이 끝나면 바로 출발한다
                 PlayCutsceneRpc(CutscenePlayer.Opening);
                 return;
             }
