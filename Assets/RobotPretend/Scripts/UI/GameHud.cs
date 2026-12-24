@@ -224,18 +224,30 @@ namespace RobotPretend
                 Label(new Rect(bx, by + 106, 400, 30), seen, 20, TextAnchor.MiddleLeft);
             }
 
-            // ---- 오른쪽 위: 동료 ----
+            // ---- 오른쪽 위: 동료가 잡혔거나 잡히기 직전일 때만 크게 ----
+            // 게이지를 늘 보여 주지 않는다: 평소 상태는 서로 말로 알려야 한다
             float py = 140;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == local || p.Suspicion == null) continue;
-                ConnectionMenu.PanelBox(new Rect(w - 300, py, 280, 50));
-                Label(new Rect(w - 290, py + 4, 120, 22), p.TeamName, 18, TextAnchor.MiddleLeft);
-                Bar(new Rect(w - 170, py + 10, 140, 10), p.Suspicion.Value01, new Color(1f, 0.5f, 0.2f));
-                string state = p.Suspicion.IsDetained ? "잡힘" : p.Suspicion.IsSeen ? "감시 중" : "";
-                Label(new Rect(w - 290, py + 26, 260, 22), state, 16, TextAnchor.MiddleLeft, new Color(1f, 0.5f, 0.4f));
-                py += 58;
+                if (p == null || p == local || p.Suspicion == null) continue;
+                bool caught = p.Suspicion.IsCaptured || p.Suspicion.IsDetained;
+                // 경계에서 깜빡거리지 않게, 켜지는 값과 꺼지는 값을 다르게
+                if (p.Suspicion.Value01 >= DangerOn) m_InDanger.Add(p);
+                else if (p.Suspicion.Value01 < DangerOff) m_InDanger.Remove(p);
+                if (p.IsBrainwashed || (!caught && !m_InDanger.Contains(p))) continue;
+                float beat = 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * (caught ? 2.5f : 5f)));
+                Color c = caught ? new Color(1f, 0.3f, 0.25f) : new Color(1f, 0.65f, 0.2f);
+                var box = new Rect(w - 360, py, 340, 72);
+                ConnectionMenu.PanelBox(box);
+                var oldColor = GUI.color;
+                GUI.color = new Color(c.r, c.g, c.b, beat);
+                GUI.DrawTexture(new Rect(box.x, box.y, 8, box.height), m_White);
+                GUI.color = oldColor;
+                Label(new Rect(box.x + 22, box.y, 190, box.height), p.TeamName, 26, TextAnchor.MiddleLeft);
+                Label(new Rect(box.x + 212, box.y, 114, box.height), caught ? "잡힘" : "위험", 32, TextAnchor.MiddleRight, new Color(c.r, c.g, c.b, beat));
+                py += 80;
             }
+            m_InDanger.RemoveWhere(p => p == null);
 
             // ---- 가운데: 경고 · 알림 ----
             // 알림들은 위에서부터 차례로 쌓는다 (예전엔 칸마다 높이를 정해 둬서 둘이 동시에 뜨면 겹쳤다)
@@ -414,6 +426,10 @@ namespace RobotPretend
         }
 
         float m_StackY = 150f;
+
+        // 동료 위험 표시: 의심이 이만큼 차면 켜지고, 이 아래로 내려가면 꺼진다
+        const float DangerOn = 0.8f, DangerOff = 0.7f;
+        readonly System.Collections.Generic.HashSet<RobotPlayer> m_InDanger = new System.Collections.Generic.HashSet<RobotPlayer>();
 
         /// <summary>
         /// 상호작용 안내: 화면 가운데 조준점 아래에 (대화창과 안 겹치게). 칸 너비는 글 길이에 맞춘다.
