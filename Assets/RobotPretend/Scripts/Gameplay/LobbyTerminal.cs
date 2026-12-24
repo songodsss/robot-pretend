@@ -77,7 +77,7 @@ namespace RobotPretend
             if (GameInput.MenuDownPressed) m_Selected = Mathf.Min(count - 1, SelectedIndex + 1);
         }
 
-        public string GetHint() => IsHost ? $"[F] {NameOf(SelectedChapter)} 출발" : "[F] 단말기 보기 (출발은 방장만)";
+        public string GetHint() => IsHost ? $"[F] {NameOf(SelectedChapter)} 출발" : "단말기 · 출발은 방장만 할 수 있어요";
 
         public void Use(RobotPlayer player)
         {
@@ -118,7 +118,7 @@ namespace RobotPretend
                 bool sel = selChapter == ChapterDirector.TestChapter;
                 TerminalStyle.Text(new Rect(r.x + 28, y, r.width - 56, 34), $"{(sel ? "▶" : "  ")} 2막 시험장 (에디터)", 20, sel ? TerminalStyle.Amber : TerminalStyle.Dim);
             }
-            string foot = IsHost ? (Options().Count > 1 ? "W/S 고르기 · [F] 출발" : "[F] 출발") : "방장이 출발하길 기다리는 중";
+            string foot = IsHost ? (Options().Count > 1 ? "[W] [S] 고르기   [F] 출발" : "[F] 출발") : "방장이 출발하길 기다리는 중";
             if (Time.time < m_MessageUntil) foot = m_Message;
             TerminalStyle.Text(new Rect(r.x + 20, r.yMax - 46, r.width - 40, 34), foot, 20, TerminalStyle.Amber);
         }

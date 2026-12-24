@@ -520,7 +520,7 @@ namespace RobotPretend
         {
             if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 수용 케이지에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
-            else if (code == 3) m_Toast = "동료가 재세뇌됐어요. 평범한 로봇이 되어 무리 속 어딘가에 서 있어요\n들리는 소리로 장소를 짐작하고, 습관이 하나도 없는 로봇에게 열쇠 목소리(Y)를 트세요";
+            else if (code == 3) m_Toast = "동료가 재세뇌돼 로봇 무리 속에 서 있어요\n들리는 소리로 찾아서, 습관 없는 로봇 앞에서 [Y]";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
             else if (code == 7) m_Toast = "전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요";

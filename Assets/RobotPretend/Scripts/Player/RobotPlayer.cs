@@ -246,6 +246,8 @@ namespace RobotPretend
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
 
         /// <summary>작업대에서 다음에 눌러야 할 키 (HUD용). 작업대가 아니면 '\0'.</summary>
+        /// <summary>작업 동작 Q→E→Q 가운데 지금 누를 차례 (0~2).</summary>
+        public int WorkStep => m_WorkIndex;
         public char NextWorkKey => Can(Ability.Work) && Workstation.FindNear(transform.position) != null ? s_WorkPattern[m_WorkIndex] : '\0';
 
         /// <summary>
@@ -722,23 +724,23 @@ namespace RobotPretend
             foreach (var part in Part.All)
                 if (part.IsHeldBy(PlayerId))
                     return !part.IsPacked && PackingStation.FindNear(transform.position) != null
-                        ? $"[F] {part.DisplayName} 운반 상자에 포장하기"
+                        ? "[F] 상자에 담기"
                         : part.IsHeavy && Carry == CarryKind.HeavyAlone
-                        ? $"[F] {part.DisplayName} 놓기  (혼자서는 못 들어요. 동료가 반대쪽을 잡아야 해요)"
+                        ? $"[F] {part.DisplayName} 놓기 · 동료가 반대쪽을 잡아야 해요"
                         : part.IsPacked
                             ? "[F] 상자 내려놓기   [1~5] 소지품"
                             : $"[F] 내려놓기   [1~5] 소지품" + (PlayerPrefs.GetInt("tip_pack", 0) == 0 ? "\n포장대에서 상자에 담으면 덜 수상해요" : "");
 
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange)
-                    return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 (둘이 들어야 함)" : $"[F] {part.DisplayName} 줍기";
+                    return part.IsHeavy ? $"[F] {part.DisplayName} 잡기 · 둘이서" : $"[F] {part.DisplayName} 줍기";
 
-            if (FreeableCaptiveNear() != null) return "[F] 잠긴 동료 풀어 주기 (누르고 3초 곁에 있기)";
-            if (HideLocker.FreeNear(transform.position) != null) return "[F] 숨는 칸에 들어가기";
+            if (FreeableCaptiveNear() != null) return "[F] 동료 풀어 주기 · 3초";
+            if (HideLocker.FreeNear(transform.position) != null) return "[F] 숨기";
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return cage.IsReformatLine ? "[F] 재세뇌실 비상 정지 (동료 구출)" : "[F] 수용 케이지 열기 (동료 구출)";
+                return "[F] 동료 구하기 · 3초";
 
             if (CoopControl.Instance != null)
             {
@@ -778,7 +780,7 @@ namespace RobotPretend
 
             var reader = ChapterGate.ReaderNear(transform.position);
             if (reader != null && ChapterDirector.Instance != null && ChapterDirector.Instance.Chapter == reader.chapter && !reader.IsOpen)
-                return ChapterDirector.Instance.HatchOpen ? "[F] 카드 리더에 출입 해킹기 꽂기" : "카드 리더 · 출입 권한 없음 (보급실에서 출입 해킹기를 먼저 조립하세요)";
+                return ChapterDirector.Instance.HatchOpen ? "[F] 출입 해킹기 꽂기" : "카드 리더 · 보급실에서 출입 해킹기부터 조립하세요";
 
             if (VoiceLog.FindNear(transform.position, interactRange) != null)
                 return "[F] 음성 기록 듣기";
