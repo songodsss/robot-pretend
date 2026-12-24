@@ -398,7 +398,9 @@ namespace RobotPretend
         void OnGUI()
         {
             if (m_Player == null || RobotPlayer.Local != m_Player) return;
-            float w = Screen.width, h = Screen.height;
+            float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+            float w = Screen.width / sc, h = 1080f;
             var st = EscortStage;
             if (IsHidden && st == Escort.None)
             {
@@ -471,9 +473,9 @@ namespace RobotPretend
             var director = ChapterDirector.Instance;
             if (director != null && !director.IsPlaying) { SetSeen(false); return; }
 
-            if (m_Player.Has(RobotPlayer.Flag.InTutorial) || m_Player.Has2(RobotPlayer.Flag2.Naming))
+            if (m_Player.Has(RobotPlayer.Flag.InTutorial) || m_Player.IsBusyScreen)
             {
-                // 오프닝 튜토리얼 중에는 판정하지 않는다
+                // 오프닝 튜토리얼, 이름 적기, 영상 보는 중에는 판정하지 않는다
                 SetSeen(false);
                 if (m_Value.Value > 0f) Add(-decayPerSecondUnseen * Time.deltaTime);
                 return;
@@ -599,15 +601,21 @@ namespace RobotPretend
         }
         bool InHideout() => InHideout(transform.position);
 
+        /// <summary>동료와 2 m 안에 모여 있는가. 붙을 수밖에 없는 일(무거운 부품을 같이 들기, 잡힌 동료 풀어 주기)은 세지 않는다.
+        /// 재세뇌된 동료도 세지 않는다: 세면 의심 이유만 보고 누가 동료인지 알 수 있다.</summary>
         bool IsHuddling()
         {
+            if (HoldsHeavy(m_Player)) return false;
             foreach (var other in RobotPlayer.All)
             {
-                if (other == m_Player) continue;
+                if (other == m_Player || other.IsBrainwashed || HoldsHeavy(other)) continue;
+                if (other.Suspicion != null && other.Suspicion.IsCaptured) continue;
                 if (Vector3.Distance(other.transform.position, transform.position) < 2f) return true;
             }
             return false;
         }
+
+        static bool HoldsHeavy(RobotPlayer p) => p.Carry == CarryKind.HeavyAlone || p.Carry == CarryKind.HeavyPair;
 
         void SetSeen(bool seen)
         {

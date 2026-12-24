@@ -962,8 +962,10 @@ namespace RobotPretend
         void OnGUI()
         {
             if (Time.time > m_ShowUntil || string.IsNullOrEmpty(m_ShowText)) return;
+            float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             float w = 520f, h = 120f;
-            var r = new Rect((Screen.width - w) / 2f, Screen.height * 0.22f, w, h);
+            var r = new Rect((Screen.width / sc - w) / 2f, 1080f * 0.22f, w, h);
             GUI.color = new Color(0f, 0f, 0f, 0.82f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = Color.white;

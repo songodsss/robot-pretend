@@ -151,6 +151,24 @@ namespace RobotPretend
             return 0f;
         }
 
+        const float CatchUp = 4f;          // 시간을 건너뛰면 이만큼 빨리 걸어서 따라잡는다 (15초 남기고 건너뛴 45초를 점호 전에 따라잡는 속도)
+        const float SnapGap = 60f;         // 이보다 많이 건너뛰면 그만큼은 그냥 넘긴다
+        static float s_Shown = -1f, s_ShownAt = -99f;
+        static int s_ShownFrame = -1;
+
+        /// <summary>무리가 보여 주는 시각. 시간을 건너뛰어도 순간이동하지 않고 서둘러 걸어 따라잡는다. 모든 무리가 같은 값을 쓴다.</summary>
+        static float Shown(float clock)
+        {
+            if (s_ShownFrame == Time.frameCount) return s_Shown;
+            float dt = Time.time - s_ShownAt;
+            // 처음이거나, 한동안 안 보였거나, 새 사이클이면 바로 맞춘다
+            if (dt > 1f || s_Shown < 0f || clock < s_Shown) s_Shown = clock;
+            else s_Shown = Mathf.Min(clock, Mathf.Max(s_Shown, clock - SnapGap) + dt * CatchUp);
+            s_ShownAt = Time.time;
+            s_ShownFrame = Time.frameCount;
+            return s_Shown;
+        }
+
         /// <summary>지금 무리가 시간표대로 움직여도 되는가.</summary>
         public static bool Active(out float cycleSeconds)
         {
@@ -159,7 +177,7 @@ namespace RobotPretend
             if (d == null || !d.IsPlaying) return false;
             int ch = ChapterDirector.Current;
             if (ch < 1 || ch > 3 || ChapterDirector.Fugitive || DormPatrol.ActiveFor(ch)) return false;
-            cycleSeconds = d.CycleElapsed;
+            cycleSeconds = Shown(d.CycleElapsed);
             return true;
         }
 

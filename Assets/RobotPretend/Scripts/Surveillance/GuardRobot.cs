@@ -126,6 +126,15 @@ namespace RobotPretend
             UpdateAlarmLight();
             if (!IsSpawned || !IsServer) return;
 
+            // 펌웨어 업데이트: 경비도 하던 일을 멈추고, 끝나면 이어서 한다 (그 틈에 동료가 붙잡힌 사람을 풀어 줄 수 있다)
+            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && m_Agent.isStopped != frozen)
+            {
+                m_Agent.isStopped = frozen;
+                if (frozen) m_Agent.velocity = Vector3.zero;
+            }
+            if (frozen) { m_LastSeenTarget += Time.deltaTime; return; } // 멈춘 시간은 놓친 시간으로 세지 않는다
+
             bool active = IsActiveChapter;
             UpdateBattery(active);
             if (active && CurrentMode != Mode.Chase && CurrentMode != Mode.Charge) ListenForNoise();
@@ -167,7 +176,7 @@ namespace RobotPretend
         /// <summary>의심 게이지가 가득 찬 플레이어를 쫓는다.</summary>
         public void ServerAlert(RobotPlayer player)
         {
-            if (!IsServer || player == null || player.Suspicion == null || player.Suspicion.IsDetained) return;
+            if (!IsServer || player == null || player.Suspicion == null || player.Suspicion.IsDetained || player.IsBusyScreen) return;
             if (CurrentMode == Mode.Chase && m_Target != null) return;
             if (CurrentMode == Mode.Escort || player.Suspicion.IsCaptured) return; // 이미 누군가를 끌고 가는 중
             if (CurrentMode == Mode.Charge && m_Battery.Value < 0.35f) return; // 충전 중이라 쫓아갈 힘이 없다
@@ -180,7 +189,7 @@ namespace RobotPretend
         /// <summary>펌웨어 업데이트 후 한 바퀴 순찰.</summary>
         public void ServerStartPatrolLap()
         {
-            if (!IsServer || CurrentMode == Mode.Chase || CurrentMode == Mode.Charge || m_WantCharge) return;
+            if (!IsServer || CurrentMode == Mode.Chase || CurrentMode == Mode.Escort || CurrentMode == Mode.Charge || m_WantCharge) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
             if (CurrentMode == Mode.Patrol || CurrentMode == Mode.Investigate) return; // 이미 돌고 있다
             m_PatrolIndex = 0;
@@ -332,7 +341,7 @@ namespace RobotPretend
 
         void StartEscort(RobotPlayer p)
         {
-            if (p == null || p.Suspicion == null) { ReturnHome(); return; }
+            if (p == null || p.Suspicion == null || p.IsBusyScreen) { ReturnHome(); return; }
             m_Captive = p;
             p.Suspicion.ServerCapture(this);
             m_EscortLeft = escortWalkSeconds;
@@ -369,11 +378,6 @@ namespace RobotPretend
             {
                 m_Captive = null; ReturnHome(); return;
             }
-            // 펌웨어 업데이트: 경비도 멈춘다 (그 틈에 동료가 풀어 줄 수 있다)
-            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
-            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh) m_Agent.isStopped = frozen;
-            if (frozen) return;
-
             m_EscortLeft -= Time.deltaTime;
             Vector3 dest = home != null ? home.position : transform.position;
             if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh) MoveStraight(dest, escortSpeed);
@@ -543,7 +547,7 @@ namespace RobotPretend
 
         void UpdateChase()
         {
-            if (m_Target == null || !m_Target.IsSpawned || m_Target.Suspicion.IsDetained)
+            if (m_Target == null || !m_Target.IsSpawned || m_Target.Suspicion.IsDetained || m_Target.IsBusyScreen)
             {
                 m_Target = null;
                 ReturnHome();
@@ -624,8 +628,6 @@ namespace RobotPretend
 
         void SetMode(Mode m)
         {
-            // 끌고 가다 펌웨어로 멈춘 채 다른 일로 넘어가면 다시 걸을 수 있게
-            if (m != Mode.Escort && m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && m_Agent.isStopped) m_Agent.isStopped = false;
             if (m_Mode.Value != (byte)m) m_Mode.Value = (byte)m;
         }
 

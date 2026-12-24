@@ -5,7 +5,7 @@ namespace RobotPretend
 {
     /// <summary>
     /// 게임 중 메뉴. Esc로 마우스를 풀면 뜨고, 다시 Esc를 누르거나 "계속하기"를 누르면 닫힌다.
-    /// 소리, 마우스 감도, 키, 화면 품질, AI 동료(방장)를 바꾸고 타이틀로 나간다.
+    /// 소리, 마이크, 마우스 감도, 키, 화면 품질, 언어, AI 동료(방장)를 바꾸고 타이틀로 나간다.
     /// 여럿이 하는 게임이라 시간은 멈추지 않는다.
     /// </summary>
     public class PauseMenu : MonoBehaviour
@@ -25,7 +25,7 @@ namespace RobotPretend
         {
             get
             {
-                float h = IsHost ? 700f : 644f;
+                float h = IsHost ? 812f : 756f;
                 return new Rect((Screen.width * 1080f / Screen.height - W) / 2f, (1080f - h) / 2f, W, h);
             }
         }
@@ -73,9 +73,11 @@ namespace RobotPretend
             y += 14;
             ConnectionMenu.DrawSoundAndMouse(r, ref y);
 
+            if (Row(r, ref y, ConnectionMenu.MicText, "눌러서 바꾸기")) VoiceChat.NextDevice();
             if (Row(r, ref y, "입력 배선 변경", "키 바꾸기")) KeyBindMenu.Open();
             if (Row(r, ref y, $"화면 품질: {GraphicsQuality.Names[(int)GraphicsQuality.Current]}", "렉이면 낮춤"))
                 GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 2) % 3);
+            if (Row(r, ref y, Lang.IsEnglish ? "Language: English" : "Language: 한국어", Lang.IsEnglish ? "한국어로 바꾸기" : "Switch to English", false)) Lang.Set(!Lang.IsEnglish);
             if (IsHost && Row(r, ref y, $"보조 유닛: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", "AI 동료"))
             {
                 CoopBots.Enabled = !CoopBots.Enabled;
@@ -93,9 +95,9 @@ namespace RobotPretend
                     : "'작업 재개'로 마지막 저장부터 이어서 할 수 있어요", 17, TerminalStyle.Amber);
         }
 
-        static bool Row(Rect r, ref float y, string text, string note)
+        static bool Row(Rect r, ref float y, string text, string note, bool translate = true)
         {
-            bool hit = TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 50), text, true, note);
+            bool hit = TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 50), text, true, note, translate);
             y += 56;
             return hit;
         }

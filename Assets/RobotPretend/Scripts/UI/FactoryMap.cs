@@ -172,7 +172,9 @@ namespace RobotPretend
             Styles();
             GUI.depth = 5; // HUD(0)보다 뒤, 게임 화면보다 앞
 
-            float W = Screen.width, H = Screen.height;
+            float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+            float W = Screen.width / sc, H = 1080f;
             var panel = new Rect(W * 0.08f, H * 0.1f, W * 0.84f, H * 0.78f);
             Fill(panel, new Color(0.04f, 0.05f, 0.07f, 0.86f));
             Outline(panel, new Color(0.35f, 0.4f, 0.45f, 0.8f));
@@ -261,8 +263,8 @@ namespace RobotPretend
             bool here = FloorOf(me.position.y + 0.5f) == m_Floor;
             var old = GUI.matrix; var oc = GUI.color;
             GUI.color = here ? new Color(0.3f, 1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.95f, 0.35f);
-            GUIUtility.RotateAroundPivot(yaw, mc);
-            GUI.DrawTexture(new Rect(mc.x - 9, mc.y - 11, 18, 22), m_Arrow);
+            GUI.matrix = old * Matrix4x4.TRS(mc, Quaternion.Euler(0f, 0f, yaw), Vector3.one);
+            GUI.DrawTexture(new Rect(-9, -11, 18, 22), m_Arrow);
             GUI.matrix = old; GUI.color = oc;
 
             // 배정 구역이 안 가 본 곳이면 방 모양 대신 층과 방향만
