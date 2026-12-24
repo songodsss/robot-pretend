@@ -235,6 +235,9 @@ namespace RobotPretend
         /// <summary>목록 위/아래 (W/S 또는 화살표)</summary>
         public static bool MenuUpPressed => Pressed(Act.Forward) || Pressed(Key2.Up);
         public static bool MenuDownPressed => Pressed(Act.Back) || Pressed(Key2.Down);
+        /// <summary>방향키만 (걸으면서도 쓰는 목록: 기지 단말기).</summary>
+        public static bool ArrowUpPressed => Pressed(Key2.Up);
+        public static bool ArrowDownPressed => Pressed(Key2.Down);
         /// <summary>몸 화면: 녹음 다시 듣기.</summary>
         public static bool ReplayPressed => Pressed(Key2.R);
         public static bool MenuLeftPressed => Pressed(Act.Left) || Pressed(Key2.LeftArrow);

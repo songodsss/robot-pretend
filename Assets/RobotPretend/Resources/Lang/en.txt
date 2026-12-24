@@ -1606,7 +1606,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 적재대 문 붙잡는 중 · 떠나면 20초 뒤 닫혀요	Holding the loading door · closes 20 s after you leave
 [F] 적재대 문 붙잡기 · 곁에 있으면 열려요	[F] Hold the loading door · open while you stay
 단말기 · 출발은 방장만 할 수 있어요	Terminal · only the host can start
-[Q] [E] 고르기   [F] 출발	[Q] [E] Select   [F] Start
+[↑] [↓] 고르기   [F] 출발	[↑] [↓] Select   [F] Start
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
 조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
