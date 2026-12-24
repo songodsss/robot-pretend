@@ -166,7 +166,7 @@ namespace RobotPretend
         public const float Pace = 1.35f;
 
         public static float T => Instance == null ? 0f
-            : Instance.m_Video != null ? (Time.time - Instance.m_StartTime) / Mathf.Max(0.1f, Instance.m_VideoLength) * Cuts[Mathf.Max(0, Instance.m_Current)].length
+            : Instance.m_Video != null ? Instance.VideoSeconds / Mathf.Max(0.1f, Instance.m_VideoLength) * Cuts[Mathf.Max(0, Instance.m_Current)].length
             : (Time.time - Instance.m_StartTime) * Pace;
 
         /// <summary>
@@ -178,6 +178,27 @@ namespace RobotPretend
         float m_VideoLength;
         List<UnityEngine.Video.VideoClip> m_Clips2 = new List<UnityEngine.Video.VideoClip>();
         int m_ClipIndex;
+
+        // 조각 영상 잇기: 다음 조각을 미리 준비해 두고, 첫 장면이 나올 때까지 앞 조각의 마지막 장면을 붙들고 있는다.
+        // 영상은 카메라가 아니라 불투명한 화면(VideoScreen)에 그려서 뒤의 게임 화면이 절대 비치지 않는다.
+        const float BlendSeconds = 0.35f; // 조각 사이 겹쳐 넘어가는 시간
+        const float StallSeconds = 6f;    // 영상이 이만큼 안 움직이면 그 조각은 건너뛴다
+        UnityEngine.Video.VideoPlayer m_NextVideo;
+        RenderTexture m_HoldFrame;        // 앞 조각의 마지막 장면
+        float m_BlendStart;               // 지금 조각의 첫 장면이 나온 때 (-1 = 아직)
+        float m_ClipsDone;                // 끝난 조각들의 길이 합
+        bool m_ClipOver;                  // 지금 조각이 끝났다 (또는 못 튼다)
+        float m_LastSeconds, m_LastMove;  // 멈춤 감시
+
+        /// <summary>영상이 실제로 나아간 초. 불러오느라 늦어지면 자막도 같이 기다린다.</summary>
+        float VideoSeconds
+        {
+            get
+            {
+                float clip = (float)m_Clips2[m_ClipIndex].length;
+                return m_ClipsDone + (m_ClipOver ? clip : Mathf.Clamp((float)m_Video.time, 0f, clip));
+            }
+        }
 
         /// <summary>컷의 영상들: "opening.mp4" 하나, 또는 "opening_1.mp4", "opening_2.mp4"... 를 번호 순서대로.</summary>
         static List<UnityEngine.Video.VideoClip> LoadVideos(int id)
@@ -313,15 +334,12 @@ namespace RobotPretend
             m_ClipIndex = 0;
             m_VideoLength = 0f;
             foreach (var c in clips) m_VideoLength += (float)c.length;
-            m_Video = Camera.main.gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
-            m_Video.clip = clips[0];
-            m_Video.loopPointReached += OnClipEnded;
-            m_Video.renderMode = UnityEngine.Video.VideoRenderMode.CameraNearPlane;
-            m_Video.targetCamera = Camera.main;
-            m_Video.aspectRatio = UnityEngine.Video.VideoAspectRatio.FitInside;
-            m_Video.isLooping = false;
-            m_Video.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.Direct;
+            m_ClipsDone = 0f; m_ClipOver = false; m_BlendStart = -1f;
+            m_LastSeconds = 0f; m_LastMove = Time.time;
+            m_Video = MakeVideo(clips[0]);
             m_Video.Play();
+            if (clips.Count > 1) m_NextVideo = MakeVideo(clips[1]);
+            if (GetComponent<VideoScreen>() == null) gameObject.AddComponent<VideoScreen>().owner = this;
             m_Sun = null; m_AmbMode = RenderSettings.ambientMode; m_AmbSky = RenderSettings.ambientSkyColor;
             m_AmbEq = RenderSettings.ambientEquatorColor; m_AmbGround = RenderSettings.ambientGroundColor;
             m_FogColor = RenderSettings.fogColor; m_FogStart = RenderSettings.fogStartDistance; m_FogEnd = RenderSettings.fogEndDistance;
@@ -332,17 +350,115 @@ namespace RobotPretend
             Started?.Invoke(id);
         }
 
-        void OnClipEnded(UnityEngine.Video.VideoPlayer vp)
+        UnityEngine.Video.VideoPlayer MakeVideo(UnityEngine.Video.VideoClip clip)
         {
+            var go = new GameObject("CutsceneVideo_" + clip.name);
+            go.transform.SetParent(transform, false);
+            var vp = go.AddComponent<UnityEngine.Video.VideoPlayer>();
+            vp.playOnAwake = false;
+            vp.isLooping = false;
+            vp.renderMode = UnityEngine.Video.VideoRenderMode.RenderTexture;
+            var rt = new RenderTexture(Mathf.Max(16, (int)clip.width), Mathf.Max(16, (int)clip.height), 0);
+            MemoryVisual.ClearToBlack(rt);
+            vp.targetTexture = rt;
+            vp.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.Direct;
+            vp.clip = clip;
+            vp.loopPointReached += OnClipEnded;
+            vp.errorReceived += OnClipError;
+            vp.Prepare();
+            return vp;
+        }
+
+        void OnClipEnded(UnityEngine.Video.VideoPlayer vp) { if (vp == m_Video) m_ClipOver = true; }
+
+        void OnClipError(UnityEngine.Video.VideoPlayer vp, string message)
+        {
+            Debug.LogWarning($"[Cutscene] 영상 {vp.name}을 틀 수 없어요: {message}");
+            if (vp == m_Video) m_ClipOver = true; // 다음 조각의 오류는 차례가 왔을 때 멈춤 감시가 넘긴다
+        }
+
+        /// <summary>조각 영상 진행: 끝나면 미리 준비한 다음 조각으로 넘긴다.</summary>
+        void StepVideo()
+        {
+            if (m_BlendStart < 0f && m_Video.isPlaying && m_Video.frame > 0) m_BlendStart = Time.time;
+            if (m_BlendStart >= 0f && Time.time - m_BlendStart >= BlendSeconds)
+            {
+                FreeHoldFrame();
+                // 다음다음 조각은 넘어가는 순간이 버벅이지 않게 다 넘어간 뒤에 준비한다
+                if (m_NextVideo == null && m_ClipIndex + 1 < m_Clips2.Count) m_NextVideo = MakeVideo(m_Clips2[m_ClipIndex + 1]);
+            }
+
+            float now = VideoSeconds;
+            if (now > m_LastSeconds + 0.001f) { m_LastSeconds = now; m_LastMove = Time.time; }
+            else if (Time.time - m_LastMove > StallSeconds) m_ClipOver = true;
+
+            if (!m_ClipOver || m_ClipIndex + 1 >= m_Clips2.Count) return;
+            m_ClipsDone += (float)m_Clips2[m_ClipIndex].length;
             m_ClipIndex++;
-            if (m_ClipIndex < m_Clips2.Count) { vp.clip = m_Clips2[m_ClipIndex]; vp.Play(); }
+            m_ClipOver = false;
+            if (m_BlendStart >= 0f) // 한 장면도 못 보여 준 조각이면 그 앞 장면을 계속 붙든다
+            {
+                FreeHoldFrame();
+                m_HoldFrame = m_Video.targetTexture;
+                m_Video.targetTexture = null;
+            }
+            FreeVideo(m_Video);
+            m_Video = m_NextVideo != null ? m_NextVideo : MakeVideo(m_Clips2[m_ClipIndex]);
+            m_NextVideo = null;
+            m_BlendStart = -1f;
+            m_LastSeconds = m_ClipsDone; m_LastMove = Time.time;
+            m_Video.Play();
+        }
+
+        void FreeHoldFrame()
+        {
+            if (m_HoldFrame == null) return;
+            m_HoldFrame.Release();
+            Destroy(m_HoldFrame);
+            m_HoldFrame = null;
+        }
+
+        static void FreeVideo(UnityEngine.Video.VideoPlayer vp)
+        {
+            if (vp == null) return;
+            var rt = vp.targetTexture;
+            vp.targetTexture = null;
+            if (rt != null) { rt.Release(); Destroy(rt); }
+            Destroy(vp.gameObject);
+        }
+
+        /// <summary>영상 화면. 자막과 다른 글자보다 뒤에 그려야 해서 따로 둔다.</summary>
+        class VideoScreen : MonoBehaviour
+        {
+            public CutscenePlayer owner;
+
+            void OnGUI()
+            {
+                if (Event.current.type != EventType.Repaint || owner == null || owner.m_Current < 0 || owner.m_Video == null) return;
+                GUI.depth = 1000;
+                var full = new Rect(0, 0, Screen.width, Screen.height);
+                var old = GUI.color;
+                GUI.color = Color.black;
+                GUI.DrawTexture(full, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                if (owner.m_HoldFrame != null) GUI.DrawTexture(full, owner.m_HoldFrame, ScaleMode.ScaleToFit);
+                if (owner.m_BlendStart >= 0f)
+                {
+                    float a = owner.m_HoldFrame == null ? 1f : Mathf.Clamp01((Time.time - owner.m_BlendStart) / BlendSeconds);
+                    GUI.color = new Color(1f, 1f, 1f, a);
+                    GUI.DrawTexture(full, owner.m_Video.targetTexture, ScaleMode.ScaleToFit);
+                }
+                GUI.color = old;
+            }
         }
 
         void End(bool callback)
         {
             int id = m_Current;
             m_Current = -1;
-            if (m_Video != null) { Destroy(m_Video); m_Video = null; }
+            FreeVideo(m_Video); m_Video = null;
+            FreeVideo(m_NextVideo); m_NextVideo = null;
+            FreeHoldFrame();
             var cam = Camera.main;
             if (cam != null)
             {
@@ -369,7 +485,9 @@ namespace RobotPretend
         {
             if (m_Current < 0) return;
             var cut = Cuts[m_Current];
+            if (m_Video != null) StepVideo();
             float t = T;
+            if (m_Video != null && m_ClipOver) t = cut.length; // 마지막 조각까지 끝났다
             if (t >= cut.length || GameInput.SkipPressed) { End(true); return; }
 
             // 소리
