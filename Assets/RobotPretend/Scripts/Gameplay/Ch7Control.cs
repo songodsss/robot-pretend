@@ -220,7 +220,7 @@ namespace RobotPretend
             if (m_Twist.Value)
             {
                 GUI.color = new Color(1f, 0.35f, 0.3f);
-                Lang.Label(new Rect(x, 110 * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
+                Lang.Label(new Rect(x, (GameHud.TopFree + 4f) * ui, w, 36 * ui), "오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!", m_Style);
                 GUI.color = Color.white;
             }
         }

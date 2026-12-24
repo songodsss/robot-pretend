@@ -102,6 +102,7 @@ namespace RobotPretend
                 if (!local.Can(Ability.Move)) return;
             }
 
+            float topUsed = 0f; // 위쪽 칸들이 차지한 곳의 아래 끝 (알림은 그 아래부터 쌓는다)
             // ---- 위: 숨은 기지 (로비) ----
             if (director != null && director.IsSpawned && director.IsInLobby)
             {
@@ -135,6 +136,7 @@ namespace RobotPretend
                 Label(new Rect(px + 16, 64 + objH, panelW - 32, 20),
                     open ? "<color=#999999>[O] 접기</color>" : "<color=#999999>[O] 펴기</color>", 13, TextAnchor.MiddleRight);
                 float objBottom = 64 + objH + 24;
+                topUsed = objBottom + (director.IsAssembling ? 22f : 4f);
 
                 if (director.IsAssembling)
                     Bar(new Rect(w / 2 - 300, objBottom + 4, 600, 14), director.Assembly01, new Color(0.3f, 1f, 0.5f));
@@ -157,6 +159,7 @@ namespace RobotPretend
                             float pulse = urgent ? 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 1f;
                             Color c = urgent ? new Color(1f, 0.35f, 0.25f, pulse) : new Color(1f, 0.8f, 0.3f);
                             var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                            topUsed = box.yMax;
                             ConnectionMenu.PanelBox(box);
                             Label(new Rect(box.x, box.y + 4, box.width, 42), $"{upNext.name}까지 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, c);
                             Label(new Rect(box.x, box.y + 46, box.width, 26), upNext.block == WorkSchedule.Block.RollCall ? RollCallGuide.StatusText(local, out _) : upNext.task, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
@@ -168,6 +171,7 @@ namespace RobotPretend
                         int sec = Mathf.CeilToInt(director.SecondsToNextBlock);
                         string status = RollCallGuide.StatusText(local, out bool inside);
                         var box = new Rect(w / 2 - 380, objBottom + 22, 760, 78);
+                            topUsed = box.yMax;
                         ConnectionMenu.PanelBox(box);
                         Label(new Rect(box.x, box.y + 4, box.width, 42), $"점호 중 {sec / 60:0}:{sec % 60:00}", 34, TextAnchor.MiddleCenter, inside ? new Color(0.45f, 1f, 0.6f) : new Color(1f, 0.35f, 0.25f));
                         Label(new Rect(box.x, box.y + 46, box.width, 26), status, 19, TextAnchor.MiddleCenter, new Color(0.9f, 0.9f, 0.9f));
@@ -251,7 +255,7 @@ namespace RobotPretend
 
             // ---- 가운데: 경고 · 알림 ----
             // 알림들은 위에서부터 차례로 쌓는다 (예전엔 칸마다 높이를 정해 둬서 둘이 동시에 뜨면 겹쳤다)
-            m_StackY = 150f;
+            m_StackY = Mathf.Max(150f, topUsed + 8f);
             if (fw != null && fw.IsWarning)
                 Banner(w, 0, $"펌웨어 업데이트 {Mathf.CeilToInt(fw.SecondsLeftInPhase)}초 전 - 멈출 준비!", new Color(1f, 0.85f, 0.2f));
             else if (fw != null && fw.IsFrozen)
@@ -307,6 +311,8 @@ namespace RobotPretend
             string clueToast = clues != null ? clues.Toast : null;
             if (clueToast != null) Banner(w, 0, clueToast, new Color(1f, 0.85f, 0.45f), 72);
 
+            TopFree = m_StackY;
+
             // ---- 아래 가운데: 상호작용 / 작업 안내 ----
             string hint = local.Can(Ability.Interact) ? local.GetInteractHint() : null;
             int workStep = -1;
@@ -332,9 +338,10 @@ namespace RobotPretend
             }
             if (line != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 190, 1120, 70));
+                var cap = CaptionRect(w, H - 190, 70);
+                ConnectionMenu.PanelBox(cap);
                 string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
-                Label(new Rect(w / 2 - 540, H - 186, 1080, 62), who + line, 24, TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, H - 186, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
             }
 
             // ---- 로봇 말투 시험 / 오르도 방송 ----
@@ -426,6 +433,19 @@ namespace RobotPretend
         }
 
         float m_StackY = 150f;
+        /// <summary>위쪽에서 목표 칸과 알림이 끝나고 비어 있는 첫 높이 (세로 1080 기준). 챕터별 안내 글은 여기부터 쓴다.</summary>
+        public static float TopFree { get; private set; } = 150f;
+
+        /// <summary>아래 가운데 자막 칸. 왼쪽 아래 내 상태 칸(오른쪽 끝 458)과 겹치지 않는 너비로.</summary>
+        public static Rect CaptionRect(float w, float y, float height)
+        {
+            float width = Mathf.Clamp(w - 2f * 470f, 800f, 1120f);
+            return new Rect(w / 2f - width / 2f, y, width, height);
+        }
+
+        /// <summary>자막 글씨 크기: 두 줄에 안 들어갈 만큼 길면 조금 작게.</summary>
+        public static int CaptionSize(string text, float width, int size) =>
+            !Lang.IsEnglish && text != null && text.Length * size > (width - 40f) * 1.9f ? Mathf.RoundToInt(size * 0.82f) : size;
 
         // 동료 위험 표시: 의심이 이만큼 차면 켜지고, 이 아래로 내려가면 꺼진다
         const float DangerOn = 0.8f, DangerOff = 0.7f;
@@ -544,9 +564,10 @@ namespace RobotPretend
 
             if (tut.VoiceLine != null)
             {
-                ConnectionMenu.PanelBox(new Rect(w / 2 - 560, H - 206, 1120, 96));
-                Label(new Rect(w / 2 - 540, H - 202, 1080, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
-                Label(new Rect(w / 2 - 540, H - 172, 1080, 58), tut.VoiceLine, 26, TextAnchor.MiddleCenter);
+                var cap = CaptionRect(w, H - 206, 96);
+                ConnectionMenu.PanelBox(cap);
+                Label(new Rect(cap.x + 20, H - 202, cap.width - 40, 30), $"<color=#ffd36b>{tut.speakerName}</color>  <color=#888888>· 나에게만 들림</color>", 18, TextAnchor.MiddleCenter);
+                Label(new Rect(cap.x + 20, H - 172, cap.width - 40, 58), tut.VoiceLine, CaptionSize(tut.VoiceLine, cap.width, 26), TextAnchor.MiddleCenter);
             }
 
             float promptH = 60f;

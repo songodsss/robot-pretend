@@ -251,10 +251,10 @@ namespace RobotPretend
 
             if (Time.time < m_LineUntil)
             {
-                var r = new Rect(w / 2 - 560, h - 280f, 1120, 70); // 아래쪽 자막 위 (상호작용 안내는 화면 가운데, 소지품 칸은 맨 아래)
+                var r = GameHud.CaptionRect(w, h - 280f, 70f); // 아래쪽 자막 위 (상호작용 안내는 화면 가운데, 소지품 칸은 맨 아래)
                 ConnectionMenu.PanelBox(r);
                 TerminalStyle.Text(new Rect(r.x + 20, r.y + 4, r.width - 40, 62),
-                    $"<color=#ff6655>{m_LineSpeaker}:</color> {m_Line}", 22, Color.white, TextAnchor.MiddleCenter);
+                    $"<color=#ff6655>{m_LineSpeaker}:</color> {m_Line}", GameHud.CaptionSize(m_LineSpeaker + m_Line, r.width, 22), Color.white, TextAnchor.MiddleCenter);
             }
         }
     }

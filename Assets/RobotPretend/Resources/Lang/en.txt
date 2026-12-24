@@ -377,7 +377,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 단서 발견:	Clue found:
 숨은 단서 발견:	Hidden clue found:
 업그레이드: 배터리 용량 +20%	Upgrade: battery capacity +20%
-녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Maintenance Room.
+녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.	The recorder is locked. You probably need to hear the first voice log in the Supply Room.
 지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.	A camera is watching. Take it out where it can't see.
 아직은 아무 일도 일어나지 않아요.	Nothing happens yet.
 <color=#ff8866>(카메라가 보고 있어요)</color>	<color=#ff8866>(a camera is watching)</color>
@@ -603,7 +603,7 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 모두 정지	Everybody freeze
 오르도도 잠깐 눈을 감아요	ORDO closes its eyes for a moment too
 조립 블록 2	Assembly Block 2
-부품 찾기, 정비실 쪽 탐색	Find parts, explore near the Maintenance Room
+부품 찾기, 보급실 쪽 탐색	Find parts, explore near the Supply Room
 충전 시간	Charging Time
 필요한 만큼 충전 (다 차면 움직여도 돼요)	Charge as much as you need (you can move once full)
 모두 충전소에서 다 차면 절전 모드로 빨리 지나가요. 충전 소음 덕분에 작전 회의도 OK	When everyone is fully charged, power-saving mode skips ahead. The charging noise makes it a good time to plan
@@ -853,9 +853,9 @@ A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 �
 숫자 키 1~7로 음 고르기 · P 들어 보기 · Backspace 지우기 · Enter 확인	Pick notes with keys 1~7 · P listen · Backspace delete · Enter confirm
 (Space로 두드리기)	(tap with Space)
 들은 박자대로 Space를 두드려요 · 빠르기는 상관없어요 · 멈추면 바로 확인해요	Tap Space in the rhythm you heard · speed doesn't matter · it checks when you stop
-정비실 책상	Maintenance Room desk
+보급실 책상	Supply Room desk
 보관실 안쪽 선반	Back shelves of Parts Storage
-캣워크 서쪽 사다리 위	Up the ladder, west end of the Catwalk
+캣워크 서쪽 벽 작은 문 안	Inside the small door on the west wall of the Catwalk
 능력:	Ability:
 단서 수첩  ::  U-07 개인 기록 (오르도 몰래)	CLUE JOURNAL  ::  U-07 PERSONAL RECORD (KEEP FROM ORDO)
 찾은 단서 {0}/{1}	Clues found {0}/{1}

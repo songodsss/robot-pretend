@@ -326,7 +326,7 @@ namespace RobotPretend
             if (!LocalConditionsMet(clue, me))
             {
                 if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
-                    m_Toast = "녹음기가 잠겨 있어요. 정비실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
+                    m_Toast = "녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
                 else if (clue.requireUnseen)
                     m_Toast = "지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.";
                 else
