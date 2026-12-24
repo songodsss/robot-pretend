@@ -11,6 +11,7 @@ namespace RobotPretend
     /// - 일하는 로봇: 제자리에서 작업 동작처럼 위아래로 까딱인다
     /// - 걷는 로봇: 정해진 줄을 따라 왕복한다
     /// 펌웨어 업데이트 중에는 모두 멈춘다.
+    /// 1막 조립홀·충전 숙소 무리는 12분 시간표에 맞춰 방을 옮겨 다닌다 (CrowdShifts).
     /// </summary>
     public class CrowdRobots : MonoBehaviour
     {
@@ -42,6 +43,18 @@ namespace RobotPretend
         bool m_Ready;
 
         public int Count => spots != null ? spots.Length : 0;
+
+        /// <summary>씬에 있는 무리 전부 (숙소 무리가 조립홀 무리를 찾을 때 쓴다).</summary>
+        public static readonly List<CrowdRobots> All = new List<CrowdRobots>();
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        /// <summary>i번 로봇이 걷는 로봇이면 왕복 거리 (0 = 일하는 로봇). 씬에 적힌 값 그대로.</summary>
+        public float WalkLength(int i) => walkLengths != null && i < walkLengths.Length ? walkLengths[i] : 0f;
+
+        CrowdShifts.Plan m_Plan;
+        bool m_PlanTried;
+        int m_DrawCount;
 
         void Start()
         {
@@ -134,17 +147,39 @@ namespace RobotPretend
         void Update()
         {
             if (!m_Ready) return;
+            if (!m_PlanTried)
+            {
+                // 첫 프레임: 모든 무리의 Start가 끝난 뒤에 동선 계획을 만든다 (숙소 무리는 조립홀 무리를 본다)
+                m_PlanTried = true;
+                m_Plan = CrowdShifts.Build(this);
+                if (m_Plan != null && m_Plan.extra > 0) m_Robots = new Matrix4x4[Count + m_Plan.extra];
+            }
             var cam = Camera.main;
             if (cam != null && (cam.transform.position - transform.position).sqrMagnitude > drawDistance * drawDistance) return;
             if (CutscenePlayer.Playing) return;
 
             bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            if (frozen && m_DrawCount > 0) { Draw(); return; } // 모두 그 자리에서 멈춘다
             float dt = frozen ? 0f : Time.deltaTime;
             Matrix4x4 root = transform.localToWorldMatrix;
+            float tNow = 0f;
+            bool shifts = m_Plan != null && CrowdShifts.Active(out tNow);
+            int draw = 0;
 
-            for (int i = 0; i < m_Robots.Length; i++)
+            for (int i = 0; i < Count; i++)
             {
                 m_Phase[i] += dt;
+                if (shifts && m_Plan.Moves(i))
+                {
+                    var mode = m_Plan.Pose(i, tNow, out var sp, out var sy);
+                    if (mode == CrowdShifts.Mode.Hidden) continue;
+                    if (mode != CrowdShifts.Mode.Home)
+                    {
+                        float b = mode == CrowdShifts.Mode.Walk ? Mathf.Abs(Mathf.Sin(m_Phase[i] * 6.5f)) * 0.04f : 0f;
+                        m_Robots[draw++] = root * Matrix4x4.TRS(sp + Vector3.up * b, Quaternion.Euler(0f, sy, 0f), Vector3.one);
+                        continue;
+                    }
+                }
                 Quaternion rot = Quaternion.Euler(0f, Yaw(i), 0f);
                 Vector3 pos = spots[i];
                 float len = Len(i);
@@ -165,16 +200,33 @@ namespace RobotPretend
                     bob = Mathf.Sin(m_Phase[i] * 4.5f) * 0.015f;
                     rot *= Quaternion.Euler(Mathf.Max(0f, Mathf.Sin(m_Phase[i] * 4.5f)) * 4f, 0f, 0f);
                 }
-                m_Robots[i] = root * Matrix4x4.TRS(pos + Vector3.up * bob, rot, Vector3.one);
+                m_Robots[draw++] = root * Matrix4x4.TRS(pos + Vector3.up * bob, rot, Vector3.one);
             }
 
+            // 숙소에 잠깐 들르는 손님 로봇 (시간표가 돌 때만 보인다)
+            if (shifts && m_Plan.extra > 0)
+                for (int g = 0; g < m_Plan.extra; g++)
+                {
+                    int i = Count + g;
+                    var mode = m_Plan.Pose(i, tNow, out var sp, out var sy);
+                    if (mode == CrowdShifts.Mode.Hidden || mode == CrowdShifts.Mode.Home) continue;
+                    float b = mode == CrowdShifts.Mode.Walk ? Mathf.Abs(Mathf.Sin((Time.time + g) * 6.5f)) * 0.04f : 0f;
+                    m_Robots[draw++] = root * Matrix4x4.TRS(sp + Vector3.up * b, Quaternion.Euler(0f, sy, 0f), Vector3.one);
+                }
+
+            m_DrawCount = draw;
+            Draw();
+        }
+
+        void Draw()
+        {
             var shadows = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             foreach (var part in m_Parts)
             {
                 int done = 0;
-                while (done < m_Robots.Length)
+                while (done < m_DrawCount)
                 {
-                    int count = Mathf.Min(1023, m_Robots.Length - done);
+                    int count = Mathf.Min(1023, m_DrawCount - done);
                     for (int k = 0; k < count; k++) m_Batch[k] = m_Robots[done + k] * part.local;
                     Graphics.DrawMeshInstanced(part.mesh, part.sub, part.mat, m_Batch, count, null, shadows, true);
                     done += count;
