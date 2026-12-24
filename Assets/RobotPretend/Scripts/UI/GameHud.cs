@@ -318,9 +318,10 @@ namespace RobotPretend
             int workStep = -1;
             if (local.NextWorkKey != '\0')
             {
-                hint = (hint != null ? hint + "\n" : "") + $"{local.WorkKeysText} 조이기";
+                hint = (hint != null ? hint + "\n" : "") + (local.Has(RobotPlayer.Flag.InTutorial) ? $"{local.WorkKeysText} 조이기" : $"{local.WorkKeysText} 나사 {local.ScrewNumber}/{RobotPlayer.ScrewsPerPart}");
                 workStep = local.WorkStep;
             }
+            else if (local.WaitingForPart) hint = (hint != null ? hint + "\n" : "") + "부품 완성 · 다음 부품이 오는 중";
             if (local.Has(RobotPlayer.Flag.Charging)) hint = "<color=#66eeff>충전 중...</color>" + (hint != null ? "\n" + hint : "");
             bool asking = RobotTalk.Instance != null && RobotTalk.Instance.IsAsking;
             if (hint != null && !asking) DrawInteractPrompt(w, hint, workStep);
