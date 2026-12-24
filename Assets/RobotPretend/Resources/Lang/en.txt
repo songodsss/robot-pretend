@@ -901,6 +901,7 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 <color=#ff5544>감시 카메라에 찍히는 중!</color>	<color=#ff5544>A camera has you in view!</color>
 <color=#88aa99>안 보이는 곳</color>	<color=#88aa99>Out of sight</color>
 <color=#ffb070>▲ 의심 상승: {0}</color>	<color=#ffb070>▲ Suspicion rising: {0}</color>
+<color=#ffb070>▲ 추적 상승: {0}</color>	<color=#ffb070>▲ Tracking rising: {0}</color>
 <color=#7fffd4>스캔 위장 {0}초</color>	<color=#7fffd4>Scan Disguise {0}s</color>
 <color=#66e6ff>통신 방해 {0}초</color>	<color=#66e6ff>Comms Jam {0}s</color>
 잡힘	Caught
@@ -947,10 +948,19 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요	The robots are being inspected · the guard is searching the empty areas
 운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요	Delivery Round · robots are out in the hallways, so it's easy to blend in
 충전 시간 · 경비도 충전하러 가요	Charging Time · the guard goes to charge too
-로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)	The robots are working · we no longer have to (resting at the hideout lowers the gauge)
+로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 추적이 내려가요)	The robots are working · we no longer have to (resting at the hideout lowers Tracking)
+로봇들은 작업 중 · 우리는 작업 의무 없음 (안 보이는 곳에 있으면 추적이 내려가요)	The robots are working · we no longer have to (staying out of sight lowers Tracking)
 취소했어요	Cancelled
 <color=#ffb050>{0} 키는 이미 '{1}'에 쓰여요.</color> 맞바꿀까요?	<color=#ffb050>The {0} key is already used for '{1}'.</color> Swap them?
 렉이면 낮춤	Lower if laggy
+> 메뉴	> MENU
+게임은 멈추지 않아요	The game does not pause
+계속하기	Continue
+타이틀로 나가기	Leave to title
+정말 나갈까요? 한 번 더 누르면 나가요	Really leave? Press again to leave
+'작업 재개'로 마지막 저장부터 이어서 할 수 있어요 · 친구들은 계속해요	Use 'Resume Work' to continue from the last save · your friends keep playing
+'작업 재개'로 마지막 저장부터 이어서 할 수 있어요	Use 'Resume Work' to continue from the last save
+내 로봇은 AI가 움직여요 · 방에 다시 들어오면 돌려받아요	AI will move your robot · rejoin the room to take it back
 보조 유닛: {0}	Support Units: {0}
 AI 동료	AI teammates
 > 입력 배선 변경  ·  키 바꾸기	> REWIRE INPUTS  ·  CHANGE KEYS
@@ -1596,7 +1606,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 적재대 문 붙잡는 중 · 떠나면 20초 뒤 닫혀요	Holding the loading door · closes 20 s after you leave
 [F] 적재대 문 붙잡기 · 곁에 있으면 열려요	[F] Hold the loading door · open while you stay
 단말기 · 출발은 방장만 할 수 있어요	Terminal · only the host can start
-[W] [S] 고르기   [F] 출발	[W] [S] Select   [F] Start
+[Q] [E] 고르기   [F] 출발	[Q] [E] Select   [F] Start
 마우스로 둘러보세요	Look around with the mouse
 [WASD] 걸어 보세요	[WASD] Walk around
 조립홀 동쪽, 숙소 문 옆 거울 앞에 서 보세요	Stand at the mirror by the dorm door, east side of the Assembly Hall
@@ -1659,7 +1669,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 [Tab] 지도	[Tab] Map
 [O] 목표	[O] Objectives
 [M] 음악	[M] Music
-[Esc] 마우스 풀기	[Esc] Free mouse
+[Esc] 메뉴	[Esc] Menu
 [I] 친구 초대	[I] Invite friends
 [Shift] 질주	[Shift] Sprint
 [Ctrl] 대시	[Ctrl] Dash

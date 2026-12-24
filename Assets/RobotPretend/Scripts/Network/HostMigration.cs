@@ -38,6 +38,8 @@ namespace RobotPretend
         public static bool WaitingForFriends => Time.time < s_GraceUntil;
         /// <summary>이 방은 내가 이어받은 방이다.</summary>
         public static bool TookOver { get; private set; }
+        /// <summary>내가 스스로 타이틀로 나가는 중 (이어받기를 시작하지 않는다).</summary>
+        public static bool Leaving { get; private set; }
         /// <summary>끊긴 순간의 게임 시계. 이어받을 때까지 멈춰 있다.</summary>
         public static double FrozenNow { get; private set; }
 
@@ -49,7 +51,7 @@ namespace RobotPretend
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            Active = TookOver = s_TakingOver = false;
+            Active = TookOver = Leaving = s_TakingOver = false;
             s_SettleFrame = -1; s_GraceUntil = -1f;
             GameClock.ServerOffset = 0;
             if (s_I != null) return;
@@ -130,7 +132,28 @@ namespace RobotPretend
         public static bool OnLostHost()
         {
             if (Active) return true;
+            if (Leaving) return false;
             return s_I != null && s_I.Begin();
+        }
+
+        /// <summary>게임 중 메뉴: 방에서 나가 타이틀로. 방장이면 남은 사람끼리 이어받는다.</summary>
+        public static void LeaveToTitle()
+        {
+            if (s_I == null || Active || Leaving) return;
+            Leaving = true;
+            s_I.StartCoroutine(s_I.Leave());
+        }
+
+        IEnumerator Leave()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsListening) nm.Shutdown();
+            yield return Stopped(nm);
+            if (SteamLobby.Instance != null) SteamLobby.Instance.OnSessionEnded(); // 로비에서도 나가야 Steam이 다음 방장을 정한다
+            m_Last = m_Before = null;
+            VoiceFiles.Stop(); VoiceFiles.StopText(); VoiceFiles.StopMemory(); // 듣던 녹음이 타이틀까지 따라오지 않게
+            Leaving = false;
+            ConnectionMenu.ShowStatus("");
         }
 
         bool Begin()

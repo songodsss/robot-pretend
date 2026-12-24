@@ -109,6 +109,7 @@ namespace RobotPretend
         {
             if (!IsSpawned) return;
             if (IsOwner) UpdateCapture();
+            else if (m_Source != null) m_Source.volume = voiceVolume * AudioMix.Voice; // 게임 중에 목소리 크기를 바꿔도 바로
         }
 
         void UpdateCapture()

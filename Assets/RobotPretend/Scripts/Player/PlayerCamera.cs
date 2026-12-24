@@ -4,7 +4,7 @@ namespace RobotPretend
 {
     /// <summary>
     /// 1인칭 카메라. 내 로봇의 눈(머리) 위치에서 본다.
-    /// 화면을 클릭하면 마우스가 잠기고(게임 조작), Esc를 누르면 풀린다(메뉴 클릭).
+    /// 화면을 클릭하면 마우스가 잠기고(게임 조작), Esc를 누르면 풀리고 메뉴(PauseMenu)가 뜬다.
     ///
     /// 내 몸은 내 화면에서 안 보이게 숨기고(머리 안이 보이지 않게), 거울에는 비치게 한다.
     /// 그래서 내 모델은 TransparentFX 레이어로 옮기고, 이 카메라는 그 레이어를 그리지 않는다.
@@ -77,6 +77,12 @@ namespace RobotPretend
             if (on) m_Yaw = yaw;
         }
 
+        /// <summary>게임 중 메뉴에서 "계속하기".</summary>
+        public void Resume() => SetLocked(true);
+
+        // 앞 프레임에 다른 창(수첩, 메모, 키 바꾸기 등)이 열려 있었나: 그때의 Esc는 그 창만 닫는다
+        bool m_OverlayBefore;
+
         void SetLocked(bool locked)
         {
             m_Locked = locked;
@@ -93,8 +99,8 @@ namespace RobotPretend
             }
 
             if (KeyBindMenu.IsOpen) { if (m_Locked) SetLocked(false); }
-            else if (GameInput.EscapePressed) SetLocked(false);
-            else if (!m_Locked && GameInput.LeftClickPressed && GUIUtility.hotControl == 0 && !KeyBindMenu.BlocksClick) SetLocked(true);
+            else if (GameInput.EscapePressed) { if (!m_OverlayBefore) SetLocked(!m_Locked); } // 메뉴 열기 · 닫기
+            else if (!m_Locked && GameInput.LeftClickPressed && GUIUtility.hotControl == 0 && !PauseMenu.BlocksClick) SetLocked(true);
 
             if (m_Autopilot)
             {
@@ -116,6 +122,7 @@ namespace RobotPretend
 
         void LateUpdate()
         {
+            m_OverlayBefore = KeyBindMenu.IsOpen || ClueJournal.IsOpen || VisionMemo.Picking || PlayerMemories.Runner.NamingOpen || CutscenePlayer.Playing;
             if (m_Target == null) return;
 
             Transform t = m_Target.transform;

@@ -417,7 +417,7 @@ namespace RobotPretend
         {
             All.Remove(this);
             m_StandIn.OnValueChanged -= OnStandInChanged;
-            if (Local == this) Local = null;
+            if (Local == this) { Local = null; if (m_Muffle != null) m_Muffle.enabled = false; } // 재세뇌된 채 나가도 타이틀 소리는 먹먹하지 않게
         }
 
         /// <summary>1인칭이라 내 몸은 내 화면에서 숨긴다 (거울에는 비친다).</summary>
@@ -760,13 +760,13 @@ namespace RobotPretend
             // 여기부터는 장치를 만지는 일: 다른 사람에게 버튼 누르는 동작이 보인다
             if (!string.IsNullOrEmpty(FacedHint())) m_PressUntil = Time.time + 0.9f;
 
-            // 2-a) 숨는 칸 (챕터 2부터)
-            var locker = HideLocker.FreeNear(transform.position);
-            if (locker != null && Carry != CarryKind.HeavyAlone && Carry != CarryKind.HeavyPair && m_Suspicion != null) { m_Suspicion.HideRpc(locker.id); return; }
-
-            // 2-b) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기)
+            // 2-a) 붙잡혀 잠긴 동료 풀어 주기 (F 뒤 3초 곁에 있기). 사물함 옆이어도 안내(FacedHint)와 같은 순서로 동료가 먼저
             var captive = FreeableCaptiveNear();
             if (captive != null) { captive.Suspicion.FreeRpc(); return; }
+
+            // 2-b) 숨는 칸
+            var locker = HideLocker.FreeNear(transform.position);
+            if (locker != null && Carry != CarryKind.HeavyAlone && Carry != CarryKind.HeavyPair && m_Suspicion != null) { m_Suspicion.HideRpc(locker.id); return; }
 
             // 3) 수용 케이지에 갇힌 동료 구출
             var cage = HoldingCell.Instance;

@@ -98,7 +98,7 @@ namespace RobotPretend
 
             // 챕터 8 끝 기지 습격: 장치를 든 사람이 없으면 내가 들고 구멍으로, 들고 있는 사람이 있으면 서쪽 문을 막는다
             var raid = Ch8Raid.Instance;
-            if (Ch8Raid.DeviceFree && raid != null && raid.device != null)
+            if (!sus.IsHidden && Ch8Raid.DeviceFree && raid != null && raid.device != null)
             {
                 var dev = raid.device;
                 if (dev.IsHeldBy(m_Me.PlayerId)) { Run = true; MoveTo(raid.escape.position, 0.4f); Finish(); return; }
@@ -497,12 +497,15 @@ namespace RobotPretend
             Unclaim();
         }
 
+        /// <summary>지금 스스로 움직여 갈 수 있는가 (끌려가거나 갇혔거나 숨었거나 재세뇌된 AI에게 일을 미루지 않게).</summary>
+        static bool CanGo(RobotPlayer p) => p.Suspicion != null && !p.Suspicion.IsCaptured && !p.Suspicion.IsDetained && !p.Suspicion.IsHidden && !p.IsBrainwashed;
+
         RobotPlayer NearestBotTo(Vector3 pos)
         {
             RobotPlayer best = null; float bd = float.MaxValue;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == null || !p.IsBot || p.Suspicion == null || p.Suspicion.IsCaptured || p.Suspicion.IsDetained) continue;
+                if (p == null || !p.IsBot || !CanGo(p)) continue;
                 float d = (p.transform.position - pos).sqrMagnitude;
                 if (d < bd) { bd = d; best = p; }
             }
@@ -535,7 +538,7 @@ namespace RobotPretend
             if (cell == null || cell.panel == null || !HoldingCell.AnyoneDetained()) return false;
             float mine = (cell.panel.position - m_Me.transform.position).sqrMagnitude;
             foreach (var p in RobotPlayer.All)
-                if (p != m_Me && p != null && p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.IsBrainwashed
+                if (p != m_Me && p != null && p.IsBot && CanGo(p)
                     && (cell.panel.position - p.transform.position).sqrMagnitude < mine) return false;
             return true;
         }

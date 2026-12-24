@@ -534,7 +534,9 @@ namespace RobotPretend
                 if (carry == CarryKind.Small && carryMul > 0f) { rate += carryingSmallPerSecond * carryMul; Consider(carryReason, carryingSmallPerSecond * carryMul); }
                 else if ((carry == CarryKind.HeavyAlone || carry == CarryKind.HeavyPair) && carryMul > 0f) { rate += carryingHeavyPerSecond * carryMul; Consider(carryReason, carryingHeavyPerSecond * carryMul); }
 
-                if (IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
+                // 점호 줄은 발판이 1.5 m 간격이라 붙어 설 수밖에 없다: 점호 중 줄 안에서는 모여 있음을 세지 않는다
+                bool inRollLine = !fugitive && block == WorkSchedule.Block.RollCall && RollCallZone.AnyContains(transform.position);
+                if (!inRollLine && IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
                 // 작업 배정 (챕터 2부터): 배정 구역의 작업대만 인정. 구역 안을 걷는 건 덜, 구역 밖은 더 수상하다.
                 string assigned = WorkAssignment.AssignedRoom(m_Player.PlayerId);

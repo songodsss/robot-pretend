@@ -28,6 +28,12 @@ namespace RobotPretend
         void Update()
         {
             if (GameInput.HelpPressed) m_ShowHelp = !m_ShowHelp;
+            // OnGUI는 한 프레임에 여러 번 불려서 거기서 누름을 세면 폈다가 바로 접힌다
+            if (GameInput.Pressed(GameInput.Act.Objective) && !BodyUnlock.Typing && !PlayerMemories.Runner.NamingOpen)
+            {
+                m_ObjOpen = !(m_ObjOpen || Time.time < m_ObjPeekUntil); // 잠깐 펴져 있을 때 누르면 접는다
+                m_ObjPeekUntil = 0f;
+            }
 
             var local = RobotPlayer.Local;
             if (local != null && m_HelpAutoHideAt < 0f) m_HelpAutoHideAt = Time.time + 20f;
@@ -113,7 +119,6 @@ namespace RobotPretend
             {
                 // 목표 칸: 평소엔 접혀서 한두 줄, 지시서 키(기본 O)로 펴고 접는다. 내용이 바뀌면 잠깐 펴서 보여 준다
                 string fullObjective = director.GetObjectiveText() ?? "";
-                if (GameInput.Pressed(GameInput.Act.Objective)) { m_ObjOpen = !m_ObjOpen; m_ObjPeekUntil = 0f; }
                 string key = System.Text.RegularExpressions.Regex.Replace(fullObjective, @"\d+:\d\d|\(\d+/\d+\)|\d+%", "");
                 if (key != m_ObjLastKey) { if (m_ObjLastKey != null) m_ObjPeekUntil = Time.time + 6f; m_ObjLastKey = key; }
                 bool open = m_ObjOpen || Time.time < m_ObjPeekUntil;
@@ -221,7 +226,7 @@ namespace RobotPretend
                 }
                 string seen = sus.IsSeen ? (sus.SeenByGuard ? "<color=#ff5544>경비 로봇이 보고 있음!</color>" : "<color=#ff5544>감시 카메라에 찍히는 중!</color>") : "<color=#88aa99>안 보이는 곳</color>";
                 string why = SuspicionMeter.ReasonText(sus.CurrentReason);
-                if (why != null) Label(new Rect(bx, by + 134, 420, 28), $"<color=#ffb070>▲ 의심 상승: {why}</color>", 18, TextAnchor.MiddleLeft);
+                if (why != null) Label(new Rect(bx, by + 134, 420, 28), ChapterDirector.Fugitive ? $"<color=#ffb070>▲ 추적 상승: {why}</color>" : $"<color=#ffb070>▲ 의심 상승: {why}</color>", 18, TextAnchor.MiddleLeft);
                 float jam = local.JamSecondsHere;
                 if (local.IsDisguised) seen += $"  <color=#7fffd4>스캔 위장 {Mathf.CeilToInt(local.DisguiseSecondsLeft)}초</color>";
                 else if (jam > 0f) seen += $"  <color=#66e6ff>통신 방해 {Mathf.CeilToInt(jam)}초</color>";
@@ -363,7 +368,7 @@ namespace RobotPretend
             }
 
             // ---- 마우스 / 도움말 ----
-            if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled)
+            if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled && !PauseMenu.IsOpen)
                 Label(new Rect(w / 2 - 400, H / 2 - 20, 800, 40), "화면을 클릭하면 시작해요", 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 0.7f));
 
             if (inTutorial) return;
@@ -387,7 +392,7 @@ namespace RobotPretend
             keys.Add("[Tab] 지도");
             keys.Add("[O] 목표");
             keys.Add("[M] 음악");
-            keys.Add("[Esc] 마우스 풀기");
+            keys.Add("[Esc] 메뉴");
             if (SteamLobby.Instance != null && SteamLobby.Instance.InLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost) keys.Add("[I] 친구 초대");
             int basic = keys.Count;
             if (local.Can(Ability.Run)) keys.Add("[Shift] 질주");
@@ -722,7 +727,9 @@ namespace RobotPretend
                 case WorkSchedule.Block.FullScan: return "로봇들이 검사를 받아요 · 경비가 빈 곳을 뒤져요";
                 case WorkSchedule.Block.Delivery: return "운반 교대 · 로봇들이 복도를 오가서 섞여 움직이기 좋아요";
                 case WorkSchedule.Block.Charging: return "충전 시간 · 경비도 충전하러 가요";
-                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 의심이 내려가요)";
+                default: return slot.kind == WorkSchedule.Kind.Stop ? slot.task
+                    : Ch8Raid.HideoutLost ? "로봇들은 작업 중 · 우리는 작업 의무 없음 (안 보이는 곳에 있으면 추적이 내려가요)"
+                    : "로봇들은 작업 중 · 우리는 작업 의무 없음 (기지에서 쉬면 추적이 내려가요)";
             }
         }
 

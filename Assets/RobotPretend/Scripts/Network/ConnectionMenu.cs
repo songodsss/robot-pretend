@@ -115,7 +115,7 @@ namespace RobotPretend
         const string PrefVolume = "rp_volume";
         const string PrefSensitivity = "rp_sensitivity";
 
-        void ApplySettings()
+        static void ApplySettings()
         {
             AudioListener.volume = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
             if (PlayerCamera.Instance != null)
@@ -300,11 +300,9 @@ namespace RobotPretend
             if (TerminalStyle.Item(new Rect(r.x + 16, r.yMax - 120, 200, 50), "← 뒤로", true)) m_Page = Page.Main;
         }
 
-        void DrawPageSettings(Rect r)
+        /// <summary>소리 크기와 마우스 감도 칸 (타이틀 설정과 게임 중 메뉴가 같이 쓴다).</summary>
+        public static void DrawSoundAndMouse(Rect r, ref float y)
         {
-            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
-            float y = r.y + 116;
-
             float vol = PlayerPrefs.GetFloat(PrefVolume, 0.8f);
             TerminalStyle.Text(new Rect(r.x + 32, y, 220, 36), $"음성 출력  {Mathf.RoundToInt(vol * 100)}%  <size=15>(전체 소리)</size>", 22, TerminalStyle.Amber);
             float nv = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), vol, 0f, 1f);
@@ -327,6 +325,14 @@ namespace RobotPretend
             float ns = GUI.HorizontalSlider(new Rect(r.x + 270, y + 12, 300, 20), sens, 0.5f, 6f);
             if (!Mathf.Approximately(ns, sens)) { PlayerPrefs.SetFloat(PrefSensitivity, ns); ApplySettings(); }
             y += 64;
+        }
+
+        void DrawPageSettings(Rect r)
+        {
+            TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
+            float y = r.y + 116;
+
+            DrawSoundAndMouse(r, ref y);
 
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
             y += 62;
