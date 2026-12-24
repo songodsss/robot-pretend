@@ -409,8 +409,8 @@ namespace RobotPretend
                 GUI.color = Color.white;
                 var hs = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, richText = true };
                 float left = hideFreeSeconds - (float)(Time.time - m_HiddenLocalSince);
-                Lang.Label(new Rect(0, h * 0.7f, w, 60), GameInput.Localize("숨어 있는 중 · [F] 나가기 · [K] 두드리기 (경비가 들을 수 있어요)") +
-                    (left < 0f ? "\n<color=#ffb050>너무 오래 숨어 있어요. 의심이 조금씩 올라요</color>" : $"\n<size=15><color=#aaaaaa>펌웨어 업데이트 때 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
+                KeyCap.Label(new Rect(0, h * 0.7f, w, 60), "[F] 나가기   [K] 두드리기 · 경비도 들어요" +
+                    (left < 0f ? "\n<color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>" : $"\n<size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
             }
             float black = 0f;
             string line = null;

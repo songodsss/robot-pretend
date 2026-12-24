@@ -128,7 +128,6 @@ namespace RobotPretend
 
             // 왼쪽 위: 제목 (배경은 TitleScreen이 1인칭으로 조립 라인을 보여 준다)
             Label(new Rect(70, 70, 900, 90), "로봇인 척하기", 72, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
-            Label(new Rect(74, 150, 900, 40), "(가제) · 2~4인 협동 · 챕터 1 프로토타입", 22, TextAnchor.MiddleLeft, new Color(0.85f, 0.85f, 0.8f));
 
             var r = new Rect(70, m_Page == Page.Settings ? 196 : 260, 620, m_Page == Page.Settings ? 856 : m_Page == Page.Main ? 620 : 560); // 설정은 항목이 많아 길게
             TerminalStyle.Panel(r);
@@ -234,7 +233,7 @@ namespace RobotPretend
             }
             y += 60;
             string line = steamReady
-                ? $"Steam: {steam.PersonaName} · 방을 만들면 초대창이 떠요 (게임 중 I 키)"
+                ? $"Steam: {steam.PersonaName} · 방을 만들면 초대창이 떠요 · 게임 중 [I]"
                 : (steam != null && !string.IsNullOrEmpty(steam.Status) ? steam.Status : "Steam을 켜고 게임을 다시 켜면 친구 초대를 쓸 수 있어요");
             TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 50), line, 17, TerminalStyle.Dim, TextAnchor.UpperLeft);
             y += 62;
@@ -285,7 +284,7 @@ namespace RobotPretend
                 // Unity 에디터에서는 전부 열려 있다 (시험용)
                 bool open = Application.isEditor || SaveGame.IsCutsceneSeen(i);
                 string title = open ? CutscenePlayer.Cuts[i].title : "???";
-                if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), title, open, open ? "재생 · Enter로 건너뛰기" : "아직 못 본 영상"))
+                if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 56), title, open, open ? "재생" : "아직 못 본 영상"))
                     CutscenePlayer.Play(i);
                 y += 64;
             }
@@ -331,7 +330,7 @@ namespace RobotPretend
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"보조 유닛 배치: {(CoopBots.Enabled ? "켜짐" : "꺼짐")}", true, "AI 동료로 빈자리 채우기 · 방장 설정"))
                 CoopBots.Enabled = !CoopBots.Enabled;
             y += 62;
-            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), $"배경음악은 게임 중 {GameInput.Label(GameInput.Act.Music)} 키로 끄고 켜요. 조작법은 게임 중 {GameInput.Label(GameInput.Act.Help)} 키.", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
+            TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "게임 중   [M] 음악   [H] 조작법", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
             y += 60;
             if (SaveGame.Exists)
             {
@@ -379,7 +378,7 @@ namespace RobotPretend
             s_Label.fontSize = size;
             s_Label.alignment = anchor;
             s_Label.normal.textColor = color ?? Color.white;
-            Lang.Label(r, GameInput.Localize(text), s_Label); // 바꾼 키 이름으로
+            KeyCap.Label(r, text, s_Label); // 바꾼 키 이름으로, [F]는 키 그림으로
         }
 
         static GUIStyle FieldStyle()

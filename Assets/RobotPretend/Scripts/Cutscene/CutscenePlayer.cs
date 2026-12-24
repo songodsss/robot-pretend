@@ -433,7 +433,7 @@ namespace RobotPretend
                     TerminalStyle.Text(new Rect(w / 2 - 700, h - 104, 1400, 92), who + l.text, 30, Color.white, TextAnchor.MiddleCenter);
                 }
 
-            TerminalStyle.Text(new Rect(w - 360, 30, 330, 50), "Enter: 건너뛰기", 20, TerminalStyle.Dim, TextAnchor.MiddleRight);
+            TerminalStyle.Text(new Rect(w - 360, 30, 330, 50), "[Enter] 건너뛰기", 20, TerminalStyle.Dim, TextAnchor.MiddleRight);
             TerminalStyle.Text(new Rect(30, 30, 800, 50), cut.title, 22, TerminalStyle.Dim, TextAnchor.MiddleLeft);
         }
     }

@@ -40,6 +40,21 @@ namespace RobotPretend
         };
 
         static ChapterDirector D => ChapterDirector.Instance;
+        /// <summary>방금 풀린 능력과 그 키. 조용한 착지는 누르는 키가 없다.</summary>
+        static string UnlockHint(Slot s)
+        {
+            switch ((Ability)s.bit)
+            {
+                case Ability.Run: return "[Shift] 질주 해제 · 카메라 조심";
+                case Ability.Jump: return "[Space] 높이 뛰기 해제 · 카메라 조심";
+                case Ability.Dash: return "[Ctrl] 대시 해제 · 카메라 조심";
+                case Ability.SuperJump: return "[Shift] + [Space] 슈퍼점프 해제 · 카메라 조심";
+                case Ability.Jam: return "[G] 통신 방해 해제 · 카메라 조심";
+                case Ability.Disguise: return "[X] 스캔 위장 해제";
+                default: return "조용한 착지 해제";
+            }
+        }
+
         public static bool Heard(Slot s) => D != null && (D.HeardCodes & s.bit) != 0;
         public static bool Open(Slot s) => D != null && D.BodyUnlocked(s.bit);
 
@@ -422,7 +437,7 @@ namespace RobotPretend
                     // 새로 들은 암호 (이어하기로 한꺼번에 돌아온 것은 알리지 않는다)
                     if (added != 0 && (added & (added - 1)) == 0 && m_LastHeard != 0 || (m_LastHeard == 0 && added != 0 && (added & (added - 1)) == 0))
                         foreach (var s in Slots)
-                            if ((added & s.bit) != 0 && !Open(s)) { m_Hint = $"새 암호를 들었어요 · J 수첩 → 몸 → {s.part}"; m_HintUntil = Time.time + 8f; }
+                            if ((added & s.bit) != 0 && !Open(s)) { m_Hint = $"새 암호를 들었어요 · [J] 몸 → {s.part}"; m_HintUntil = Time.time + 8f; }
                 }
                 m_LastHeard = heard;
                 // 내 몸에서 새로 풀린 부위
@@ -431,7 +446,7 @@ namespace RobotPretend
                 ushort got = (ushort)(body & ~m_LastBody);
                 if (m_BodyKnown && got != 0 && (got & (got - 1)) == 0)
                     foreach (var s in Slots)
-                        if ((got & s.bit) != 0) { m_Hint = $"몸 제한 해제: {s.ability} · 카메라 앞에서 쓰면 의심이 크게 올라요"; m_HintUntil = Time.time + 6f; }
+                        if ((got & s.bit) != 0) { m_Hint = UnlockHint(s); m_HintUntil = Time.time + 6f; }
                 if (me != null) { m_LastBody = body; m_BodyKnown = true; }
                 if (got != 0) OnUnlocked(got);
             }
@@ -441,7 +456,7 @@ namespace RobotPretend
                 if (Time.time >= m_HintUntil || ClueJournal.IsOpen || m_Hint == null) return;
                 var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(20 * Screen.height / 1080f), richText = true };
                 st.normal.textColor = new Color(1f, 0.8f, 0.35f);
-                Lang.Label(new Rect(0, Screen.height * 0.22f, Screen.width, 40), GameInput.Localize(m_Hint), st);
+                KeyCap.Label(new Rect(0, Screen.height * 0.22f, Screen.width, 40), m_Hint, st);
             }
         }
     }

@@ -218,9 +218,9 @@ namespace RobotPretend
         public string GetHint(RobotPlayer me)
         {
             if (!Active || me == null || m_VaultOpen.Value || !NearPanel(me.transform.position)) return null;
-            if (!ClueDirector.IsFoundId(indexClueId)) return "금고 패널: 무엇을 재생해야 하는지 몰라요 (먼저 색인 단말기를 조사하세요)";
-            if (m_PlayStart.Value >= 0) return "기록 조각 재생 중... 아무에게도 보이면 안 돼요";
-            return "[F] 기록 조각을 순서대로 재생 (#1 → #2 → #3 → #5, 6초 동안 안 보여야 함)";
+            if (!ClueDirector.IsFoundId(indexClueId)) return "금고 패널 · 색인 단말기를 먼저 조사하세요";
+            if (m_PlayStart.Value >= 0) return "재생 중... 들키면 안 돼요";
+            return "[F] 기록 조각 재생 · 6초 동안 들키지 않기";
         }
 
         public bool TryInteract(RobotPlayer me)

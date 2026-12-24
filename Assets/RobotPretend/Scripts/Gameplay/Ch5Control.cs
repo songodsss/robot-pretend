@@ -194,16 +194,16 @@ namespace RobotPretend
         {
             if (!Active || me == null) return null;
             Vector3 pos = me.transform.position;
-            if (Near(keypad, pos) && !GateOpen) return m_Entering ? "1~4로 암호 입력 중 ([F] 취소)" : "[F] 스캔 게이트 암호 입력";
+            if (Near(keypad, pos) && !GateOpen) return m_Entering ? "[1~4] 암호 입력   [F] 취소" : "[F] 게이트 암호 입력";
             if (Near(console, pos))
             {
                 float wait = (float)(m_FreezeReadyAt.Value - GameClock.Now);
-                return wait > 0 ? $"관제 콘솔 재가동 중 ({Mathf.CeilToInt(wait)}초)" : "[F] 관제 콘솔: 카메라 10초 정지 + 게이트 암호 보기";
+                return wait > 0 ? $"관제 콘솔 재가동 중 ({Mathf.CeilToInt(wait)}초)" : "[F] 카메라 10초 정지 + 게이트 암호 보기";
             }
             if (HoldingCell.AnyoneDetained())
             {
-                if (Near(leverA, pos)) return "[F] 비상 정지 레버 A 당기기 (B와 동시에)";
-                if (Near(leverB, pos)) return "[F] 비상 정지 레버 B 당기기 (A와 동시에)";
+                if (Near(leverA, pos)) return "[F] 레버 A 당기기 · B와 동시에";
+                if (Near(leverB, pos)) return "[F] 레버 B 당기기 · A와 동시에";
             }
             return null;
         }
