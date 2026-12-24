@@ -598,7 +598,7 @@ namespace RobotPretend
             if (tut.UnlockToast != null)
                 Label(new Rect(w / 2 - 400, 50 + promptH, 800, 40), $"<color=#66eeff>{tut.UnlockToast}</color>", 22, TextAnchor.MiddleCenter);
 
-            Label(new Rect(w - 360, H - 40, 340, 30), "[Enter] 튜토리얼 건너뛰기", 16, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.5f));
+            Label(new Rect(w - 360, H - 40, 340, 30), "[Enter] 튜토리얼 건너뛰기", 20, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.8f));
         }
 
         void Bar(Rect r, float t, Color c)

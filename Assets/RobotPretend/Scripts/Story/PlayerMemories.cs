@@ -671,25 +671,28 @@ namespace RobotPretend
                     GUI.color = old;
                 }
                 if (NamingOpen) DrawNaming();
+                float sc = Screen.height / 1080f; // 아래 안내는 세로 1080 기준 좌표로 그린다
+                GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+                float sw = Screen.width / sc;
                 if (m_NearBox && !NamingOpen)
                 {
                     var bs = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     bs.normal.textColor = Color.white;
                     var me2 = RobotPlayer.Local;
-                    KeyCap.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), $"[F] {(me2 != null ? Units[me2.Slot] : "")} 상자 열기", bs);
+                    KeyCap.Label(new Rect(0, 1080f * 0.62f, sw, 30), $"[F] {(me2 != null ? Units[me2.Slot] : "")} 상자 열기", bs);
                 }
                 if (ReelOn)
                 {
                     var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     st.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
                     string t = m_Voted ? "건너뛰기에 동의했어요 · 모두 동의하면 넘어가요" : "[Enter] 건너뛰기 · 모두 동의하면 넘어가요";
-                    KeyCap.Label(new Rect(0, Screen.height * 0.08f, Screen.width, 30), t, st);
+                    KeyCap.Label(new Rect(0, 1080f * 0.08f, sw, 30), t, st);
                 }
                 if (m_NearRadio)
                 {
                     var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, richText = true };
                     style.normal.textColor = Color.white;
-                    KeyCap.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "[F] 무전기로 내 기억 틀기 · 모두가 들어요", style);
+                    KeyCap.Label(new Rect(0, 1080f * 0.62f, sw, 30), "[F] 무전기로 내 기억 틀기 · 모두가 들어요", style);
                 }
             }
         }

@@ -64,6 +64,57 @@ namespace RobotPretend
         public bool HasMicrophone => m_MicClip != null;
         public string MicrophoneName => m_Device;
 
+        // ---- 마이크 고르기 (이 컴퓨터에 저장) ----
+        const string PrefDevice = "mic_device";
+        static string[] s_Devices;
+        static float s_DevicesAt = -99f;
+
+        static string[] Devices
+        {
+            get
+            {
+                if (s_Devices == null || Time.unscaledTime - s_DevicesAt > 2f)
+                {
+                    s_Devices = Microphone.devices ?? new string[0];
+                    s_DevicesAt = Time.unscaledTime;
+                }
+                return s_Devices;
+            }
+        }
+
+        /// <summary>쓸 마이크 이름. 고른 것이 뽑혔거나 고른 적이 없으면 첫 번째, 하나도 없으면 null.</summary>
+        public static string CurrentDevice
+        {
+            get
+            {
+                var all = Devices;
+                if (all.Length == 0) return null;
+                string saved = PlayerPrefs.GetString(PrefDevice, "");
+                return System.Array.IndexOf(all, saved) >= 0 ? saved : all[0];
+            }
+        }
+
+        /// <summary>다음 마이크로 바꾼다. 게임 중이면 바로 그 마이크로 듣는다.</summary>
+        public static void NextDevice()
+        {
+            s_DevicesAt = -99f; // 방금 꽂은 마이크도 나오게
+            var all = Devices;
+            if (all.Length == 0) return;
+            int i = System.Array.IndexOf(all, CurrentDevice);
+            PlayerPrefs.SetString(PrefDevice, all[(i + 1) % all.Length]);
+            PlayerPrefs.Save();
+            var me = RobotPlayer.Local;
+            var voice = me != null ? me.GetComponent<VoiceChat>() : null;
+            if (voice != null && voice.m_Mine) voice.RestartMicrophone();
+        }
+
+        void RestartMicrophone()
+        {
+            if (m_MicClip != null) { Microphone.End(m_Device); m_MicClip = null; }
+            m_Pending.Clear();
+            StartMicrophone();
+        }
+
         void Awake()
         {
             m_Player = GetComponent<RobotPlayer>();
@@ -100,7 +151,7 @@ namespace RobotPretend
                 Debug.Log("[RobotPretend] 마이크가 없어요. 음성채팅 없이 진행합니다 (V 키는 '말하는 척'으로 동작).");
                 return;
             }
-            m_Device = Microphone.devices[0];
+            m_Device = CurrentDevice;
             m_MicClip = Microphone.Start(m_Device, true, 1, Rate);
             m_MicReadPos = 0;
         }

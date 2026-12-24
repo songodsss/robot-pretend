@@ -145,9 +145,9 @@ namespace RobotPretend
             AskRpc(pick.p.PlayerId, q, npcNumber, Random.Range(0, 6), seconds);
         }
 
-        /// <summary>업무 질문을 받을 수 있는 상태인가: 붙잡혔거나 숨었거나 이름을 적는 중이면 묻지도, 못 했다고 벌주지도 않는다.</summary>
+        /// <summary>업무 질문을 받을 수 있는 상태인가: 붙잡혔거나 숨었거나 이름을 적거나 영상을 보는 중이면 묻지도, 못 했다고 벌주지도 않는다.</summary>
         static bool CanBeAsked(RobotPlayer p) => p != null && !p.IsBot && p.Suspicion != null && !p.Suspicion.IsDetained && !p.Suspicion.IsCaptured
-            && !p.Suspicion.IsHidden && !p.IsBrainwashed && !p.Has(RobotPlayer.Flag.InTutorial) && !p.Has2(RobotPlayer.Flag2.Naming);
+            && !p.Suspicion.IsHidden && !p.IsBrainwashed && !p.Has(RobotPlayer.Flag.InTutorial) && !p.IsBusyScreen;
 
         static RobotPlayer FindPlayer(ulong id)
         {

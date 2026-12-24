@@ -327,6 +327,17 @@ namespace RobotPretend
             y += 64;
         }
 
+        /// <summary>마이크 고르기 줄에 쓸 글 (타이틀 설정과 게임 중 메뉴가 같이 쓴다).</summary>
+        public static string MicText
+        {
+            get
+            {
+                string name = VoiceChat.CurrentDevice;
+                if (name == null) return "마이크: 없음";
+                return $"마이크: {(name.Length > 24 ? name.Substring(0, 23) + "…" : name)}";
+            }
+        }
+
         void DrawPageSettings(Rect r)
         {
             TerminalStyle.Text(new Rect(r.x + 24, r.y + 50, r.width - 48, 34), "> 유닛 환경 설정", 22, TerminalStyle.Green);
@@ -334,6 +345,8 @@ namespace RobotPretend
 
             DrawSoundAndMouse(r, ref y);
 
+            if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), MicText, true, "눌러서 바꾸기")) VoiceChat.NextDevice();
+            y += 62;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), "입력 배선 변경", true, "키 바꾸기")) KeyBindMenu.Open();
             y += 62;
             if (TerminalStyle.Item(new Rect(r.x + 16, y, r.width - 32, 52), $"로봇 시야 표시: {(RobotVision.Enabled ? "켜짐" : "꺼짐")}", true, "쓸 수 있는 것에 테두리"))
@@ -346,7 +359,7 @@ namespace RobotPretend
                 CoopBots.Enabled = !CoopBots.Enabled;
             y += 62;
             TerminalStyle.Text(new Rect(r.x + 32, y, r.width - 64, 60), "게임 중   [M] 음악   [H] 조작법", 18, TerminalStyle.Dim, TextAnchor.UpperLeft);
-            y += 60;
+            y += 30;
             if (SaveGame.Exists)
             {
                 string label = m_ConfirmDelete ? "정말 지울까요? 한 번 더 누르면 지워져요" : "기억 소거 (저장 지우기)";

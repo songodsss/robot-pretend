@@ -625,7 +625,9 @@ namespace RobotPretend
             int n = 0;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == null || !p.IsSpawned || (p.Suspicion != null && p.Suspicion.IsDetained)) continue;
+                if (p == null || !p.IsSpawned) continue;
+                // 잡혔거나 끌려가거나 재세뇌된 동료는 충전하러 올 수 없으니 기다리지 않는다
+                if (p.Suspicion != null && (p.Suspicion.IsDetained || p.Suspicion.IsCaptured || p.Suspicion.IsBrainwashed)) continue;
                 if (!ChargingStation.IsNear(p.transform.position) || p.Battery01 < 0.98f) return;
                 n++;
             }

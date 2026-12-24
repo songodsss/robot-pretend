@@ -254,6 +254,9 @@ namespace RobotPretend
                 m_Name = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.UpperCenter, richText = true };
                 m_Need = new GUIStyle(m_Name) { fontSize = 15 };
             }
+            float ui = Screen.height / 1080f;
+            m_Name.fontSize = Mathf.RoundToInt(17 * ui);
+            m_Need.fontSize = Mathf.RoundToInt(15 * ui);
             foreach (var m in m_Shown)
             {
                 if (!ScreenRect(cam, m, out Rect r)) continue;
@@ -264,10 +267,10 @@ namespace RobotPretend
                 else { Dashed(r, c); Lock(new Vector2(r.xMax - 2f, r.y + 2f), c); }
                 if (!near) continue;
                 string txt = m.usable ? $"<color=#7ffff0>{m.name}</color>" : $"<color=#a8a8b0>{m.name}</color>";
-                GUI.color = Color.black; Lang.Label(new Rect(r.center.x - 120 + 1, r.yMax + 3 + 1, 240, 22), Strip(txt), m_Name);
-                GUI.color = Color.white; Lang.Label(new Rect(r.center.x - 120, r.yMax + 3, 240, 22), txt, m_Name);
+                GUI.color = Color.black; Lang.Label(new Rect(r.center.x - 120 * ui + 1, r.yMax + 3 + 1, 240 * ui, 22 * ui), Strip(txt), m_Name);
+                GUI.color = Color.white; Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3, 240 * ui, 22 * ui), txt, m_Name);
                 if (!string.IsNullOrEmpty(m.need))
-                    Lang.Label(new Rect(r.center.x - 120, r.yMax + 21, 240, 20), m.usable ? $"<color=#ffd36b>{m.need}</color>" : $"<color=#ffb050>{m.need}</color>", m_Need);
+                    Lang.Label(new Rect(r.center.x - 120 * ui, r.yMax + 3 + 18 * ui, 240 * ui, 20 * ui), m.usable ? $"<color=#ffd36b>{m.need}</color>" : $"<color=#ffb050>{m.need}</color>", m_Need);
             }
             GUI.color = Color.white;
         }

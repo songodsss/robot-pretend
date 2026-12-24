@@ -217,9 +217,11 @@ namespace RobotPretend
         readonly NetworkVariable<byte> m_Flags = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         /// <summary>행동 표시 두 번째 묶음 (Flag가 꽉 차서).</summary>
-        public enum Flag2 : byte { None = 0, Sliding = 1, Pressing = 2, Naming = 4 }
+        public enum Flag2 : byte { None = 0, Sliding = 1, Pressing = 2, Naming = 4, Watching = 8 }
         readonly NetworkVariable<byte> m_Flags2 = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        /// <summary>이름을 적거나 영상을 보느라 움직일 수 없는가. 그동안은 감시하지도 붙잡지도 않는다.</summary>
+        public bool IsBusyScreen => Has2(Flag2.Naming) || Has2(Flag2.Watching);
         public bool Has2(Flag2 f) => ((Flag2)m_Flags2.Value & f) != 0;
 
         [Header("슬라이딩 (달리다가 대시)")]
@@ -604,6 +606,7 @@ namespace RobotPretend
             if ((byte)flags != m_Flags.Value) m_Flags.Value = (byte)flags;
             Flag2 flags2 = Flag2.None;
             if (!bot && PlayerMemories.Runner.NamingOpen) flags2 |= Flag2.Naming;
+            if (!bot && CutscenePlayer.Playing) flags2 |= Flag2.Watching;
             if (sliding || m_Controller.height < m_StandHeight - 0.05f) flags2 |= Flag2.Sliding;
             if (Time.time < m_PressUntil) flags2 |= Flag2.Pressing;
             if ((byte)flags2 != m_Flags2.Value) m_Flags2.Value = (byte)flags2;

@@ -215,10 +215,13 @@ namespace RobotPretend
                 float end = cookieAt + CookieLead + Cookie.Length * CookieLine + 2f;
                 if (t > end) { m_CookieStart = -1f; return; }
                 GUI.depth = -1000;
+                float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
+                GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+                float sw = Screen.width / sc;
                 float a = Mathf.Clamp01(Mathf.Min(t / 0.8f, (end - t) / 1.2f));
                 var old = GUI.color;
                 GUI.color = new Color(0, 0, 0, a);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, 0, sw, 1080f), Texture2D.whiteTexture);
                 GUI.color = old;
                 string[] lines = t < cookieAt ? Wake : Cookie;
                 float lt = t < cookieAt ? t - CookieLead : t - cookieAt - CookieLead;
@@ -229,7 +232,7 @@ namespace RobotPretend
                 string line = Lang.T(lines[i]);
                 int dot = line.IndexOf(" · ");
                 if (dot > 0 && !line.StartsWith("(")) line = $"<color=#9fe8ff>{line.Substring(0, dot)}</color>\n{line.Substring(dot + 3)}";
-                Lang.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.4f, Screen.width * 0.7f, 140), line, style);
+                Lang.Label(new Rect(sw * 0.15f, 1080f * 0.4f, sw * 0.7f, 140), line, style);
             }
         }
     }

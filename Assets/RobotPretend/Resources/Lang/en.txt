@@ -1717,3 +1717,6 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 경비가 다른 곳으로 불려 갔어요	The guard was called away
 동료가 재세뇌됐어요!\n녹음기부터 충전기에서 충전하세요	A teammate was reconditioned!\nRecharge your recorder at a charger first
 저장됐어요 · 동료가 영상을 다 보면 이어서 갑니다...	Saved · Moving on once everyone has finished the video...
+마이크: 없음	Microphone: none
+마이크: {0}	Microphone: {0}
+눌러서 바꾸기	press to switch

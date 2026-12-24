@@ -174,8 +174,10 @@ namespace RobotPretend
 
         void OnGUI()
         {
+            float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true };
-            float w = Screen.width, h = Screen.height;
+            float w = Screen.width / sc, h = 1080f;
             if (Raiding)
             {
                 float t = Elapsed;
@@ -191,7 +193,7 @@ namespace RobotPretend
                 {
                     var s2 = new GUIStyle(style) { fontSize = 20 };
                     string doorLine = m_GuardIn ? "" : DoorHeld ? $"\n<color=#9fe8ff>서쪽 통로 문을 막는 중 · {Mathf.CeilToInt(blockSeconds - m_Blocked)}초</color>" : "\n<size=17><color=#aaaaaa>서쪽 통로 문 앞에 서 있으면 경비를 잠시 막을 수 있어요</color></size>";
-                    Lang.Label(new Rect(0, GameHud.TopFree / 1080f * h + 6f, w, 70), "<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>" + doorLine, s2);
+                    Lang.Label(new Rect(0, GameHud.TopFree + 6f, w, 70), "<color=#ffd36b>깨움 장치를 들고 동쪽 벽 배관 뒤 숨은 구멍으로</color>" + doorLine, s2);
                 }
             }
             else if (Time.time - m_Ch9At < 7f)
