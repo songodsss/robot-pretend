@@ -472,6 +472,8 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 [F] {0} 출발	[F] Start {0}
 출발은 방장만 할 수 있어요.	Only the host can start.
 기지 단말기 :: 챕터 선택	HIDEOUT TERMINAL :: CHAPTER SELECT
+기지 단말기	Hideout Terminal
+챕터 {0}	Chapter {0}
 {0} 챕터 {1}	{0} Chapter {1}
 ■ 챕터 {0} · 잠김	■ Chapter {0} · locked
 {0} 2막 시험장 (에디터)	{0} Act 2 Test Bay (editor)

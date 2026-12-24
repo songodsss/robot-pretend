@@ -192,6 +192,17 @@ namespace RobotPretend
         public string ChapterTitle => Chapter == TestChapter ? testTitle : Chapter == 10 ? chapter10Title : Chapter == 9 ? chapter9Title : Chapter == 8 ? chapter8Title : Chapter == 7 ? chapter7Title : Chapter == 6 ? chapter6Title : Chapter == 5 ? chapter5Title : Chapter == 4 ? chapter4Title : Chapter == 3 ? chapter3Title : Chapter == 2 ? chapter2Title : chapterTitle;
         /// <summary>이 챕터에서 모아야 하는 부품 수 (씬에 놓인 이 챕터 부품 수).</summary>
         public int RequiredParts { get { if (Chapter == Ch10Control.Chapter) return 0; int n = Part.CountFor(Chapter); return n > 0 ? n : requiredParts; } }
+        /// <summary>방장이 기지에서 출발하면 시작할 챕터: 신규 배정은 1, 아니면 저장된 진행 지점. 이어받은 방은 그 방이 하던 챕터.</summary>
+        public static int NextChapter
+        {
+            get
+            {
+                if (HostMigration.TookOver && Current > 1 && Current <= ChapterCount) return Current;
+                if (SaveGame.NewGameRequested || !SaveGame.Exists) return 1;
+                return Mathf.Clamp(SaveGame.Load().chapter, 1, ChapterCount);
+            }
+        }
+
         /// <summary>호스트 저장 기준으로 열린 챕터 수.</summary>
         public static int UnlockedChapters
         {
@@ -783,7 +794,7 @@ namespace RobotPretend
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
             bool test = chapter == TestChapter && Application.isEditor;
-            if (!test && (chapter < 1 || chapter > UnlockedChapters) || CurrentState != State.Lobby) return; // 열린 챕터만
+            if (!test && (chapter < 1 || chapter > UnlockedChapters) && chapter != NextChapter || CurrentState != State.Lobby) return; // 열린 챕터만
             if (m_PendingStart > 0) return; // 오프닝 컷신 재생 중
 
             // 새 게임으로 챕터 1에 처음 들어갈 때: 오프닝 컷신을 모두 같이 보고 출발한다
