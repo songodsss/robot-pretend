@@ -985,7 +985,7 @@ namespace RobotPretend.EditorTools
             memo.place = "조립홀 · 1번 라인 작업대 아래";
             memo.lines = new[] {
                 "(작업대 밑에 손톱으로 새긴 글씨)",
-                "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌.\"",
+                "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌. 목요일엔 먼저 퇴근하심.\"",
                 "(그 아래 더 작은 글씨. '밤에 무전 옴. 밥 먹었냐고.')",
             };
             Box("Memo", asm.FromCorner(12f, 3.1f, 0.02f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
@@ -1173,7 +1173,7 @@ namespace RobotPretend.EditorTools
                 "내 책상은 늘 깨끗했어. 이렇게 어질러진 데는 질색이야.",
                 "처음엔 기록을 한곳에 모아 뒀어. 하나가 걸리니까 오르도가 전부 지우더라.",
                 "그래서 다시 만들었어. 이번엔 하나씩, 따로.",
-                "이번 건 줄넘기 노래. 꼬마야, 꼬마야, 뒤를 돌아라. ...여기까지. 넣으면 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.",
+                "이번 암호는 줄넘기 노래야. 꼬마야, 꼬마야, 뒤를 돌아라. ...거기까지만. 무릎이 풀리면 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.",
                 "아, 정비 로봇 자리가 하나 비어. 곧 누가 올 거야. 만나면 그냥 비켜 줘.",
             };
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, true);
@@ -1184,8 +1184,8 @@ namespace RobotPretend.EditorTools
             label.place = "부품 보관실 · 가운데 선반";
             label.lines = new[]
             {
-                "(상자 라벨) \"U-07 개조 전 소지품 · 폐기 예정\"",
-                "(사원증 반쪽. 이름은 긁혀 있고 사진만 남았다. 웃고 있다.)",
+                "(상자 라벨) \"U-07, U-11, U-15, U-19. 개조 전 소지품 · 폐기 예정\"",
+                "(반쪽짜리 신분증이 네 장. 이름은 긁혀 있고 사진만 남았다. 하나가 낯익다.)",
             };
             Box("LabelBox", st.FromCorner(11.7f, 8f, 1.05f), new Vector3(0.6f, 0.4f, 0.4f), "OffWhite", label.transform, false);
 
@@ -1356,7 +1356,7 @@ namespace RobotPretend.EditorTools
                 "나 높은 데 못 올라가. 의자 위에도 잘 안 서.",
                 "근데 오르도는 내가 숨길 만한 데를 매번 먼저 뒤져. 나보다 빨라.",
                 "그래서 나라면 절대 안 갈 데만 골랐어. 여기 올라오는 데 사십 분 걸렸어.",
-                "(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 음을 그대로 넣어. 그럼 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.",
+                "(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 음만 틀리지 않으면 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.",
                 "다 됐으면 지하로 내려가. 거긴 따뜻해.",
             };
             WorldVoiceRecorder(logGo.transform, logGo.transform.position, true);
@@ -1639,7 +1639,7 @@ namespace RobotPretend.EditorTools
                 {
                     "(톡, 톡, 톡)",
                     "여기 두고 내려가는데 다리가 풀렸어. 한참 앉아 있었어.",
-                    "착지할 때 쿵 소리 나지? 꼭꼭 숨어라, 머리카락 보일라. ...그거 넣으면 조용해져. 배터리도 덜 먹고.",
+                    "숨어 있으면 관절이 삐걱거리지? 그럴 땐 숨바꼭질을 떠올려. 꼭꼭 숨어라, 머리카락 보일라. ...이것도 암호야. 이러면 오래 숨어 있어도 안 들켜. 뛰어내릴 때도 조용하고.",
                 };
                 Recorder(log4c.transform, L);
             }
@@ -1698,7 +1698,7 @@ namespace RobotPretend.EditorTools
             forkHum.requireStill = true;
             forkHum.stillSeconds = 1.5f;
             forkHum.sound = ClueTrigger.Sound.Murmur;
-            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(…어디서 들었더라. U-01이 흥얼거리던 그 노래와 비슷하다.)" };
+            forkHum.lines = new[] { "(지게차 로봇이 흥얼거린다.)", "(U-01이 흥얼거리던 그 노래다. 운전석에 U-01의 점검표가 꽂혀 있다. 이번 달에만 아홉 번 다녀갔다.)" };
 
             var railU01 = Clue("ch4_h_u01", "드론 레일을 고치는 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
             railU01.transform.SetParent(u01.transform, true);
@@ -1863,6 +1863,7 @@ namespace RobotPretend.EditorTools
             ordoLog.lines = new[]
             {
                 "(화면에 같은 줄이 끝없이 쌓여 있다.)",
+                "\"한서진 호출: 412회. 응답: 없음.\"",
                 "\"U-01 정비 요청. 고장 부위: 없음.\"",
                 "(고장도 없는데 왜 부를까.)",
             };
@@ -2290,7 +2291,7 @@ namespace RobotPretend.EditorTools
             var door = Clue("ch7_a_door", "봉인된 연구실", true, ClueTrigger.Mode.Proximity, lab.FromCorner(5.5f, 11f, 1f), 2f);
             door.chapter = ch;
             door.place = "연구실 · 입구";
-            door.lines = new[] { "(문이 열리자 차가운 공기가 쏟아진다. 몇 년 동안 아무도 안 들어온 것 같다.)", "(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)" };
+            door.lines = new[] { "(문이 열리자 차가운 공기가 쏟아진다. 몇 달 동안 아무도 안 들어온 것 같다.)", "(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)" };
             var notes = Clue("ch7_b_notes", "연구 노트", true, ClueTrigger.Mode.Interact, lab.FromCorner(5.8f, 1.2f, 1.1f), 1.8f);
             notes.chapter = ch;
             notes.place = "연구실 · 한서진의 책상";
@@ -2433,6 +2434,7 @@ namespace RobotPretend.EditorTools
                     "(긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)",
                     "(캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)",
                     "(번호 옆 불빛이 천천히 깜빡인다. 숨 쉬는 속도다. ...내가 자고 있다.)",
+                    "(그 뒤로 사람들이 의자에 앉아 차례를 기다린다. 아직 번호가 없다.)",
                 };
             }
             var ordoRed = new Color(1f, 0.2f, 0.15f);
@@ -2567,7 +2569,7 @@ namespace RobotPretend.EditorTools
                 var myform = Clue("ch8_h_myform", "신청서 네 장", false, ClueTrigger.Mode.Interact, ab1.FromCorner(19.6f, 9f, 1.0f), 1.5f);
                 myform.chapter = ch;
                 myform.place = "자원자 기록 보관소 · 동쪽 서고";
-                myform.lines = new[] { "(신청서 네 장. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)", "U-07 · 지원 이유: 더 이상 지치고 싶지 않아서.", "U-11 · 지원 이유: 동생 옆자리로 배정해 주십시오.", "U-15 · 지원 이유: 이름표 걷는 일을 그만하고 싶어서.", "U-19 · 지원 이유: 엄마가 걱정하지 않게." };
+                myform.lines = new[] { "(신청서 네 장. 신분증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)", "U-07 · 지원 이유: 더 이상 지치고 싶지 않아서.", "U-11 · 지원 이유: 동생 옆자리로 배정해 주십시오.", "U-15 · 지원 이유: 이름표 걷는 일을 그만하고 싶어서.", "U-19 · 지원 이유: 엄마가 걱정하지 않게.", "(날짜가 전부 붙잡힌 다음 날이다.)", "(네 장 모두 마지막 줄이 똑같다. \"저는 스스로 원해서 지원합니다.\")", "(맨 뒤에 한 장이 더 있다. 이름 칸이 비어 있고, 오르도의 도장이 찍혀 있다. \"신원 불명. 정비 로봇으로 배치.\")" };
 
                 var panel = Clue("ch8_g_log8b", "서고 뒤 기록 8-B", false, ClueTrigger.Mode.Interact, ab1.FromCorner(21.2f, 9f, 1.0f), 1.5f);
                 panel.chapter = ch;

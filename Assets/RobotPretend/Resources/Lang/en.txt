@@ -165,12 +165,10 @@ Steam 친구 초대	Invite Steam friends
 방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다.	The top of the broadcast tower. The last piece of the voice fell into place.
 (톡, 톡, 톡) ...다들, 이제 퇴근합시다.	(Knock, knock, knock) ...Everyone, let's clock out.
 오르도의 눈이, 처음으로 감겼다.	ORDO's eyes closed for the first time.
-그리고 U-01이 고개를 들었다.	And U-01 raised its head.
 ...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Jiwoo.
 (공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)	(The factory doors open. The robot that only ever stared at the ceiling walks outside and looks up at the real sky.)
 김도윤	Kim Doyun
 ...왔어? 차 시동 안 껐지.	...You came? You left the car running, didn't you.
-(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 아침이다.)	(The latch opens. No one is standing outside. It is morning.)
 [F] 중계기 다시 켜기	[F] Restart the relay
 중계기 정상	Relay online
 이름은 필요 없습니다. 번호로 충분합니다.	Names are not necessary. Numbers are sufficient.
@@ -189,7 +187,6 @@ Steam 친구 초대	Invite Steam friends
 축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.	Congratulations. You will hurt again now. You will age, and tire, and regret. ...When you do, come and find me. I do not clock out.
 (멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)	(The stopped clock in the broadcast room turns to 18:00. For the first time, U-01 sings its humming tune all the way to the end.)
 방송탑	Broadcast Tower
-열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.	Key Voice transmission complete. ...Someone is standing outside the control booth.
 [F] 내 이름 말하기	[F] Say my name
 방송 멈춤 · 중계기를 다시 켜세요	Broadcast halted · restart the relay
 열쇠 목소리 방송 중	Broadcasting the Key Voice
@@ -568,8 +565,6 @@ UNIT {0} :: 작업 프로토콜 실행 중	UNIT {0} :: RUNNING WORK PROTOCOL
 네가 누군지 난 몰라. 여기 오기 전엔 사람이었다는 것만 알아.	I don't know who you are. I only know you were a person before you came here.
 그 몸엔 제한이 걸려 있어. 푸는 암호는 녹음에 하나씩 나눠서 숨겼고.	That body has limits on it. I split up the codes that release them, and hid one in each recording.
 설명할 시간이 없어. 오래 녹음하면 들켜.	There's no time to explain. If I record too long, I'll get caught.
-다리부터 풀게. 암호 부를 테니까 외워. 넣는 건 네가 해야 돼. 일, 팔, 공, 공.	Legs first. I'll read the code, so memorize it. You have to enter it yourself. One, eight, zero, zero.
-무슨 숫자인지는 나중에 말할게. 지금은 뛰어. 안 보이는 데서만.	I'll tell you what the number means later. For now, run. Only where they can't see.
 1층 조립홀	1F Assembly Hall
 3층 부품 보관실	3F Parts Storage
 2층 감독관 캣워크	2F Overseer Catwalk
@@ -822,8 +817,6 @@ U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. You
 높이 뛰기	High Jump
 다리 · 추진 실린더	Legs · Thrust Cylinders
 슈퍼점프	Super Jump
-발바닥 · 완충 패드	Soles · Shock Pads
-조용한 착지	Quiet Landing
 등 · 분사구	Back · Thruster
 대시	Dash
 머리 · 안테나	Head · Antenna
@@ -846,7 +839,6 @@ Esc: 방식 다시 고르기	Esc: pick another type
 Esc: 그만두기	Esc: quit
 A/D 쪽 넘기기  ·  W/S 부위 고르기  ·  F 암호 넣기  ·  R 녹음 다시 듣기  ·  J 닫기	A/D turn page  ·  W/S pick part  ·  F enter code  ·  R replay recording  ·  J close
 ·  몸은 각자 풀어요. 동료에게 암호를 알려 주세요	·  Everyone unlocks their own body. Share the codes with your teammates
-슈퍼점프 착지 소리가 작아지고 배터리를 덜 써요.	Super Jump landings are quieter and use less battery.
 {0} · 어떤 방식으로 넣을까요?	{0} · How do you want to enter it?
 [1] 숫자     [2] 글자     [3] 음     [4] 박자	[1] Numbers     [2] Words     [3] Notes     [4] Rhythm
 녹음에서 들은 암호가 어떤 것이었는지 떠올려서 고르세요	Think back to what kind of code you heard in the recording
@@ -1067,7 +1059,6 @@ AI 동료	AI teammates
 작업대 밑 메모	Note Under the Workbench
 조립홀 · 1번 라인 작업대 아래	Assembly Hall · under a Line 1 workbench
 (작업대 밑에 손톱으로 새긴 글씨)	(Words scratched under the workbench with a fingernail)
-"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌."	"Tighten, loosen, tighten. Q, E, Q. Miss the beat and the camera looks. The woman at seat 3 taught me."
 (그 아래 더 작은 글씨. '밤에 무전 옴. 밥 먹었냐고.')	(Smaller writing below. 'Radio call at night. Asked if I'd eaten.')
 옆 로봇의 중얼거림	The Next Robot's Mumbling
 옆 작업 로봇	Worker robot beside you
@@ -1105,12 +1096,9 @@ AI 동료	AI teammates
 내 책상은 늘 깨끗했어. 이렇게 어질러진 데는 질색이야.	My desk was always clean. I can't stand messy places like this.
 처음엔 기록을 한곳에 모아 뒀어. 하나가 걸리니까 오르도가 전부 지우더라.	At first I kept all the logs in one place. One got found, and ORDO erased them all.
 그래서 다시 만들었어. 이번엔 하나씩, 따로.	So I made them again. One at a time this time, all apart.
-이번 건 줄넘기 노래. 꼬마야, 꼬마야, 뒤를 돌아라. ...여기까지. 넣으면 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.	This one's a jump rope song. Teddy bear, teddy bear, turn around. ...That's all of it. Enter it and you can jump high. When the paint mist comes out downstairs, the cameras can't see.
 아, 정비 로봇 자리가 하나 비어. 곧 누가 올 거야. 만나면 그냥 비켜 줘.	Oh, and there's an opening for a maintenance robot. Someone will fill it soon. If you run into them, just step aside.
 선반의 폐기 라벨	Disposal Label on the Shelf
 부품 보관실 · 가운데 선반	Parts Storage · middle shelf
-(상자 라벨) "U-07 개조 전 소지품 · 폐기 예정"	(Box label) "U-07 belongings before conversion · to be discarded"
-(사원증 반쪽. 이름은 긁혀 있고 사진만 남았다. 웃고 있다.)	(Half an ID card. The name is scratched off, only the photo is left. A smiling face.)
 도장 부스 벽의 손자국	Handprint on the Paint Booth Wall
 도장 부스 · 동쪽 벽	Paint Booth · east wall
 (도장 밑에 사람 손자국. 위에 세 번이나 덧칠했는데도 비친다.)	(A human handprint under the paint. It shows through even after three coats.)
@@ -1134,7 +1122,6 @@ AI 동료	AI teammates
 나 높은 데 못 올라가. 의자 위에도 잘 안 서.	I can't do heights. I barely even stand on chairs.
 근데 오르도는 내가 숨길 만한 데를 매번 먼저 뒤져. 나보다 빨라.	But ORDO always searches the places I'd hide things first. It's faster than me.
 그래서 나라면 절대 안 갈 데만 골랐어. 여기 올라오는 데 사십 분 걸렸어.	So I only picked places I would never go. Getting up here took me forty minutes.
-(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 음을 그대로 넣어. 그럼 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.	(A short hum) ...That's the code. I used to sing it at bedtime. Don't ask who for. Enter the notes just as they are. Then you can jump to the ceiling. The overseer and the cameras never look up.
 다 됐으면 지하로 내려가. 거긴 따뜻해.	When you're done, go down to the basement. It's warm there.
 비상 통로 해제 장치 조립대	Emergency Passage Release Assembly Bench
 배관 통로 · 잠김	Pipe Passage · Locked
@@ -1179,7 +1166,6 @@ U-01의 콧노래	U-01's Humming
 크레인 통로 · 크레인 다리 위	Crane walkway · on the crane bridge
 음성 기록 듣기	Listen to the voice log
 여기 두고 내려가는데 다리가 풀렸어. 한참 앉아 있었어.	I left this here, and on the way down my legs gave out. I sat there for a long time.
-착지할 때 쿵 소리 나지? 꼭꼭 숨어라, 머리카락 보일라. ...그거 넣으면 조용해져. 배터리도 덜 먹고.	You know that thud when you land? Ready or not, here I come. ...Enter that and it goes quiet. Uses less battery too.
 납품 인수증	Delivery Receipts
 물류 창고 · 남쪽 벽 서류함	Warehouse · document box on the south wall
 (인수증 아홉 장. 기사 이름은 다 다른데, 비고란의 글씨는 똑같다. "수고 많으십니다.")	(Nine receipts. The drivers' names are all different, but the handwriting in the notes is the same. "Thank you for your hard work.")
@@ -1206,7 +1192,6 @@ U-01의 콧노래	U-01's Humming
 지게차 로봇의 콧노래	The Forklift Robot's Humming
 물류 창고 · 지게차 길	Warehouse · forklift lane
 (지게차 로봇이 흥얼거린다.)	(The forklift robot is humming.)
-(…어디서 들었더라. U-01이 흥얼거리던 그 노래와 비슷하다.)	(...Where have I heard that? It sounds like the tune U-01 was humming.)
 드론 레일을 고치는 U-01	U-01 Fixing the Drone Rail
 물류 창고 · 북쪽 레일 아래	Warehouse · under the north rail
 (정비 로봇 U-01이 드론 레일을 고치고 있다.)	(U-01, the maintenance robot, is fixing the drone rail.)
@@ -1325,7 +1310,6 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 전원 {0}	Power {0}
 봉인된 연구실	The Sealed Lab
 연구실 · 입구	Lab · entrance
-(문이 열리자 차가운 공기가 쏟아진다. 몇 년 동안 아무도 안 들어온 것 같다.)	(The door opens and cold air pours out. It feels like no one has been here for years.)
 (벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)	(The wall monitor flickers with no power. The cables are unplugged.)
 연구 노트	Research Notes
 연구실 · 한서진의 책상	Lab · Han Seojin's desk
@@ -1385,7 +1369,6 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 (업그레이드: 과열 견디기 · 열기로 배터리가 덜 닳는다)	(Upgrade: Heat Resistance · heat drains your battery less)
 신청서 네 장	Four Applications
 자원자 기록 보관소 · 동쪽 서고	Volunteer Records · east stacks
-(신청서 네 장. 사원증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)	(Four applications. The other halves of the ID cards are attached. The names are smudged.)
 U-07 · 지원 이유: 더 이상 지치고 싶지 않아서.	U-07 · Reason for applying: I don't want to be tired anymore.
 U-11 · 지원 이유: 동생 옆자리로 배정해 주십시오.	U-11 · Reason for applying: please assign me next to my little brother.
 U-15 · 지원 이유: 이름표 걷는 일을 그만하고 싶어서.	U-15 · Reason for applying: I want to stop collecting name tags.
@@ -1648,7 +1631,6 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 [Shift] + [Space] 슈퍼점프 해제 · 카메라 조심	[Shift] + [Space] Super Jump unlocked · mind the cameras
 [G] 통신 방해 해제 · 카메라 조심	[G] Comms Jam unlocked · mind the cameras
 [X] 스캔 위장 해제	[X] Scan Disguise unlocked
-조용한 착지 해제	Quiet Landing unlocked
 새 암호를 들었어요 · [J] 몸 → {0}	You heard a new code · [J] Body → {0}
 [↑] [↓] 층   [Tab] 닫기	[↑] [↓] Floor   [Tab] Close
 재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.	You were reconditioned. Every sound is muffled.\nWait for a teammate to wake you.
@@ -1806,3 +1788,34 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 재세뇌까지 {0}\n그 전에 동료가 제어판에서 구할 수 있어요	Reconditioning in {0}\nA teammate can free you at the control panel before then
 동료가 갇혔어요! 재세뇌까지 {0} · 제어판 [F]	Teammate caged! Reconditioning in {0} · control panel [F]
 동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요	Your teammate is being reconditioned\nThey'll be back among the robots in the morning
+
+# 12월 25일에 고친 대사의 영어
+다리부터 풀자. 잘 들어. 암호는 일, 팔, 공, 공.	Let's free your legs first. Listen closely. The code is one, eight, zero, zero.
+무슨 숫자인지는 나중에 말할게. 뛰는 건 안 보이는 데서만 해.	I'll tell you what the number means later. Only run where they can't see.
+이번 암호는 줄넘기 노래야. 꼬마야, 꼬마야, 뒤를 돌아라. ...거기까지만. 무릎이 풀리면 높이 뛸 수 있어. 아래층 도장 안개가 나올 땐 카메라가 못 봐.	This code is a jump rope song. Teddy bear, teddy bear, turn around. ...Just that much. Once your knees are free, you can jump high. When the paint mist comes out downstairs, the cameras can't see.
+(짧은 콧노래) ...이게 암호야. 재울 때 부르던 노래야. 누굴 재웠는지는 묻지 마. 음만 틀리지 않으면 천장까지 뛸 수 있어. 감독관도 카메라도 위는 안 봐.	(A short hum) ...That's the code. I used to sing it at bedtime. Don't ask who for. Get every note right and you can jump to the ceiling. The overseer and the cameras never look up.
+숨어 있으면 관절이 삐걱거리지? 그럴 땐 숨바꼭질을 떠올려. 꼭꼭 숨어라, 머리카락 보일라. ...이것도 암호야. 이러면 오래 숨어 있어도 안 들켜. 뛰어내릴 때도 조용하고.	Your joints creak when you hide, don't they? Think of hide-and-seek. Ready or not, here I come. ...That's a code too. Now you can hide for a long time and not get caught. Your landings are quiet too.
+숨죽이기	Hold Still
+숨죽이기 해제	Hold Still unlocked
+관절 · 완충 패드	Joints · Shock Pads
+숨은 곳에서 두 배 오래 버텨요. 착지 소리와 배터리도 줄어요.	You can stay hidden twice as long. Landings are quieter and use less battery.
+"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌. 목요일엔 먼저 퇴근하심."	"Tighten, loosen, tighten. Q, E, Q. Miss the beat and the camera looks. The woman at seat 3 taught me. She clocks out early on Thursdays."
+(상자 라벨) "U-07, U-11, U-15, U-19. 개조 전 소지품 · 폐기 예정"	(Box label) "U-07, U-11, U-15, U-19. Belongings before conversion · to be discarded"
+(반쪽짜리 신분증이 네 장. 이름은 긁혀 있고 사진만 남았다. 하나가 낯익다.)	(Four ID cards, each cut in half. The names are scratched off. Only the photos are left. One looks familiar.)
+(U-01이 흥얼거리던 그 노래다. 운전석에 U-01의 점검표가 꽂혀 있다. 이번 달에만 아홉 번 다녀갔다.)	(It's the tune U-01 was humming. U-01's checklist is tucked by the driver's seat. Nine visits this month alone.)
+"한서진 호출: 412회. 응답: 없음."	"Calls to Morgan Hale: 412. Answered: none."
+(문이 열리자 차가운 공기가 쏟아진다. 몇 달 동안 아무도 안 들어온 것 같다.)	(The door opens and cold air pours out. It feels like no one has been here for months.)
+(신청서 네 장. 신분증 나머지 반쪽이 붙어 있다. 이름은 번져 있다.)	(Four applications. The other halves of the ID cards are attached. The names are smudged.)
+(날짜가 전부 붙잡힌 다음 날이다.)	(Every one is dated the day after we were caught.)
+(네 장 모두 마지막 줄이 똑같다. "저는 스스로 원해서 지원합니다.")	(All four end with the same line. "I am applying of my own free will.")
+(맨 뒤에 한 장이 더 있다. 이름 칸이 비어 있고, 오르도의 도장이 찍혀 있다. "신원 불명. 정비 로봇으로 배치.")	(There is one more at the back. The name is blank, and it has ORDO's stamp. "Identity unknown. Assigned as maintenance robot.")
+(그 뒤로 사람들이 의자에 앉아 차례를 기다린다. 아직 번호가 없다.)	(Behind them, people sit in chairs, waiting their turn. They don't have numbers yet.)
+(박자를 치던 로봇이 손을 멈춘다. 조이고, 풀고, 조이고. {0}에게 가르쳐 주던 박자다.)	(The robot tapping a beat stops its hand. Tighten, loosen, tighten. It's the beat it once taught {0}.)
+이름 전송 완료. 마지막 한마디가 남았습니다. ...제어실 문 앞에 누군가 서 있습니다.	Names sent. One last line remains. ...Someone is standing at the control room door.
+(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 빨간 불빛도 없다. 해가 지고 있다.)	(The latch opens. No one is standing outside. No red lights, either. The sun is going down.)
+그리고 U-01이, 잊고 있던 이름을 떠올렸다.	And U-01 remembered a forgotten name.
+(마지막 한마디가 공장 끝까지 퍼진다. 하늘을 보던 로봇부터, 하나씩 조용히 멈춘다.)	(The last words reach every corner of the factory. Starting with the robot that watched the sky, they quietly stop, one by one.)
+(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. They are all staring at their own hands.)
+(수용소 문도 열려 있다. 번호를 받기 전이던 사람들이 캡슐 쪽으로 달려온다.)	(The prison doors are open too. The people who had not been given numbers yet come running to the capsules.)
+한서진 · ...병원까지 뛰면, 얼마나 걸려?	Morgan Hale · ...If I run, how long to the hospital?
+...병원까지 뛰면, 얼마나 걸려?	...If I run, how long to the hospital?
