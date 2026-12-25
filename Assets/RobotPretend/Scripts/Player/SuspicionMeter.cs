@@ -413,7 +413,8 @@ namespace RobotPretend
                 var hs = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, richText = true };
                 float left = hideFreeSeconds - (float)(Time.time - m_HiddenLocalSince);
                 KeyCap.Label(new Rect(0, h * 0.7f, w, 60), "[F] 나가기   [K] 두드리기 · 경비도 들어요" +
-                    (left < 0f ? "\n<color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>" : $"\n<size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
+                    (ChapterDirector.Fugitive ? "\n<size=15><color=#aaaaaa>숨어 있으면 추적이 빨리 내려가요</color></size>"
+                    : left < 0f ? "\n<color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>" : $"\n<size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
             }
             float black = 0f;
             string line = null;
@@ -462,6 +463,14 @@ namespace RobotPretend
                 // 숨는 칸 안: 보이지 않고, 펌웨어 업데이트 때 멈추지 않아도 된다. 너무 오래 있으면 의심이 천천히 오른다.
                 SetSeen(false);
                 if (ChapterDirector.Fugitive) { if (m_Record.Value > 0f) m_Record.Value = 0f; Add(-trackDecayPerSecond * 2f * Time.deltaTime); if (m_Reason.Value != 0) m_Reason.Value = 0; return; } // 쫓기는 몸: 숨으면 추적이 빨리 끊긴다
+                // 점호에는 오르도가 인원을 센다: 숨어 있어도 줄에 없으면 의심이 오른다
+                var dir = ChapterDirector.Instance;
+                if (dir != null && dir.IsPlaying && MissesRollCall(dir))
+                {
+                    Add(missingRollCallPerSecond * Time.deltaTime);
+                    if (m_Reason.Value != (byte)Reason.RollCall) m_Reason.Value = (byte)Reason.RollCall;
+                    return;
+                }
                 float over = Time.time - m_HiddenSince - hideFreeSeconds;
                 if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
                 else { if (m_Reason.Value != 0) m_Reason.Value = 0; if (m_Value.Value > m_Record.Value) Add(-decayPerSecondUnseen * Time.deltaTime); } // 보이지 않는 곳처럼 천천히 내려간다
@@ -565,10 +574,7 @@ namespace RobotPretend
             }
 
             // 점호: 통로에 한 줄로 서 있어야 한다 (오르도가 인원을 센다)
-            if (!fugitive && block == WorkSchedule.Block.RollCall && director.CycleElapsed > 8f * 60f + 8f)
-            {
-                if (RollCallZone.AnyActive && !RollCallZone.AnyContains(transform.position)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
-            }
+            if (director != null && MissesRollCall(director)) { rate += missingRollCallPerSecond; Consider(Reason.RollCall, missingRollCallPerSecond * 10f); }
 
             // 펌웨어 업데이트: 모두 멈춰야 한다
             var fw = FirmwareUpdate.Instance;
@@ -600,6 +606,10 @@ namespace RobotPretend
             return s_Hideout != null && s_Hideout.Contains(pos);
         }
         bool InHideout() => InHideout(transform.position);
+
+        /// <summary>점호가 시작되고 8초가 지났는데 점호 줄에 없다.</summary>
+        bool MissesRollCall(ChapterDirector d) => !ChapterDirector.Fugitive && d.CurrentBlock == WorkSchedule.Block.RollCall && d.CycleElapsed > 8f * 60f + 8f
+            && RollCallZone.AnyActive && !RollCallZone.AnyContains(transform.position);
 
         /// <summary>동료와 2 m 안에 모여 있는가. 붙을 수밖에 없는 일(무거운 부품을 같이 들기, 잡힌 동료 풀어 주기)은 세지 않는다.
         /// 재세뇌된 동료도 세지 않는다: 세면 의심 이유만 보고 누가 동료인지 알 수 있다.</summary>

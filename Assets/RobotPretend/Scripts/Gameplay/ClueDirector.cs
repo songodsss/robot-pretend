@@ -258,7 +258,7 @@ namespace RobotPretend
             if (!IsSpawned) return;
             var me = RobotPlayer.Local;
             if (me == null || me.Has(RobotPlayer.Flag.InTutorial)) return;
-            if (me.Suspicion != null && me.Suspicion.IsDetained) return;
+            if (!me.CanAct || me.IsBusyScreen) return; // 끌려가는 중이나 영상을 보는 중에 스쳐 지나간 단서는 찾은 게 아니다
 
             m_StillTime = me.Has(RobotPlayer.Flag.Moving) ? 0f : m_StillTime + Time.deltaTime;
             if (Time.time < m_ReportCooldownUntil) return;

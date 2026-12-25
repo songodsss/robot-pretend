@@ -453,7 +453,7 @@ namespace RobotPretend
             foreach (var p in RobotPlayer.All)
                 if (p.Suspicion != null && !p.Suspicion.KeyCharged && (Ch8Raid.HideoutLost ? ChargingStation.IsNear(p.transform.position) : LobbyTerminal.InHideout(p.transform.position))) // 기지가 들킨 뒤로는 공장 충전기에서
                     p.Suspicion.ServerSetKeyCharged(true);
-            if (AllPlayersDetained())
+            if (AllPlayersDetained() && !ServerWaitForBotRescue())
             {
                 m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
                 return;
@@ -471,7 +471,7 @@ namespace RobotPretend
                 bool someoneInside = false;
                 foreach (var p in RobotPlayer.All)
                 {
-                    if (p.Suspicion != null && p.Suspicion.IsDetained) continue;
+                    if (p == null || !p.CanAct) continue;
                     if (exit != null && exit.Contains(p.transform.position)) { someoneInside = true; break; }
                 }
                 if (someoneInside)
@@ -496,7 +496,7 @@ namespace RobotPretend
                     var hatch = Chapter == 1 ? Ch1Hatch.Instance : null;
                     foreach (var p in RobotPlayer.All)
                     {
-                        if (p.Suspicion != null && p.Suspicion.IsDetained) continue;
+                        if (p == null || !p.CanAct) continue; // 끌려가다 문을 스친 건 탈출이 아니다
                         Vector3 pos = p.transform.position;
                         if ((gate != null && gate.InTrigger(pos)) || (hatch != null && hatch.Contains(pos))) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); break; }
                     }
@@ -560,8 +560,27 @@ namespace RobotPretend
             // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
             if (RobotPlayer.HumanCount == 0 || HostMigration.WaitingForFriends) return false; // 방장이 바뀐 직후: 친구들이 돌아올 시간을 준다
             foreach (var p in RobotPlayer.All)
-                if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && !p.Suspicion.IsCaptured))) return false;
+                if (!p.IsBot && (p.Suspicion == null || p.CanAct)) { m_AllCaughtSince = -1; return false; }
             return true;
+        }
+
+        [Tooltip("사람이 모두 잡혔어도 움직일 수 있는 AI 동료가 있으면 이만큼은 구하러 올 시간을 준다 (초)")]
+        public float botRescueSeconds = 90f;
+        double m_AllCaughtSince = -1;
+
+        /// <summary>서버: 사람이 모두 잡혔을 때, AI 동료가 구하러 오는 동안은 챕터를 되돌리지 않는다 (혼자 할 때 잡히자마자 처음으로 가지 않게).</summary>
+        bool ServerWaitForBotRescue()
+        {
+            bool canBeSaved = false, helper = false;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null) continue;
+                if (p.IsBot) helper |= p.CanAct;
+                else if (p.Suspicion != null && !p.IsBrainwashed) canBeSaved = true; // 재세뇌된 몸은 AI가 깨우지 못한다
+            }
+            if (!canBeSaved || !helper) return false;
+            if (m_AllCaughtSince < 0) m_AllCaughtSince = GameClock.Now;
+            return GameClock.Now - m_AllCaughtSince < botRescueSeconds;
         }
 
         /// <summary>

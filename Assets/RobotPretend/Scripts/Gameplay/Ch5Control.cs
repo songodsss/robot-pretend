@@ -168,7 +168,7 @@ namespace RobotPretend
             if (m_Phase.Value == 0 && m_KidnapAt > 0 && GameClock.Now >= m_KidnapAt && RobotPlayer.All.Count >= 2)
             {
                 var free = new System.Collections.Generic.List<RobotPlayer>();
-                foreach (var p in RobotPlayer.All) if (p.Suspicion != null && !p.Suspicion.IsDetained) free.Add(p);
+                foreach (var p in RobotPlayer.All) if (p != null && p.CanAct) free.Add(p);
                 if (free.Count >= 2)
                 {
                     var victim = free[Random.Range(0, free.Count)];
@@ -240,6 +240,7 @@ namespace RobotPretend
             if (!m_Entering) return;
             var me = RobotPlayer.Local;
             if (me == null || !Near(keypad, me.transform.position) || GateOpen || !Active) { m_Entering = false; return; }
+            if (RobotTalk.Instance != null && RobotTalk.Instance.IsAsking) return; // 1~3은 로봇 질문의 답이 먼저
             int digit = 0;
             if (GameInput.Answer1Pressed) digit = 1;
             else if (GameInput.Answer2Pressed) digit = 2;
@@ -326,14 +327,14 @@ namespace RobotPretend
 
         void ServerLever(RobotPlayer who, int which)
         {
-            if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained) return;
+            if (!Active || who == null || !who.CanAct) return;
             if (!Near(which == 0 ? leverA : leverB, who.transform.position)) return;
             double now = GameClock.Now;
             if (which == 0) m_LeverATime.Value = now; else m_LeverBTime.Value = now;
             LeverRpc(which);
 
             int free = 0;
-            foreach (var p in RobotPlayer.All) if (p.Suspicion != null && !p.Suspicion.IsDetained) free++;
+            foreach (var p in RobotPlayer.All) if (p != null && p.CanAct) free++; // 재세뇌된 동료는 레버를 못 당긴다
             bool both = Mathf.Abs((float)(m_LeverATime.Value - m_LeverBTime.Value)) <= leverWindow;
             if (!both && free > 1) return;
 

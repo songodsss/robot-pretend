@@ -1638,6 +1638,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 카드 리더 · 보급실에서 출입 해킹기부터 조립하세요	Card reader · build the Access Breaker in the Supply Room first
 [F] 나가기   [K] 두드리기 · 경비도 들어요	[F] Get out   [K] Knock · the guard hears it too
 <color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>	<color=#ffb050>Hidden too long · Suspicion rising</color>
+<size=15><color=#aaaaaa>숨어 있으면 추적이 빨리 내려가요</color></size>	<size=15><color=#aaaaaa>Tracking drops fast while you hide</color></size>
 <size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {0}초</color></size>	<size=15><color=#aaaaaa>No need to freeze in here · {0} s</color></size>
 [Enter] 건너뛰기 · 모두 동의하면 넘어가요	[Enter] Skip · once everyone agrees
 [F] 무전기로 내 기억 틀기 · 모두가 들어요	[F] Play my memory on the radio · everyone hears it

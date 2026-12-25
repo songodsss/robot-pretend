@@ -346,6 +346,8 @@ namespace RobotPretend
         /// <summary>동료끼리 보이는 이름: 챕터 2에서 정한 이름 (아직이면 번호).</summary>
         public string TeamName => PlayerMemories.TeamName(Slot) ?? UnitName;
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
+        /// <summary>지금 제 몸을 스스로 쓸 수 있는가 (갇혔거나 끌려가거나 재세뇌된 몸이 아니다). "몇 명이 할 수 있나"를 셀 때 쓴다.</summary>
+        public bool CanAct => m_Suspicion != null && !m_Suspicion.IsDetained && !m_Suspicion.IsCaptured && !m_Suspicion.IsBrainwashed;
 
         /// <summary>작업 동작 가운데 지금 누를 차례 (0부터).</summary>
         public int WorkStep => m_WorkIndex;

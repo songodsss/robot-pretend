@@ -66,7 +66,7 @@ namespace RobotPretend
             get
             {
                 int n = 0;
-                foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null && !p.Suspicion.IsBrainwashed) n++;
+                foreach (var p in RobotPlayer.All) if (p != null && p.CanAct) n++; // 갇힌 동료는 콘솔을 켤 수 없으니 세지 않는다
                 return n >= 3 ? 4f : n == 2 ? 15f : 45f;
             }
         }
@@ -122,7 +122,7 @@ namespace RobotPretend
         {
             RobotPlayer who = null;
             foreach (var p in RobotPlayer.All) if (p.PlayerId == RobotPlayer.SenderId(rpcParams.Receive.SenderClientId)) who = p;
-            if (!Active || who == null || who.Suspicion == null || who.Suspicion.IsDetained || m_Unlocked.Value) return;
+            if (!Active || who == null || !who.CanAct || m_Unlocked.Value) return;
             if (index < 0 || index > 2 || ConsoleNear(who.transform.position) != index) return;
             if (index == 0) m_Lit0.Value = GameClock.Now;
             else if (index == 1) m_Lit1.Value = GameClock.Now;
@@ -180,7 +180,7 @@ namespace RobotPretend
 
             bool anyone = false;
             foreach (var p in RobotPlayer.All)
-                if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && InLift(p.transform.position)) { anyone = true; break; }
+                if (p != null && p.CanAct && InLift(p.transform.position)) { anyone = true; break; }
             if (!anyone) { if (m_RideStart.Value >= 0) m_RideStart.Value = -1; return; }
             if (m_RideStart.Value < 0) { m_RideStart.Value = GameClock.Now; return; }
             if (GameClock.Now - m_RideStart.Value < rideSeconds) return;
