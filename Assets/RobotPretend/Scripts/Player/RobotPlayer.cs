@@ -38,7 +38,7 @@ namespace RobotPretend
         /// <summary>나간 사람의 로봇을 AI가 이어받아 움직이는 중.</summary>
         public bool IsStandIn => m_StandIn.Value;
         public int BotIndex => m_BotIndex.Value;
-        /// <summary>이 로봇 몸에서 푼 부위 (능력 비트 + ChapterDirector.QuietLand). 사람마다 따로 푼다.</summary>
+        /// <summary>이 로봇 몸에서 푼 부위 (능력 비트 + ChapterDirector.QuietLand, RepairSignal). 사람마다 따로 푼다.</summary>
         readonly NetworkVariable<ushort> m_Body = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public ushort Body => m_Body.Value;
@@ -368,7 +368,7 @@ namespace RobotPretend
                 have |= Ability.Basic;
             if (ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
             {
-                have |= (Ability)(m_Body.Value & ~ChapterDirector.QuietLand); // 내 몸에서 푼 것만
+                have |= (Ability)(m_Body.Value & ~(ChapterDirector.QuietLand | ChapterDirector.RepairSignal)); // 내 몸에서 푼 것만
                 if (ChapterDirector.Instance.IsInLobby) have |= Ability.Basic; // 기지에서는 기본 조작 모두
             }
             return (have & a) == a;
@@ -870,7 +870,7 @@ namespace RobotPretend
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
                 return ChapterDirector.Fugitive ? "[F] 동료 구하기 · 3초"
-                    : ChapterDirector.CanOpenCell ? "[F] 정비 카드 찍기" : "정비 카드가 필요해요 · 재세뇌 의자 뒤를 찾아보세요";
+                    : ChapterDirector.CanOpenCell(this) ? "[F] 정비 신호로 풀어 주기" : "정비 신호가 필요해요 · 재세뇌 의자 뒤를 찾아보세요";
 
             if (CoopControl.Instance != null)
             {

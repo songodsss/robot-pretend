@@ -200,7 +200,7 @@ namespace RobotPretend
             {
                 if ((added & (1UL << i)) == 0) continue;
                 if (restored) { m_Reported.Add(offset + i); continue; }
-                PlayLocally(all[offset + i]);
+                if (!all[offset + i].Personal) PlayLocally(all[offset + i]); // 직접 듣는 녹음은 HearRpc가 들은 사람에게만 틀어 준다
             }
             if (!restored) SaveLocalProgress();
         }
@@ -318,7 +318,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var c = all[i];
-                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || !c.InChapter || (c.nightOnly && !ChapterDirector.IsNight)) continue;
+                if (c.mode != ClueTrigger.Mode.Interact || (c.Personal ? (me.Body & ChapterDirector.RepairSignal) != 0 : IsFound(i)) || !c.InChapter || (c.nightOnly && !ChapterDirector.IsNight)) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
                 if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
@@ -362,7 +362,7 @@ namespace RobotPretend
         void ReportRpc(int index, RpcParams rpcParams = default)
         {
             var all = ClueTrigger.All;
-            if (index < 0 || index >= all.Count || index >= Max || IsFound(index)) return;
+            if (index < 0 || index >= all.Count || index >= Max || (IsFound(index) && !all[index].Personal)) return;
             var clue = all[index];
 
             RobotPlayer player = null;
@@ -377,11 +377,32 @@ namespace RobotPretend
             if (clue.nightOnly && !ChapterDirector.IsNight) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
+            if (clue.Personal)
+            {
+                // 녹음 앞에 있는 사람이 같이 듣는다. 멀리 있는 동료는 따로 와서 들어야 한다
+                foreach (var p in RobotPlayer.All)
+                {
+                    if (p == null || !p.CanAct || (p.Body & ChapterDirector.RepairSignal) != 0) continue;
+                    if (p != player && Vector3.Distance(p.transform.position, clue.Position) > HearRange) continue;
+                    if (ChapterDirector.Instance != null) ChapterDirector.Instance.ServerGiveRepairSignal(p);
+                    if (!p.IsBot) HearRpc(index, p.PlayerId);
+                }
+            }
+
             if (index < 64) m_Found.Value |= 1UL << index;
             else m_Found2.Value |= 1UL << (index - 64);
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
             if ((clue.upgrade & ClueUpgrade.SuperJumpQuiet) != 0 && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerHear(ChapterDirector.QuietLand);
+        }
+
+        const float HearRange = 4f;
+
+        [Rpc(SendTo.Everyone)]
+        void HearRpc(int index, ulong playerId)
+        {
+            var all = ClueTrigger.All;
+            if (RobotPlayer.Local != null && RobotPlayer.Local.PlayerId == playerId && index >= 0 && index < all.Count) PlayLocally(all[index]);
         }
 
         /// <summary>서버: 모두에게 목소리 메시지를 들려준다 (단서는 아니다: 방송, 무전 등).</summary>

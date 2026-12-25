@@ -1823,14 +1823,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 폐기 물품	Discarded Items
 냉장	Cold Store
 면회실	Visiting Room
-재점검 · 정비 카드	Re-inspection · Maintenance Card
-[F] 정비 카드 찍기	[F] Tap the maintenance card
-정비 카드가 필요해요 · 재세뇌 의자 뒤를 찾아보세요	You need a maintenance card · look behind the reconditioning chair
-U-01 정비 카드 복사본	Copy of U-01's maintenance card
 재세뇌실 · 의자 뒤	Reconditioning Room · behind the chair
-챙기기	take
-(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)	(A card is taped behind the chair. It's an exact copy of U-01's maintenance card.)
-(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.' 글씨가 많이 떨렸다.)	(Handwriting on the back. 'For whoever comes next.' The writing is very shaky.)
 {0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
 {0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.
 {0}, 재점검 없음. 재세뇌를 시작합니다.	{0}, not re-inspected. Beginning reconditioning.
@@ -1856,3 +1849,17 @@ U-01 정비 카드 복사본	Copy of U-01's maintenance card
 (의자 두 개가 마주 보고 있다. 앉은 자국이 하나도 없다.)	(Two chairs face each other. Neither has ever been sat in.)
 "면회 시간: 퇴근 후."	"Visiting hours: after you clock out."
 (이 공장에서는 아직 아무도 퇴근하지 못했다.)	(No one in this factory has clocked out yet.)
+손 · 인식판	Hand · Reader Plate
+재점검 · 정비 로봇 전용	Re-inspection · Maintenance Robots Only
+[F] 정비 신호로 풀어 주기	[F] Free them with the repair signal
+정비 신호가 필요해요 · 재세뇌 의자 뒤를 찾아보세요	You need the repair signal · look behind the reconditioning chair
+의자 뒤의 녹음	Recording behind the chair
+(의자 뒤에 작은 녹음기가 테이프로 붙어 있다.)	(A small recorder is taped behind the chair.)
+불량으로 찍힌 로봇은 정비 로봇이 확인해야 나올 수 있어. 오르도는 정비 기록은 의심 안 해.	A robot marked defective can only leave once a maintenance robot checks it. ORDO never doubts a maintenance record.
+그래서 정비 로봇의 확인 신호를 이 소리에 숨겨 뒀어. 직접 들은 사람 손에만 남아.	So I hid the maintenance robot's signal in this sound. It stays only in the hands of those who hear it themselves.
+제어판에 손을 대. 기록에는 정비 로봇이 다녀간 걸로 남을 거야.	Put your hand on the panel. The record will say a maintenance robot came by.
+능력: 정비 신호 (직접 들은 사람만)	Ability: Repair Signal (only those who heard it)
+정비 신호 해제 · 수용 칸 제어판에서 [F]	Repair Signal unlocked · [F] at the cell panel
+정비 신호	Repair Signal
+암호를 치지 않는 부위예요. 한서진의 녹음을 직접 들으면 바로 풀려요.	This part needs no typed code. Hear Morgan Hale's recording yourself and it unlocks.
+수용 칸 제어판에 F로 손을 대면 동료가 바로 풀려나요.	Touch the cell control panel with F to free teammates at once.

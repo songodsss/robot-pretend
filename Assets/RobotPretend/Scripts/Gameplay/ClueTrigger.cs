@@ -58,8 +58,10 @@ namespace RobotPretend
         [Tooltip("어느 챕터에서나 찾을 수 있다 (chapter는 0으로: 챕터 단서 수에 세지 않고, 챕터를 다시 해도 남는다)")]
         public bool anyChapter;
 
-        /// <summary>U-01 정비 카드 복사본 (동료를 구할 때 쓴다).</summary>
-        public const string RepairCardId = "u01_card";
+        /// <summary>한서진의 녹음: 들으면 정비 신호가 풀려 갇힌 동료를 구할 수 있다.</summary>
+        public const string RepairVoiceId = "voice_repair";
+        /// <summary>사람마다 직접 들어야 하는 녹음: 동료가 먼저 찾았어도 나는 다시 들을 수 있다.</summary>
+        public bool Personal => id == RepairVoiceId;
         public bool InChapter => anyChapter || chapter == ChapterDirector.Current;
 
         [Header("발견하면")]

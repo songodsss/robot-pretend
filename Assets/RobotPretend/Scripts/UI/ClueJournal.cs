@@ -115,6 +115,7 @@ namespace RobotPretend
                 string reward = null;
                 if (c.unlocks != Ability.None) reward = "능력: " + AbilityNames.Korean(c.unlocks);
                 else if ((c.upgrade & ClueUpgrade.BatteryPlus20) != 0) reward = "업그레이드: 배터리 용량 +20%";
+                else if (c.id == ClueTrigger.RepairVoiceId) reward = "능력: 정비 신호 (직접 들은 사람만)";
                 m_Entries.Add(new Entry
                 {
                     title = c.title, speaker = c.speaker, place = c.place,

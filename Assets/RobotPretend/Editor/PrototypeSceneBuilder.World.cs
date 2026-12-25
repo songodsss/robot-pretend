@@ -676,7 +676,7 @@ namespace RobotPretend.EditorTools
                 cell.panel.SetPositionAndRotation(padCenter + new Vector3(0.7f, 1.1f, 1.95f), Quaternion.Euler(0, -90f, 0));
                 foreach (var t in root.GetComponentsInChildren<Transform>())
                     if (t.name == "Cage_PanelButton") t.SetPositionAndRotation(cell.panel.position + new Vector3(0f, 0.05f, 0.14f), cell.panel.rotation);
-                Sign("재점검 · 정비 카드", cell.panel.position + new Vector3(0f, 0.55f, 0.12f), 180f, new Color(0.95f, 0.8f, 0.5f), root);
+                Sign("재점검 · 정비 로봇 전용", cell.panel.position + new Vector3(0f, 0.55f, 0.12f), 180f, new Color(0.95f, 0.8f, 0.5f), root);
             }
             if (removePanel)
                 foreach (var cell in cells)
@@ -954,14 +954,22 @@ namespace RobotPretend.EditorTools
             {
                 // 1막 (챕터 1~3)은 이 칸 하나를 같이 쓴다
                 foreach (var cell in WorldCage(L, cage.FromCorner(14.5f, 2.2f), 1)) cell.toChapter = 3;
-                // 누군가 숨겨 둔 U-01 정비 카드의 복사본. 이걸로 "재점검 통과"를 찍어 동료를 구한다. 오르도는 복사본이 있는 줄 모른다
-                var card = Clue(ClueTrigger.RepairCardId, "U-01 정비 카드 복사본", false, ClueTrigger.Mode.Interact, cage.FromCorner(17.5f, 6.4f, 0.8f), 2f);
-                card.chapter = 0;
-                card.anyChapter = true;
-                card.place = "재세뇌실 · 의자 뒤";
-                card.interactVerb = "챙기기";
-                card.lines = new[] { "(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)", "(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.' 글씨가 많이 떨렸다.)" };
-                Box("RepairCard", cage.FromCorner(17.5f, 6.24f, 1.2f), new Vector3(0.24f, 0.15f, 0.015f), "CyanGlow", card.transform, false);
+                // 한서진이 숨겨 둔 녹음. 직접 들은 사람에게 "정비 신호" 능력이 풀리고, 제어판에 손을 대서 동료를 구한다
+                var repair = Clue(ClueTrigger.RepairVoiceId, "의자 뒤의 녹음", false, ClueTrigger.Mode.Interact, cage.FromCorner(17.5f, 6.45f, 0.85f), 2f);
+                repair.chapter = 0;
+                repair.anyChapter = true;
+                repair.place = "재세뇌실 · 의자 뒤";
+                repair.speaker = "한서진";
+                repair.sound = ClueTrigger.Sound.Recorder;
+                repair.interactVerb = "듣기";
+                repair.secondsPerLine = 5f;
+                repair.lines = new[] {
+                    "(의자 뒤에 작은 녹음기가 테이프로 붙어 있다.)",
+                    "불량으로 찍힌 로봇은 정비 로봇이 확인해야 나올 수 있어. 오르도는 정비 기록은 의심 안 해.",
+                    "그래서 정비 로봇의 확인 신호를 이 소리에 숨겨 뒀어. 직접 들은 사람 손에만 남아.",
+                    "제어판에 손을 대. 기록에는 정비 로봇이 다녀간 걸로 남을 거야.",
+                };
+                Recorder(repair.transform, L);
             }
 
             // ---- 경비 로봇: 조립홀 통로 + 숙소 ----

@@ -37,7 +37,11 @@ namespace RobotPretend
             new Slot { bit = (ushort)Ability.Dash, part = "등 · 분사구", ability = "대시", how = How, kind = Kind.Words, texts = new[] { "준비땅", "readysetgo" }, area = new Rect(270, 180, 60, 120) },
             new Slot { bit = (ushort)Ability.Jam, part = "머리 · 안테나", ability = "통신 방해", how = How, kind = Kind.Rhythm, area = new Rect(185, 20, 30, 50) },
             new Slot { bit = (ushort)Ability.Disguise, part = "가슴 · 식별 표시판", ability = "스캔 위장", how = How, kind = Kind.Words, texts = new[] { "오늘도수고많으십니다", "thankyouforyourhardworktoday", "thankyouforyourhardwork" }, area = new Rect(165, 200, 70, 55) },
+            // 암호를 치지 않는다: 재세뇌 의자 뒤의 녹음을 직접 들으면 들은 사람의 몸에서 바로 풀린다
+            new Slot { bit = RepairHand, part = "손 · 인식판", ability = "정비 신호", how = How, area = new Rect(70, 290, 60, 50) },
         };
+
+        const ushort RepairHand = ChapterDirector.RepairSignal;
 
         static ChapterDirector D => ChapterDirector.Instance;
         /// <summary>방금 풀린 능력과 그 키. 숨죽이기는 누르는 키가 없다.</summary>
@@ -51,11 +55,12 @@ namespace RobotPretend
                 case Ability.SuperJump: return "[Shift] + [Space] 슈퍼점프 해제 · 카메라 조심";
                 case Ability.Jam: return "[G] 통신 방해 해제 · 카메라 조심";
                 case Ability.Disguise: return "[X] 스캔 위장 해제";
+                case (Ability)RepairHand: return "정비 신호 해제 · 수용 칸 제어판에서 [F]";
                 default: return "숨죽이기 해제";
             }
         }
 
-        public static bool Heard(Slot s) => D != null && (D.HeardCodes & s.bit) != 0;
+        public static bool Heard(Slot s) => s.bit != RepairHand && D != null && (D.HeardCodes & s.bit) != 0;
         public static bool Open(Slot s) => D != null && D.BodyUnlocked(s.bit);
 
         /// <summary>들었는데 아직 안 푼 부위가 있다 (HUD 알림용).</summary>
@@ -98,14 +103,14 @@ namespace RobotPretend
                 }
                 return;
             }
-            if (GameInput.ReplayPressed) { var rs = Slots[s_Sel]; if (Heard(rs)) Replay(rs); else Say("아직 이 부위의 암호를 듣지 못했어요."); }
+            if (GameInput.ReplayPressed) { var rs = Slots[s_Sel]; if (Heard(rs)) Replay(rs); else Say(rs.bit == RepairHand ? RepairHelp : "아직 이 부위의 암호를 듣지 못했어요."); }
             if (GameInput.MenuUpPressed) s_Sel = (s_Sel - 1 + Slots.Length) % Slots.Length;
             if (GameInput.MenuDownPressed) s_Sel = (s_Sel + 1) % Slots.Length;
             if (GameInput.InteractPressed || GameInput.SkipPressed)
             {
                 var s = Slots[s_Sel];
                 if (Open(s)) Say("이미 풀린 부위예요.");
-                else if (!Heard(s)) Say("아직 이 부위의 암호를 듣지 못했어요.");
+                else if (!Heard(s)) Say(s.bit == RepairHand ? RepairHelp : "아직 이 부위의 암호를 듣지 못했어요.");
                 else { s_Input = true; s_Mode = -1; ResetEntry(); }
             }
         }
@@ -207,7 +212,7 @@ namespace RobotPretend
                 string state = Open(s) ? "<color=#66ffff>풀림</color>" : Heard(s) ? "<color=#ffbd47>암호 입력 가능</color>" : "<color=#6a7a72>잠김</color>";
                 string name = Open(s) || Heard(s) ? $"{s.part} · {s.ability}" : $"{s.part} · ???";
                 TerminalStyle.Text(new Rect(lx, ly, 820, 40), (sel ? "▶ " : "   ") + name + "   " + state, 23, sel ? TerminalStyle.Amber : TerminalStyle.Green);
-                ly += 48;
+                ly += 44;
             }
 
             var cur = Slots[s_Sel];
@@ -218,6 +223,7 @@ namespace RobotPretend
             {
                 string t = Open(cur) ? $"{cur.ability} 사용 중. {AbilityHelp(cur)}"
                     : Heard(cur) ? $"F 또는 Enter: 암호 넣기 · R: 녹음 다시 듣기\n{cur.how}"
+                    : cur.bit == RepairHand ? RepairHelp
                     : "이 부위의 암호는 아직 아무도 듣지 못했어요. 녹음을 찾아 보세요.";
                 if (s_ReplayLines != null && s_ReplayBit == cur.bit && Time.unscaledTime - s_ReplayStart < s_ReplaySeconds)
                     t = "<color=#ffbd47>[녹음 다시 듣기]</color>\n" + Lang.T(string.Join("\n", s_ReplayLines));
@@ -230,8 +236,11 @@ namespace RobotPretend
             TerminalStyle.Text(new Rect(r.x + 28, r.yMax - 50, r.width - 56, 36), foot + "  ·  몸은 각자 풀어요. 동료에게 암호를 알려 주세요", 19, TerminalStyle.Dim);
         }
 
+        const string RepairHelp = "암호를 치지 않는 부위예요. 한서진의 녹음을 직접 들으면 바로 풀려요.";
+
         static string AbilityHelp(Slot s)
         {
+            if (s.bit == RepairHand) return "수용 칸 제어판에 F로 손을 대면 동료가 바로 풀려나요.";
             if (s.bit == ChapterDirector.QuietLand) return "숨은 곳에서 두 배 오래 버텨요. 착지 소리와 배터리도 줄어요.";
             return AbilityNames.Korean((Ability)s.bit);
         }

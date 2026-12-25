@@ -104,6 +104,8 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         /// <summary>몸 부위 "조용한 착지" (능력 비트와 겹치지 않는 맨 윗 비트).</summary>
         public const ushort QuietLand = 1 << 15;
+        /// <summary>몸 부위 "정비 신호". 암호를 치지 않고, 녹음(ClueTrigger.RepairVoiceId)을 직접 들은 사람의 몸에서만 풀린다.</summary>
+        public const ushort RepairSignal = 1 << 14;
         public ushort HeardCodes => m_Heard.Value;
         /// <summary>내 몸에서 이 부위를 풀었나 (사람마다 따로).</summary>
         public bool BodyUnlocked(ushort bit) => RobotPlayer.Local != null && (RobotPlayer.Local.Body & bit) == bit;
@@ -123,6 +125,9 @@ namespace RobotPretend
             if (p == null) return;
             ServerGiveBody(p, (ushort)(p.Body | bit));
         }
+
+        /// <summary>서버: 정비 신호 녹음 앞에서 직접 들은 사람의 몸에 넣는다.</summary>
+        public void ServerGiveRepairSignal(RobotPlayer p) { if (IsServer && p != null) ServerGiveBody(p, (ushort)(p.Body | RepairSignal)); }
 
         void ServerGiveBody(RobotPlayer p, ushort body)
         {
@@ -154,7 +159,7 @@ namespace RobotPretend
                 }
                 team |= p.Body;
             }
-            ushort abil = (ushort)(team & ~QuietLand);
+            ushort abil = (ushort)(team & ~(QuietLand | RepairSignal));
             if (m_TeamAbilities.Value != abil) m_TeamAbilities.Value = abil;
         }
         /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
@@ -527,8 +532,9 @@ namespace RobotPretend
 
         // ---------------- 수용 케이지 / 체크포인트 ----------------
 
-        /// <summary>제어판을 쓸 수 있나: U-01 정비 카드 복사본을 찾았거나, 반전 뒤라 억지로 열 때 (경보가 울린다).</summary>
-        public static bool CanOpenCell => Fugitive || ClueDirector.IsFoundId(ClueTrigger.RepairCardId);
+        /// <summary>이 사람이 제어판을 쓸 수 있나: 정비 신호 녹음을 직접 들었거나, 반전 뒤라 억지로 열 때 (경보가 울린다).</summary>
+        public static bool CanOpenCell(RobotPlayer p) => Fugitive || HasRepairSignal(p);
+        static bool HasRepairSignal(RobotPlayer p) => p != null && (p.Body & RepairSignal) != 0;
 
         /// <summary>케이지 패널에서 F: 갇힌 동료 전원 구출.</summary>
         [Rpc(SendTo.Server)]
@@ -540,10 +546,10 @@ namespace RobotPretend
             var cell = HoldingCell.Instance;
             if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
             if (!cell.IsNearPanel(rescuer.transform.position) || m_RescueStart.Value >= 0) return;
-            if (!rescuer.IsBot && !CanOpenCell) return;
-            if (!Fugitive && CanOpenCell) { if (!rescuer.IsBrainwashed && !rescuer.Suspicion.IsCaptured && HoldingCell.AnyoneDetained()) ServerOpenCell(); return; } // 카드는 찍으면 바로 열린다
+            if (!rescuer.IsBot && !CanOpenCell(rescuer)) return;
+            if (!Fugitive && HasRepairSignal(rescuer)) { if (!rescuer.IsBrainwashed && !rescuer.Suspicion.IsCaptured && HoldingCell.AnyoneDetained()) ServerOpenCell(); return; } // 손을 대면 바로 열린다
             m_Rescuer.Value = sender;
-            m_RescueStart.Value = GameClock.Now; // 카드 없이 억지로 열 때(반전 뒤, 카드를 못 찾은 AI)는 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
+            m_RescueStart.Value = GameClock.Now; // 억지로 열 때(반전 뒤, 녹음을 못 들은 AI)는 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
         }
 
         void ServerUpdateRescue()
