@@ -657,7 +657,7 @@ namespace RobotPretend.EditorTools
         /// <summary>
         /// 수용 칸: 원래 케이지(방 구석용, 남·동 두 면만 창살)를 padCenter에 놓고 북·서 면도 막는다.
         /// </summary>
-        static List<HoldingCell> WorldCage(Transform parent, Vector3 padCenter, int chapter, bool removePanel = false)
+        static List<HoldingCell> WorldCage(Transform parent, Vector3 padCenter, int chapter, bool removePanel = false, bool panelWest = false)
         {
             var root = new GameObject($"Ch{chapter}_CellRoot").transform;
             root.SetParent(parent, false);
@@ -671,6 +671,17 @@ namespace RobotPretend.EditorTools
             // 구출 패널과 나오는 자리는 방 안쪽(북쪽)에: 원래 동쪽 면이면 두 번째 칸의 패널이 벽 속에 들어가 아무도 못 구한다
             foreach (var cell in cells)
             {
+                if (panelWest)
+                {
+                    if (cell.releasePoint != null) cell.releasePoint.position = padCenter + new Vector3(-2.6f, 0.05f, 0.3f);
+                    cell.panel.SetPositionAndRotation(padCenter + new Vector3(-1.65f, 1.1f, 0.7f), Quaternion.Euler(0, 180f, 0));
+                    foreach (var t in root.GetComponentsInChildren<Transform>())
+                        if (t.name == "Cage_PanelButton") t.SetPositionAndRotation(cell.panel.position + new Vector3(-0.14f, 0.05f, 0f), cell.panel.rotation);
+                    Sign("재점검 · 정비 로봇 전용", cell.panel.position + new Vector3(-0.12f, 0.55f, 0f), 90f, new Color(0.95f, 0.8f, 0.5f), root);
+                    foreach (var t in root.GetComponentsInChildren<TextMesh>())
+                        if (t.text == "수용 케이지") Object.DestroyImmediate(t.gameObject); // 여기는 정비실이다
+                    continue;
+                }
                 if (cell.releasePoint != null) cell.releasePoint.position = padCenter + new Vector3(-0.6f, 0.05f, 3f);
                 if (removePanel || cell.panel == null) continue;
                 cell.panel.SetPositionAndRotation(padCenter + new Vector3(0.7f, 1.1f, 1.95f), Quaternion.Euler(0, -90f, 0));
@@ -686,6 +697,19 @@ namespace RobotPretend.EditorTools
                     if (cell.panel != null) { Object.DestroyImmediate(cell.panel.gameObject); cell.panel = null; }
                 }
             return cells;
+        }
+
+        /// <summary>정비실의 재점검 칸: 제어판과 나오는 자리가 서쪽(정비대 쪽)에 있다. 방은 rooms_gen.py의 repair_rooms.</summary>
+        static HoldingCell MaintenanceCell(Transform parent, Vector3 padCenter, int chapter, string place)
+        {
+            HoldingCell result = null;
+            foreach (var cell in WorldCage(parent, padCenter, chapter, panelWest: true))
+            {
+                cell.beforeTwist = true;
+                cell.place = place;
+                result = cell;
+            }
+            return result;
         }
 
         /// <summary>벽에 붙은 작업 단말기 (전수 검사 때 서 있어야 하는 작업 자리). standPos = 서는 곳.</summary>
@@ -937,6 +961,7 @@ namespace RobotPretend.EditorTools
             var sl = lockGo.AddComponent<StairLock>();
             sl.grille = grille;
             sl.openFromChapter = 4;
+            sl.openWhenDetained = false; // 1막에는 정비실이 1층에 있어 지하로 구하러 갈 일이 없다
 
             // ---- 3층 → 옥상 계단도 3막(챕터 9) 전까지 막혀 있다 ----
             var roofGo = new GameObject("StairLock_ProdRoof");
@@ -948,30 +973,41 @@ namespace RobotPretend.EditorTools
             rl.openFromChapter = 9;
             rl.openWhenDetained = false;
 
-            // ---- 수용 케이지: 지하 2층 인간 수용소의 재세뇌 칸 (첫 번째 바닥판) ----
-            var cage = R("cage");
-            if (cage != null)
+            // ---- 정비실: 고장 난 유닛이 재점검을 기다리는 곳. 생산동 1층 (챕터 1~3), 물류동 1층 (챕터 4, 6, 7 반전 전) ----
+            var hallP = R("hall_prod_1f"); var hallL = R("hall_logi_1f");
+            if (hallP != null && hallL != null)
             {
-                // 1막 (챕터 1~3)은 이 칸 하나를 같이 쓴다
-                foreach (var cell in WorldCage(L, cage.FromCorner(14.5f, 2.2f), 1)) cell.toChapter = 3;
+                MaintenanceCell(L, hallP.FromCorner(24.4f, -2.25f), 1, "생산동 1층 정비실").toChapter = 3;
+                var logi = MaintenanceCell(L, hallL.FromCorner(16.4f, 6.25f), 4, "물류동 1층 정비실");
+                logi.extraChapters = new[] { 6, 7 };
+                logi.reformatSeconds = 120f;
+
                 // 한서진이 숨겨 둔 녹음. 직접 들은 사람에게 "정비 신호" 능력이 풀리고, 제어판에 손을 대서 동료를 구한다
-                var repair = Clue(ClueTrigger.RepairVoiceId, "의자 뒤의 녹음", false, ClueTrigger.Mode.Interact, cage.FromCorner(17.5f, 6.45f, 0.85f), 2f);
+                Vector3 spotP = hallP.FromCorner(20.75f, -3.7f, 0.05f), spotL = hallL.FromCorner(12.75f, 7.7f, 0.05f);
+                var repair = Clue(ClueTrigger.RepairVoiceId, "정비대의 녹음", false, ClueTrigger.Mode.Interact, spotP, 2f);
                 repair.chapter = 0;
                 repair.anyChapter = true;
-                repair.place = "재세뇌실 · 의자 뒤";
+                repair.place = "정비실 · 정비대 옆";
                 repair.speaker = "한서진";
                 repair.sound = ClueTrigger.Sound.Recorder;
                 repair.interactVerb = "듣기";
                 repair.secondsPerLine = 5f;
                 repair.lines = new[] {
-                    "(의자 뒤에 작은 녹음기가 테이프로 붙어 있다.)",
+                    "(정비대 옆 바닥에 작은 녹음기가 숨겨져 있다.)",
                     "(톡, 톡, 톡)",
                     "불량으로 찍힌 로봇은 정비 로봇이 확인해야 나올 수 있어. 오르도는 정비 기록은 의심 안 해.",
                     "그래서 정비 로봇의 확인 신호를 이 소리에 숨겨 뒀어. 직접 들은 사람 손에만 남아.",
                     "제어판에 손을 대. 기록에는 정비 로봇이 다녀간 걸로 남을 거야.",
                 };
                 Recorder(repair.transform, L);
+                var spot = repair.gameObject.AddComponent<RepairSpot>();
+                spot.first = spotP; spot.second = spotL;
             }
+
+            // ---- 지하 2층 인간 수용소의 첫 번째 칸: 재점검을 못 받은 유닛이 밤에 옮겨져 재세뇌된다 ----
+            var cage = R("cage");
+            if (cage != null)
+                foreach (var cell in WorldCage(L, cage.FromCorner(14.5f, 2.2f), 0, removePanel: true)) cell.nightReset = true;
 
             // ---- 경비 로봇: 조립홀 통로 + 숙소 ----
             Vector3[] pts =
@@ -1600,11 +1636,11 @@ namespace RobotPretend.EditorTools
                 Gate("Ch4_ControlGate", ch, ctrl.FromCorner(15f, -0.15f, 1.5f), new Vector3(2.4f, 3f, 0.3f),
                     ctrl.FromCorner(15f, 2.2f, 1.3f), new Vector3(3f, 2.6f, 2.4f), "오르도 관제실 · 출입 통제", 180f, L);
 
-            // ---- 재세뇌실 (2막): 지하 2층 수용소의 두 번째 칸. 120초 안에 동료가 구해야 한다 ----
+            // ---- 재세뇌실 (반전 뒤): 사람인 걸 안 오르도는 정비실을 거치지 않고 지하 2층 수용소의 두 번째 칸으로 보낸다 ----
             var cage = R("cage");
             if (cage != null)
             {
-                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch)) { cell.reformatSeconds = 120f; cell.extraChapters = new[] { 6, 7, 8, 9, 10 }; } // 2막 뒤로는 모두 같은 칸
+                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), 7)) { cell.reformatSeconds = 120f; cell.toChapter = 10; cell.afterTwist = true; cell.place = "지하 2층 재세뇌실"; }
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
@@ -1951,7 +1987,7 @@ namespace RobotPretend.EditorTools
 
             // ================= 지하 2층 재세뇌실 (인간 수용소) =================
             // 끌려간 동료가 갇히는 칸 (패널 없음: 레버 두 개로만 연다, 240초)
-            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) cell.reformatSeconds = 240f;
+            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) { cell.reformatSeconds = 240f; cell.place = "지하 2층 재세뇌실"; }
 
             // 스캔 게이트: 수용소 북쪽 문 (지하 2층 복도 쪽). 문 = 안쪽 x 2.8~5.2, z 32
             var gateRoot = new GameObject("C5_ScanGate");

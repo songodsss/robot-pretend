@@ -104,7 +104,7 @@ namespace RobotPretend
         /// <summary>밤이 되며 재세뇌되면 절전 방송이 끝난 다음에 나온다.</summary>
         public static void ServerOnBrainwashed(string unit)
         {
-            if (CellLines && !ChapterDirector.Fugitive) ServerSay($"{unit}, 재점검 없음. 재세뇌를 시작합니다.", 5f, ChapterDirector.IsNight ? 5.5f : 0f);
+            if (CellLines && !ChapterDirector.Fugitive) ServerSay($"{unit}, 재점검 없음. 초기화를 시작합니다.", 5f, ChapterDirector.IsNight ? 5.5f : 0f);
         }
 
         /// <summary>ChapterDirector가 서버에서 매 프레임 부른다.</summary>

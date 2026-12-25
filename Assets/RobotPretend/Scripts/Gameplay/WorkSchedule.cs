@@ -40,7 +40,7 @@ namespace RobotPretend
             S(Block.Assembly3, Kind.Work, 8.5f, 10.65f, "조립 블록 3", "작업대를 보고 화면에 뜬 키 순서대로", "부품이 모였다면 조립을 시작할 때"),
             S(Block.Firmware2, Kind.Stop, 10.65f, 10.8f, "펌웨어 업데이트", "모두 정지", "조립 중이어도 멈춰야 해요"),
             S(Block.Closing, Kind.Move, 10.8f, 12f, "마감 경보", "자기 작업대로 돌아가세요", "작업대 밖에 있으면 검사에서 걸려요"),
-            S(Block.FullScan, Kind.Stop, 12f, NightMinute, "전수 검사", "작업대에서 가만히", "불량 의심 절반 이상이면 수용 케이지로"),
+            S(Block.FullScan, Kind.Stop, 12f, NightMinute, "전수 검사", "작업대에서 가만히", "불량 의심 절반 이상이면 정비실로"),
             S(Block.Night, Kind.Rest, NightMinute, CycleMinutes, "절전 시간", "카메라는 꺼지고 경비만 다녀요. 경비 앞에서는 멈춰 서세요", "밤에만 찾을 수 있는 단서가 있어요"),
         };
 

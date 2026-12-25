@@ -394,7 +394,9 @@ namespace RobotPretend.EditorTools
         static readonly (string id, float x0, float x1)[] HallKeepClear =
         {
             ("hall_prod_3f", 25f, 43f),   // 3F 점호 줄
-            ("hall_logi_3f", 128.5f, 134f) // 챕터 6 끝 셔터
+            ("hall_logi_3f", 128.5f, 134f), // 챕터 6 끝 셔터
+            ("hall_prod_1f", 16.5f, 19.5f), // 정비실 문
+            ("hall_logi_1f", 100.5f, 103.5f) // 정비실 문
         };
 
         /// <summary>

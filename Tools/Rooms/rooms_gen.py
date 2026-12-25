@@ -1991,12 +1991,12 @@ def cut_wall(r, side, c, ow, oh):
     a, b, out, cut = c - ow / 2, c + ow / 2, [], 0
     for it in r["items"]:
         n = it.get("name") or ""
-        on = n in ("Wall_" + side, "BoundsBlock", "Stripe", "Pilaster") and abs(it["p"][2 - ax] - face) < 0.3 and it["s"][2 - ax] < 0.5
+        on = n in ("Wall_" + side, "HallWall", "BoundsBlock", "Stripe", "Pilaster") and abs(it["p"][2 - ax] - face) < 0.3 and it["s"][2 - ax] < 0.5
         lo, hi = (it["p"][ax] - it["s"][ax] / 2, it["p"][ax] + it["s"][ax] / 2) if on else (0, 0)
         y0, y1 = (it["p"][1] - it["s"][1] / 2, it["p"][1] + it["s"][1] / 2) if on else (0, 0)
         if not on or hi <= a or lo >= b or y0 >= oh: out.append(it); continue
         if n == "Pilaster": continue
-        cut += n.startswith("Wall_")
+        cut += n.startswith(("Wall_", "HallWall"))
         for (u0, u1, v0, v1) in ((lo, a, y0, y1), (b, hi, y0, y1), (max(lo, a), min(hi, b), oh, y1)):
             if u1 - u0 < 0.05 or v1 - v0 < 0.05: continue
             e = json.loads(json.dumps(it))
@@ -2006,21 +2006,22 @@ def cut_wall(r, side, c, ow, oh):
     assert cut == 1, (r["id"], side, cut)
     r["items"][:] = out
 
-def annex(rid, side, c, w, d, h, wall, floor, lamp, things):
-    """rid 방의 N 또는 E 벽 바깥에 w x d x h 방을 붙인다. things(at) 는 (문 기준 옆, 깊이) 좌표로 물건을 놓는다."""
+def annex(rid, side, c, w, d, h, wall, floor, lamp, things, door=NIGHT_DOOR):
+    """rid 방의 N, S 또는 E 벽 바깥에 w x d x h 방을 붙인다. things(at) 는 (문 기준 옆, 깊이) 좌표로 물건을 놓는다."""
     r = _room(rid); W, D, _ = r["size"]; T = 0.3
-    cut_wall(r, side, c, *NIGHT_DOOR)
+    cut_wall(r, side, c, *door)
     def at(u, y, v):          # u = 문 가운데에서 옆으로, v = 큰 방 벽 바깥 면에서 안쪽으로
+        if side == "S": return (c + u, y, -T - v)
         return (c + u, y, D + T + v) if side == "N" else (W + T + v, y, c + u)
-    def dim(su, sy, sv): return (su, sy, sv) if side == "N" else (sv, sy, su)
+    def dim(su, sy, sv): return (su, sy, sv) if side in "NS" else (sv, sy, su)
     def b(u, y, v, su, sy, sv, mat, col=True, name=""): return box(at(u, y, v), dim(su, sy, sv), mat, col=col, name=name)
     it = [b(0, -0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, floor, name="Floor"),
           b(0, h + 0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, "ConcreteDark", name="Ceiling"),
           b(-w / 2 - T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"), b(w / 2 + T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"),
           b(0, h / 2, d + T / 2, w + 2 * T, h, T, wall, name="NightWall")]
     # 문틀
-    for sg in (-1, 1): it.append(b(sg * (NIGHT_DOOR[0] / 2 + 0.07), NIGHT_DOOR[1] / 2, -T - 0.03, 0.14, NIGHT_DOOR[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
-    it.append(b(0, NIGHT_DOOR[1] + 0.07, -T - 0.03, NIGHT_DOOR[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
+    for sg in (-1, 1): it.append(b(sg * (door[0] / 2 + 0.07), door[1] / 2, -T - 0.03, 0.14, door[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
+    it.append(b(0, door[1] + 0.07, -T - 0.03, door[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
     it.append(light(at(0, h - 0.4, d * 0.55), lamp, 6, 1.3))
     it.append(b(0, h - 0.04, d * 0.55, 0.9, 0.06, 0.2, "LightPanel", col=False, name="LampStrip"))
     r["items"] += it + things(b, at)
@@ -2068,6 +2069,29 @@ def night_rooms():
     annex("lobby", "N", 8.0, 4.4, 3.6, 2.8, "OffWhite", "Concrete", WARM, visiting)
 
 night_rooms()
+
+def repair_rooms():
+    """정비실: 챕터 7 반전 전까지 잡힌 유닛이 재점검을 기다리는 곳. 창살 칸, 제어판, 녹음은 유니티 쪽(MaintenanceCell)에서 놓는다.
+    문이 없고 늘 열려 있다. 창살 칸 자리(문 기준 옆 1.0~3.8)는 비워 둔다."""
+    def things(yaw):
+        def f(b, at):
+            o = [sign("정비실", at(0, 2.85, -0.36), yaw, 0.05, (0.92, 0.93, 0.9)),
+                 b(-2.6, 0.86, 3.4, 2.2, 0.08, 0.8, "Wood", name="RepairBench")]
+            for su in (-3.6, -1.6):
+                for sv in (3.08, 3.72): o.append(b(su, 0.41, sv, 0.08, 0.82, 0.08, "DarkSteel", col=False))
+            o += [b(-2.6, 1.75, 3.86, 2.2, 0.9, 0.05, "PipeGray", col=False, name="ToolBoard"),
+                  b(-3.0, 1.0, 3.4, 0.35, 0.2, 0.5, "OffWhite", col=False, name="SpareArm"),
+                  b(-2.3, 0.98, 3.45, 0.3, 0.16, 0.3, "DarkSteel", col=False, name="ToolBox")]
+            for k in range(5): o.append(b(-3.4 + 0.4 * k, 1.75, 3.81, 0.07, 0.45, 0.04, "DarkSteel", col=False, name="Tool"))
+            for y in (0.5, 1.2, 1.9): o.append(b(-3.7, y, 1.5, 0.5, 0.05, 1.8, "DarkSteel", name="PartShelf"))
+            for k, y in enumerate((0.52, 1.22, 1.92)):
+                for j in range(3): o.append(b(-3.7, y + 0.14, 0.9 + 0.6 * j, 0.32, 0.26, 0.36, ("OffWhite", "PipeGray", "OffWhite")[(k + j) % 3], col=False, name="SpareHead"))
+            return o
+        return f
+    annex("hall_prod_1f", "S", 22.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(180), door=(2.0, 2.6))
+    annex("hall_logi_1f", "N", 14.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(0), door=(2.0, 2.6))
+
+repair_rooms()
 
 # ---------------------------------------------------------------- 검사 + 출력
 def check():

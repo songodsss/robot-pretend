@@ -55,7 +55,7 @@ namespace RobotPretend
                 case Ability.SuperJump: return "[Shift] + [Space] 슈퍼점프 해제 · 카메라 조심";
                 case Ability.Jam: return "[G] 통신 방해 해제 · 카메라 조심";
                 case Ability.Disguise: return "[X] 스캔 위장 해제";
-                case (Ability)RepairHand: return "정비 신호 해제 · 수용 칸 제어판에서 [F]";
+                case (Ability)RepairHand: return "정비 신호 해제 · 정비실 제어판에서 [F]";
                 default: return "숨죽이기 해제";
             }
         }
@@ -240,7 +240,7 @@ namespace RobotPretend
 
         static string AbilityHelp(Slot s)
         {
-            if (s.bit == RepairHand) return "수용 칸 제어판에 F로 손을 대면 동료가 바로 풀려나요.";
+            if (s.bit == RepairHand) return "정비실 제어판에 F로 손을 대면 동료가 바로 풀려나요.";
             if (s.bit == ChapterDirector.QuietLand) return "숨은 곳에서 두 배 오래 버텨요. 착지 소리와 배터리도 줄어요.";
             return AbilityNames.Korean((Ability)s.bit);
         }

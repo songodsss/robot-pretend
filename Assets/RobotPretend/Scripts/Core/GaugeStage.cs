@@ -28,7 +28,7 @@ namespace RobotPretend
             }
         }
 
-        public static string CaughtPlace(int chapter) => ActOf(chapter) >= 2 ? "재세뇌실" : "수용 케이지";
+        public static string CaughtPlace(int chapter) => chapter == 5 || ChapterDirector.Fugitive ? "재세뇌실" : "정비실";
 
         public static string Current => Name(ChapterDirector.Current);
     }

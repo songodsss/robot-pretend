@@ -298,7 +298,7 @@ namespace RobotPretend
                 else if (director != null && director.SecondsToBrainwash(sus) >= 0f)
                     Banner(w, 0, $"재세뇌까지 {WorkSchedule.Clock(director.SecondsToBrainwash(sus))}\n그 전에 동료가 제어판에서 구할 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else
-                    Banner(w, 0, "수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요", new Color(1f, 0.4f, 0.4f), 96);
+                    Banner(w, 0, $"{CellPlace}에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요", new Color(1f, 0.4f, 0.4f), 96);
             }
             else if (rescue >= 0f)
                 Banner(w, 0, $"구하는 중... {Mathf.RoundToInt(rescue * 100f)}% · 떠나지 마세요", new Color(0.5f, 1f, 0.7f));
@@ -315,9 +315,9 @@ namespace RobotPretend
                     if (left >= 0f && (soonest < 0f || left < soonest)) soonest = left;
                 }
                 if (soonest >= 0f)
-                    Banner(w, 0, $"동료가 갇혔어요! 재세뇌까지 {WorkSchedule.Clock(soonest)} · 제어판 [F]", new Color(1f, 0.45f, 0.3f));
+                    Banner(w, 0, $"동료가 {CellPlace}에 갇혔어요!\n재세뇌까지 {WorkSchedule.Clock(soonest)} · 제어판 [F]", new Color(1f, 0.45f, 0.3f), 96);
                 else
-                    Banner(w, 0, "동료가 갇혔어요! 케이지 패널 [F]", new Color(1f, 0.6f, 0.3f));
+                    Banner(w, 0, $"동료가 {CellPlace}에 갇혔어요! 제어판 [F]", new Color(1f, 0.6f, 0.3f));
             }
             else if (reformatting && !(guard != null && guard.IsChasing))
                 Banner(w, 0, "동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요", new Color(1f, 0.55f, 0.35f), 96);
@@ -550,6 +550,8 @@ namespace RobotPretend
             if (held != null)
                 Label(new Rect(x0, y - 30, total, 26), $"손: <color=#ffd36b>{held}</color>", 18, TextAnchor.MiddleCenter);
         }
+
+        static string CellPlace => HoldingCell.Instance != null ? HoldingCell.Instance.place : "정비실";
 
         void Banner(float w, float y, string text, Color color, float height = 70f)
         {

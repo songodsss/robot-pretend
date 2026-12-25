@@ -359,7 +359,7 @@ namespace RobotPretend
                 }
                 if (Chapter == 4)
                 {
-                    m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 재세뇌실로 끌려가요";
+                    m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 물류동 정비실로 끌려가요";
                     m_ToastUntil = Time.time + 7f;
                 }
             }
@@ -628,6 +628,7 @@ namespace RobotPretend
         /// <summary>서버: 밤이 시작될 때 알리고, 아침이 되면 밤사이 재세뇌된 몸을 로봇들 사이에 세운다.</summary>
         void ServerNightTick()
         {
+            foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerFollowCell();
             if (IsNight)
             {
                 if (!m_NightSaid) { m_NightSaid = true; AnnounceRpc(9, 0); }
@@ -741,7 +742,7 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void AnnounceRpc(byte code, int value)
         {
-            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 수용 케이지에 있어요";
+            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 정비실에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
             else if (code == 3) m_Toast = "동료가 재세뇌돼 로봇 무리 속에 서 있어요\n들리는 소리로 찾아서, 습관 없는 로봇 앞에서 [Y]";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";

@@ -426,9 +426,9 @@ namespace RobotPretend
             }
             float black = 0f;
             string line = null;
-            if (st == Escort.Transfer) { black = Mathf.Clamp01(StageT * 4f); line = "수용 구역으로 끌려가는 중..."; }
+            if (st == Escort.Transfer) { black = Mathf.Clamp01(StageT * 4f); line = DragLine; }
             else if (st == Escort.Fly && StageT > 0.85f) { black = (StageT - 0.85f) / 0.15f; }
-            else if (Time.time < s_DetainFadeUntil) { black = Mathf.Clamp01((s_DetainFadeUntil - Time.time) / 0.8f); line = "수용 구역으로 끌려가는 중..."; }
+            else if (Time.time < s_DetainFadeUntil) { black = Mathf.Clamp01((s_DetainFadeUntil - Time.time) / 0.8f); line = DragLine; }
             // 붙잡힌 동안: 눈 덮개가 내려온 듯 거의 까맣고 지직거린다. 몇 초에 한 번 아주 잠깐 흐릿하게 보인다.
             // (재세뇌 때의 완전한 검은 화면과 구별되게, 지직거림과 깜빡 보이는 틈이 있다. 소리와 목소리는 그대로.)
             if (st != Escort.None && black < 1f)
@@ -756,10 +756,24 @@ namespace RobotPretend
             m_Seen.Value = false;
             m_Plate.Value = (byte)Random.Range(20, 100);
             m_LeaveCellAt = Time.time + 2f;
-            if (!ChapterDirector.IsNight) ServerPlaceAmongRobots(); // 밤이면 아침까지 수용 칸에 있다
+            if (!ChapterDirector.IsNight) { ServerPlaceAmongRobots(); return; }
+            // 밤이면 지하 재세뇌실로 옮겨져 아침까지 있는다
+            var reset = HoldingCell.NightReset;
+            if (reset != null) m_Player.TeleportRpc(reset.InsidePosition, reset.transform.eulerAngles.y);
         }
 
-        float m_LeaveCellAt;
+        static string DragLine => HoldingCell.Instance != null ? $"{HoldingCell.Instance.place}로 끌려가는 중..." : "끌려가는 중...";
+        float m_LeaveCellAt, m_MoveCellAt;
+        /// <summary>서버 전용: 갇힌 사이에 가두는 곳이 바뀌었다 (챕터가 넘어갔거나 반전). 지금 쓰는 칸으로 옮긴다.</summary>
+        public void ServerFollowCell()
+        {
+            if (!IsServer || !m_Detained.Value || GameClock.Now - m_DetainedAt.Value < 3 || Time.time < m_MoveCellAt) return;
+            var cell = HoldingCell.Instance;
+            if (cell == null || (cell.InsidePosition - transform.position).sqrMagnitude < 16f) return;
+            m_MoveCellAt = Time.time + 3f;
+            DetainFadeRpc();
+            m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);
+        }
         /// <summary>서버 전용: 밤사이 재세뇌된 몸이 아직 수용 칸에 있으면 로봇들 사이에 세운다. 옮겼으면 true.</summary>
         public bool ServerLeaveCellAtMorning()
         {
@@ -778,6 +792,7 @@ namespace RobotPretend
             foreach (var n in npcs)
             {
                 float d = Vector3.Distance(n.transform.position, from);
+                if (ChapterDirector.Current < 4 && n.transform.position.y < -1f) continue; // 1막에는 지하 계단이 막혀 있어 동료가 찾아갈 수 없다
                 if (d < 70f && d > 6f && !HoldingCell.AnyHolds(n.transform.position, 5.5f)) picks.Add(n);
             }
             if (picks.Count == 0) return false;

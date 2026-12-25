@@ -16,7 +16,16 @@ namespace RobotPretend
         public int toChapter = 0;
         [Tooltip("이 챕터들에서도 같은 칸을 쓴다 (범위 밖)")]
         public int[] extraChapters;
-        bool Covers(int ch) => ch == chapter || (extraChapters != null && System.Array.IndexOf(extraChapters, ch) >= 0) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
+        [Tooltip("반전 전: 고장 난 유닛이 재점검을 기다리는 정비실")]
+        public bool beforeTwist;
+        [Tooltip("반전 뒤: 사람인 걸 안 오르도가 바로 보내는 지하 재세뇌실")]
+        public bool afterTwist;
+        [Tooltip("재점검을 못 받은 유닛을 밤에 옮겨 오는 칸 (갇히는 곳은 아님)")]
+        public bool nightReset;
+        [Tooltip("화면에 보여 줄 장소 이름")]
+        public string place = "정비실";
+        bool Covers(int ch) => !nightReset && !(beforeTwist && ChapterDirector.Fugitive) && !(afterTwist && !ChapterDirector.Fugitive) && CoversChapter(ch);
+        bool CoversChapter(int ch) => ch == chapter || (extraChapters != null && System.Array.IndexOf(extraChapters, ch) >= 0) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
         /// <summary>지금 챕터의 것 (없으면 null).</summary>
         public static HoldingCell Instance
         {
@@ -27,6 +36,9 @@ namespace RobotPretend
                 return null; // 이 챕터에 없으면 없음
             }
         }
+
+        /// <summary>밤에 재세뇌되는 칸 (없으면 null).</summary>
+        public static HoldingCell NightReset { get { foreach (var x in s_List) if (x.nightReset) return x; return null; } }
 
         [Tooltip("갇힌 플레이어가 놓이는 곳 (비우면 자기 위치)")]
         public Transform inside;

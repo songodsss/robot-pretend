@@ -253,10 +253,10 @@ Steam 친구 초대	Invite Steam friends
 2막 시험장 (에디터 전용)	Act 2 Test Bay (editor only)
 · 출발	· departing
 오르도가 유닛 하나를 재세뇌 대상으로 골랐어요...	ORDO has picked a unit for reconditioning...
-<color=#ffb050>2막</color> · 게이지가 "이상 개체"로 바뀌었어요. 잡히면 재세뇌실로 끌려가요	<color=#ffb050>Act 2</color> · The gauge is now "Anomaly". If you're caught, you'll be dragged to the Reconditioning Room
+<color=#ffb050>2막</color> · 게이지가 "이상 개체"로 바뀌었어요. 잡히면 물류동 정비실로 끌려가요	<color=#ffb050>Act 2</color> · The gauge is now "Anomaly". If you're caught, you'll be dragged to the Logistics Wing Maintenance Room
 몸 제한 해제:	Body limit released:
 카메라 앞에서 쓰면 불량 의심이 크게 올라요	Using it in front of a camera raises Suspicion sharply
-전수 검사 통과 ({0}명)\n걸린 동료는 수용 케이지에 있어요	Full Inspection passed ({0} players)\nThose who failed are in the Holding Cage
+전수 검사 통과 ({0}명)\n걸린 동료는 정비실에 있어요	Full Inspection passed ({0} players)\nThose who failed are in the Maintenance Room
 전수 검사에 모두 걸렸어요...	Everyone failed the Full Inspection...
 절전 모드 · 충전 시간을 건너뜁니다	Power-saving mode · skipping Charging Time
 U-01 정비 승강기가 지하 2층으로 내려갑니다...	The U-01 service elevator is heading down to B2...
@@ -615,7 +615,7 @@ U-07, U-11, U-15, U-19. 네 유닛의 자리는 제가 직접 정합니다. 사�
 작업대 밖에 있으면 검사에서 걸려요	Away from your bench, you'll fail the inspection
 전수 검사	Full Inspection
 작업대에서 가만히	Stay still at your workbench
-불량 의심 절반 이상이면 수용 케이지로	Suspicion at half or more means the Holding Cage
+불량 의심 절반 이상이면 정비실로	Suspicion at half or more means the Maintenance Room
 친구의 방과 연결이 끊겼어요.	Lost connection to your friend's room.
 연결이 끊겼어요. IP 주소와 방화벽을 확인해 주세요.	Connection lost. Check the IP address and firewall.
 NetworkManager가 씬에 없어요. 메뉴 Robot Pretend > 챕터 1 씬 만들기 를 먼저 실행하세요.	There is no NetworkManager in the scene. Run the menu Robot Pretend > Build Chapter 1 Scene first.
@@ -716,7 +716,11 @@ Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는
 {0} 풀려남 · {1}	{0} freed · {1}
 동료가 잠긴 몸을 풀었어요	A teammate released the locked body
 통신 방해로 비행 로봇이 놓쳤어요	The flying robot dropped them because of the jam
-수용 구역으로 끌려가는 중...	Being dragged to the holding area...
+{0}로 끌려가는 중...	Being dragged to the {0}...
+끌려가는 중...	Being dragged away...
+생산동 1층 정비실	Production Wing 1F Maintenance Room
+물류동 1층 정비실	Logistics Wing 1F Maintenance Room
+지하 2층 재세뇌실	B2 Reconditioning Room
 경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>	A guard is dragging you away\n<size=17>Teammates can lure the guard off with noise, or free you during a Firmware Update</size>
 경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>	The guard put you down for a moment\n<size=17>A teammate can free you by pressing F and staying close for 3 s</size>
 비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>	A flying carrier robot is coming down\n<size=17>It loses you if a teammate frees you before takeoff or uses Comms Jam (G)</size>
@@ -1642,12 +1646,12 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 재세뇌까지 {0}초!\nAI 동료가 구하러 오고 있어요	Reconditioning in {0} s!\nAn AI teammate is coming to free you
 하루가 지났어요. 새 작업이 시작돼요.	A day has passed. A new work cycle begins.
 재세뇌까지 {0}초!\n동료가 제어판에서 구할 수 있어요	Reconditioning in {0} s!\nA teammate can free you at the control panel
-수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요	You're locked in the Holding Cage\nA teammate can free you at the panel beside it
+{0}에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요	You're locked in the {0}\nA teammate can free you at the panel beside it
 구하는 중... {0}% · 떠나지 마세요	Rescuing... {0}% · stay here
 동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요	A teammate was reconditioned! [Y] at the robot with no habits\nThe wrong robot will make a loud noise
 동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요	A teammate was reconditioned!\nRecharge your recorder at the hideout first
 동료가 재세뇌실에! {0}초 안에 제어판 [F]	Teammate in the Reconditioning Room! Control panel [F] within {0} s
-동료가 갇혔어요! 케이지 패널 [F]	A teammate is locked up! Cage panel [F]
+동료가 {0}에 갇혔어요! 제어판 [F]	A teammate is locked in the {0}! Control panel [F]
 경비가 쫓아와요! 시야에서 벗어나세요	A guard is chasing you! Get out of its sight
 경비가 누군가를 쫓고 있어요	A guard is chasing someone
 경비 로봇 충전 중 · 약 {0}초	Guard robot charging · about {0} s
@@ -1786,7 +1790,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 재세뇌되고 있어요. 먹먹한 소리만 들려요.\n아침까지 {0}	You're being reconditioned. All you hear is muffled sound.\nMorning in {0}
 아침까지 {0}	Morning in {0}
 재세뇌까지 {0}\n그 전에 동료가 제어판에서 구할 수 있어요	Reconditioning in {0}\nA teammate can free you at the control panel before then
-동료가 갇혔어요! 재세뇌까지 {0} · 제어판 [F]	Teammate caged! Reconditioning in {0} · control panel [F]
+동료가 {0}에 갇혔어요!\n재세뇌까지 {1} · 제어판 [F]	Teammate locked in the {0}!\nReconditioning in {1} · control panel [F]
 동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요	Your teammate is being reconditioned\nThey'll be back among the robots in the morning
 
 # 12월 25일에 고친 대사의 영어
@@ -1823,10 +1827,10 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 폐기 물품	Discarded Items
 냉장	Cold Store
 면회실	Visiting Room
-재세뇌실 · 의자 뒤	Reconditioning Room · behind the chair
+정비실 · 정비대 옆	Maintenance Room · beside the workbench
 {0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
 {0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.
-{0}, 재점검 없음. 재세뇌를 시작합니다.	{0}, not re-inspected. Beginning reconditioning.
+{0}, 재점검 없음. 초기화를 시작합니다.	{0}, not re-inspected. Beginning reset.
 수용 칸 무단 개방. 전 유닛은 주변을 확인하십시오.	Unauthorized cell opening. All units, check your surroundings.
 오늘부터 절전 시간은 없습니다. 문도 모두 잠급니다.	From today, there is no power-save time. All doors will stay locked.
 냉각이 늦어지고 있습니다. 문제없습니다. 쉬지 않으면 됩니다.	Cooling is running behind. Not a problem. We simply will not rest.
@@ -1852,14 +1856,14 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 손 · 인식판	Hand · Reader Plate
 재점검 · 정비 로봇 전용	Re-inspection · Maintenance Robots Only
 [F] 정비 신호로 풀어 주기	[F] Free them with the repair signal
-정비 신호가 필요해요 · 재세뇌 의자 뒤를 찾아보세요	You need the repair signal · look behind the reconditioning chair
-의자 뒤의 녹음	Recording behind the chair
-(의자 뒤에 작은 녹음기가 테이프로 붙어 있다.)	(A small recorder is taped behind the chair.)
+정비 신호가 필요해요 · 정비대 옆을 찾아보세요	You need the repair signal · look beside the workbench
+정비대의 녹음	Recording by the workbench
+(정비대 옆 바닥에 작은 녹음기가 숨겨져 있다.)	(A small recorder is hidden on the floor beside the workbench.)
 불량으로 찍힌 로봇은 정비 로봇이 확인해야 나올 수 있어. 오르도는 정비 기록은 의심 안 해.	A robot marked defective can only leave once a maintenance robot checks it. ORDO never doubts a maintenance record.
 그래서 정비 로봇의 확인 신호를 이 소리에 숨겨 뒀어. 직접 들은 사람 손에만 남아.	So I hid the maintenance robot's signal in this sound. It stays only in the hands of those who hear it themselves.
 제어판에 손을 대. 기록에는 정비 로봇이 다녀간 걸로 남을 거야.	Put your hand on the panel. The record will say a maintenance robot came by.
 능력: 정비 신호 (직접 들은 사람만)	Ability: Repair Signal (only those who heard it)
-정비 신호 해제 · 수용 칸 제어판에서 [F]	Repair Signal unlocked · [F] at the cell panel
+정비 신호 해제 · 정비실 제어판에서 [F]	Repair Signal unlocked · [F] at the maintenance panel
 정비 신호	Repair Signal
 암호를 치지 않는 부위예요. 한서진의 녹음을 직접 들으면 바로 풀려요.	This part needs no typed code. Hear Morgan Hale's recording yourself and it unlocks.
-수용 칸 제어판에 F로 손을 대면 동료가 바로 풀려나요.	Touch the cell control panel with F to free teammates at once.
+정비실 제어판에 F로 손을 대면 동료가 바로 풀려나요.	Touch the maintenance control panel with F to free teammates at once.
