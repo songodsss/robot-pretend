@@ -92,7 +92,10 @@ namespace RobotPretend
                 Label(new Rect(0, H / 2 - 60, w, 40), "…………", 30, TextAnchor.MiddleCenter, new Color(0.4f, 0.4f, 0.45f));
                 if (ChapterDirector.Instance != null && ChapterDirector.Instance.CycleIndex > 0 && ChapterDirector.Instance.CycleElapsed < 8f)
                     Label(new Rect(0, H / 2 - 130, w, 40), "하루가 지났어요. 새 작업이 시작돼요.", 24, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
-                Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
+                if (ChapterDirector.IsNight && local.Suspicion != null && local.Suspicion.IsBeingReformatted)
+                    Label(new Rect(0, H / 2, w, 70), $"재세뇌되고 있어요. 먹먹한 소리만 들려요.\n아침까지 {WorkSchedule.Clock(ChapterDirector.Instance.SecondsLeft)}", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
+                else
+                    Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
                 return;
             }
 
@@ -135,6 +138,9 @@ namespace RobotPretend
                 ConnectionMenu.PanelBox(new Rect(px, 10, panelW, 58 + objH + 22));
                 Label(new Rect(px + 16, 14, 440, 28), director.ChapterTitle, 20, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.35f));
                 int scan = Mathf.CeilToInt(director.SecondsToScan);
+                if (ChapterDirector.IsNight)
+                    Label(new Rect(px + panelW - 316, 14, 300, 28), $"아침까지 {WorkSchedule.Clock(director.SecondsLeft)}", 18, TextAnchor.MiddleRight, new Color(0.6f, 0.75f, 1f));
+                else
                 Label(new Rect(px + panelW - 316, 14, 300, 28), $"전수 검사까지 {scan / 60:0}:{scan % 60:00}", 18, TextAnchor.MiddleRight,
                     scan < 60 ? new Color(1f, 0.4f, 0.3f) : Color.white);
                 var slot = director.CurrentSlot;
@@ -159,7 +165,7 @@ namespace RobotPretend
                         var upNext = WorkSchedule.Slots[ni];
                         bool duty = !ChapterDirector.Fugitive;
                         bool important = upNext.block == WorkSchedule.Block.Firmware1 || upNext.block == WorkSchedule.Block.Firmware2
-                            || (duty && (upNext.block == WorkSchedule.Block.RollCall || upNext.block == WorkSchedule.Block.Closing || upNext.block == WorkSchedule.Block.FullScan));
+                            || (duty && (upNext.block == WorkSchedule.Block.RollCall || upNext.block == WorkSchedule.Block.Closing || upNext.block == WorkSchedule.Block.FullScan || upNext.block == WorkSchedule.Block.Night));
                         float left = director.SecondsToNextBlock;
                         if (important && left <= 45f)
                         {
@@ -273,19 +279,24 @@ namespace RobotPretend
 
             float rescue = director != null ? director.RescueProgress : -1f;
             bool someoneBrainwashed = false;
-            foreach (var p in RobotPlayer.All) if (p != local && p.IsBrainwashed) someoneBrainwashed = true;
+            bool reformatting = false; // 밤사이 수용 칸에서 재세뇌되는 중: 아침에야 찾으러 갈 수 있다
+            foreach (var p in RobotPlayer.All)
+                if (p != local && p.IsBrainwashed)
+                {
+                    if (p.Suspicion != null && p.Suspicion.IsBeingReformatted) reformatting = true;
+                    else someoneBrainwashed = true;
+                }
 
             if (director != null && director.IsCheckpointPending)
                 Banner(w, 0, "움직일 수 있는 동료가 없어요! 이 챕터의 시작 지점으로 돌아가요...", new Color(1f, 0.4f, 0.4f));
             else if (sus != null && sus.IsDetained)
             {
-                var cellLine = HoldingCell.Instance;
                 if (rescue >= 0f)
                     Banner(w, 0, $"동료가 구하는 중... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
                 else if (director != null && director.BotRescueSecondsLeft >= 0f)
                     Banner(w, 0, $"재세뇌까지 {Mathf.CeilToInt(director.BotRescueSecondsLeft)}초!\nAI 동료가 구하러 오고 있어요", new Color(1f, 0.3f, 0.3f), 96);
-                else if (cellLine != null && cellLine.IsReformatLine)
-                    Banner(w, 0, $"재세뇌까지 {Mathf.CeilToInt(cellLine.LimitSeconds - sus.DetainedSeconds)}초!\n동료가 제어판에서 구할 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
+                else if (director != null && director.SecondsToBrainwash(sus) >= 0f)
+                    Banner(w, 0, $"재세뇌까지 {WorkSchedule.Clock(director.SecondsToBrainwash(sus))}\n그 전에 동료가 제어판에서 구할 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else
                     Banner(w, 0, "수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요", new Color(1f, 0.4f, 0.4f), 96);
             }
@@ -297,16 +308,19 @@ namespace RobotPretend
                     : Ch8Raid.HideoutLost ? "동료가 재세뇌됐어요!\n녹음기부터 충전기에서 충전하세요" : "동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요", new Color(1f, 0.55f, 0.35f), 96);
             else if (HoldingCell.AnyoneDetained())
             {
-                var cellLine = HoldingCell.Instance;
-                if (cellLine != null && cellLine.IsReformatLine)
+                float soonest = -1f;
+                foreach (var p in RobotPlayer.All)
                 {
-                    float worst = 0f;
-                    foreach (var p in RobotPlayer.All) if (p.Suspicion != null) worst = Mathf.Max(worst, p.Suspicion.DetainedSeconds);
-                    Banner(w, 0, $"동료가 재세뇌실에! {Mathf.CeilToInt(cellLine.LimitSeconds - worst)}초 안에 제어판 [F]", new Color(1f, 0.45f, 0.3f));
+                    float left = director != null ? director.SecondsToBrainwash(p.Suspicion) : -1f;
+                    if (left >= 0f && (soonest < 0f || left < soonest)) soonest = left;
                 }
+                if (soonest >= 0f)
+                    Banner(w, 0, $"동료가 갇혔어요! 재세뇌까지 {WorkSchedule.Clock(soonest)} · 제어판 [F]", new Color(1f, 0.45f, 0.3f));
                 else
                     Banner(w, 0, "동료가 갇혔어요! 케이지 패널 [F]", new Color(1f, 0.6f, 0.3f));
             }
+            else if (reformatting && !(guard != null && guard.IsChasing))
+                Banner(w, 0, "동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요", new Color(1f, 0.55f, 0.35f), 96);
             else if (guard != null && guard.IsChasing)
                 Banner(w, 0, sus != null && sus.Value >= SuspicionMeter.Max
                     ? "경비가 쫓아와요! 시야에서 벗어나세요"

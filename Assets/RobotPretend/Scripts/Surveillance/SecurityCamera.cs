@@ -111,7 +111,7 @@ namespace RobotPretend
         {
             bool installed = Installed;
             ShowBody(installed);
-            if (!installed)
+            if (!installed || ChapterDirector.IsNight) // 밤에는 꺼진다
             {
                 if (m_FloorRenderer != null && m_FloorRenderer.enabled) m_FloorRenderer.enabled = false;
                 if (spotLight != null && spotLight.enabled) spotLight.enabled = false;

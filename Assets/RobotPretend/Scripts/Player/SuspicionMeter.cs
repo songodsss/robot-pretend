@@ -108,13 +108,18 @@ namespace RobotPretend
         /// <summary>갇힌 지 몇 초 지났나.</summary>
         public float DetainedSeconds => m_Detained.Value ? (float)(GameClock.Now - m_DetainedAt.Value) : 0f;
 
+        /// <summary>갇힌 시각 (서버 시계).</summary>
+        public double DetainedAt => m_DetainedAt.Value;
+        /// <summary>밤사이 수용 칸 안에서 재세뇌되는 중인가. 아침에 로봇들 사이로 나온다.</summary>
+        public bool IsBeingReformatted => m_Brainwashed.Value && ChapterDirector.IsNight && HoldingCell.AnyHolds(transform.position);
+
         void Awake()
         {
             m_Player = GetComponent<RobotPlayer>();
         }
 
         // 지금 의심이 오르는 가장 큰 이유 (HUD에 보여 준다: "왜 오르는지 모르겠다"는 피드백)
-        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone, HidingTooLong, Tracked }
+        public enum Reason : byte { None, Running, Jumping, Dashing, Talking, Carrying, Huddling, AwayFromBench, AwayAtClosing, RollCall, MovingInFreeze, CarryingBox, Sliding, MovingOnTram, WrongZone, HidingTooLong, Tracked, NightWalk }
         readonly NetworkVariable<byte> m_Reason = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<bool> m_SeenByGuard = new NetworkVariable<bool>(false,
@@ -143,6 +148,7 @@ namespace RobotPretend
                 case Reason.RollCall: return "점호 줄에 없음";
                 case Reason.MovingInFreeze: return "업데이트 중에 움직임";
                 case Reason.HidingTooLong: return "자리에서 너무 오래 사라져 있음";
+                case Reason.NightWalk: return "절전 시간에 돌아다니는 모습이 보임";
                 case Reason.Tracked: return "감시 눈에 위치가 잡힘";
                 default: return null;
             }
@@ -512,7 +518,8 @@ namespace RobotPretend
                 if (m_Reason.Value != 0) m_Reason.Value = 0;
                 return;
             }
-            bool walkingAllowed = block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
+            bool night = ChapterDirector.IsNight;
+            bool walkingAllowed = night || block == WorkSchedule.Block.StartBell || block == WorkSchedule.Block.Delivery
                                   || block == WorkSchedule.Block.Charging || block == WorkSchedule.Block.RollCall || onTram;
 
             // 추적 게이지 (반전 뒤): 보이기만 해도 오르고, 시야에서 벗어나면 비교적 빨리 내려간다. 기록선은 없다.
@@ -524,6 +531,8 @@ namespace RobotPretend
             }
             if (seen)
             {
+                // 밤: 다른 로봇은 모두 멈춰 있다. 가만히 서 있으면 절전 중인 로봇으로 보인다
+                if (night && m_Player.Has(RobotPlayer.Flag.Moving)) { rate += nightWalkingPerSecond; Consider(Reason.NightWalk, nightWalkingPerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Running)) { rate += runningPerSecond; Consider(Reason.Running, runningPerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Airborne)) { rate += airbornePerSecond; Consider(Reason.Jumping, airbornePerSecond); }
                 if (m_Player.Has(RobotPlayer.Flag.Dashing)) { rate += dashingPerSecond; Consider(Reason.Dashing, dashingPerSecond); }
@@ -547,7 +556,7 @@ namespace RobotPretend
 
                 // 점호 줄은 발판이 1.5 m 간격이라 붙어 설 수밖에 없다: 점호 중 줄 안에서는 모여 있음을 세지 않는다
                 bool inRollLine = !fugitive && block == WorkSchedule.Block.RollCall && RollCallZone.AnyContains(transform.position);
-                if (!inRollLine && IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
+                if (!inRollLine && !night && IsHuddling()) { rate += huddlingPerSecond; Consider(Reason.Huddling, huddlingPerSecond); }
 
                 // 작업 배정 (챕터 2부터): 배정 구역의 작업대만 인정. 구역 안을 걷는 건 덜, 구역 밖은 더 수상하다.
                 string assigned = WorkAssignment.AssignedRoom(m_Player.PlayerId);
@@ -592,6 +601,8 @@ namespace RobotPretend
                 GuardRobot.Instance.ServerAlert(m_Player);
         }
 
+        [Tooltip("밤(절전 시간)에 경비 앞에서 움직이면 초당 오르는 의심")]
+        public float nightWalkingPerSecond = 25f;
         [Tooltip("추적 게이지 (반전 뒤): 카메라, 드론, 경비에게 보이는 동안 초당 오르는 양")]
         public float trackSeenPerSecond = 9f;
         [Tooltip("추적 게이지: 시야 밖에서 초당 내려가는 양 (숨는 칸 안은 두 배)")]
@@ -740,7 +751,21 @@ namespace RobotPretend
             m_Record.Value = 0f; // 새 번호판 = 새 기록
             m_Seen.Value = false;
             m_Plate.Value = (byte)Random.Range(20, 100);
+            m_LeaveCellAt = Time.time + 2f;
+            if (!ChapterDirector.IsNight) ServerPlaceAmongRobots(); // 밤이면 아침까지 수용 칸에 있다
+        }
 
+        float m_LeaveCellAt;
+        /// <summary>서버 전용: 밤사이 재세뇌된 몸이 아직 수용 칸에 있으면 로봇들 사이에 세운다. 옮겼으면 true.</summary>
+        public bool ServerLeaveCellAtMorning()
+        {
+            if (!IsServer || !m_Brainwashed.Value || Time.time < m_LeaveCellAt || !HoldingCell.AnyHolds(transform.position)) return false;
+            m_LeaveCellAt = Time.time + 3f; // 자리를 옮긴 것이 네트워크로 돌아올 때까지 또 옮기지 않는다
+            return ServerPlaceAmongRobots();
+        }
+
+        bool ServerPlaceAmongRobots()
+        {
             // 가까운 작업 로봇들 사이에 세운다 (재세뇌실에서 너무 가깝지 않은 곳)
             var cell = HoldingCell.Instance;
             Vector3 from = cell != null ? cell.transform.position : transform.position;
@@ -749,14 +774,13 @@ namespace RobotPretend
             foreach (var n in npcs)
             {
                 float d = Vector3.Distance(n.transform.position, from);
-                if (d < 70f && d > 6f) picks.Add(n);
+                if (d < 70f && d > 6f && !HoldingCell.AnyHolds(n.transform.position, 5.5f)) picks.Add(n);
             }
-            if (picks.Count > 0)
-            {
-                var n = picks[Random.Range(0, picks.Count)];
-                Vector3 side = n.transform.right * (Random.value < 0.5f ? 1.4f : -1.4f);
-                m_Player.TeleportRpc(n.transform.position + side, n.transform.eulerAngles.y);
-            }
+            if (picks.Count == 0) return false;
+            var pick = picks[Random.Range(0, picks.Count)];
+            Vector3 side = pick.transform.right * (Random.value < 0.5f ? 1.4f : -1.4f);
+            m_Player.TeleportRpc(pick.transform.position + side, pick.transform.eulerAngles.y);
+            return true;
         }
 
         /// <summary>서버 전용: 열쇠 목소리를 들었다. 정신이 돌아온다.</summary>

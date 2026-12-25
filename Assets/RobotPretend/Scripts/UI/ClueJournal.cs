@@ -20,7 +20,7 @@ namespace RobotPretend
             public string title, speaker, place;
             public string[] lines;
             public float seconds;
-            public bool found, main, isLog;
+            public bool found, main, isLog, night;
             public string reward;
             public string voiceId;
             public int chapter;
@@ -122,7 +122,7 @@ namespace RobotPretend
                     found = clues != null && clues.IsFound(i), main = c.main,
                     isLog = c.sound == ClueTrigger.Sound.Recorder || !string.IsNullOrEmpty(c.speaker),
                     reward = reward,
-                    voiceId = c.id, chapter = Mathf.Max(1, c.chapter),
+                    voiceId = c.id, chapter = Mathf.Max(1, c.chapter), night = c.nightOnly,
                 });
             }
 
@@ -208,7 +208,8 @@ namespace RobotPretend
                 {
                     TerminalStyle.Text(new Rect(body.x, body.y, body.width, 40), "??? · 아직 찾지 못한 단서", 26, TerminalStyle.Dim);
                     TerminalStyle.Text(new Rect(body.x, body.y + 56, body.width, 120),
-                        e.main ? "이야기를 이어 가려면 꼭 필요한 단서예요. 공장을 더 둘러보세요."
+                        e.night ? "절전 시간에만 찾을 수 있는 숨은 단서예요. 카메라가 꺼진 동안 방을 둘러보세요."
+                        : e.main ? "이야기를 이어 가려면 꼭 필요한 단서예요. 공장을 더 둘러보세요."
                                : "다시 할 때 찾아도 되는 숨은 단서예요. 카메라 사각, 가만히 서 있기, 오래 바라보기를 떠올려 보세요.",
                         20, TerminalStyle.Dim, TextAnchor.UpperLeft);
                 }

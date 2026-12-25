@@ -50,7 +50,8 @@ namespace RobotPretend
 
         void Update()
         {
-            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            // 밤에는 모두 절전 모드로 멈춘다. U-01만 절전 명단에 없다
+            bool frozen = (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) || (ChapterDirector.IsNight && !name.Contains("U01"));
             if (m_Visual != null)
             {
                 m_Visual.frozen = frozen;

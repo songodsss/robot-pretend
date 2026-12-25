@@ -968,6 +968,17 @@ namespace RobotPretend.EditorTools
             eye.rotation = Quaternion.Euler(0, 180f, 0);
         }
 
+        /// <summary>밤(절전 시간)에만 찾을 수 있는 숨은 단서. 아래에 붙인 모습도 밤에만 보인다 (NightShift).</summary>
+        static ClueTrigger NightClue(string id, int chapter, string title, string place, ClueTrigger.Mode mode, Vector3 pos, float radius, params string[] lines)
+        {
+            var c = Clue(id, title, false, mode, pos, radius);
+            c.chapter = chapter;
+            c.place = place;
+            c.nightOnly = true;
+            c.lines = lines;
+            return c;
+        }
+
         static void BuildWorldCh1Clues(Transform L, RoomAnchor asm, RoomAnchor pods, RoomAnchor sup)
         {
             var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, asm.FromCorner(12f, 3.2f, 0.3f), 1.6f);
@@ -1001,6 +1012,18 @@ namespace RobotPretend.EditorTools
             knockAt.position = sup.FromCorner(12.6f, 11.9f, 1.1f);
             knock.soundPoint = knockAt;
             knock.lines = new[] { "(가만히 있으니 들린다. 톡, 톡, 톡. 북쪽 보급실 쪽이다.)" };
+
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch1_a", 1, "로봇의 잠꼬대", "조립홀 · 1번 라인 남쪽 작업대", ClueTrigger.Mode.Proximity, asm.FromCorner(20.6f, 2.4f, 1.4f), 2.6f,
+                "(멈춰 선 로봇에게서 작은 소리가 샌다.)",
+                "\"...알람 5분만. 5분만 더.\"",
+                "(로봇에게 맞춰 둔 알람은 없다.)");
+            nightA.requireStill = true;
+            nightA.sound = ClueTrigger.Sound.Murmur;
+            var nightB = NightClue("night_ch1_b", 1, "밤의 충전 칸", "충전 숙소 · 가운데 통로", ClueTrigger.Mode.Proximity, pods.FromCorner(9f, 22f, 1f), 5f,
+                "(가만히 있으니 칸마다 작은 소리가 난다. 들이쉬고, 내쉬고.)",
+                "(충전기 소리가 아니다. 충전기는 쉬어 가지 않는다.)");
+            nightB.requireStill = true;
 
             var hideTrace = Clue("ch1_i_trace", "보급실 문의 잠금쇠", false, ClueTrigger.Mode.Look, sup.FromCorner(3f, 1.2f, 1.1f), 1f);
             hideTrace.place = "보급실 · 문 안쪽과 구석";
@@ -1165,6 +1188,18 @@ namespace RobotPretend.EditorTools
                 "(사원증 반쪽. 이름은 긁혀 있고 사진만 남았다. 웃고 있다.)",
             };
             Box("LabelBox", st.FromCorner(11.7f, 8f, 1.05f), new Vector3(0.6f, 0.4f, 0.4f), "OffWhite", label.transform, false);
+
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch2_a", 2, "멈추지 않는 손가락", "부품 보관실 · 북동쪽 분류대", ClueTrigger.Mode.Proximity, st.FromCorner(16f, 13.6f, 1f), 2.6f,
+                "(절전 중인 로봇의 손가락만 조금씩 움직인다. 무언가를 쥐었다 놓는 것처럼.)",
+                "(손은 비어 있다. 꿈이라도 꾸는 걸까.)");
+            nightA.requireStill = true;
+            var nightB = NightClue("night_ch2_b", 2, "불을 끄면 보이는 글씨", "도장 부스 · 동쪽 벽", ClueTrigger.Mode.Look, paint.FromCorner(19.95f, 8.2f, 1.5f), 1f,
+                "(불이 꺼지자 벽이 희미하게 빛난다. 야광 도료로 쓴 글씨다.)",
+                "\"불 꺼야 보임. 여기 온 사람, 이름 하나씩.\"",
+                "(이름이 스물 몇 개. 뒤로 갈수록 이름 대신 유닛 번호가 적혀 있다.)");
+            nightB.lookDistance = 7f; nightB.lookAngle = 14f; nightB.lookSeconds = 2f;
+            Box("NightPaint", paint.FromCorner(19.97f, 8.2f, 1.5f), new Vector3(0.02f, 0.5f, 1.1f), "CyanGlow", nightB.transform, false);
 
             var hand = Clue("ch2_b_handprint", "도장 부스 벽의 손자국", false, ClueTrigger.Mode.Look, paint.FromCorner(19.95f, 10f, 1.4f), 1f);
             hand.chapter = 2;
@@ -1371,6 +1406,18 @@ namespace RobotPretend.EditorTools
             };
             Box("Engraving", cw.FromCorner(19.2f, 5.2f, 5.405f), new Vector3(0.6f, 0.01f, 0.18f), "BlackRubber", name.transform, false);
 
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch3_a", 3, "절전 명단에 없는 로봇", "북쪽 캣워크", ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f,
+                "(모두 멈췄는데 U-01만 걷는다. 절전 명단에 U-01이 없다.)",
+                "(벽의 굵은 배선을 손으로 짚으며 간다. 배선은 전부 아래층으로 내려간다.)");
+            nightA.transform.SetParent(u01.transform, true);
+            var nightB = NightClue("night_ch3_b", 3, "감독관 단말기의 야간 기록", "감독관 부스 · 북쪽 캣워크", ClueTrigger.Mode.Interact, cw.FromCorner(6.3f, 14.5f, 3.9f), 1.5f,
+                "\"절전 중 유닛 발화: 하룻밤 평균 214건.\"",
+                "\"가장 많은 말: 지금 몇 시야.\"",
+                "\"조치: 야간 녹음 중단. 듣는 유닛 없음.\"");
+            nightB.speaker = "감독관 단말기";
+            Box("NightScreen", cw.FromCorner(6.3f, 14.5f, 3.9f), new Vector3(0.35f, 0.25f, 0.03f), "CyanGlow", nightB.transform, false);
+
             var hum = Clue("ch3_c_hum", "U-01의 콧노래", true, ClueTrigger.Mode.Proximity, cw.FromCorner(7f, 13f, 3.5f), 3.5f);
             hum.chapter = ch;
             hum.place = "북쪽 캣워크";
@@ -1537,6 +1584,15 @@ namespace RobotPretend.EditorTools
             yc.chapter = ch;
             yc.place = "물류동 · 하역장 안쪽";
             yc.lines = new[] { "(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)", "(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)" };
+
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch4_a", 4, "야간 반입 장부", "물류 창고 · 남쪽 벽", ClueTrigger.Mode.Interact, wh.FromCorner(12.4f, 0.4f, 1.2f), 1.6f,
+                "\"야간 반입. 품목: 영양액 400통. 수신: 지하 2층.\"",
+                "(로봇은 기름을 쓴다. 영양액은 누가 마시지?)");
+            Box("NightLedger", wh.FromCorner(12.4f, 0.2f, 1.2f), new Vector3(0.4f, 0.3f, 0.03f), "CyanGlow", nightA.transform, false);
+            var nightB = NightClue("night_ch4_b", 4, "하늘을 보는 하역 로봇", "마당 · 하역 자리", ClueTrigger.Mode.Proximity, yard.FromCorner(8f, 14.6f, 1f), 3f,
+                "(탐조등이 꺼지니 별이 보인다. 하역 로봇은 고개를 든 채 멈춰 있다.)",
+                "(발밑이 두 발 모양으로 닳았다. 밤마다 여기 서 있었나 보다.)");
 
             var poster = Clue("ch4_b_poster", "수배 포스터", false, ClueTrigger.Mode.Look, yard.FromCorner(10f, 23.9f, 1.8f), 1f);
             poster.chapter = ch;
@@ -1783,6 +1839,21 @@ namespace RobotPretend.EditorTools
             memory.speaker = "관제 콘솔";
             memory.lines = new[] { "\"삭제 항목: 지우. 사유: 떠올릴 때마다 판단이 0.4초 늦어짐.\"", "\"삭제 후 변환 속도 31퍼센트 향상. 삭제를 후회하는 기능도 함께 삭제함.\"" };
 
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch5_a", 5, "야간 전력 배분표", "오르도 관제실 · 북쪽 콘솔", ClueTrigger.Mode.Interact, ctrl.FromCorner(9f, 13.0f, 1.2f), 1.5f,
+                "\"절전 시간 전력. 생산동 4퍼센트. 관리동 3퍼센트. 지하 2층 100퍼센트.\"",
+                "\"지하 2층은 어떤 경우에도 차단 금지. 사유: 다시 켤 수 없음.\"",
+                "(다시 켤 수 없는 기계도 있나?)");
+            nightA.speaker = "관제 콘솔";
+            Box("NightScreen", ctrl.FromCorner(9f, 13.1f, 1.2f), new Vector3(0.5f, 0.3f, 0.03f), "CyanGlow", nightA.transform, false);
+            if (hall1 != null)
+            {
+                var nightB = NightClue("night_ch5_b", 5, "바닥에서 올라오는 바람", "1층 물류동 복도 · 바닥 환기구", ClueTrigger.Mode.Proximity, hall1.FromCorner(30f, 2f, 1f), 3f,
+                    "(기계 소리가 멎으니 바닥 틈으로 올라오는 바람이 느껴진다.)",
+                    "(기계실 바람치고는 따뜻하다. 사람이 많은 방의 문을 열었을 때처럼.)");
+                nightB.requireStill = true;
+            }
+
             var ordoLog = Clue("ch5_c_ordolog", "오르도 관제 기록", true, ClueTrigger.Mode.Look, ctrl.FromCorner(9f, 13.2f, 3.2f), 1f);
             ordoLog.chapter = ch;
             ordoLog.place = "오르도 관제실 · 가운데 큰 화면";
@@ -2025,6 +2096,18 @@ namespace RobotPretend.EditorTools
             convRec.place = "기록 보관소 · 색인 단말기 옆";
             convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
 
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch6_a", 6, "면회 신청서", "검문소 로비 · 북쪽 안내대", ClueTrigger.Mode.Interact, lobby.FromCorner(13.5f, 13.6f, 1.0f), 1.4f,
+                "\"찾는 사람: 윤서영. 신청인: 최현우. 관계: 남편.\"",
+                "\"처리 결과: 근무 중이라 면회 불가. 같은 곳에 배치하여 해결함.\"",
+                "(결과 칸에 유닛 번호 두 개가 나란히 적혀 있다.)");
+            Box("NightForm", lobby.FromCorner(13.5f, 13.6f, 1.02f), new Vector3(0.3f, 0.01f, 0.4f), "CyanGlow", nightA.transform, false);
+            var nightB = NightClue("night_ch6_b", 6, "혼자 도는 테이프", "기록 보관소 · 1층 통로", ClueTrigger.Mode.Proximity, AR(11f, 3.2f, 1f), 3.5f,
+                "(서가 어딘가에서 테이프 하나가 혼자 돌고 있다.)",
+                "\"...오늘은 좀 늦을 것 같아. 먼저 먹어.\"",
+                "(같은 말이 조금씩 다른 말투로 되풀이된다. 누가 연습이라도 하는 것처럼.)");
+            nightB.sound = ClueTrigger.Sound.Murmur;
+
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;
             index.place = "기록 보관소 · 1층 입구 책상";
@@ -2191,6 +2274,18 @@ namespace RobotPretend.EditorTools
                 bool east = socks[i].position.x > lab.FromCorner(21f, 0f).x;
                 Sign($"전원 {i + 1}", socks[i].position + Vector3.up * 1.3f + (east ? Vector3.left * 0.2f : Vector3.back * 0.2f), east ? -90f : 180f, teal, L);
             }
+
+            // 밤(절전 시간)에만 찾을 수 있는 단서
+            var nightA = NightClue("night_ch7_a", 7, "문 앞의 U-01", "연구실 · 봉인된 문 앞", ClueTrigger.Mode.Proximity, lab.FromCorner(3.0f, 8.2f, 1f), 3f,
+                "(절전 시간인데 U-01은 문 앞을 떠나지 않는다.)",
+                "(톡, 톡, 톡. 그러고는 대답을 기다린다. 문 안은 조용하다.)");
+            nightA.sound = ClueTrigger.Sound.Knocks;
+            var nightB = NightClue("night_ch7_b", 7, "지워진 밤의 신호", "연구실 · 북쪽 모니터 아래", ClueTrigger.Mode.Interact, lab.FromCorner(12f, 15.3f, 1.2f), 1.8f,
+                "\"절전 중 신호 이상. 발신: 지하 2층. 내용: 바다, 알람 소리, 이름 하나.\"",
+                "\"분류: 잡음. 조치: 삭제.\"",
+                "\"다음 날 밤, 같은 잡음 다시 발생.\"");
+            nightB.speaker = "연구실 모니터";
+            Box("NightScreen", lab.FromCorner(12f, 15.6f, 1.2f), new Vector3(0.5f, 0.3f, 0.03f), "CyanGlow", nightB.transform, false);
 
             var door = Clue("ch7_a_door", "봉인된 연구실", true, ClueTrigger.Mode.Proximity, lab.FromCorner(5.5f, 11f, 1f), 2f);
             door.chapter = ch;

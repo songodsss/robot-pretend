@@ -32,7 +32,7 @@ namespace RobotPretend
         /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재세뇌실 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
-        [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
+        [Tooltip("생산 사이클 길이 (초). 쓰지 않음: 시작할 때 시간표(WorkSchedule)의 길이로 맞춘다")]
         public float cycleSeconds = WorkSchedule.CycleSeconds;
         [Tooltip("쓰지 않음: 사이클 수 제한 없이 계속 이어진다")]
         public int cycles = 3;
@@ -230,6 +230,8 @@ namespace RobotPretend
         public int CycleIndex => m_CycleIndex.Value;
         public WorkSchedule.Slot CurrentSlot => WorkSchedule.At(CycleElapsed);
         public WorkSchedule.Block CurrentBlock => CurrentSlot.block;
+        /// <summary>밤(절전 시간): 불과 카메라가 꺼지고 로봇이 멈춘다. 경비만 돌아다닌다. 반전 뒤에는 없다.</summary>
+        public static bool IsNight => Instance != null && Instance.IsPlaying && !Fugitive && Instance.CurrentBlock == WorkSchedule.Block.Night;
         /// <summary>다음 시간표 칸까지 남은 초.</summary>
         public float SecondsToNextBlock => Mathf.Max(0f, CurrentSlot.end * 60f - CycleElapsed);
         public float SecondsToScan => Mathf.Max(0f, 12f * 60f - CycleElapsed);
@@ -248,6 +250,7 @@ namespace RobotPretend
         void Awake()
         {
             Instance = this;
+            cycleSeconds = WorkSchedule.CycleSeconds; // 예전에 만든 씬에 옛 길이가 저장돼 있어도 시간표와 어긋나지 않게
         }
 
         public override void OnNetworkSpawn()
@@ -303,6 +306,7 @@ namespace RobotPretend
             for (int i = 0; i < 4 && slotBody != null && i < slotBody.Length; i++) m_SlotBody[i] = slotBody[i];
             m_SkipTutorial.Value = true;
             m_ScanDone = CycleElapsed >= 12f * 60f;
+            m_NightSaid = IsNight;
             m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue;
             m_AutoNextAt = -1f; m_PendingStart = 0;
             m_StartSnap.Clear(); m_StartCycleLeft = -1f;
@@ -416,7 +420,7 @@ namespace RobotPretend
                 ServerFullScan();
             }
 
-            if (GameClock.Now >= m_CycleEnd.Value)
+            if (GameClock.Now >= m_CycleEnd.Value || (Fugitive && CurrentBlock == WorkSchedule.Block.Night)) // 쫓기는 몸에게는 밤이 없다
             {
                 // 사이클 수 제한은 없다: 공장은 계속 돌아가고, 전수 검사 통과 = 세이브 지점일 뿐
                 // 다음 사이클
@@ -424,6 +428,7 @@ namespace RobotPretend
                 m_CycleEnd.Value = GameClock.Now + cycleSeconds;
                 m_ScanDone = false;
             }
+            ServerNightTick();
 
             // 충전 시간: 모두 충전소에서 배터리가 다 찼으면 절전 모드로 남은 시간을 건너뛴다
             // (속은 사람이라 필요한 만큼만 충전하고 움직인다. 기다리기 지루하지 않게)
@@ -435,19 +440,17 @@ namespace RobotPretend
                 if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
                 return;
             }
-            // 재세뇌실 (2막~): 시간 안에 못 구하면 그 사람은 재세뇌된다 (평범한 로봇이 되어 무리 속으로)
-            var line = HoldingCell.Instance;
-            if (line != null && line.IsReformatLine)
-            {
-                // 멀리 떨어진 챕터에서도 걸어서 구하러 갈 수 있게: 수용실 ↔ 이 챕터 싣는 곳 거리로 시간을 늘린다
-                float limit = line.LimitSeconds;
+            // 못 구한 동료는 재세뇌된다: 밤(절전 시간)이 시작될 때까지 (반전 뒤에는 재세뇌실의 제한 시간까지)
+            // 사람이 모두 잡혀 AI 동료를 기다리는 중이면 그쪽 시간을 따른다 (ServerWaitForBotRescue)
+            if (m_BotRescueBy.Value < 0 && m_RescueStart.Value < 0)
                 foreach (var p in RobotPlayer.All)
                 {
-                    if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < limit) continue;
+                    if (p.Suspicion == null || !p.Suspicion.IsDetained) continue;
+                    double by = BrainwashAt(p.Suspicion);
+                    if (by < 0 || GameClock.Now < by) continue;
                     p.Suspicion.ServerBrainwash();
-                    AnnounceRpc(3, 0);
+                    AnnounceRpc((byte)(IsNight ? 10 : 3), 0);
                 }
-            }
             ServerUpdateRescue();
             // 열쇠 목소리 녹음기: 숨은 기지(단말기 옆)에서 다시 충전
             foreach (var p in RobotPlayer.All)
@@ -575,6 +578,61 @@ namespace RobotPretend
         /// <summary>사람이 모두 갇혀 AI 동료를 기다리는 중이면 재세뇌까지 남은 초 (아니면 -1).</summary>
         public float BotRescueSecondsLeft => m_BotRescueBy.Value < 0 ? -1f : Mathf.Max(0f, (float)(m_BotRescueBy.Value - GameClock.Now));
 
+        [Tooltip("밤이 되기 직전에 잡혔으면 적어도 이만큼은 구할 시간을 준다. 모자라면 다음 날 밤까지 (초)")]
+        public float minRescueSeconds = 120f;
+
+        /// <summary>갇힌 동료가 재세뇌되는 시각 (서버 시계). 정해진 때가 없으면 -1.</summary>
+        double BrainwashAt(SuspicionMeter s)
+        {
+            var line = HoldingCell.Instance;
+            if (line == null) return -1;
+            if (Fugitive) return line.IsReformatLine ? s.DetainedAt + line.LimitSeconds : -1;
+            // 멀리 떨어진 챕터에서도 걸어서 구하러 갈 수 있게, 가장 짧은 시간은 거리만큼 늘어난다
+            double earliest = s.DetainedAt + Mathf.Max(minRescueSeconds, line.LimitSeconds);
+            double night = m_CycleEnd.Value - (cycleSeconds - WorkSchedule.NightSecond);
+            while (night < earliest) night += cycleSeconds;
+            return night;
+        }
+
+        /// <summary>갇힌 동료가 재세뇌되기까지 남은 초 (정해진 때가 없으면 -1).</summary>
+        public float SecondsToBrainwash(SuspicionMeter s)
+        {
+            if (s == null || !s.IsDetained) return -1f;
+            double by = BrainwashAt(s);
+            return by < 0 ? -1f : Mathf.Max(0f, (float)(by - GameClock.Now));
+        }
+
+        bool m_NightSaid;
+        /// <summary>서버: 밤이 시작될 때 알리고, 아침이 되면 밤사이 재세뇌된 몸을 로봇들 사이에 세운다.</summary>
+        void ServerNightTick()
+        {
+            if (IsNight)
+            {
+                if (!m_NightSaid) { m_NightSaid = true; AnnounceRpc(9, 0); }
+                ServerNightFastForward();
+                return;
+            }
+            m_NightSaid = false;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p.Suspicion != null && p.Suspicion.ServerLeaveCellAtMorning()) AnnounceRpc(3, 0);
+        }
+
+        /// <summary>서버: 움직일 수 있는 사람이 모두 충전소에 모이면 밤을 건너뛴다 (AI 동료는 기다리지 않는다).</summary>
+        void ServerNightFastForward()
+        {
+            int n = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || !p.IsSpawned || p.IsBot || !p.CanAct) continue;
+                if (!ChargingStation.IsNear(p.transform.position)) return;
+                n++;
+            }
+            float skip = SecondsLeft - 2f;
+            if (n == 0 || skip < 3f || CycleElapsed < WorkSchedule.NightSecond + 4f) return; // 밤이 온 걸 볼 틈은 준다
+            m_CycleEnd.Value -= skip;
+            AnnounceRpc(8, 0);
+        }
+
         /// <summary>서버: 하루가 지난다. 재세뇌된 몸은 다음 루틴이 시작될 때 로봇들 사이에 서 있다 (깨어 있는 사람이 없어서 건너뛰어도 된다).</summary>
         void ServerNextDay()
         {
@@ -615,6 +673,7 @@ namespace RobotPretend
                 ServerNextDay();
                 m_BotWakeBy = -1;
             }
+            if (IsNight) { ServerNextDay(); m_BotWakeBy = -1; } // 깨어 있는 사람이 없으니 아침으로
             if (m_BotRescueBy.Value >= 0) m_BotRescueBy.Value = -1;
             if (m_BotWakeBy < 0) m_BotWakeBy = GameClock.Now + botWakeSeconds;
             return GameClock.Now < m_BotWakeBy;
@@ -666,6 +725,9 @@ namespace RobotPretend
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
             else if (code == 7) m_Toast = "전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요";
+            else if (code == 8) m_Toast = "모두 충전소에 모여서 밤을 건너뜁니다";
+            else if (code == 9) { m_Toast = "절전 시간 · 카메라가 꺼지고 경비만 돌아다녀요\n밤에만 찾을 수 있는 단서가 있어요 (모두 충전소에 모이면 건너뛰기)"; m_ToastUntil = Time.time + 8f; return; }
+            else if (code == 10) { m_Toast = "구하지 못한 동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요"; m_ToastUntil = Time.time + 8f; return; }
             else if (code == 6) { m_Toast = $"작업 할당량 미달 유닛 {value}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요"; m_ToastUntil = Time.time + 5f; return; }
             m_ToastUntil = Time.time + 5f;
         }

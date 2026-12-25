@@ -146,6 +146,9 @@ namespace RobotPretend
             }
             m_FreeTarget = null;
 
+            // 밤: 경비가 보고 있으면 절전 중인 로봇처럼 멈춰 선다
+            if (ChapterDirector.IsNight && sus.IsSeen && (guard == null || !guard.IsChasingPlayer(m_Me))) { m_LastPos = m_Me.transform.position; return; }
+
             // 사람이 모두 재세뇌됐다: 열쇠 목소리로 깨우러 간다. 녹음기가 비었으면 충전부터
             var asleep = SleepingHuman();
             if (asleep != null)

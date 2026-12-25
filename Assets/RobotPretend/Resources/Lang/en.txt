@@ -1734,3 +1734,75 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 마이크: 없음	Microphone: none
 마이크: {0}	Microphone: {0}
 눌러서 바꾸기	press to switch
+로봇의 잠꼬대	A robot talking in its sleep
+조립홀 · 1번 라인 남쪽 작업대	Assembly Hall · south bench on Line 1
+(멈춰 선 로봇에게서 작은 소리가 샌다.)	(A small sound leaks out of the motionless robot.)
+"...알람 5분만. 5분만 더."	"...Five more minutes. Just five more."
+(로봇에게 맞춰 둔 알람은 없다.)	(Nobody sets an alarm for a robot.)
+밤의 충전 칸	The charging bays at night
+충전 숙소 · 가운데 통로	Charging Dorm · middle aisle
+(가만히 있으니 칸마다 작은 소리가 난다. 들이쉬고, 내쉬고.)	(Stand still and there's a faint sound from every bay. In, and out.)
+(충전기 소리가 아니다. 충전기는 쉬어 가지 않는다.)	(It isn't the chargers. Chargers don't pause between breaths.)
+멈추지 않는 손가락	Fingers that won't stop
+부품 보관실 · 북동쪽 분류대	Parts Storage · northeast sorting table
+(절전 중인 로봇의 손가락만 조금씩 움직인다. 무언가를 쥐었다 놓는 것처럼.)	(The robot is powered down, but its fingers keep twitching, as if holding something and letting go.)
+(손은 비어 있다. 꿈이라도 꾸는 걸까.)	(Its hand is empty. Is it dreaming?)
+불을 끄면 보이는 글씨	Writing you can only see in the dark
+(불이 꺼지자 벽이 희미하게 빛난다. 야광 도료로 쓴 글씨다.)	(With the lights out, the wall glows faintly. Someone wrote on it in glow paint.)
+"불 꺼야 보임. 여기 온 사람, 이름 하나씩."	"Only shows in the dark. If you made it here, add your name."
+(이름이 스물 몇 개. 뒤로 갈수록 이름 대신 유닛 번호가 적혀 있다.)	(Twenty-some names. Toward the end, they're unit numbers instead.)
+절전 명단에 없는 로봇	The robot not on the list
+(모두 멈췄는데 U-01만 걷는다. 절전 명단에 U-01이 없다.)	(Everyone has stopped, but U-01 keeps walking. U-01 isn't on the power-save list.)
+(벽의 굵은 배선을 손으로 짚으며 간다. 배선은 전부 아래층으로 내려간다.)	(It follows the thick cables along the wall with one hand. Every cable runs down to the floors below.)
+감독관 단말기의 야간 기록	The supervisor terminal's night log
+"절전 중 유닛 발화: 하룻밤 평균 214건."	"Speech from units in power-save: 214 per night on average."
+"가장 많은 말: 지금 몇 시야."	"Most common phrase: what time is it."
+"조치: 야간 녹음 중단. 듣는 유닛 없음."	"Action: night recording stopped. No unit is listening."
+야간 반입 장부	Night delivery ledger
+"야간 반입. 품목: 영양액 400통. 수신: 지하 2층."	"Night delivery. Item: 400 cans of liquid nutrient. Deliver to: B2."
+(로봇은 기름을 쓴다. 영양액은 누가 마시지?)	(Robots run on oil. So who needs nutrients?)
+하늘을 보는 하역 로봇	The unloader looking at the sky
+마당 · 하역 자리	Yard · unloading spot
+(탐조등이 꺼지니 별이 보인다. 하역 로봇은 고개를 든 채 멈춰 있다.)	(With the searchlights off, you can see stars. The unloader has stopped with its head tilted up.)
+(발밑이 두 발 모양으로 닳았다. 밤마다 여기 서 있었나 보다.)	(The ground is worn in the shape of two feet. It must stand here every night.)
+야간 전력 배분표	Night power allocation
+"절전 시간 전력. 생산동 4퍼센트. 관리동 3퍼센트. 지하 2층 100퍼센트."	"Power-save output. Production Wing 4 percent. Admin Wing 3 percent. B2 100 percent."
+"지하 2층은 어떤 경우에도 차단 금지. 사유: 다시 켤 수 없음."	"Never cut power to B2 for any reason. Cause: cannot be turned back on."
+(다시 켤 수 없는 기계도 있나?)	(What kind of machine can't be turned back on?)
+바닥에서 올라오는 바람	Air rising from the floor
+1층 물류동 복도 · 바닥 환기구	Logistics Wing 1F hallway · floor vent
+(기계 소리가 멎으니 바닥 틈으로 올라오는 바람이 느껴진다.)	(With the machines quiet, you can feel air rising through the gaps in the floor.)
+(기계실 바람치고는 따뜻하다. 사람이 많은 방의 문을 열었을 때처럼.)	(It's too warm for a machine room. It's like opening the door to a crowded room.)
+면회 신청서	Visit request form
+"찾는 사람: 윤서영. 신청인: 최현우. 관계: 남편."	"Person to see: Nora Young. Requested by: Henry Young. Relation: husband."
+"처리 결과: 근무 중이라 면회 불가. 같은 곳에 배치하여 해결함."	"Result: on shift, visit denied. Resolved by assigning both to the same place."
+(결과 칸에 유닛 번호 두 개가 나란히 적혀 있다.)	(Two unit numbers are written side by side in the result box.)
+혼자 도는 테이프	A tape playing by itself
+기록 보관소 · 1층 통로	Records Archive · 1F aisle
+(서가 어딘가에서 테이프 하나가 혼자 돌고 있다.)	(Somewhere among the shelves, a tape is playing by itself.)
+"...오늘은 좀 늦을 것 같아. 먼저 먹어."	"...I'll be a little late tonight. Go ahead and eat."
+(같은 말이 조금씩 다른 말투로 되풀이된다. 누가 연습이라도 하는 것처럼.)	(The same line repeats, each time in a slightly different tone. As if someone were practicing.)
+문 앞의 U-01	U-01 at the door
+연구실 · 봉인된 문 앞	Lab · in front of the sealed door
+(절전 시간인데 U-01은 문 앞을 떠나지 않는다.)	(It's power-save time, but U-01 won't leave the door.)
+(톡, 톡, 톡. 그러고는 대답을 기다린다. 문 안은 조용하다.)	(Knock, knock, knock. Then it waits for an answer. Nothing from inside.)
+지워진 밤의 신호	Deleted night signals
+연구실 · 북쪽 모니터 아래	Lab · under the north monitor
+"절전 중 신호 이상. 발신: 지하 2층. 내용: 바다, 알람 소리, 이름 하나."	"Signal anomaly during power-save. Source: B2. Content: the sea, an alarm, one name."
+"분류: 잡음. 조치: 삭제."	"Class: noise. Action: deleted."
+"다음 날 밤, 같은 잡음 다시 발생."	"Next night: same noise again."
+연구실 모니터	Lab monitor
+모두 충전소에 모여서 밤을 건너뜁니다	Everyone is at a charger · skipping the night
+절전 시간 · 카메라가 꺼지고 경비만 돌아다녀요\n밤에만 찾을 수 있는 단서가 있어요 (모두 충전소에 모이면 건너뛰기)	Power-save time · cameras are off, only guards are moving\nSome clues can only be found at night (gather at chargers to skip)
+구하지 못한 동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요	The teammate you couldn't rescue is being reconditioned\nThey'll be back among the robots in the morning
+절전 시간	Power-Save Time
+카메라는 꺼지고 경비만 다녀요. 경비 앞에서는 멈춰 서세요	Cameras are off, only guards move. Freeze if a guard sees you
+밤에만 찾을 수 있는 단서가 있어요	Some clues can only be found at night
+절전 시간에 돌아다니는 모습이 보임	Seen moving during power-save time
+금일 작업을 종료합니다. 전 유닛은 그 자리에서 절전 모드로 전환하십시오.	Today's work is complete. All units, enter power-save mode where you stand.
+절전 시간에만 찾을 수 있는 숨은 단서예요. 카메라가 꺼진 동안 방을 둘러보세요.	A hidden clue you can only find during power-save time. Look around the rooms while the cameras are off.
+재세뇌되고 있어요. 먹먹한 소리만 들려요.\n아침까지 {0}	You're being reconditioned. All you hear is muffled sound.\nMorning in {0}
+아침까지 {0}	Morning in {0}
+재세뇌까지 {0}\n그 전에 동료가 제어판에서 구할 수 있어요	Reconditioning in {0}\nA teammate can free you at the control panel before then
+동료가 갇혔어요! 재세뇌까지 {0} · 제어판 [F]	Teammate caged! Reconditioning in {0} · control panel [F]
+동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요	Your teammate is being reconditioned\nThey'll be back among the robots in the morning

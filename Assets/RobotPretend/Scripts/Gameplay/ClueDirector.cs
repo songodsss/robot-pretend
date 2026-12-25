@@ -298,6 +298,7 @@ namespace RobotPretend
         bool LocalConditionsMet(ClueTrigger clue, RobotPlayer me)
         {
             if (clue.chapter != ChapterDirector.Current) return false;
+            if (clue.nightOnly && !ChapterDirector.IsNight) return false;
             if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return false;
@@ -317,7 +318,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var c = all[i];
-                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current) continue;
+                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current || (c.nightOnly && !ChapterDirector.IsNight)) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
                 if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
@@ -373,6 +374,7 @@ namespace RobotPretend
             float limit = (clue.mode == ClueTrigger.Mode.Look ? clue.lookDistance : clue.radius) + 1.5f;
             if (Vector3.Distance(player.transform.position, clue.Position) > limit) return;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
+            if (clue.nightOnly && !ChapterDirector.IsNight) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
             if (index < 64) m_Found.Value |= 1UL << index;

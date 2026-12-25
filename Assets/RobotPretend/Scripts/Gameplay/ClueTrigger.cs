@@ -53,6 +53,8 @@ namespace RobotPretend
         public bool requireStill;
         public float stillSeconds = 1.5f;
         public bool requireVoiceLog1;
+        [Tooltip("밤(절전 시간)에만 찾을 수 있다. 이 물체 아래의 모습도 밤에만 보인다 (NightShift). id는 night_... 로: 'ch' 뒤에 정렬돼야 예전 저장의 번호가 안 밀린다")]
+        public bool nightOnly;
 
         [Header("발견하면")]
         [Tooltip("자막 앞에 붙는 이름. 비우면 이름 없이 나온다 (메모, 혼잣말 등)")]

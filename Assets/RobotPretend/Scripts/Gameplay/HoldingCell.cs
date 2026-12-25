@@ -64,6 +64,14 @@ namespace RobotPretend
             return d.magnitude <= panelRange && RobotPlayer.LooksAt(panel.position);
         }
 
+        /// <summary>어느 챕터의 것이든 수용 칸 안쪽인가.</summary>
+        public static bool AnyHolds(Vector3 pos, float radius = 3.5f)
+        {
+            foreach (var x in s_List)
+                if ((x.InsidePosition - pos).sqrMagnitude < radius * radius) return true;
+            return false;
+        }
+
         public static bool AnyoneDetained()
         {
             foreach (var p in RobotPlayer.All)

@@ -964,7 +964,7 @@ namespace RobotPretend
             float best = 3.5f;
             foreach (var p in All)
             {
-                if (p == this || !p.IsBrainwashed) continue;
+                if (p == this || !p.IsBrainwashed || (p.Suspicion != null && p.Suspicion.IsBeingReformatted)) continue; // 밤사이 재세뇌되는 중에는 못 깨운다
                 Vector3 to = p.transform.position + Vector3.up * 1.2f - eye;
                 if (to.magnitude < best && Vector3.Angle(fwd, to) < 45f) { best = to.magnitude; brainwashed = p; }
             }

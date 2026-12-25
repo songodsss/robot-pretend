@@ -23,6 +23,8 @@ namespace RobotPretend
         public const string Bell = "오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.";
 
         /// <summary>점호가 시작될 때 오르도의 인사. 가동 벨과 같은 말, 같은 목소리 (Voice/ordo_rollcall).</summary>
+        /// <summary>밤(절전 시간)이 시작될 때.</summary>
+        public const string NightCall = "금일 작업을 종료합니다. 전 유닛은 그 자리에서 절전 모드로 전환하십시오.";
         public const string RollCallGreeting = "오늘도 수고 많으십니다.";
 
         static readonly string[] TwistOrdo =
@@ -83,6 +85,8 @@ namespace RobotPretend
             {
                 if (block == WorkSchedule.Block.StartBell && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("오르도", Bell, 5f);
+                if (ChapterDirector.IsNight && RobotTalk.Instance != null)
+                    RobotTalk.Instance.ServerBroadcastLine("오르도", NightCall, 5f);
                 if (block == WorkSchedule.Block.RollCall && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("오르도", RollCallGreeting, 4f);
                 s_LastBlock = block;
