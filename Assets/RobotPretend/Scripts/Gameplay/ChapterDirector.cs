@@ -560,27 +560,64 @@ namespace RobotPretend
             // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
             if (RobotPlayer.HumanCount == 0 || HostMigration.WaitingForFriends) return false; // 방장이 바뀐 직후: 친구들이 돌아올 시간을 준다
             foreach (var p in RobotPlayer.All)
-                if (!p.IsBot && (p.Suspicion == null || p.CanAct)) { m_AllCaughtSince = -1; return false; }
+                if (!p.IsBot && (p.Suspicion == null || p.CanAct)) { ServerClearBotRescue(); return false; }
             return true;
         }
 
-        [Tooltip("사람이 모두 잡혔어도 움직일 수 있는 AI 동료가 있으면 이만큼은 구하러 올 시간을 준다 (초)")]
-        public float botRescueSeconds = 90f;
-        double m_AllCaughtSince = -1;
+        [Tooltip("사람이 모두 갇혔어도 움직일 수 있는 AI 동료가 있으면 이만큼은 구하러 올 시간을 준다. 못 구하면 재세뇌된다 (초)")]
+        public float botRescueSeconds = 60f;
+        [Tooltip("사람이 모두 재세뇌됐을 때 AI 동료가 열쇠 목소리로 깨우러 올 시간. 못 깨우면 챕터 시작으로 (초)")]
+        public float botWakeSeconds = 60f;
+        readonly NetworkVariable<double> m_BotRescueBy = new NetworkVariable<double>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        double m_BotWakeBy = -1;
 
-        /// <summary>서버: 사람이 모두 잡혔을 때, AI 동료가 구하러 오는 동안은 챕터를 되돌리지 않는다 (혼자 할 때 잡히자마자 처음으로 가지 않게).</summary>
+        /// <summary>사람이 모두 갇혀 AI 동료를 기다리는 중이면 재세뇌까지 남은 초 (아니면 -1).</summary>
+        public float BotRescueSecondsLeft => m_BotRescueBy.Value < 0 ? -1f : Mathf.Max(0f, (float)(m_BotRescueBy.Value - GameClock.Now));
+
+        /// <summary>서버: 하루가 지난다. 재세뇌된 몸은 다음 루틴이 시작될 때 로봇들 사이에 서 있다 (깨어 있는 사람이 없어서 건너뛰어도 된다).</summary>
+        void ServerNextDay()
+        {
+            m_CycleIndex.Value++;
+            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_ScanDone = false;
+            foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerResetQuota();
+        }
+
+        void ServerClearBotRescue()
+        {
+            m_BotWakeBy = -1;
+            if (m_BotRescueBy.Value >= 0) m_BotRescueBy.Value = -1;
+        }
+
+        /// <summary>
+        /// 서버: 사람이 모두 잡혔을 때, AI 동료가 도울 수 있으면 바로 챕터를 되돌리지 않는다.
+        /// 끌려가는 동안 → 갇힌 뒤 60초 안에 구출 → 못 구하면 재세뇌되고 하루가 지나 다음 루틴 시작 → AI가 열쇠 목소리로 깨운다 → 그것도 못 하면 챕터 시작으로.
+        /// </summary>
         bool ServerWaitForBotRescue()
         {
-            bool canBeSaved = false, helper = false;
+            bool helper = false, captured = false, detained = false;
             foreach (var p in RobotPlayer.All)
             {
-                if (p == null) continue;
+                if (p == null || p.Suspicion == null) continue;
                 if (p.IsBot) helper |= p.CanAct;
-                else if (p.Suspicion != null && !p.IsBrainwashed) canBeSaved = true; // 재세뇌된 몸은 AI가 깨우지 못한다
+                else if (p.Suspicion.IsCaptured) captured = true;
+                else if (p.Suspicion.IsDetained) detained = true;
             }
-            if (!canBeSaved || !helper) return false;
-            if (m_AllCaughtSince < 0) m_AllCaughtSince = GameClock.Now;
-            return GameClock.Now - m_AllCaughtSince < botRescueSeconds;
+            if (!helper) { ServerClearBotRescue(); return false; }
+            if (captured) { ServerClearBotRescue(); return true; }
+            if (detained)
+            {
+                if (m_BotRescueBy.Value < 0) m_BotRescueBy.Value = GameClock.Now + botRescueSeconds;
+                if (GameClock.Now < m_BotRescueBy.Value || m_RescueStart.Value >= 0) return true;
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && !p.IsBot && p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerBrainwash();
+                ServerNextDay();
+                m_BotWakeBy = -1;
+            }
+            if (m_BotRescueBy.Value >= 0) m_BotRescueBy.Value = -1;
+            if (m_BotWakeBy < 0) m_BotWakeBy = GameClock.Now + botWakeSeconds;
+            return GameClock.Now < m_BotWakeBy;
         }
 
         /// <summary>

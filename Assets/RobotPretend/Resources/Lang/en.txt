@@ -1657,6 +1657,8 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 작업 할당량 <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· 조립 블록에 내 작업대에서</color>	Work quota <color=#ffd36b>{0}/{1}</color>  <color=#aaaaaa>· at your workbench in Assembly Blocks</color>
 <color=#88aa99>[V] 말하기</color>	<color=#88aa99>[V] Talk</color>
 동료가 구하는 중... {0}%	A teammate is rescuing you... {0}%
+재세뇌까지 {0}초!\nAI 동료가 구하러 오고 있어요	Reconditioning in {0} s!\nAn AI teammate is coming to free you
+하루가 지났어요. 새 작업이 시작돼요.	A day has passed. A new work cycle begins.
 재세뇌까지 {0}초!\n동료가 제어판에서 구할 수 있어요	Reconditioning in {0} s!\nA teammate can free you at the control panel
 수용 케이지에 갇혔어요\n동료가 옆 패널에서 구할 수 있어요	You're locked in the Holding Cage\nA teammate can free you at the panel beside it
 구하는 중... {0}% · 떠나지 마세요	Rescuing... {0}% · stay here

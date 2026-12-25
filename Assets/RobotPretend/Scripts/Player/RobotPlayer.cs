@@ -979,6 +979,13 @@ namespace RobotPretend
             return npcBest;
         }
 
+        /// <summary>서버: AI 동료가 앞에 있는 재세뇌된 사람에게 열쇠 목소리를 튼다. 앞에 그 사람이 없으면 틀지 않는다.</summary>
+        public void BotKeyVoice()
+        {
+            FindKeyTarget(out var asleep);
+            if (asleep != null) KeyVoiceRpc();
+        }
+
         [Rpc(SendTo.Server)]
         void KeyVoiceRpc()
         {

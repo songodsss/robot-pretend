@@ -90,6 +90,8 @@ namespace RobotPretend
                 GUI.DrawTexture(new Rect(0, 0, w, H), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 Label(new Rect(0, H / 2 - 60, w, 40), "…………", 30, TextAnchor.MiddleCenter, new Color(0.4f, 0.4f, 0.45f));
+                if (ChapterDirector.Instance != null && ChapterDirector.Instance.CycleIndex > 0 && ChapterDirector.Instance.CycleElapsed < 8f)
+                    Label(new Rect(0, H / 2 - 130, w, 40), "하루가 지났어요. 새 작업이 시작돼요.", 24, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
                 Label(new Rect(0, H / 2, w, 70), "재세뇌됐어요. 먹먹한 소리만 들려요.\n동료가 깨워 줄 때까지 기다려요.", 20, TextAnchor.MiddleCenter, new Color(0.5f, 0.5f, 0.55f));
                 return;
             }
@@ -280,6 +282,8 @@ namespace RobotPretend
                 var cellLine = HoldingCell.Instance;
                 if (rescue >= 0f)
                     Banner(w, 0, $"동료가 구하는 중... {Mathf.RoundToInt(rescue * 100f)}%", new Color(0.5f, 1f, 0.7f));
+                else if (director != null && director.BotRescueSecondsLeft >= 0f)
+                    Banner(w, 0, $"재세뇌까지 {Mathf.CeilToInt(director.BotRescueSecondsLeft)}초!\nAI 동료가 구하러 오고 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else if (cellLine != null && cellLine.IsReformatLine)
                     Banner(w, 0, $"재세뇌까지 {Mathf.CeilToInt(cellLine.LimitSeconds - sus.DetainedSeconds)}초!\n동료가 제어판에서 구할 수 있어요", new Color(1f, 0.3f, 0.3f), 96);
                 else
