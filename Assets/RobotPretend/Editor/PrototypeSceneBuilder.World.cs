@@ -960,7 +960,7 @@ namespace RobotPretend.EditorTools
                 card.anyChapter = true;
                 card.place = "재세뇌실 · 의자 뒤";
                 card.interactVerb = "챙기기";
-                card.lines = new[] { "(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)", "(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.')" };
+                card.lines = new[] { "(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)", "(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.' 글씨가 많이 떨렸다.)" };
                 Box("RepairCard", cage.FromCorner(17.5f, 6.24f, 1.2f), new Vector3(0.24f, 0.15f, 0.015f), "CyanGlow", card.transform, false);
             }
 
@@ -2153,7 +2153,7 @@ namespace RobotPretend.EditorTools
             // 밤(절전 시간)에만 찾을 수 있는 단서
             var nightA = NightClue("night_ch6_a", 6, "면회 신청서", "검문소 로비 · 북쪽 안내대", ClueTrigger.Mode.Interact, lobby.FromCorner(13.5f, 13.6f, 1.0f), 1.4f,
                 "\"찾는 사람: 윤서영. 신청인: 최현우. 관계: 남편.\"",
-                "\"처리 결과: 근무 중이라 면회 불가. 같은 곳에 배치하여 해결함.\"",
+                "\"처리 결과: 근무 중이라 면회 불가. 같은 공장에 배치하여 해결함.\"",
                 "(결과 칸에 유닛 번호 두 개가 나란히 적혀 있다.)");
             Box("NightForm", lobby.FromCorner(13.5f, 13.6f, 1.02f), new Vector3(0.3f, 0.01f, 0.4f), "CyanGlow", nightA.transform, false);
             var nightB = NightClue("night_ch6_b", 6, "혼자 도는 테이프", "기록 보관소 · 1층 통로", ClueTrigger.Mode.Proximity, AR(11f, 3.2f, 1f), 3.5f,

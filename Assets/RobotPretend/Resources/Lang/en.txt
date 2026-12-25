@@ -1757,7 +1757,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 (기계실 바람치고는 따뜻하다. 사람이 많은 방의 문을 열었을 때처럼.)	(It's too warm for a machine room. It's like opening the door to a crowded room.)
 면회 신청서	Visit request form
 "찾는 사람: 윤서영. 신청인: 최현우. 관계: 남편."	"Person to see: Nora Young. Requested by: Henry Young. Relation: husband."
-"처리 결과: 근무 중이라 면회 불가. 같은 곳에 배치하여 해결함."	"Result: on shift, visit denied. Resolved by assigning both to the same place."
+"처리 결과: 근무 중이라 면회 불가. 같은 공장에 배치하여 해결함."	"Result: on shift, visit denied. Resolved by assigning both to the same factory."
 (결과 칸에 유닛 번호 두 개가 나란히 적혀 있다.)	(Two unit numbers are written side by side in the result box.)
 혼자 도는 테이프	A tape playing by itself
 기록 보관소 · 1층 통로	Records Archive · 1F aisle
@@ -1830,7 +1830,7 @@ U-01 정비 카드 복사본	Copy of U-01's maintenance card
 재세뇌실 · 의자 뒤	Reconditioning Room · behind the chair
 챙기기	take
 (의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)	(A card is taped behind the chair. It's an exact copy of U-01's maintenance card.)
-(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.')	(Handwriting on the back. 'For whoever comes next.')
+(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.' 글씨가 많이 떨렸다.)	(Handwriting on the back. 'For whoever comes next.' The writing is very shaky.)
 {0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
 {0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.
 {0}, 재점검 없음. 재세뇌를 시작합니다.	{0}, not re-inspected. Beginning reconditioning.
