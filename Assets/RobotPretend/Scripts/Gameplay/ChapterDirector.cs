@@ -551,8 +551,14 @@ namespace RobotPretend
                       && !rescuer.IsBrainwashed && cell.IsNearPanel(rescuer.transform.position) && HoldingCell.AnyoneDetained();
             if (!ok) { m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue; return; }
             if (GameClock.Now - m_RescueStart.Value < rescueSeconds) return;
+            string units = "";
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerRescue();
+            {
+                if (p.Suspicion == null || !p.Suspicion.IsDetained) continue;
+                units += (units.Length > 0 ? ", " : "") + p.UnitName;
+                p.Suspicion.ServerRescue();
+            }
+            StoryLines.ServerOnRescued(units);
             m_RescueStart.Value = -1;
             m_Rescuer.Value = ulong.MaxValue;
         }

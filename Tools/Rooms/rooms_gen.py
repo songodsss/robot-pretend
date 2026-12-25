@@ -1979,6 +1979,96 @@ def hideout_tunnel_lift():
                     [box((tx + sg * 0.86, 3.15, tz), (0.12, 0.12, 1.9), "Rust", col=False) for sg in (-1, 1)]
 hideout_tunnel_lift()
 
+# ------------------------------------------------------------------ 밤에만 열리는 방 세 곳 (2026-12-25, 은률 님)
+# 큰 방의 벽을 뚫고 바깥 빈자리에 작은 방을 붙인다. 문(NightDoor)은 챕터 씬을 만들 때 놓는다.
+NIGHT_DOOR = (1.8, 2.4)   # 문 구멍 폭, 높이
+
+def cut_wall(r, side, c, ow, oh):
+    """방 r의 side 벽(과 같은 자리의 투명 벽, 바닥 띠)을 가운데 c, 폭 ow, 높이 oh 만큼 뚫는다."""
+    w, d, h = r["size"]
+    ax = 0 if side in "NS" else 2                     # 벽을 따라가는 축
+    face = {"N": d, "S": 0, "E": w, "W": 0}[side]     # 벽 안쪽 면
+    a, b, out, cut = c - ow / 2, c + ow / 2, [], 0
+    for it in r["items"]:
+        n = it.get("name") or ""
+        on = n in ("Wall_" + side, "BoundsBlock", "Stripe", "Pilaster") and abs(it["p"][2 - ax] - face) < 0.3 and it["s"][2 - ax] < 0.5
+        lo, hi = (it["p"][ax] - it["s"][ax] / 2, it["p"][ax] + it["s"][ax] / 2) if on else (0, 0)
+        y0, y1 = (it["p"][1] - it["s"][1] / 2, it["p"][1] + it["s"][1] / 2) if on else (0, 0)
+        if not on or hi <= a or lo >= b or y0 >= oh: out.append(it); continue
+        if n == "Pilaster": continue
+        cut += n.startswith("Wall_")
+        for (u0, u1, v0, v1) in ((lo, a, y0, y1), (b, hi, y0, y1), (max(lo, a), min(hi, b), oh, y1)):
+            if u1 - u0 < 0.05 or v1 - v0 < 0.05: continue
+            e = json.loads(json.dumps(it))
+            e["p"][ax], e["s"][ax] = (u0 + u1) / 2, u1 - u0
+            e["p"][1], e["s"][1] = (v0 + v1) / 2, v1 - v0
+            out.append(e)
+    assert cut == 1, (r["id"], side, cut)
+    r["items"][:] = out
+
+def annex(rid, side, c, w, d, h, wall, floor, lamp, things):
+    """rid 방의 N 또는 E 벽 바깥에 w x d x h 방을 붙인다. things(at) 는 (문 기준 옆, 깊이) 좌표로 물건을 놓는다."""
+    r = _room(rid); W, D, _ = r["size"]; T = 0.3
+    cut_wall(r, side, c, *NIGHT_DOOR)
+    def at(u, y, v):          # u = 문 가운데에서 옆으로, v = 큰 방 벽 바깥 면에서 안쪽으로
+        return (c + u, y, D + T + v) if side == "N" else (W + T + v, y, c + u)
+    def dim(su, sy, sv): return (su, sy, sv) if side == "N" else (sv, sy, su)
+    def b(u, y, v, su, sy, sv, mat, col=True, name=""): return box(at(u, y, v), dim(su, sy, sv), mat, col=col, name=name)
+    it = [b(0, -0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, floor, name="Floor"),
+          b(0, h + 0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, "ConcreteDark", name="Ceiling"),
+          b(-w / 2 - T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"), b(w / 2 + T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"),
+          b(0, h / 2, d + T / 2, w + 2 * T, h, T, wall, name="NightWall")]
+    # 문틀
+    for sg in (-1, 1): it.append(b(sg * (NIGHT_DOOR[0] / 2 + 0.07), NIGHT_DOOR[1] / 2, -T - 0.03, 0.14, NIGHT_DOOR[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
+    it.append(b(0, NIGHT_DOOR[1] + 0.07, -T - 0.03, NIGHT_DOOR[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
+    it.append(light(at(0, h - 0.4, d * 0.55), lamp, 6, 1.3))
+    it.append(b(0, h - 0.04, d * 0.55, 0.9, 0.06, 0.2, "LightPanel", col=False, name="LampStrip"))
+    r["items"] += it + things(b, at)
+
+def hide_at(rid, kind, p, yaw):
+    bw, bd, bh = HIDE_SIZE[kind]
+    return {"t": "hide", "kind": kind, "p": [p[0], 0, p[2]], "r": [0, yaw, 0], "s": [bw, bh, bd], "name": "HideSpot_%s_night" % rid}
+
+def night_rooms():
+    # 챕터 2: 보관실 옆 폐기 물품 칸. 끌려온 사람들의 물건
+    def belongings(b, at):
+        o = [sign("폐기 물품", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("storage", "locker", at(1.5, 0, 3.05), 180)]
+        for y in (0.45, 1.15, 1.85): o.append(b(-1.72, y, 1.9, 0.55, 0.05, 2.6, "DarkSteel", name="NightShelf"))
+        for v in (0.65, 3.15): o.append(b(-1.95, 1.0, v, 0.06, 2.0, 0.06, "DarkSteel", col=False))
+        mats = ("TarpBeige", "Wood", "TarpBlue", "OffWhite", "TarpGreen")
+        for k, y in enumerate((0.475, 1.175, 1.875)):
+            for j in range(4): o.append(b(-1.72, y + 0.14, 0.95 + 0.62 * j, 0.4, 0.28, 0.42, mats[(k * 2 + j) % 5], col=False, name="Belongings"))
+        for j in range(5):    # 줄 맞춰 놓은 신발
+            for sg in (-1, 1): o.append(b(-0.9 + 0.36 * j + sg * 0.07, 0.05, 3.15, 0.1, 0.1, 0.27, ("Rubber", "Wood", "OffWhite")[j % 3], col=False, name="Shoes"))
+        for j, m in enumerate(("CableRed", "TarpBlue", "Rubber")):   # 벽에 기댄 우산
+            o.append(cyl(at(-0.4 + 0.3 * j, 0.85, 3.3), 0.035, 0.8, m, col=False, name="Umbrella"))
+        return o
+    annex("storage", "N", 18.1, 4.0, 3.4, 2.8, "OffWhite", "Concrete", WARM, belongings)
+
+    # 챕터 4: 창고 옆 냉장 칸. 지하 2층으로 가는 영양액 통
+    def cold(b, at):
+        o = [sign("냉장", at(0, 2.75, -0.36), 90, 0.05, (0.92, 0.93, 0.9)), hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270)]
+        for sg, n in ((-1, 6), (1, 3)):
+            for j in range(n):
+                for y in (0.36, 1.08): o.append(cyl(at(sg * 1.75, y, 0.55 + 0.56 * j), 0.24, 0.68, "PipeWhite", col=(y < 1), name="NutrientCan"))
+        for j in range(4): o.append(cyl(at(-0.9 + 0.5 * j - 0.1, 0.36, 3.75), 0.24, 0.68, "PipeWhite", name="NutrientCan"))
+        o.append(b(0, 2.3, 3.93, 2.2, 0.45, 0.12, "PipeGray", col=False, name="CoolerVent"))
+        return o
+    annex("warehouse", "E", 6.0, 4.2, 4.0, 2.8, "PipeWhite", "ConcreteDark", (.6, .85, 1), cold)
+
+    # 챕터 6: 로비 옆 면회실. 한 번도 안 쓰인 의자 두 개
+    def visiting(b, at):
+        o = [sign("면회실", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("lobby", "closet", at(1.65, 0, 3.15), 180)]
+        o += [b(0, 0.74, 1.9, 0.8, 0.05, 1.1, "Wood", name="VisitTable"), b(0, 0.36, 1.9, 0.1, 0.72, 0.1, "DarkSteel", col=False)]
+        for sg in (-1, 1):
+            o += [b(sg * 0.85, 0.44, 1.9, 0.44, 0.05, 0.44, "TarpBlue", name="VisitChair"), b(sg * 1.05, 0.75, 1.9, 0.05, 0.55, 0.44, "TarpBlue", col=False, name="VisitChair"),
+                  b(sg * 0.85, 0.21, 1.9, 0.34, 0.42, 0.34, "DarkSteel", col=False)]
+        o += [cyl(at(-0.6, 2.1, 3.56), 0.2, 0.05, "OffWhite", axis="z", col=False, name="VisitClock"), b(0.35, 1.6, 3.575, 0.7, 0.5, 0.03, "OffWhite", col=False, name="VisitNotice")]
+        return o
+    annex("lobby", "N", 8.0, 4.4, 3.6, 2.8, "OffWhite", "Concrete", WARM, visiting)
+
+night_rooms()
+
 # ---------------------------------------------------------------- 검사 + 출력
 def check():
     # 같은 층에서 방이 겹치지 않는지 (crane은 warehouse 위라 제외)

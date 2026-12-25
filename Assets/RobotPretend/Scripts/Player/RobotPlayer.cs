@@ -869,7 +869,7 @@ namespace RobotPretend
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return "[F] 동료 구하기 · 3초";
+                return ChapterDirector.Fugitive ? "[F] 동료 구하기 · 3초" : "[F] 점검표로 재점검 통과 · 3초";
 
             if (CoopControl.Instance != null)
             {

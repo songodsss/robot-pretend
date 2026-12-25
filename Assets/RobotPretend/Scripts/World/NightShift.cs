@@ -16,6 +16,24 @@ namespace RobotPretend
         /// <summary>지금 공장 불의 밝기 (낮 1, 밤 0.3).</summary>
         public static float Brightness { get; private set; } = 1f;
 
+        // ---------------- 과부하 (챕터 9 · 10) ----------------
+        // 반전 뒤 오르도가 밤을 없애서 공장이 쉬지 못한다: 불이 가끔 한 번씩 꺼질 듯 어두워지고, 로봇이 일하다 멈춘다.
+        // 공용 시계로 정해서 모든 화면에서 같다. 눈이 아프지 않게 빠르게 깜빡이지 않고 한 번만 부드럽게 줄어든다.
+        const float DipBrightness = 0.5f, DipSeconds = 0.7f, DipFade = 0.25f;
+
+        /// <summary>쉬지 못한 공장이 과부하에 걸린 챕터인가.</summary>
+        public static bool Overloaded => ChapterDirector.Fugitive && ChapterDirector.Current >= 9
+            && ChapterDirector.Instance != null && ChapterDirector.Instance.IsPlaying;
+
+        static bool Dipping => Overloaded && GameClock.Now % (ChapterDirector.Current >= 10 ? 9.0 : 16.0) < DipSeconds;
+
+        /// <summary>과부하로 잠깐 멈춰 선 로봇인가. 셋 중 하나가 40초마다 6초씩 멈춘다. seed는 모든 컴퓨터에서 같은 값.</summary>
+        public static bool Stalled(int seed)
+        {
+            if (seed % 3 != 0 || !Overloaded) return false;
+            return (GameClock.Now + seed % 40) % 40.0 < 6.0;
+        }
+
         struct Dimmed { public Light light; public float intensity; }
         readonly List<Dimmed> m_Lights = new List<Dimmed>();
         readonly List<Light> m_Torches = new List<Light>();
@@ -37,10 +55,10 @@ namespace RobotPretend
             ShowNightClues(night);
             if (CutscenePlayer.Playing) return; // 컷신은 자기 불빛을 쓰고 되돌린다. 끝난 뒤에 이어서 맞춘다
 
-            float target = night ? NightBrightness : 1f;
+            float target = night ? NightBrightness : Dipping ? DipBrightness : 1f;
             if (Mathf.Approximately(Brightness, target)) return;
-            if (night && m_Lights.Count == 0) { CollectLights(); LightTorches(); }
-            Brightness = Mathf.MoveTowards(Brightness, target, Time.deltaTime * (1f - NightBrightness) / FadeSeconds);
+            if (m_Lights.Count == 0) { CollectLights(); if (night) LightTorches(); }
+            Brightness = Mathf.MoveTowards(Brightness, target, Time.deltaTime * (Overloaded ? (1f - DipBrightness) / DipFade : (1f - NightBrightness) / FadeSeconds));
             foreach (var d in m_Lights) if (d.light != null) d.light.intensity = d.intensity * Brightness;
             if (Brightness >= 1f)
             {

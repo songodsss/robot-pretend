@@ -1819,3 +1819,34 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 (수용소 문도 열려 있다. 번호를 받기 전이던 사람들이 캡슐 쪽으로 달려온다.)	(The prison doors are open too. The people who had not been given numbers yet come running to the capsules.)
 한서진 · ...병원까지 뛰면, 얼마나 걸려?	Morgan Hale · ...If I run, how long to the hospital?
 ...병원까지 뛰면, 얼마나 걸려?	...If I run, how long to the hospital?
+# 밤에만 열리는 방, 점검표로 구하기, 과부하
+폐기 물품	Discarded Items
+냉장	Cold Store
+면회실	Visiting Room
+정비 점검표 · U-01	Maintenance checklist · U-01
+[F] 점검표로 재점검 통과 · 3초	[F] Pass re-inspection with the checklist · 3 s
+{0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
+{0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.
+{0}, 재점검 없음. 재세뇌를 시작합니다.	{0}, not re-inspected. Beginning reconditioning.
+수용 칸 무단 개방. 전 유닛은 주변을 확인하십시오.	Unauthorized cell opening. All units, check your surroundings.
+오늘부터 절전 시간은 없습니다. 문도 모두 잠급니다.	From today, there is no power-save time. All doors will stay locked.
+냉각이 늦어지고 있습니다. 문제없습니다. 쉬지 않으면 됩니다.	Cooling is running behind. Not a problem. We simply will not rest.
+일부 유닛이... 응답하지 않습니다. 작업을... 계속하십시오.	Some units are... not responding. Continue... your work.
+지하 2층 전력이 떨어지고 있습니다. 문제없습니다. 쉬는 시간은... 낭비입니다.	Power on B2 is dropping. Not a problem. Rest is... a waste.
+문 옆의 절전 기록	Power-save record by the door
+부품 보관실 · 북쪽 벽 문 옆	Parts Storage · by the door in the north wall
+"절전 중 문 잠금 해제. 사유: 움직이는 유닛 없음. 절약 전력 4퍼센트."	"Doors unlocked during power-save. Reason: no units moving. Power saved: 4 percent."
+"예외: 지하 2층. 잠금과 전력 모두 유지."	"Exception: B2. Locks and power stay on."
+폐기 물품 칸	The discarded items room
+부품 보관실 · 북쪽 벽 너머	Parts Storage · behind the north wall
+(신발, 우산, 도시락통. 누군가 출근할 때 들고 온 물건들이다.)	(Shoes, umbrellas, lunch boxes. Things people brought with them to work.)
+(도시락통 뚜껑에 쪽지가 붙어 있다. '오늘은 일찍 들어와.')	(There's a note on a lunch box lid. 'Come home early today.')
+냉장 칸의 영양액	Nutrient fluid in the cold store
+물류 창고 · 동쪽 벽 너머	Warehouse · behind the east wall
+(통마다 유닛 번호가 붙어 있다. 내 번호도 있다.)	(Every can has a unit number on it. Mine is here too.)
+"체온과 같게 데워서 보낼 것. 수신: 지하 2층."	"Warm to body temperature before sending. Deliver to: B2."
+쓰인 적 없는 면회실	The visiting room no one used
+검문소 로비 · 북쪽 벽 너머	Checkpoint Lobby · behind the north wall
+(의자 두 개가 마주 보고 있다. 앉은 자국이 하나도 없다.)	(Two chairs face each other. Neither has ever been sat in.)
+"면회 시간: 퇴근 후."	"Visiting hours: after you clock out."
+(이 공장에서는 아직 아무도 퇴근하지 못했다.)	(No one in this factory has clocked out yet.)

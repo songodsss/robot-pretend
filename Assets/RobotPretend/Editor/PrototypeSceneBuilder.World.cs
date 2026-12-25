@@ -668,6 +668,15 @@ namespace RobotPretend.EditorTools
             for (float x = x0 + 0.15f; x < x1; x += 0.32f) Box("CageBarN", new Vector3(x, y + 1.5f, z1), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", root, false);
             for (float z = z0; z < z1; z += 0.32f) Box("CageBarW", new Vector3(x0, y + 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", root, false);
             var cells = new List<HoldingCell>(root.GetComponentsInChildren<HoldingCell>());
+            // U-01이 버릇처럼 두고 가는 정비 점검표: 이걸로 "재점검 통과"를 찍어 동료를 구한다
+            if (!removePanel)
+                foreach (var cell in cells)
+                    if (cell.panel != null)
+                    {
+                        Vector3 tag = cell.panel.position + new Vector3(0.14f, -0.17f, 0f);
+                        Box("Cage_CheckSheet", tag, new Vector3(0.02f, 0.2f, 0.3f), "OffWhite", root, false);
+                        Sign("정비 점검표 · U-01", cell.panel.position + new Vector3(0.16f, 0.5f, 0f), 90f, new Color(0.95f, 0.8f, 0.5f), root);
+                    }
             if (removePanel)
                 foreach (var cell in cells)
                 {
@@ -979,6 +988,25 @@ namespace RobotPretend.EditorTools
             return c;
         }
 
+        /// <summary>
+        /// 밤(절전 시간)에만 열리는 방의 문. 방과 벽 구멍은 rooms.json(rooms_gen.py의 night_rooms)에 있다.
+        /// wall = 큰 방 벽 두께의 가운데 바닥, inwardYaw = 작은 방 안쪽을 보는 방향, room = 작은 방의 가로 · 깊이.
+        /// </summary>
+        static void NightRoomDoor(string name, int chapter, Vector3 wall, float inwardYaw, Vector2 room, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(wall, Quaternion.Euler(0, inwardYaw, 0));
+            var leaf = Box("Door", wall + Vector3.up * 1.2f, new Vector3(1.8f, 2.4f, 0.16f), "DarkSteel", go.transform);
+            leaf.transform.localRotation = Quaternion.identity;
+            var nd = go.AddComponent<NightDoor>();
+            nd.chapter = chapter;
+            nd.door = leaf.transform;
+            nd.blocker = leaf.GetComponent<Collider>();
+            nd.room = new Vector2(room.x, room.y + 0.15f);
+            nd.lamp = PointLight("NightDoorLamp", wall + go.transform.forward * -0.5f + Vector3.up * 2.62f, new Color(1f, 0.2f, 0.12f), 2.5f, 1.2f, go.transform);
+        }
+
         static void BuildWorldCh1Clues(Transform L, RoomAnchor asm, RoomAnchor pods, RoomAnchor sup)
         {
             var memo = Clue("ch1_a_memo", "작업대 밑 메모", false, ClueTrigger.Mode.Interact, asm.FromCorner(12f, 3.2f, 0.3f), 1.6f);
@@ -1201,6 +1229,16 @@ namespace RobotPretend.EditorTools
             nightB.lookDistance = 7f; nightB.lookAngle = 14f; nightB.lookSeconds = 2f;
             Box("NightPaint", paint.FromCorner(19.97f, 8.2f, 1.5f), new Vector3(0.02f, 0.5f, 1.1f), "CyanGlow", nightB.transform, false);
 
+            // 밤에만 열리는 방: 보관실 북쪽 벽 너머 폐기 물품 칸
+            NightRoomDoor("C2_NightDoor", 2, st.FromCorner(18.1f, 16.15f), 0f, new Vector2(4f, 3.4f), L);
+            var nightC = NightClue("night_ch2_c", 2, "문 옆의 절전 기록", "부품 보관실 · 북쪽 벽 문 옆", ClueTrigger.Mode.Interact, st.FromCorner(16.9f, 15.8f, 1.35f), 1.5f,
+                "\"절전 중 문 잠금 해제. 사유: 움직이는 유닛 없음. 절약 전력 4퍼센트.\"",
+                "\"예외: 지하 2층. 잠금과 전력 모두 유지.\"");
+            Box("NightRecord", st.FromCorner(16.9f, 15.93f, 1.35f), new Vector3(0.4f, 0.3f, 0.03f), "CyanGlow", nightC.transform, false);
+            NightClue("night_ch2_d", 2, "폐기 물품 칸", "부품 보관실 · 북쪽 벽 너머", ClueTrigger.Mode.Interact, st.FromCorner(16.7f, 18.2f, 1.2f), 1.6f,
+                "(신발, 우산, 도시락통. 누군가 출근할 때 들고 온 물건들이다.)",
+                "(도시락통 뚜껑에 쪽지가 붙어 있다. '오늘은 일찍 들어와.')");
+
             var hand = Clue("ch2_b_handprint", "도장 부스 벽의 손자국", false, ClueTrigger.Mode.Look, paint.FromCorner(19.95f, 10f, 1.4f), 1f);
             hand.chapter = 2;
             hand.place = "도장 부스 · 동쪽 벽";
@@ -1283,9 +1321,9 @@ namespace RobotPretend.EditorTools
             Vector3[] pts =
             {
                 p0, st.FromCorner(15f, -2.2f), st.FromCorner(15f, 4f), st.FromCorner(8f, 4.5f),
-                st.FromCorner(8f, 12.5f), st.FromCorner(17f, 13.2f), st.FromCorner(15f, 4f), st.FromCorner(15f, -2.2f),
+                st.FromCorner(8f, 12.5f), st.FromCorner(17.6f, 14.2f), st.FromCorner(15f, 4f), st.FromCorner(15f, -2.2f),
             };
-            BuildGuard("GuardRobot_Ch2", 2, st.FromCorner(17.5f, 1.5f), 180f, pts, st.FromCorner(6f, 6f, 1f), new Vector3(40f, 8f, 26f));
+            BuildGuard("GuardRobot_Ch2", 2, st.FromCorner(17.5f, 1.5f), 180f, pts, st.FromCorner(6f, 7f, 1f), new Vector3(40f, 8f, 28f)); // 북쪽 밤 방(z 20)까지
         }
 
         // =====================================================================
@@ -1557,8 +1595,8 @@ namespace RobotPretend.EditorTools
             MakePart("C4_Part_Cell", "대형 축전지", true, wh.FromCorner(16f, 9.8f), PartShape.Battery, ch);
 
             // ---- 경비 로봇: 지게차 길과 동쪽 통로 ----
-            Vector3[] pts = { wh.FromCorner(1.5f, 2.2f), wh.FromCorner(20f, 2.2f), wh.FromCorner(27f, 12.5f), wh.FromCorner(13.5f, 12.5f), wh.FromCorner(13.5f, 2.2f) };
-            BuildGuard("GuardRobot_Ch4", ch, wh.FromCorner(26f, 14f), -90f, pts, wh.FromCorner(14f, 10f, 1f), new Vector3(30f, 8f, 22f));
+            Vector3[] pts = { wh.FromCorner(1.5f, 2.2f), wh.FromCorner(20f, 2.2f), wh.FromCorner(26.9f, 6f), wh.FromCorner(27f, 12.5f), wh.FromCorner(26.9f, 6f), wh.FromCorner(27f, 12.5f), wh.FromCorner(13.5f, 12.5f), wh.FromCorner(13.5f, 2.2f) }; // 냉장 칸 문 앞을 자주 지난다
+            BuildGuard("GuardRobot_Ch4", ch, wh.FromCorner(26f, 14f), -90f, pts, wh.FromCorner(16.2f, 10f, 1f), new Vector3(34.4f, 8f, 22f)); // 동쪽 밤 방(x 33)까지
 
             // ---- 점호 대기선 + 스캔 빔: 마당 가운데 ----
             var roll = new GameObject("C4_RollCallZone");
@@ -1593,6 +1631,12 @@ namespace RobotPretend.EditorTools
             var nightB = NightClue("night_ch4_b", 4, "하늘을 보는 하역 로봇", "마당 · 하역 자리", ClueTrigger.Mode.Proximity, yard.FromCorner(8f, 14.6f, 1f), 3f,
                 "(탐조등이 꺼지니 별이 보인다. 하역 로봇은 고개를 든 채 멈춰 있다.)",
                 "(발밑이 두 발 모양으로 닳았다. 밤마다 여기 서 있었나 보다.)");
+
+            // 밤에만 열리는 방: 창고 동쪽 벽 너머 냉장 칸
+            NightRoomDoor("C4_NightDoor", 4, wh.FromCorner(28.15f, 6f), 90f, new Vector2(4.2f, 4f), L);
+            NightClue("night_ch4_c", 4, "냉장 칸의 영양액", "물류 창고 · 동쪽 벽 너머", ClueTrigger.Mode.Interact, wh.FromCorner(30.3f, 7.3f, 1.1f), 1.7f,
+                "(통마다 유닛 번호가 붙어 있다. 내 번호도 있다.)",
+                "\"체온과 같게 데워서 보낼 것. 수신: 지하 2층.\"");
 
             var poster = Clue("ch4_b_poster", "수배 포스터", false, ClueTrigger.Mode.Look, yard.FromCorner(10f, 23.9f, 1.8f), 1f);
             poster.chapter = ch;
@@ -2108,6 +2152,13 @@ namespace RobotPretend.EditorTools
                 "\"...오늘은 좀 늦을 것 같아. 먼저 먹어.\"",
                 "(같은 말이 조금씩 다른 말투로 되풀이된다. 누가 연습이라도 하는 것처럼.)");
             nightB.sound = ClueTrigger.Sound.Murmur;
+
+            // 밤에만 열리는 방: 로비 북쪽 벽 너머 면회실
+            NightRoomDoor("C6_NightDoor", 6, lobby.FromCorner(8f, 20.15f), 0f, new Vector2(4.4f, 3.6f), L);
+            NightClue("night_ch6_c", 6, "쓰인 적 없는 면회실", "검문소 로비 · 북쪽 벽 너머", ClueTrigger.Mode.Interact, lobby.FromCorner(8f, 22.2f, 0.9f), 1.8f,
+                "(의자 두 개가 마주 보고 있다. 앉은 자국이 하나도 없다.)",
+                "\"면회 시간: 퇴근 후.\"",
+                "(이 공장에서는 아직 아무도 퇴근하지 못했다.)");
 
             var index = Clue("ch6_c_index", "보관소 색인 단말기", true, ClueTrigger.Mode.Interact, AR(3f, 1.4f, 1.6f), 1.8f);
             index.chapter = ch;

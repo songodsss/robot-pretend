@@ -727,6 +727,7 @@ namespace RobotPretend
             m_Value.Value = Max;
             var cell = HoldingCell.Instance;
             if (cell != null) m_Player.TeleportRpc(cell.InsidePosition, cell.transform.eulerAngles.y);
+            StoryLines.ServerOnDetained(m_Player.UnitName);
         }
 
         [Rpc(SendTo.Owner)]
@@ -747,6 +748,7 @@ namespace RobotPretend
         {
             if (!IsServer || m_Brainwashed.Value) return;
             Part.ServerDropAllHeldBy(m_Player.PlayerId);
+            if (m_Detained.Value) StoryLines.ServerOnBrainwashed(m_Player.UnitName); // 새 번호판을 받기 전 이름으로
             m_Detained.Value = false;
             m_Brainwashed.Value = true;
             m_Value.Value = 0f;
