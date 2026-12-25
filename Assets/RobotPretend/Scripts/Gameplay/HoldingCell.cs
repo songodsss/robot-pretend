@@ -18,7 +18,7 @@ namespace RobotPretend
         public int[] extraChapters;
         [Tooltip("반전 전: 고장 난 유닛이 재점검을 기다리는 정비실")]
         public bool beforeTwist;
-        [Tooltip("반전 뒤: 사람인 걸 안 오르도가 바로 보내는 지하 재세뇌실")]
+        [Tooltip("반전 뒤: 사람인 걸 안 오르도가 바로 보내는 지하 세뇌실")]
         public bool afterTwist;
         [Tooltip("재점검을 못 받은 유닛을 밤에 옮겨 오는 칸 (갇히는 곳은 아님)")]
         public bool nightReset;
@@ -47,7 +47,7 @@ namespace RobotPretend
         [Tooltip("풀려난 플레이어가 나오는 곳")]
         public Transform releasePoint;
         public float panelRange = 1.8f;
-        [Tooltip("0보다 크면 재세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
+        [Tooltip("0보다 크면 세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
         public float reformatSeconds = 0f;
         public bool IsReformatLine => reformatSeconds > 0f;
         /// <summary>재세뇌까지 실제 시간: 멀리 떨어진 챕터에서도 걸어서 구하러 올 수 있게 거리만큼 늘린다.</summary>

@@ -132,7 +132,7 @@ Steam 친구 초대	Invite Steam friends
 이상 개체	Anomaly
 추적	Tracking
 불량 의심	Suspicion
-재세뇌실	Reconditioning Room
+세뇌실	Conditioning Room
 수용 케이지	Holding Cage
 낮음	Low
 보통	Medium
@@ -196,7 +196,7 @@ Steam 친구 초대	Invite Steam friends
 스캔 게이트 열림	Scan gate open
 암호 오류. 오르도에게 기록됐어요 (불량 의심 +15)	Wrong code. ORDO logged it (Suspicion +15)
 관제 콘솔: 카메라 {0}초 정지 (관제실 안 카메라는 그대로)	Control console: cameras frozen for {0} s (except the ones in the Control Room)
-재세뇌실 비상 정지. 원인을 조사합니다.	Emergency stop in the Reconditioning Room. Investigating the cause.
+세뇌실 비상 정지. 원인을 조사합니다.	Emergency stop in the Conditioning Room. Investigating the cause.
 재세뇌 대기 · 스캔 기록에 게이트 암호가 떠 있어요	Awaiting reconditioning · the gate code is showing on your scan record
 동료에게 말로 알려 주세요 (V). 단, 오르도가 그 목소리를 녹음할 수 있어요	Tell your teammates out loud (V). But ORDO may record that voice
 관제 콘솔 · 스캔 게이트 암호	Control console · scan gate code
@@ -301,8 +301,8 @@ U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</co
 비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	Out by the emergency stairs! Chapter 6 clear\nOriginal voice reel: it holds Han Seojin's voice. The key to the sealed lab door
 관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	You're in the Admin Wing! Chapter 5 clear · saved\nORDO's control log was full of "U-01 maintenance request"...
 뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	The back door elevator is moving! Chapter 5 clear\nORDO's control log was full of "U-01 maintenance request"...
-오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...	You're in the ORDO Control Room! Chapter 4 clear · saved\nResearch crate R-7 passed through the Reconditioning Room...
-화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...	The freight elevator is moving! Chapter 4 clear\nResearch crate R-7 passed through the Reconditioning Room...
+오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...	You're in the ORDO Control Room! Chapter 4 clear · saved\nResearch crate R-7 passed through the Conditioning Room...
+화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...	The freight elevator is moving! Chapter 4 clear\nResearch crate R-7 passed through the Conditioning Room...
 배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 "이상 개체"를 찾기 시작했다...	Through the pipe passage to the hideout! Chapter 3 clear · saved\n<color=#ffd36b>Act 1 Complete</color> · ORDO has begun searching for an "Anomaly"...
 숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 "이상 개체"를 찾기 시작했다...	The elevator to the hideout is moving! Chapter 3 clear\n<color=#ffd36b>Act 1 Complete</color> · ORDO has begun searching for an "Anomaly"...
 계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...	The stairwell door is open! Chapter 1 clear · saved\nTake the stairs up to Parts Storage on 3F...
@@ -347,8 +347,8 @@ X: 스캔 위장. 8초 동안 검문소와 전수 검사를 정상 유닛처럼 
 <color=#ff7766>경보 중!</color> 상층 동쪽 비상구로	<color=#ff7766>Alarm!</color> To the emergency exit on the upper east side
 부품을 훔쳐 1층 물류동 복도 동쪽 끝 관리동 연결문 앞으로 옮기세요 ({0}/{1})	Steal the parts and take them to the Admin Wing door at the east end of the 1F Logistics hallway ({0}/{1})
 부품을 훔쳐 뒷문 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the back door elevator ({0}/{1})
-<color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the B2 Reconditioning Room!</color> Find the scan gate code for the prison's north door, get in, and pull both levers at once
-<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the Reconditioning Room!</color> Find the scan gate code, get in, and pull both levers at once
+<color=#ff8a6b>동료가 지하 2층 세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the B2 Conditioning Room!</color> Find the scan gate code for the prison's north door, get in, and pull both levers at once
+<color=#ff8a6b>동료가 세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the Conditioning Room!</color> Find the scan gate code, get in, and pull both levers at once
 관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under the desk by the Control Room's east monitors (Comms Jam)
 3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under a console in the 3F ORDO Control Room (Comms Jam)
 G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)	G: Comms Jam. Cuts cameras and recording within 10 m for a few seconds (guard robots can still see)
@@ -720,7 +720,7 @@ Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는
 끌려가는 중...	Being dragged away...
 생산동 1층 정비실	Production Wing 1F Maintenance Room
 물류동 1층 정비실	Logistics Wing 1F Maintenance Room
-지하 2층 재세뇌실	B2 Reconditioning Room
+지하 2층 세뇌실	B2 Conditioning Room
 경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>	A guard is dragging you away\n<size=17>Teammates can lure the guard off with noise, or free you during a Firmware Update</size>
 경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>	The guard put you down for a moment\n<size=17>A teammate can free you by pressing F and staying close for 3 s</size>
 비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>	A flying carrier robot is coming down\n<size=17>It loses you if a teammate frees you before takeoff or uses Comms Jam (G)</size>
@@ -791,7 +791,7 @@ Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지.	Q, E, Q. I wrote it un
 오늘도 수고 많으십니다.	Thank you for your hard work today.
 숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.	I searched every place where one would hide something. It was in the places one would not. ...This is not a defect. These are people.
 U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. Your work assignment is terminated. There will be no next assignment.
-전 유닛에 알립니다. U-07을 발견하면 붙잡아 재세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Reconditioning Room.
+전 유닛에 알립니다. U-07을 발견하면 붙잡아 세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Conditioning Room.
 작업대는 비워 두겠습니다. ...고쳐서 다시 앉히겠습니다.	I will keep your workbenches empty. ...I will repair you and seat you there again.
 이게 들리면, 배정표에서 네 번호가 지워진 거야. 이제 일하는 척해도 소용없어.	If you can hear this, your number's been wiped off the assignment board. No point pretending to work anymore.
 기지로 가. 내가 점심 먹던 데. 복사한 뒤에 생긴 버릇이라, 오르도는 몰라.	Go to the hideout. Where I ate lunch. I picked up that habit after the copy, so ORDO doesn't know.
@@ -1177,12 +1177,12 @@ U-01의 콧노래	U-01's Humming
 물류 창고 · 남쪽 벽	Warehouse · south wall
 운송 기록 조회	Search shipping records
 조회: 연구동 반출 물품	Search: items removed from the research wing
-"연구 자료 상자 R-7 → 재세뇌실 경유 → 관리동 보관소"	"Research crate R-7 → via Reconditioning Room → Admin Wing Archive"
+"연구 자료 상자 R-7 → 세뇌실 경유 → 관리동 보관소"	"Research crate R-7 → via Conditioning Room → Admin Wing Archive"
 (조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)	(No one may see you while you search. Ask a teammate to watch the drones.)
 빈 상자 R-7	Empty Crate R-7
 물류 창고 · 북쪽 통로	Warehouse · north aisle
 (뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)	(An empty crate with its lid torn off. Label: R-7 · Han Seojin's lab.)
-(자료는 이미 옮겨졌다. 재세뇌실을 거쳐서.)	(The contents have already been moved. By way of the Reconditioning Room.)
+(자료는 이미 옮겨졌다. 세뇌실을 거쳐서.)	(The contents have already been moved. By way of the Conditioning Room.)
 압수품 선반	Confiscated Items Shelf
 물류 창고 · 북동쪽 발판 압수품 선반	Warehouse · confiscated items shelf, northeast platform
 상자 조사	Search the boxes
@@ -1240,7 +1240,7 @@ U-01의 콧노래	U-01's Humming
 오르도 관제실 · 서쪽 벽 작은 방	ORDO Control Room · small room in the west wall
 누가 끌려갔구나. 저 의자, 도면에 내 사인이 있어.	So they took someone. That chair. My signature's on the drawings.
 방해 시간을 5초 늘렸어. 벨트 풀고 일으키는 데 딱 그만큼 걸려. 재 봤어.	I made the jam last 5 seconds longer. That's just long enough to undo the straps and get someone on their feet. I timed it.
-스캔 게이트 · 재세뇌실	Scan Gate · Reconditioning Room
+스캔 게이트 · 세뇌실	Scan Gate · Conditioning Room
 사물함 복도 · 봉쇄	Locker Hallway · Sealed
 스캔 게이트	Scan Gate
 지하 2층 복도 · 수용소 북쪽 문	B2 hallway · prison north door
@@ -1248,8 +1248,8 @@ U-01의 콧노래	U-01's Humming
 (암호는 끌려간 유닛의 스캔 기록에 찍힌다고 적혀 있다. 혼자라면 3층 관제 콘솔에서.)	(It says the code appears on the captured unit's scan record. If you're alone, use the control console on 3F.)
 비상 정지 A	Emergency Stop A
 비상 정지 B	Emergency Stop B
-재세뇌실 앞의 U-01	U-01 Outside the Reconditioning Room
-인간 수용소 · 재세뇌실 유리벽 앞	Human Prison · by the Reconditioning Room glass
+세뇌실 앞의 U-01	U-01 Outside the Conditioning Room
+인간 수용소 · 세뇌실 유리벽 앞	Human Prison · by the Conditioning Room glass
 (U-01이 재세뇌 의자 쪽 배선함을 열고 무언가를 만지작거린다.)	(U-01 has the wiring box by the reconditioning chair open and is fiddling with something.)
 (유리 너머 기계가 한 번 덜컥 멈췄다가 다시 돈다. …조금 느려진 것 같다.)	(Behind the glass, the machine jerks to a stop, then starts again. ...It seems a little slower.)
 재세뇌 장치 코어	Reconditioning Core
@@ -1424,7 +1424,7 @@ U-19 · 지원 이유: 엄마가 걱정하지 않게.	U-19 · Reason for applyin
 동	E
 남	S
 중계기 · {0}	Relay · {0}
-2막 시험장 · 드론 / 이상 개체 / 재세뇌실	Act 2 Test Bay · Drones / Anomaly / Reconditioning Room
+2막 시험장 · 드론 / 이상 개체 / 세뇌실	Act 2 Test Bay · Drones / Anomaly / Conditioning Room
 미끼 로봇 (가짜 습관)	Bait robot (fake habit)
 시험용 코일	Test Coil
 충전 숙소 (순찰 시험)	Charging Dorm (patrol test)
@@ -1650,7 +1650,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 구하는 중... {0}% · 떠나지 마세요	Rescuing... {0}% · stay here
 동료가 재세뇌됐어요! 습관 없는 로봇 앞에서 [Y]\n엉뚱한 로봇에 틀면 큰 소리가 나요	A teammate was reconditioned! [Y] at the robot with no habits\nThe wrong robot will make a loud noise
 동료가 재세뇌됐어요!\n녹음기부터 숨은 기지에서 충전하세요	A teammate was reconditioned!\nRecharge your recorder at the hideout first
-동료가 재세뇌실에! {0}초 안에 제어판 [F]	Teammate in the Reconditioning Room! Control panel [F] within {0} s
+동료가 세뇌실에! {0}초 안에 제어판 [F]	Teammate in the Conditioning Room! Control panel [F] within {0} s
 동료가 {0}에 갇혔어요! 제어판 [F]	A teammate is locked in the {0}! Control panel [F]
 경비가 쫓아와요! 시야에서 벗어나세요	A guard is chasing you! Get out of its sight
 경비가 누군가를 쫓고 있어요	A guard is chasing someone

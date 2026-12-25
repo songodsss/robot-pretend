@@ -743,7 +743,7 @@ namespace RobotPretend
             if (cell != null) m_Player.TeleportRpc(cell.ReleasePosition, cell.transform.eulerAngles.y + 180f);
         }
 
-        /// <summary>서버 전용: 재세뇌실에서 시간이 다 됐다. 평범한 로봇이 되어 무리 속으로 보낸다.</summary>
+        /// <summary>서버 전용: 세뇌실에서 시간이 다 됐다. 평범한 로봇이 되어 무리 속으로 보낸다.</summary>
         public void ServerBrainwash()
         {
             if (!IsServer || m_Brainwashed.Value) return;
@@ -757,7 +757,7 @@ namespace RobotPretend
             m_Plate.Value = (byte)Random.Range(20, 100);
             m_LeaveCellAt = Time.time + 2f;
             if (!ChapterDirector.IsNight) { ServerPlaceAmongRobots(); return; }
-            // 밤이면 지하 재세뇌실로 옮겨져 아침까지 있는다
+            // 밤이면 지하 세뇌실로 옮겨져 아침까지 있는다
             var reset = HoldingCell.NightReset;
             if (reset != null) m_Player.TeleportRpc(reset.InsidePosition, reset.transform.eulerAngles.y);
         }
@@ -784,7 +784,7 @@ namespace RobotPretend
 
         bool ServerPlaceAmongRobots()
         {
-            // 가까운 작업 로봇들 사이에 세운다 (재세뇌실에서 너무 가깝지 않은 곳)
+            // 가까운 작업 로봇들 사이에 세운다 (세뇌실에서 너무 가깝지 않은 곳)
             var cell = HoldingCell.Instance;
             Vector3 from = cell != null ? cell.transform.position : transform.position;
             var npcs = FindObjectsByType<NpcWorker>(FindObjectsSortMode.None);

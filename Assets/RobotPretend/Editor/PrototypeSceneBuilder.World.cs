@@ -1636,11 +1636,11 @@ namespace RobotPretend.EditorTools
                 Gate("Ch4_ControlGate", ch, ctrl.FromCorner(15f, -0.15f, 1.5f), new Vector3(2.4f, 3f, 0.3f),
                     ctrl.FromCorner(15f, 2.2f, 1.3f), new Vector3(3f, 2.6f, 2.4f), "오르도 관제실 · 출입 통제", 180f, L);
 
-            // ---- 재세뇌실 (반전 뒤): 사람인 걸 안 오르도는 정비실을 거치지 않고 지하 2층 수용소의 두 번째 칸으로 보낸다 ----
+            // ---- 세뇌실 (반전 뒤): 사람인 걸 안 오르도는 정비실을 거치지 않고 지하 2층 수용소의 두 번째 칸으로 보낸다 ----
             var cage = R("cage");
             if (cage != null)
             {
-                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), 7)) { cell.reformatSeconds = 120f; cell.toChapter = 10; cell.afterTwist = true; cell.place = "지하 2층 재세뇌실"; }
+                foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), 7)) { cell.reformatSeconds = 120f; cell.toChapter = 10; cell.afterTwist = true; cell.place = "지하 2층 세뇌실"; }
             }
 
             // ---- 부품: 크레인 통로 가운데 발판 · 남쪽 선반 꼭대기 · 창고 가운데 바닥(무거움) ----
@@ -1756,7 +1756,7 @@ namespace RobotPretend.EditorTools
             term.lines = new[]
             {
                 "조회: 연구동 반출 물품",
-                "\"연구 자료 상자 R-7 → 재세뇌실 경유 → 관리동 보관소\"",
+                "\"연구 자료 상자 R-7 → 세뇌실 경유 → 관리동 보관소\"",
                 "(조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)",
             };
             Box("Terminal", wh.FromCorner(14f, 0.3f, 1.0f), new Vector3(0.9f, 2f, 0.5f), "DarkSteel", term.transform);
@@ -1768,7 +1768,7 @@ namespace RobotPretend.EditorTools
             crate.lookDistance = 5f;
             crate.lookAngle = 14f;
             crate.lookSeconds = 2f;
-            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 재세뇌실을 거쳐서.)" };
+            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 세뇌실을 거쳐서.)" };
             Box("CrateR7", wh.FromCorner(15f, 11f, 0.4f), new Vector3(1f, 0.8f, 0.8f), "Mustard", crate.transform);
 
             var conf = Clue("ch4_f_confiscated", "압수품 선반", false, ClueTrigger.Mode.Interact, wh.FromCorner(25f, 18.1f, 3.9f), 1.8f);
@@ -1806,8 +1806,8 @@ namespace RobotPretend.EditorTools
         }
 
         // =====================================================================
-        // 챕터 5 · 3층 오르도 관제실 + 지하 2층 재세뇌실.
-        // 시작 10초 뒤 동료 한 명이 지하 2층 재세뇌실로 끌려간다 (Ch5Control). 수용소 북쪽 문 스캔 게이트 암호 →
+        // 챕터 5 · 3층 오르도 관제실 + 지하 2층 세뇌실.
+        // 시작 10초 뒤 동료 한 명이 지하 2층 세뇌실로 끌려간다 (Ch5Control). 수용소 북쪽 문 스캔 게이트 암호 →
         // 비상 정지 레버 두 개를 동시에. 부품 3개를 1층 물류동 복도 동쪽 끝 관리동 연결문 앞에 모으면 문이 열린다.
         // =====================================================================
 
@@ -1985,9 +1985,9 @@ namespace RobotPretend.EditorTools
             };
             Recorder(log5b.transform, L);
 
-            // ================= 지하 2층 재세뇌실 (인간 수용소) =================
+            // ================= 지하 2층 세뇌실 (인간 수용소) =================
             // 끌려간 동료가 갇히는 칸 (패널 없음: 레버 두 개로만 연다, 240초)
-            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) { cell.reformatSeconds = 240f; cell.place = "지하 2층 재세뇌실"; }
+            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) { cell.reformatSeconds = 240f; cell.place = "지하 2층 세뇌실"; }
 
             // 스캔 게이트: 수용소 북쪽 문 (지하 2층 복도 쪽). 문 = 안쪽 x 2.8~5.2, z 32
             var gateRoot = new GameObject("C5_ScanGate");
@@ -1997,7 +1997,7 @@ namespace RobotPretend.EditorTools
             s_C5GateDoor = gateDoor.transform;
             s_C5GateBlocker = gateDoor.GetComponent<Collider>();
             s_C5GateLight = PointLight("GateLight", cage.FromCorner(4f, 32.9f, 3.2f), ordoRed, 6f, 2.4f, gateRoot.transform);
-            Sign("스캔 게이트 · 재세뇌실", cage.FromCorner(4f, 32.4f, 3.6f), 180f, ordoRed, gateRoot.transform);
+            Sign("스캔 게이트 · 세뇌실", cage.FromCorner(4f, 32.4f, 3.6f), 180f, ordoRed, gateRoot.transform);
             var keypad = Box("C5_Keypad", cage.FromCorner(6.0f, 32.4f, 1.3f), new Vector3(0.4f, 0.5f, 0.2f), "Mustard", L);
             Box("C5_KeypadScreen", cage.FromCorner(6.0f, 32.51f, 1.4f), new Vector3(0.3f, 0.14f, 0.02f), "CyanGlow", keypad.transform, false);
             s_C5Keypad = keypad.transform;
@@ -2032,10 +2032,10 @@ namespace RobotPretend.EditorTools
             u01Visual.applyTint = true;
             u01Visual.tintBody = new Color(0.25f, 0.26f, 0.28f);
             u01Visual.tintAccent = new Color(0.75f, 0.35f, 0.12f);
-            var u01Clue = Clue("ch5_f_u01", "재세뇌실 앞의 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
+            var u01Clue = Clue("ch5_f_u01", "세뇌실 앞의 U-01", false, ClueTrigger.Mode.Proximity, u01.transform.position + Vector3.up, 4f);
             u01Clue.transform.SetParent(u01.transform, true);
             u01Clue.chapter = ch;
-            u01Clue.place = "인간 수용소 · 재세뇌실 유리벽 앞";
+            u01Clue.place = "인간 수용소 · 세뇌실 유리벽 앞";
             u01Clue.lines = new[]
             {
                 "(U-01이 재세뇌 의자 쪽 배선함을 열고 무언가를 만지작거린다.)",

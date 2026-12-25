@@ -480,7 +480,7 @@ namespace RobotPretend.EditorTools
 
         // =====================================================================
         // 챕터 4 · 물류동 (2막 시작). 밤. 서쪽 마당(하역 작업대, 탐조등 2개) → 동쪽 물류 창고(선반 미로, 드론, 크레인).
-        // 게이지 "이상 개체", 잡히면 재세뇌실. 부품 3개를 창고 동쪽 화물 승강기로.
+        // 게이지 "이상 개체", 잡히면 세뇌실. 부품 3개를 창고 동쪽 화물 승강기로.
         // 마당 → 창고 길: 하역장 셔터 (운반 교대·충전 시간에만 열림) / 유리 다리 (2층, 빠르지만 카메라가 다 봄)
         // =====================================================================
 
@@ -488,8 +488,8 @@ namespace RobotPretend.EditorTools
         static Vector3 C4(float x, float y, float z) => Ch4 + new Vector3(x, y, z);
 
         // =====================================================================
-        // 챕터 5 · 관제실 (물류동 3층 관제실 + 재세뇌실). z = 290
-        // 서쪽 입구 홀 (작업대, 2층 유리 관제실, 3층 오르도 관제실) | 스캔 게이트 | 동쪽 재세뇌실 (케이지, 레버 두 개)
+        // 챕터 5 · 관제실 (물류동 3층 관제실 + 세뇌실). z = 290
+        // 서쪽 입구 홀 (작업대, 2층 유리 관제실, 3층 오르도 관제실) | 스캔 게이트 | 동쪽 세뇌실 (케이지, 레버 두 개)
         // 입구 홀 남서쪽 뒷문 (출입 카드) → 기록 보관소 통로 → 뒷문 승강기 (탈출)
         // =====================================================================
 
@@ -627,7 +627,7 @@ namespace RobotPretend.EditorTools
         }
 
         // =====================================================================
-        // 2막 시험장 (에디터 전용, 챕터 번호 99): 드론, "이상 개체" 게이지, 재세뇌실을 시험한다
+        // 2막 시험장 (에디터 전용, 챕터 번호 99): 드론, "이상 개체" 게이지, 세뇌실을 시험한다
         // 챕터 1 공장 남쪽 멀리 (z = -60). 2막 색: 주황 나트륨 불빛
         // =====================================================================
 
@@ -649,7 +649,7 @@ namespace RobotPretend.EditorTools
             Box("TB_Ceiling", T2(0, WallH + 0.1f, 0), new Vector3(hx * 2, 0.2f, hz * 2), "DarkSteel", L, false);
             for (int i = 0; i < 3; i++)
                 CeilingLamp($"TB_Lamp{i}", T2(-8 + i * 8, 4.1f, 0), new Color(1f, 0.62f, 0.3f), 13f, 1.7f, L);
-            Sign("2막 시험장 · 드론 / 이상 개체 / 재세뇌실", T2(0, 3.4f, -8.8f), 0f, new Color(1f, 0.6f, 0.3f), L);
+            Sign("2막 시험장 · 드론 / 이상 개체 / 세뇌실", T2(0, 3.4f, -8.8f), 0f, new Color(1f, 0.6f, 0.3f), L);
 
             // 작업대와 시작 위치
             float[] xs = { -9f, -5f, -1f, 3f };
@@ -669,7 +669,7 @@ namespace RobotPretend.EditorTools
             Drone("TB_Drone_A", ch, new[] { T2(-11, 0, -3), T2(11, 0, -3), T2(11, 0, 5), T2(-11, 0, 5) }, 0f);
             Drone("TB_Drone_B", ch, new[] { T2(0, 0, 6), T2(0, 0, -4) }, 7f);
 
-            // 재세뇌실: 케이지 모양을 다시 쓰고, 옆에 재세뇌 장치와 컨베이어를 둔다
+            // 세뇌실: 케이지 모양을 다시 쓰고, 옆에 재세뇌 장치와 컨베이어를 둔다
             BuildCage(L, new Vector3(T2(-11.2f, 0, 5.5f).x + 12.5f, 0f, T2(0, 0, 5.5f).z - 8.2f), ch);
             foreach (var cell in L.GetComponentsInChildren<HoldingCell>())
                 if (cell.chapter == ch) cell.reformatSeconds = 120f;
@@ -677,7 +677,7 @@ namespace RobotPretend.EditorTools
             Box("TB_Reformatter", T2(-1.8f, 1.4f, 7.8f), new Vector3(2.2f, 2.8f, 2f), "DarkSteel", L);
             Box("TB_ReformatterMouth", T2(-2.95f, 1.2f, 7.8f), new Vector3(0.1f, 1.2f, 1.4f), "RedGlow", L, false);
             PointLight("TB_ReformatGlow", T2(-3.5f, 1.6f, 7.8f), new Color(1f, 0.2f, 0.1f), 6f, 2.2f, L);
-            Sign("재세뇌실", T2(-1.8f, 3.2f, 6.75f), 180f, new Color(1f, 0.35f, 0.3f), L);
+            Sign("세뇌실", T2(-1.8f, 3.2f, 6.75f), 180f, new Color(1f, 0.35f, 0.3f), L);
 
             // 부품 1개 + 출구
             MakePart("TB_Part_Coil", "시험용 코일", false, T2(10f, 0, 6.5f), PartShape.Coil, ch);
@@ -689,7 +689,7 @@ namespace RobotPretend.EditorTools
             exit.size = new Vector3(3.5f, 3f, 3.5f);
             Box("TB_ExitPlate", T2(11.5f, 0.01f, -6.5f), new Vector3(3.5f, 0.02f, 3.5f), "GreenGlow", exitGo.transform, false);
 
-            // 경비 로봇 (재세뇌실에 보내는 역할)
+            // 경비 로봇 (세뇌실에 보내는 역할)
             Vector3[] pts = { T2(-10, 0, 1), T2(10, 0, 1), T2(10, 0, -4), T2(-10, 0, -4) };
             BuildGuard("GuardRobot_TestBay", ch, T2(12, 0, 1), -90f, pts, T2(0, 1f, 0), new Vector3(32f, 8f, 22f));
         }

@@ -5,8 +5,8 @@ namespace RobotPretend
 {
     /// <summary>
     /// 챕터 5 · 관제실 전용 장치들.
-    /// - 출발하고 잠시 뒤 오르도가 무작위 동료 하나를 재세뇌실로 끌고 간다 (2명 이상일 때).
-    /// - 재세뇌실 앞 스캔 게이트는 4자리 암호(1~4)로 열린다. 암호는 끌려간 사람 화면의 스캔 기록에만 보인다.
+    /// - 출발하고 잠시 뒤 오르도가 무작위 동료 하나를 세뇌실로 끌고 간다 (2명 이상일 때).
+    /// - 세뇌실 앞 스캔 게이트는 4자리 암호(1~4)로 열린다. 암호는 끌려간 사람 화면의 스캔 기록에만 보인다.
     ///   말로 알려 줘야 하는데, 오르도가 그 목소리를 녹음할 수 있다. (3층 관제실 콘솔에서도 볼 수 있다)
     /// - 재세뇌 처리 시간(조립 블록 3)에는 게이트가 잠깐 꺼진다.
     /// - 비상 정지 레버 두 개를 2초 안에 같이 당겨야 구출된다 (남은 사람이 한 명이면 하나로 충분).
@@ -344,7 +344,7 @@ namespace RobotPretend
             m_LeverATime.Value = -100;
             m_LeverBTime.Value = -100;
             if (RobotTalk.Instance != null)
-                RobotTalk.Instance.ServerBroadcastLine("오르도", "재세뇌실 비상 정지. 원인을 조사합니다.", 3.5f);
+                RobotTalk.Instance.ServerBroadcastLine("오르도", "세뇌실 비상 정지. 원인을 조사합니다.", 3.5f);
         }
 
         [Rpc(SendTo.Everyone)]

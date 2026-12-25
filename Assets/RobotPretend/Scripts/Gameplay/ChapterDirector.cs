@@ -29,7 +29,7 @@ namespace RobotPretend
         public string chapter10Title = "챕터 10 · 열쇠 목소리";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
         public const int ChapterCount = 10;
-        /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재세뇌실 시험).</summary>
+        /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 세뇌실 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
         [Tooltip("생산 사이클 길이 (초). 쓰지 않음: 시작할 때 시간표(WorkSchedule)의 길이로 맞춘다")]
@@ -172,7 +172,7 @@ namespace RobotPretend
         bool m_ScanDone;
         readonly NetworkVariable<double> m_RescueStart = new NetworkVariable<double>(-1);
         readonly NetworkVariable<ulong> m_Rescuer = new NetworkVariable<ulong>(ulong.MaxValue);
-        [Tooltip("재세뇌실 제어판을 이 시간(초) 동안 조작해야 구출된다")]
+        [Tooltip("세뇌실 제어판을 이 시간(초) 동안 조작해야 구출된다")]
         public float rescueSeconds = 3f;
         /// <summary>제어판 구출 진행도 (0~1, 진행 중이 아니면 -1).</summary>
         public float RescueProgress => m_RescueStart.Value < 0 ? -1f : Mathf.Clamp01((float)(GameClock.Now - m_RescueStart.Value) / rescueSeconds);
@@ -445,7 +445,7 @@ namespace RobotPretend
                 if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
                 return;
             }
-            // 못 구한 동료는 재세뇌된다: 밤(절전 시간)이 시작될 때까지 (반전 뒤에는 재세뇌실의 제한 시간까지)
+            // 못 구한 동료는 재세뇌된다: 밤(절전 시간)이 시작될 때까지 (반전 뒤에는 세뇌실의 제한 시간까지)
             // 사람이 모두 잡혀 AI 동료를 기다리는 중이면 그쪽 시간을 따른다 (ServerWaitForBotRescue)
             if (m_BotRescueBy.Value < 0 && m_RescueStart.Value < 0)
                 foreach (var p in RobotPlayer.All)
@@ -1210,8 +1210,8 @@ namespace RobotPretend
                     if (Chapter == 6) return connectedChapters >= 6 ? "차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다" : "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
                     if (Chapter == 5 && ChapterGate.For(5) != null) return "관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
-                    if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
-                    if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
+                    if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...";
+                    if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...";
                     if (Chapter == 3 && ChapterGate.For(3) != null) return "배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 1 && ChapterGate.For(1) != null) return "계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...";
@@ -1277,8 +1277,8 @@ namespace RobotPretend
                         s = world5 ? $"부품을 훔쳐 1층 물류동 복도 동쪽 끝 관리동 연결문 앞으로 옮기세요 ({m_Delivered.Value}/{RequiredParts})"
                                    : $"부품을 훔쳐 뒷문 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (c5 != null && c5.RescuePending)
-                            s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
-                                        : "\n<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
+                            s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
+                                        : "\n<color=#ff8a6b>동료가 세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
                         if (!m_VoiceLogHeard.Value) s += world5 ? "\n관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)" : "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
                         else s += "\nG: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)";
                         s += world5 ? "\n관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요" : "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";
