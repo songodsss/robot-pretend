@@ -139,6 +139,9 @@ namespace RobotPretend
             return clip != null ? clip : Find(id);
         }
 
+        /// <summary>이 글의 목소리 파일 (lines.txt). 없으면 null.</summary>
+        public static AudioClip ClipFor(string koreanText) => FindText(koreanText);
+
         /// <summary>이 자막의 목소리 길이(초). 목소리가 없으면 0.</summary>
         public static float TextSeconds(string koreanText) { var c = FindText(koreanText); return c != null ? c.length : 0f; }
 

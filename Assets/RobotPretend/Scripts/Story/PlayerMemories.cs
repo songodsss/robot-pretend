@@ -474,6 +474,8 @@ namespace RobotPretend
                 if (GameInput.InteractPressed && Time.time >= m_BusyUntil && !LinesPlaying) BeginNaming(me, -1, true);
             }
 
+            const string ClerkNoName = "창구 직원 · 다 됐습니다. 환영합니다."; // 자막에는 안 나오고 목소리를 찾을 때만 쓴다
+
             void FinishNaming()
             {
                 NamingOpen = false;
@@ -487,6 +489,7 @@ namespace RobotPretend
                 var after = new List<string> { $"창구 직원 · 다 됐습니다. {name} 씨. 환영합니다.", "내 목소리 · ...맞아. 그 이름이었어." };
                 if (m_NameMemory >= 0) foreach (var l in All[m_NameMemory].lines) after.Add(l);
                 var afterKeys = VoiceKeys(after, slot);
+                if (VoiceFiles.ClipFor(afterKeys[0]) == null) afterKeys[0] = ClerkNoName; // 직접 지은 이름이면 이름을 뺀 목소리로
                 m_BusyUntil = Time.time + TotalSeconds(afterKeys, 4f) + 1f;
                 if (ClueDirector.Instance != null) ClueDirector.Instance.ReplayLocally($"기억 · {name}", after.ToArray(), 4f, false, null, afterKeys);
             }

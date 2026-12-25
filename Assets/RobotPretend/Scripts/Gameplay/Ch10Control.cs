@@ -295,14 +295,18 @@ namespace RobotPretend
             {
                 // 이수연: 컵 하나를 옆자리로 (정유진 자리의 이름)
                 StartCoroutine(Later(5.3f, "", "(이수연이 컵 하나를 옆자리로 밀어 놓는다.)", 4f));
-                StartCoroutine(Later(9.6f, "이수연", $"이거, {PlayerMemories.NameOf(PlayerMemories.Yujin)} 거야. ...다 식었겠다.", 5f));
+                string cup = $"이거, {PlayerMemories.NameOf(PlayerMemories.Yujin)} 거야. ...다 식었겠다.";
+                // 플레이어가 이름을 직접 지었으면 이름을 뺀 목소리로
+                StartCoroutine(Later(9.6f, "이수연", cup, 5f, VoiceFiles.ClipFor(cup) != null ? cup : CupNoName));
             }
         }
 
-        System.Collections.IEnumerator Later(float wait, string speaker, string line, float dur)
+        const string CupNoName = "이거. ...다 식었겠다."; // 자막에는 안 나오고 목소리를 찾을 때만 쓴다
+
+        System.Collections.IEnumerator Later(float wait, string speaker, string line, float dur, string voiceText = null)
         {
             yield return new WaitForSeconds(wait);
-            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine(speaker, line, dur);
+            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine(speaker, line, dur, voiceText);
         }
 
         [Rpc(SendTo.Everyone)]
