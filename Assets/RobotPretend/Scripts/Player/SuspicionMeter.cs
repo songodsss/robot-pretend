@@ -157,6 +157,8 @@ namespace RobotPretend
         float m_HiddenSince;
         [Tooltip("숨는 칸에 이만큼 넘게 있으면 의심이 천천히 오른다 (오래 숨어 있기만 하는 걸 막는다)")]
         public float hideFreeSeconds = 40f;
+        /// <summary>숨죽이기(몸 부위 QuietLand)를 푼 몸은 숨는 칸에서 두 배 오래 버틴다.</summary>
+        float HideFree => m_Player != null && m_Player.QuietLanding ? hideFreeSeconds * 2f : hideFreeSeconds;
         public float hideTooLongPerSecond = 2.5f;
         /// <summary>들어가 있는 숨는 칸 번호 (-1 = 없음).</summary>
         public int HiddenIn => m_Hidden.Value - 1;
@@ -411,7 +413,7 @@ namespace RobotPretend
                 for (int i = 0; i < 4; i++) GUI.DrawTexture(new Rect(0, h * (0.36f + i * 0.07f) + h * 0.035f, w, h * 0.035f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 var hs = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter, richText = true };
-                float left = hideFreeSeconds - (float)(Time.time - m_HiddenLocalSince);
+                float left = HideFree - (float)(Time.time - m_HiddenLocalSince);
                 KeyCap.Label(new Rect(0, h * 0.7f, w, 60), "[F] 나가기   [K] 두드리기 · 경비도 들어요" +
                     (left < 0f ? "\n<color=#ffb050>너무 오래 숨었어요 · 의심 상승 중</color>" : $"\n<size=15><color=#aaaaaa>안에서는 멈추지 않아도 돼요 · {Mathf.CeilToInt(left)}초</color></size>"), hs);
             }
@@ -462,7 +464,7 @@ namespace RobotPretend
                 // 숨는 칸 안: 보이지 않고, 펌웨어 업데이트 때 멈추지 않아도 된다. 너무 오래 있으면 의심이 천천히 오른다.
                 SetSeen(false);
                 if (ChapterDirector.Fugitive) { if (m_Record.Value > 0f) m_Record.Value = 0f; Add(-trackDecayPerSecond * 2f * Time.deltaTime); if (m_Reason.Value != 0) m_Reason.Value = 0; return; } // 쫓기는 몸: 숨으면 추적이 빨리 끊긴다
-                float over = Time.time - m_HiddenSince - hideFreeSeconds;
+                float over = Time.time - m_HiddenSince - HideFree;
                 if (over > 0f) { Add(hideTooLongPerSecond * Time.deltaTime); m_Best = Reason.HidingTooLong; if (m_Reason.Value != (byte)Reason.HidingTooLong) m_Reason.Value = (byte)Reason.HidingTooLong; }
                 else { if (m_Reason.Value != 0) m_Reason.Value = 0; if (m_Value.Value > m_Record.Value) Add(-decayPerSecondUnseen * Time.deltaTime); } // 보이지 않는 곳처럼 천천히 내려간다
                 return;
