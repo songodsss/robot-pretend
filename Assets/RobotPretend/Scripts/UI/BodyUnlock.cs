@@ -33,14 +33,14 @@ namespace RobotPretend
             new Slot { bit = (ushort)Ability.Run, part = "다리 · 구동부", ability = "질주", how = How, kind = Kind.Digits, digits = "1800", texts = new[] { "일팔공공" }, area = new Rect(150, 330, 100, 70) },
             new Slot { bit = (ushort)Ability.Jump, part = "다리 · 무릎 스프링", ability = "높이 뛰기", how = How, kind = Kind.Words, texts = new[] { "꼬마야꼬마야뒤를돌아라", "teddybearteddybearturnaround" }, area = new Rect(150, 405, 100, 50) },
             new Slot { bit = (ushort)Ability.SuperJump, part = "다리 · 추진 실린더", ability = "슈퍼점프", how = How, kind = Kind.Melody, notes = new[] { 0, 2, 4, 2, 1, 3 }, area = new Rect(150, 460, 100, 40) },
-            new Slot { bit = ChapterDirector.QuietLand, part = "발바닥 · 완충 패드", ability = "조용한 착지", how = How, kind = Kind.Words, texts = new[] { "꼭꼭숨어라머리카락보일라", "readyornothereicome" }, area = new Rect(130, 505, 140, 28) },
+            new Slot { bit = ChapterDirector.QuietLand, part = "관절 · 완충 패드", ability = "숨죽이기", how = How, kind = Kind.Words, texts = new[] { "꼭꼭숨어라머리카락보일라", "readyornothereicome" }, area = new Rect(130, 505, 140, 28) },
             new Slot { bit = (ushort)Ability.Dash, part = "등 · 분사구", ability = "대시", how = How, kind = Kind.Words, texts = new[] { "준비땅", "readysetgo" }, area = new Rect(270, 180, 60, 120) },
             new Slot { bit = (ushort)Ability.Jam, part = "머리 · 안테나", ability = "통신 방해", how = How, kind = Kind.Rhythm, area = new Rect(185, 20, 30, 50) },
             new Slot { bit = (ushort)Ability.Disguise, part = "가슴 · 식별 표시판", ability = "스캔 위장", how = How, kind = Kind.Words, texts = new[] { "오늘도수고많으십니다", "thankyouforyourhardworktoday", "thankyouforyourhardwork" }, area = new Rect(165, 200, 70, 55) },
         };
 
         static ChapterDirector D => ChapterDirector.Instance;
-        /// <summary>방금 풀린 능력과 그 키. 조용한 착지는 누르는 키가 없다.</summary>
+        /// <summary>방금 풀린 능력과 그 키. 숨죽이기는 누르는 키가 없다.</summary>
         static string UnlockHint(Slot s)
         {
             switch ((Ability)s.bit)
@@ -51,7 +51,7 @@ namespace RobotPretend
                 case Ability.SuperJump: return "[Shift] + [Space] 슈퍼점프 해제 · 카메라 조심";
                 case Ability.Jam: return "[G] 통신 방해 해제 · 카메라 조심";
                 case Ability.Disguise: return "[X] 스캔 위장 해제";
-                default: return "조용한 착지 해제";
+                default: return "숨죽이기 해제";
             }
         }
 
@@ -232,7 +232,7 @@ namespace RobotPretend
 
         static string AbilityHelp(Slot s)
         {
-            if (s.bit == ChapterDirector.QuietLand) return "슈퍼점프 착지 소리가 작아지고 배터리를 덜 써요.";
+            if (s.bit == ChapterDirector.QuietLand) return "숨은 곳에서 두 배 오래 버텨요. 착지 소리와 배터리도 줄어요.";
             return AbilityNames.Korean((Ability)s.bit);
         }
 

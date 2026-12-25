@@ -93,7 +93,7 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void DoorRpc()
         {
-            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("", "(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 아침이다.)", 5f);
+            if (RobotTalk.Instance != null) RobotTalk.Instance.ShowLine("", "(잠금쇠가 풀린다. 문밖에는 아무도 서 있지 않다. 빨간 불빛도 없다. 해가 지고 있다.)", 5f);
         }
 
         /// <summary>그날 밤 문을 연 사람(U-19)이 이번에도 연다. 맡은 사람이 없으면 아무나.</summary>
@@ -299,6 +299,8 @@ namespace RobotPretend
                 // 플레이어가 이름을 직접 지었으면 이름을 뺀 목소리로
                 StartCoroutine(Later(9.6f, "이수연", cup, 5f, VoiceFiles.ClipFor(cup) != null ? cup : CupNoName));
             }
+            if (i == 4) // 오다은: 박자를 가르쳐 주던 사람 (문하람 자리의 이름)
+                StartCoroutine(Later(5.3f, "", $"(박자를 치던 로봇이 손을 멈춘다. 조이고, 풀고, 조이고. {PlayerMemories.NameOf(PlayerMemories.Haram)}에게 가르쳐 주던 박자다.)", 5f));
         }
 
         const string CupNoName = "이거. ...다 식었겠다."; // 자막에는 안 나오고 목소리를 찾을 때만 쓴다
@@ -320,7 +322,7 @@ namespace RobotPretend
                 RobotTalk.Instance.ShowLine("오르도", "축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.", last);
             StartCoroutine(Later(last + 0.5f, "", "(멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)", 6f));
             StartCoroutine(HumLater(last + 1f));
-            StartCoroutine(Later(last + 7f, "방송탑", "열쇠 목소리 전송 완료. ...제어실 문 앞에 누군가 서 있다.", 5f));
+            StartCoroutine(Later(last + 7f, "방송탑", "이름 전송 완료. 마지막 한마디가 남았습니다. ...제어실 문 앞에 누군가 서 있습니다.", 5f));
         }
 
         System.Collections.IEnumerator HumLater(float wait)
