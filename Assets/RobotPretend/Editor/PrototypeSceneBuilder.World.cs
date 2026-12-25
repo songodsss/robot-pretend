@@ -668,15 +668,16 @@ namespace RobotPretend.EditorTools
             for (float x = x0 + 0.15f; x < x1; x += 0.32f) Box("CageBarN", new Vector3(x, y + 1.5f, z1), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", root, false);
             for (float z = z0; z < z1; z += 0.32f) Box("CageBarW", new Vector3(x0, y + 1.5f, z), new Vector3(0.05f, 3f, 0.05f), "DarkSteel", root, false);
             var cells = new List<HoldingCell>(root.GetComponentsInChildren<HoldingCell>());
-            // U-01이 버릇처럼 두고 가는 정비 점검표: 이걸로 "재점검 통과"를 찍어 동료를 구한다
-            if (!removePanel)
-                foreach (var cell in cells)
-                    if (cell.panel != null)
-                    {
-                        Vector3 tag = cell.panel.position + new Vector3(0.14f, -0.17f, 0f);
-                        Box("Cage_CheckSheet", tag, new Vector3(0.02f, 0.2f, 0.3f), "OffWhite", root, false);
-                        Sign("정비 점검표 · U-01", cell.panel.position + new Vector3(0.16f, 0.5f, 0f), 90f, new Color(0.95f, 0.8f, 0.5f), root);
-                    }
+            // 구출 패널과 나오는 자리는 방 안쪽(북쪽)에: 원래 동쪽 면이면 두 번째 칸의 패널이 벽 속에 들어가 아무도 못 구한다
+            foreach (var cell in cells)
+            {
+                if (cell.releasePoint != null) cell.releasePoint.position = padCenter + new Vector3(-0.6f, 0.05f, 3f);
+                if (removePanel || cell.panel == null) continue;
+                cell.panel.SetPositionAndRotation(padCenter + new Vector3(0.7f, 1.1f, 1.95f), Quaternion.Euler(0, -90f, 0));
+                foreach (var t in root.GetComponentsInChildren<Transform>())
+                    if (t.name == "Cage_PanelButton") t.SetPositionAndRotation(cell.panel.position + new Vector3(0f, 0.05f, 0.14f), cell.panel.rotation);
+                Sign("재점검 · 정비 카드", cell.panel.position + new Vector3(0f, 0.55f, 0.12f), 180f, new Color(0.95f, 0.8f, 0.5f), root);
+            }
             if (removePanel)
                 foreach (var cell in cells)
                 {
@@ -953,6 +954,14 @@ namespace RobotPretend.EditorTools
             {
                 // 1막 (챕터 1~3)은 이 칸 하나를 같이 쓴다
                 foreach (var cell in WorldCage(L, cage.FromCorner(14.5f, 2.2f), 1)) cell.toChapter = 3;
+                // 누군가 숨겨 둔 U-01 정비 카드의 복사본. 이걸로 "재점검 통과"를 찍어 동료를 구한다. 오르도는 복사본이 있는 줄 모른다
+                var card = Clue(ClueTrigger.RepairCardId, "U-01 정비 카드 복사본", false, ClueTrigger.Mode.Interact, cage.FromCorner(17.5f, 6.4f, 0.8f), 2f);
+                card.chapter = 0;
+                card.anyChapter = true;
+                card.place = "재세뇌실 · 의자 뒤";
+                card.interactVerb = "챙기기";
+                card.lines = new[] { "(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)", "(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.')" };
+                Box("RepairCard", cage.FromCorner(17.5f, 6.24f, 1.2f), new Vector3(0.24f, 0.15f, 0.015f), "CyanGlow", card.transform, false);
             }
 
             // ---- 경비 로봇: 조립홀 통로 + 숙소 ----

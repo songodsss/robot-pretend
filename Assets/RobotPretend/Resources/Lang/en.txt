@@ -1823,8 +1823,14 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 폐기 물품	Discarded Items
 냉장	Cold Store
 면회실	Visiting Room
-정비 점검표 · U-01	Maintenance checklist · U-01
-[F] 점검표로 재점검 통과 · 3초	[F] Pass re-inspection with the checklist · 3 s
+재점검 · 정비 카드	Re-inspection · Maintenance Card
+[F] 정비 카드 찍기	[F] Tap the maintenance card
+정비 카드가 필요해요 · 재세뇌 의자 뒤를 찾아보세요	You need a maintenance card · look behind the reconditioning chair
+U-01 정비 카드 복사본	Copy of U-01's maintenance card
+재세뇌실 · 의자 뒤	Reconditioning Room · behind the chair
+챙기기	take
+(의자 뒤에 카드 한 장이 테이프로 붙어 있다. U-01의 정비 카드를 똑같이 베낀 것이다.)	(A card is taped behind the chair. It's an exact copy of U-01's maintenance card.)
+(뒷면에 손으로 쓴 글씨. '다음에 올 사람에게.')	(Handwriting on the back. 'For whoever comes next.')
 {0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
 {0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.
 {0}, 재점검 없음. 재세뇌를 시작합니다.	{0}, not re-inspected. Beginning reconditioning.

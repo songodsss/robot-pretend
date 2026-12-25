@@ -527,6 +527,9 @@ namespace RobotPretend
 
         // ---------------- 수용 케이지 / 체크포인트 ----------------
 
+        /// <summary>제어판을 쓸 수 있나: U-01 정비 카드 복사본을 찾았거나, 반전 뒤라 억지로 열 때 (경보가 울린다).</summary>
+        public static bool CanOpenCell => Fugitive || ClueDirector.IsFoundId(ClueTrigger.RepairCardId);
+
         /// <summary>케이지 패널에서 F: 갇힌 동료 전원 구출.</summary>
         [Rpc(SendTo.Server)]
         public void RescueRpc(RpcParams rpcParams = default)
@@ -537,8 +540,10 @@ namespace RobotPretend
             var cell = HoldingCell.Instance;
             if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
             if (!cell.IsNearPanel(rescuer.transform.position) || m_RescueStart.Value >= 0) return;
+            if (!rescuer.IsBot && !CanOpenCell) return;
+            if (!Fugitive && CanOpenCell) { if (!rescuer.IsBrainwashed && !rescuer.Suspicion.IsCaptured && HoldingCell.AnyoneDetained()) ServerOpenCell(); return; } // 카드는 찍으면 바로 열린다
             m_Rescuer.Value = sender;
-            m_RescueStart.Value = GameClock.Now; // 제어판을 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
+            m_RescueStart.Value = GameClock.Now; // 카드 없이 억지로 열 때(반전 뒤, 카드를 못 찾은 AI)는 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
         }
 
         void ServerUpdateRescue()
@@ -551,6 +556,11 @@ namespace RobotPretend
                       && !rescuer.IsBrainwashed && cell.IsNearPanel(rescuer.transform.position) && HoldingCell.AnyoneDetained();
             if (!ok) { m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue; return; }
             if (GameClock.Now - m_RescueStart.Value < rescueSeconds) return;
+            ServerOpenCell();
+        }
+
+        void ServerOpenCell()
+        {
             string units = "";
             foreach (var p in RobotPlayer.All)
             {

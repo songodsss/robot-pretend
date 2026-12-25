@@ -207,7 +207,7 @@ namespace RobotPretend
 
         void PlayLocally(ClueTrigger clue)
         {
-            m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + $"  ({FoundCount}/{Total})";
+            m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + (clue.anyChapter ? "" : $"  ({FoundCount}/{Total})");
             if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
             m_Toast += "\n<size=20>[J] 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
@@ -297,7 +297,7 @@ namespace RobotPretend
 
         bool LocalConditionsMet(ClueTrigger clue, RobotPlayer me)
         {
-            if (clue.chapter != ChapterDirector.Current) return false;
+            if (!clue.InChapter) return false;
             if (clue.nightOnly && !ChapterDirector.IsNight) return false;
             if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
@@ -318,7 +318,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var c = all[i];
-                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || c.chapter != ChapterDirector.Current || (c.nightOnly && !ChapterDirector.IsNight)) continue;
+                if (c.mode != ClueTrigger.Mode.Interact || IsFound(i) || !c.InChapter || (c.nightOnly && !ChapterDirector.IsNight)) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
                 if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
