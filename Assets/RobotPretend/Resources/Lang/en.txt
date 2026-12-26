@@ -157,14 +157,14 @@ Steam 친구 초대	Invite Steam friends
 목소리를 다 모으면, 여기 사람들 전부 깨울 수 있어.	Gather all of my voice, and we can wake everyone here.
 1막 완료 · 오르도가 "이상 개체"를 찾기 시작했다.	Act 1 Complete · ORDO has begun searching for an "Anomaly".
 챕터 7 · 오르도의 기억	Chapter 7 · ORDO's Memory
-공장 가장 깊은 곳. 오르도의 중앙 서버.	The deepest place in the factory. ORDO's central server.
+변환이 끝난 날. 네 유닛은 오르도 앞에 서 있었다.	The day the conversion ended. Four units stood before ORDO.
 ...이 박자를 압니다. 손이 있던 때의 기억입니다.	...I know this rhythm. It is a memory from when I had hands.
 한서진은 저를 만든 사람이 아닙니다. ...저입니다.	Morgan Hale is not the one who made me. ...Morgan Hale is me.
 사람이 돌아오고 있습니다. 전원 수색하십시오.	People are coming back. All units, begin the search.
 엔딩 · 열쇠 목소리	Ending · The Key Voice
 방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다.	The top of the broadcast tower. The last piece of the voice fell into place.
 (톡, 톡, 톡) ...다들, 이제 퇴근합시다.	(Knock, knock, knock) ...Everyone, let's clock out.
-오르도의 눈이, 처음으로 감겼다.	ORDO's eyes closed for the first time.
+오르도의 눈이, 천천히 감겼다.	Slowly, ORDO's eye closed.
 ...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Riley.
 (공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)	(The factory doors open. The robot that only ever stared at the ceiling walks outside and looks up at the real sky.)
 김도윤	Danny Cole
@@ -993,43 +993,43 @@ AI 동료	AI teammates
 (로봇)	(robot)
 통신 잡음 점검. 재생되는 음성에 응답하지 마십시오. 응답 유닛은 기록됩니다.	Checking for communication noise. Do not respond to the voice being played. Responding units will be logged.
 감독 모니터	overseer monitor
-열쇠 사물함 · 앞 두 자리 3-8 (임시 문구)	Key locker · first two digits 3-8
+열쇠 사물함 · 앞 두 자리 3-8	Key locker · first two digits 3-8
 조명 분전반	lighting panel
-열쇠 사물함 · 뒤 두 자리 1-5 (임시 문구)	Key locker · last two digits 1-5
+열쇠 사물함 · 뒤 두 자리 1-5	Key locker · last two digits 1-5
 열쇠 사물함	key locker
 안개 차단 밸브	mist shutoff valve
 화물 레일 잠금	cargo rail lock
 감시 발판	lookout platform
-대형 축전지 · 거치대 R-7, 해제 순서 1 (임시 문구)	Large capacitor · cradle R-7, release step 1
+대형 축전지 · 거치대 B-4, 해제 순서 1	Large capacitor · cradle B-4, release step 1
 크레인 조종석	crane operator seat
-대형 축전지 · 거치대 R-7, 해제 순서 2 (임시 문구)	Large capacitor · cradle R-7, release step 2
+대형 축전지 · 거치대 B-4, 해제 순서 2	Large capacitor · cradle B-4, release step 2
 축전지 거치대 R-7	capacitor cradle R-7
 탐조등 배전함	searchlight breaker box
 출고 문 제어	shipping door control
 카메라 시간표 A	camera timetable A
 카메라 시간표 B	camera timetable B
 카메라 퓨즈	camera fuse
-관제 중계기 · 해제 키 앞 4-1 (임시 문구)	Control relay · release key, first half 4-1
+관제 중계기 · 해제 키 앞 4-1	Control relay · release key, first half 4-1
 구출 신호 중계기	rescue signal relay
-관제 중계기 · 해제 키 뒤 3-2 (임시 문구)	Control relay · release key, second half 3-2
+관제 중계기 · 해제 키 뒤 3-2	Control relay · release key, second half 3-2
 중계기 고정대	relay mount
 직원 파일	staff files
-릴 보관함 번호 {0}번째 자리: {1} (임시 문구)	Reel case number, digit {0}: {1}
+릴 보관함 번호 {0}번째 자리: {1}	Reel case number, digit {0}: {1}
 릴 보관함	reel case
 스캔 게이트 수동	scan gate manual override
 봉인문 전원 A	sealed door power A
-설계도 금고 · 앞 두 자리 07 (임시 문구)	Blueprint safe · first two digits 07
+설계도 금고 · 앞 두 자리 07	Blueprint safe · first two digits 07
 봉인문 전원 B	sealed door power B
-설계도 금고 · 뒤 두 자리 01 (임시 문구)	Blueprint safe · last two digits 01
+설계도 금고 · 뒤 두 자리 01	Blueprint safe · last two digits 01
 설계도 금고	blueprint safe
 복도 감시 화면	hallway security screen
 승강기 문 붙잡기	elevator door hold
 냉각수 밸브	coolant valve
 랙 잠금 해제	rack lock release
 격납 잠금 1	hangar lock 1
-깨움 장치 클램프 · 왼쪽부터 (임시 문구)	Awakening Device clamps · start from the left
+깨움 장치 클램프 · 왼쪽부터	Awakening Device clamps · start from the left
 격납 잠금 2	hangar lock 2
-깨움 장치 클램프 · 3초 누르기 (임시 문구)	Awakening Device clamps · hold for 3 seconds
+깨움 장치 클램프 · 3초 누르기	Awakening Device clamps · hold for 3 seconds
 장치 고정 클램프	device clamps
 드론 출격 순서	drone launch order
 승강기 퓨즈	elevator fuse
@@ -1091,7 +1091,7 @@ AI 동료	AI teammates
 회로 기판 1개: 조립홀 북동쪽 상자 더미로 반출. 카드 판독 칩 1개: 충전 숙소 북동쪽 구석.	Circuit board x1: moved to the crate pile, northeast Assembly Hall. Card reader chip x1: northeast corner of the Charging Dorm.
 손가락으로 박자를 치는 로봇	The Robot Tapping a Beat
 부품 보관실 · 분류대	Parts Storage · sorting table
-(분류대 위를 손가락으로 톡톡 친다. 피아노 치듯이.)	(Its fingers tap on the sorting table. Like playing a piano.)
+(분류대 위를 손가락으로 친다. 짧게, 길게, 짧게. 같은 박자만 되풀이한다.)	(Its fingers tap on the sorting table. Short, long, short. The same beat, over and over.)
 (분류대에 긁힌 글자: '목요일 7시 야간 수업. 퇴근하고 바로 갈 것.')	(Scratched into the table: 'Thursday 7 PM night class. Go straight after clocking out.')
 (K를 눌러 톡톡톡 두드리면, 사람이었던 로봇은 똑같이 대답한다.)	(Press K to knock three times, and a robot that was human knocks back the same way.)
 도장 중 · 안개 주의	Painting · Beware of Mist
@@ -1157,7 +1157,7 @@ U-01의 콧노래	U-01's Humming
 마당 건너기	Crossing the Yard
 물류동 · 하역장 안쪽	Logistics Wing · inside the loading dock
 (탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)	(You slipped between the searchlights and into the loading dock.)
-(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)	(Inside the warehouse there is only the smell of oil and orange light.)
+(창고 안은 기름 자국과 주황 불빛뿐이다.)	(Inside the warehouse there is nothing but oil stains and orange light.)
 수배 포스터	Wanted Poster
 마당 · 북쪽 울타리	Yard · north fence
 (빛바랜 포스터. "미변환 인원 신고 시 효율 점수 +500")	(A faded poster. "Report unconverted persons: +500 efficiency points")
@@ -1177,12 +1177,12 @@ U-01의 콧노래	U-01's Humming
 물류 창고 · 남쪽 벽	Warehouse · south wall
 운송 기록 조회	Search shipping records
 조회: 연구동 반출 물품	Search: items removed from the research wing
-"연구 자료 상자 R-7 → 세뇌실 경유 → 관리동 보관소"	"Research crate R-7 → via Conditioning Room → Admin Wing Archive"
+"연구 자료 상자 R-7 → 세뇌실 (사유: 음성 자료 사용) → 관리동 보관소"	"Research crate R-7 → Conditioning Room (reason: use of voice material) → Admin Wing Archive"
 (조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)	(No one may see you while you search. Ask a teammate to watch the drones.)
 빈 상자 R-7	Empty Crate R-7
 물류 창고 · 북쪽 통로	Warehouse · north aisle
 (뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)	(An empty crate with its lid torn off. Label: R-7 · Morgan Hale's lab.)
-(자료는 이미 옮겨졌다. 세뇌실을 거쳐서.)	(The contents have already been moved. By way of the Conditioning Room.)
+(자료는 이미 옮겨졌다. 빈 테이프 케이스 하나만 남았다. 라벨: 아침 인사.)	(The contents have already been moved. Only an empty tape case is left. Label: Morning greeting.)
 압수품 선반	Confiscated Items Shelf
 물류 창고 · 북동쪽 발판 압수품 선반	Warehouse · confiscated items shelf, northeast platform
 상자 조사	Search the boxes
@@ -1213,9 +1213,9 @@ U-01의 콧노래	U-01's Humming
 관리동 출입 카드	Admin Wing Access Card
 오르도 관제실 · 북동쪽 책상 서랍	ORDO Control Room · northeast desk drawer
 서랍 뒤지기	Search the drawer
-(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다.)	(An access card in the drawer. The name is scratched off, only the photo is left.)
+(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다. 경비복을 입고 활짝 웃는 사람이다.)	(An access card in the drawer. The name is scratched off, only the photo is left. Someone in a guard uniform, with a big smile.)
 (카드 등급: 관제 · 기록 보관소. 1층 물류동 복도 끝 관리동 연결문용이다.)	(Card level: Control · Archive. It's for the Admin Wing door at the end of the 1F Logistics hallway.)
-(이 방 카메라는 콘솔로도 안 멈춘다. 돌아보는 틈에.)	(The console can't stop the cameras in this room. Go when they look away.)
+(이 방 카메라는 콘솔로도 안 멈춘다. 카메라가 다른 쪽을 볼 때 움직이자.)	(The console can't stop the cameras in this room. Move when they look away.)
 음성 기록 #5	Voice Log #5
 내가 제일 싫어하던 방이야. 하루에 한 번은 불려 왔어.	This was the room I hated most. I got called in at least once a day.
 오르도가 왜 내 생각을 그렇게 잘 맞히는지, 나는 알아.	I know why ORDO is so good at guessing what I'm thinking.
@@ -1278,7 +1278,7 @@ U-01의 콧노래	U-01's Humming
 검문소 통과	Past the Checkpoint
 기록 보관소 · 입구	Archive · entrance
 (게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)	(You passed the gate. Behind you, the scan bars turn red again.)
-(테이프 서랍 냄새. 먼지와 자석 냄새.)	(It smells like a drawer full of tapes. Dust and magnets.)
+(서가마다 테이프가 빽빽하다. 라벨은 전부 유닛 번호다.)	(Every shelf is packed with tapes. The labels are all unit numbers.)
 변환 기록	Conversion Records
 보관소 기록	Archive Record
 기록 보관소 · 색인 단말기 옆	Archive · beside the index terminal
@@ -1297,7 +1297,7 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 중앙 금고	Central Vault
 음성 원본 릴	Original Voice Reel
 "한서진 개인" 테이프	"Morgan Hale, Personal" Tape
-기록 보관소 · 2층 회랑 서가 위	Archive · on a bookcase in the 2F gallery
+기록 보관소 · 2층 서가 맨 위 · 색인에 없는 테이프	Archive · top of the 2F shelves · a tape missing from the index
 테이프 듣기	Listen to the tape
 (톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.	(Knock, knock, knock) This isn't for anyone to hear. I just can't sleep.
 지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.	Riley was slowly losing the ability to walk. I wanted to see Riley run again, so I built robot legs. That was all it was, at first.
@@ -1314,7 +1314,7 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 전원 {0}	Power {0}
 봉인된 연구실	The Sealed Lab
 연구실 · 입구	Lab · entrance
-(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)	(The wall monitor flickers with no power. The cables are unplugged.)
+(벽의 큰 화면이 희미하게 깜빡인다. 케이블이 빠져 있다.)	(The big screen on the wall flickers faintly. Its cables are unplugged.)
 연구 노트	Research Notes
 연구실 · 한서진의 책상	Lab · Morgan Hale's desk
 한서진의 노트	Morgan Hale's Notes
@@ -1331,7 +1331,7 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 빈 의자 옆 부품 자국	Traces of Parts by the Empty Chair
 연구실 · 책상 옆 빈 의자	Lab · the empty chair by the desk
 (진회색 판금 조각. 주황 칠이 묻어 있다.)	(A piece of dark gray plating. There's orange paint on it.)
-(책상에 변환 신청서 한 장. 이름 칸이 비어 있고, 볼펜 뚜껑이 열려 있다.)	(One conversion application on the desk. The name is blank, and the pen is uncapped.)
+(책상 깔판에 글씨를 눌러쓴 자국이 남아 있다. '변환 신청서'. 이름 칸 자리에만 자국이 없다.)	(Writing has left dents in the desk mat. 'Conversion application'. Only the name line has no dents.)
 깜빡이는 모니터	The Flickering Monitor
 연구실 · 북쪽 큰 화면	Lab · large north screen
 (화면 구석에 파일 이름: "마지막 기록 · 오르도에게")	(A file name in the corner of the screen: "Last Record · To ORDO")
@@ -1562,7 +1562,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (지하 2층. 캡슐이 하나씩 열린다.)	(Basement level 2. One by one, the capsules open.)
 박정호 · ...몇 시예요? 나 늦었나?	Frank Porter · ...What time is it? Am I late?
 (아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. Everyone is staring at their own hands.)
-(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Riley'.)
+(U-01이 맨 끝 캡슐 앞에 멈춰 서 있다. 품에 작은 로봇 다리를 안고 있다. 캡슐에서 내려온 사람이 그 다리를 받아 든다. 이름표에는 '지우'.)	(U-01 has stopped in front of the last capsule, holding a pair of small robot legs. The person who steps down takes them. The name tag says 'Riley'.)
 지우의 로봇 다리	Riley's Robot Legs
 다리 살펴보기	Examine the legs
 지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.	These are Riley's legs. Before I let Riley use them, I tested them on myself. I slept in a capsule and walked with a test pair.
@@ -1803,7 +1803,7 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 숨죽이기 해제	Hold Still unlocked
 관절 · 완충 패드	Joints · Shock Pads
 숨은 곳에서 두 배 오래 버텨요. 착지 소리와 배터리도 줄어요.	You can stay hidden twice as long. Landings are quieter and use less battery.
-"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌. 목요일엔 먼저 퇴근하심."	"Tighten, loosen, tighten. Q, E, Q. Miss the beat and the camera looks. The woman at seat 3 taught me. She clocks out early on Thursdays."
+"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 선배가 알려 줌. 목요일엔 먼저 퇴근하심."	"Tighten, loosen, tighten. Q, E, Q. Miss the beat and the camera looks. Seat 3 taught me. Always clocks out early on Thursdays."
 (상자 라벨) "U-07, U-11, U-15, U-19. 개조 전 소지품 · 폐기 예정"	(Box label) "U-07, U-11, U-15, U-19. Belongings before conversion · to be discarded"
 (반쪽짜리 신분증이 네 장. 이름은 긁혀 있고 사진만 남았다. 하나가 낯익다.)	(Four ID cards, each cut in half. The names are scratched off. Only the photos are left. One looks familiar.)
 (U-01이 흥얼거리던 그 노래다. 운전석에 U-01의 점검표가 꽂혀 있다. 이번 달에만 아홉 번 다녀갔다.)	(It's the tune U-01 was humming. U-01's checklist is tucked by the driver's seat. Nine visits this month alone.)
@@ -1864,3 +1864,10 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 정비 신호	Repair Signal
 암호를 치지 않는 부위예요. 한서진의 녹음을 직접 들으면 바로 풀려요.	This part needs no typed code. Hear Morgan Hale's recording yourself and it unlocks.
 정비실 제어판에 F로 손을 대면 동료가 바로 풀려나요.	Touch the maintenance control panel with F to free teammates at once.
+# 12월 26일에 고친 대사 (자막만)
+음성 기록 #4 · 깨어난 이유	Voice Log #4 · Why You Woke Up
+(서랍 옆 열쇠함에 고리 하나가 비어 있다. 이름표는 '마당 문'.)	(In the key box by the drawer, one hook is empty. The tag says 'Yard door'.)
+압수품: 마당 문 열쇠 1개.	Confiscated: 1 yard door key.
+(4번은 목록에 없다. 금고도 모르는 기록이다.)	(There is no #4 on the list. Even the vault doesn't know about it.)
+(한서진이 몰래 빼 둔 선에 연결된 작은 화면. 오르도가 지운 기록이 여기에는 남아 있다.)	(A small screen on a line Morgan Hale tapped in secret. Records ORDO deleted are still here.)
+(문 안쪽에 쪽지가 붙어 있다. '흉내 낸 목소리로는 안 열림. 오르도가 못 들어오는 방은 여기뿐.')	(A note is stuck to the inside of the door. 'Won't open for a copied voice. The one room ORDO can't get into.')

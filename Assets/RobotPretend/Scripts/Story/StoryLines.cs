@@ -52,7 +52,7 @@ namespace RobotPretend
             "박정호 · ...몇 시예요? 나 늦었나?",
             "(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)",
             "(수용소 문도 열려 있다. 번호를 받기 전이던 사람들이 캡슐 쪽으로 달려온다.)",
-            "(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)",
+            "(U-01이 맨 끝 캡슐 앞에 멈춰 서 있다. 품에 작은 로봇 다리를 안고 있다. 캡슐에서 내려온 사람이 그 다리를 받아 든다. 이름표에는 '지우'.)",
             "한서진 · ...병원까지 뛰면, 얼마나 걸려?", // 목소리 wake_seojin (Voice/lines.txt)
         };
 
@@ -224,6 +224,11 @@ namespace RobotPretend
 
             float m_CookieStart = -1f;
             const float CookieLine = 4.2f, CookieLead = 3f;
+            /// <summary>캡슐 장면 줄마다 띄우는 시간: 긴 줄(로봇 다리 줄)은 더 오래.</summary>
+            static float WakeLen(int i) => Wake[i].Length > 60 ? CookieLine * 1.7f : CookieLine;
+            static float WakeStart(int i) { float t = 0f; for (int k = 0; k < i; k++) t += WakeLen(k); return t; }
+            static float WakeTotal => WakeStart(Wake.Length);
+            static int WakeIndex(float lt) { for (int k = 0; k < Wake.Length; k++) if (lt < WakeStart(k + 1)) return k; return Wake.Length; }
 
             public void StartCookie()
             {
@@ -241,9 +246,9 @@ namespace RobotPretend
             {
                 if (m_CookieStart >= 0f)
                 {
-                    float at = Time.time - m_CookieStart, cookie = CookieLead + Wake.Length * CookieLine + WakeGap;
+                    float at = Time.time - m_CookieStart, cookie = CookieLead + WakeTotal + WakeGap;
                     int said = at < CookieLead ? -1
-                        : at < cookie ? Mathf.Min((int)((at - CookieLead) / CookieLine), Wake.Length - 1)
+                        : at < cookie ? Mathf.Min(WakeIndex(at - CookieLead), Wake.Length - 1)
                         : at < cookie + CookieLead ? Wake.Length - 1
                         : Wake.Length + Mathf.Min((int)((at - cookie - CookieLead) / CookieLine), Cookie.Length - 1);
                     if (said > m_CookieSaid)
@@ -253,7 +258,7 @@ namespace RobotPretend
                     }
                 }
                 if (m_CookieStart < 0f || m_Rang) return;
-                if (Time.time - m_CookieStart < CookieLead + Wake.Length * CookieLine + WakeGap) return;
+                if (Time.time - m_CookieStart < CookieLead + WakeTotal + WakeGap) return;
                 m_Rang = true;
                 if (s_Ring == null) s_Ring = ToneUtil.PhoneRing();
                 var cam = Camera.main;
@@ -264,7 +269,7 @@ namespace RobotPretend
             {
                 if (m_CookieStart < 0f) return;
                 float t = Time.time - m_CookieStart;
-                float cookieAt = CookieLead + Wake.Length * CookieLine + WakeGap;
+                float cookieAt = CookieLead + WakeTotal + WakeGap;
                 float end = cookieAt + CookieLead + Cookie.Length * CookieLine + 2f;
                 if (t > end) { m_CookieStart = -1f; return; }
                 GUI.depth = -1000;
@@ -278,7 +283,7 @@ namespace RobotPretend
                 GUI.color = old;
                 string[] lines = t < cookieAt ? Wake : Cookie;
                 float lt = t < cookieAt ? t - CookieLead : t - cookieAt - CookieLead;
-                int i = Mathf.FloorToInt(lt / CookieLine);
+                int i = t < cookieAt ? (lt < 0f ? -1 : WakeIndex(lt)) : Mathf.FloorToInt(lt / CookieLine);
                 if (lt < 0f || i < 0 || i >= lines.Length) return;
                 var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true, richText = true };
                 style.normal.textColor = new Color(0.92f, 0.92f, 0.92f, a);
