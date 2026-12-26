@@ -125,7 +125,11 @@ namespace RobotPretend
                         if (tab > 0 && row[0] != '#') s_Lines[row.Substring(tab + 1).Trim()] = row.Substring(0, tab);
                     }
             }
-            return s_Lines.TryGetValue(koreanText.Trim(), out var id) ? id : null;
+            string text = koreanText.Trim();
+            if (s_Lines.TryGetValue(text, out var id)) return id;
+            // "U-03, 재점검 통과. ..."처럼 파일이 없는 번호나 여러 번호로 시작하면, 번호를 뺀 목소리를 쓴다
+            string rest = System.Text.RegularExpressions.Regex.Replace(text, @"^(U-\d+, )+", "");
+            return rest != text && s_Lines.TryGetValue(rest, out id) ? id : null;
         }
 
         static AudioClip FindText(string koreanText)
@@ -138,6 +142,9 @@ namespace RobotPretend
             var clip = late ? Find(id + "_late") : null;
             return clip != null ? clip : Find(id);
         }
+
+        /// <summary>이 글의 목소리 파일 (lines.txt). 없으면 null.</summary>
+        public static AudioClip ClipFor(string koreanText) => FindText(koreanText);
 
         /// <summary>이 자막의 목소리 길이(초). 목소리가 없으면 0.</summary>
         public static float TextSeconds(string koreanText) { var c = FindText(koreanText); return c != null ? c.length : 0f; }

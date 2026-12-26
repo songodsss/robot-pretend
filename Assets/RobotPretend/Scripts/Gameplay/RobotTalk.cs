@@ -81,6 +81,7 @@ namespace RobotPretend
 
         AudioSource m_Audio;
         AudioClip m_Beep, m_Buzz;
+        AudioSource m_CallVoice, m_AskVoice; // 작업 로봇의 목소리: 번호 부르기, 이어서 질문
 
         void Awake()
         {
@@ -88,9 +89,41 @@ namespace RobotPretend
             m_Audio = gameObject.AddComponent<AudioSource>();
             m_Audio.playOnAwake = false;
             m_Audio.spatialBlend = 0f;
+            m_CallVoice = NewVoice();
+            m_AskVoice = NewVoice();
             m_Beep = ToneUtil.Beeps(880f, 2, 0.06f, 0.04f);
             m_Buzz = ToneUtil.Beeps(180f, 1, 0.3f, 0.05f);
         }
+
+        AudioSource NewVoice()
+        {
+            var s = gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 0f;
+            return s;
+        }
+
+        const string WorkerVoice = "작업 로봇 · "; // lines.txt에서 작업 로봇의 말 앞에 붙는 글
+
+        /// <summary>작업 로봇이 번호를 부르고 이어서 묻는다. 삐 소리 다음에. 재세뇌로 번호가 바뀌어 목소리가 없으면 질문만 읽는다.</summary>
+        void PlayAsk(string unit, string ask)
+        {
+            StopAsk();
+            float at = 0.25f;
+            var call = VoiceFiles.ClipFor(WorkerVoice + unit + ".");
+            if (call != null) { PlayVoice(m_CallVoice, call, at); at += call.length + 0.05f; }
+            PlayVoice(m_AskVoice, VoiceFiles.ClipFor(WorkerVoice + ask.Replace("{0}. ", "")), at);
+        }
+
+        void PlayVoice(AudioSource source, AudioClip clip, float delay)
+        {
+            if (clip == null) return;
+            source.clip = clip;
+            source.volume = AudioMix.Voice;
+            source.PlayDelayed(delay);
+        }
+
+        void StopAsk() { m_CallVoice.Stop(); m_AskVoice.Stop(); }
 
         public override void OnDestroy()
         {
@@ -171,11 +204,12 @@ namespace RobotPretend
             m_AskUntil = Time.time + seconds;
             m_AskActive = true;
             m_Audio.PlayOneShot(m_Beep, AudioMix.S(0.6f));
+            PlayAsk(me.UnitName, q.ask);
         }
 
         void UpdateAnswering()
         {
-            if (!CanBeAsked(RobotPlayer.Local) || ChapterDirector.Fugitive) { m_AskActive = false; return; } // 그사이 붙잡혔거나 숨었다
+            if (!CanBeAsked(RobotPlayer.Local) || ChapterDirector.Fugitive) { m_AskActive = false; StopAsk(); return; } // 그사이 붙잡혔거나 숨었다
             int chosen = GameInput.Answer1Pressed ? 0 : GameInput.Answer2Pressed ? 1 : GameInput.Answer3Pressed ? 2 : -1;
             if (chosen < 0)
             {
@@ -220,8 +254,11 @@ namespace RobotPretend
                 case 2: m_ResultText = "<color=#ffb050>응답 오류. 기록했습니다.</color>"; break;
                 default: m_ResultText = "<color=#ffb050>응답 없음. 고장입니까? 기록했습니다.</color>"; break;
             }
-            m_ResultUntil = Time.time + 3f;
             m_Audio.PlayOneShot(kind == 0 ? m_Beep : m_Buzz, AudioMix.S(0.6f));
+            StopAsk();
+            var voice = VoiceFiles.ClipFor(System.Text.RegularExpressions.Regex.Replace(m_ResultText, "<[^>]*>", "")); // 색 태그를 뗀 글로 찾는다
+            PlayVoice(m_AskVoice, voice, 0.25f);
+            m_ResultUntil = Time.time + Mathf.Max(3f, voice != null ? voice.length + 0.5f : 0f);
         }
 
         /// <summary>서버: 모든 사람 화면에 한 줄을 띄운다 (오르도 방송).</summary>
@@ -235,11 +272,12 @@ namespace RobotPretend
         void LineRpc(string speaker, string text, float seconds) => ShowLine(speaker, text, seconds);
 
         /// <summary>화면 아래에 한 줄을 띄운다 (이 컴퓨터만). 오르도 방송 등에 쓴다.</summary>
-        public void ShowLine(string speaker, string text, float seconds)
+        /// <param name="voiceText">자막과 다른 글로 목소리를 찾을 때 (플레이어가 정한 이름이 들어간 줄)</param>
+        public void ShowLine(string speaker, string text, float seconds, string voiceText = null)
         {
             m_LineSpeaker = speaker;
             m_Line = text;
-            float voice = VoiceFiles.PlayText(text); // 목소리 파일이 있으면 다 읽을 때까지 띄운다
+            float voice = VoiceFiles.PlayText(voiceText ?? text); // 목소리 파일이 있으면 다 읽을 때까지 띄운다
             m_LineUntil = Time.time + Mathf.Max(seconds, voice + 0.3f);
         }
 

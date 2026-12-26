@@ -59,7 +59,7 @@ namespace RobotPretend
             if (s_Hum == null)
             {
                 s_Hum = Hum();
-                s_Tap = ToneUtil.Beeps(1700f, 4, 0.012f, 0.2f);
+                s_Tap = ToneUtil.Knocks(4, 0.21f);
                 s_Murmur = ToneUtil.Beeps(190f, 5, 0.12f, 0.14f);
                 s_Knock = ToneUtil.Knocks();
             }

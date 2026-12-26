@@ -234,7 +234,7 @@ namespace RobotPretend
             switch (clue.sound)
             {
                 case ClueTrigger.Sound.Knocks: clip = m_KnockClip; break;
-                case ClueTrigger.Sound.Murmur: clip = m_MurmurClip; break;
+                case ClueTrigger.Sound.Murmur: clip = voiced ? null : m_MurmurClip; break; // 진짜 목소리가 있으면 웅얼거리는 소리는 뺀다
                 case ClueTrigger.Sound.Recorder: clip = m_RecorderClip; break;
             }
             if (clip != null)
