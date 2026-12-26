@@ -25,7 +25,7 @@ namespace RobotPretend
         public override Transform EyeTransform => head != null ? head : transform;
         protected override Transform OwnBody => transform;
 
-        static bool Frozen => FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+        static bool Frozen => FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen || ChapterDirector.IsNight; // 밤에도 꺼진다
 
         public override bool IsActive => base.IsActive && ChapterDirector.Current == chapter && !Frozen;
 

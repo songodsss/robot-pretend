@@ -243,7 +243,7 @@ namespace RobotPretend
             if (m_Down.Value != 0) return;
             bool guarded = false;
             foreach (var p in RobotPlayer.All)
-                if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && InRoom(p.transform.position)) { guarded = true; break; }
+                if (p != null && p.CanAct && InRoom(p.transform.position)) { guarded = true; break; }
             if (!guarded || !CoopControl.Ch10Ready) return;
             m_Progress.Value = Mathf.Min(1f, m_Progress.Value + Time.deltaTime / Mathf.Max(10f, broadcastSeconds));
             // 방송이 나오는 동안 한서진의 목소리가 이름을 하나씩 부른다

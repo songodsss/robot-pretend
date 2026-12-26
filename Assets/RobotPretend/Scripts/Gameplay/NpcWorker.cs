@@ -27,6 +27,7 @@ namespace RobotPretend
         public Vector2 wanderEverySeconds = new Vector2(18f, 40f);
 
         RobotVisual m_Visual;
+        bool m_IsU01; int m_StallSeed;
         bool m_GoingToB = true;
         float m_Pause;
         float m_BaseY;
@@ -42,6 +43,8 @@ namespace RobotPretend
         {
             m_Visual = GetComponent<RobotVisual>();
             if (m_Visual != null) m_Visual.workingOverride = job == Job.Work;
+            m_IsU01 = name.Contains("U01");
+            foreach (char c in name) m_StallSeed = (m_StallSeed * 31 + c) % 9973; // 이름으로 정해 모든 컴퓨터에서 같다
             m_BaseY = transform.position.y;
             m_Home = transform.position; m_HomeRot = transform.rotation;
             m_LastPos = transform.position;
@@ -50,7 +53,8 @@ namespace RobotPretend
 
         void Update()
         {
-            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            // 밤에는 모두 절전 모드로 멈춘다. U-01만 절전 명단에 없다
+            bool frozen = (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) || (!m_IsU01 && (ChapterDirector.IsNight || NightShift.Stalled(m_StallSeed)));
             if (m_Visual != null)
             {
                 m_Visual.frozen = frozen;

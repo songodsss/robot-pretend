@@ -42,7 +42,7 @@ namespace RobotPretend
             if (t < m_BurstEnd)
                 on = Mathf.PerlinNoise(t * 22f, 0.37f) > 0.45f;
 
-            m_Light.intensity = on ? m_Base : m_Base * dimTo;
+            m_Light.intensity = (on ? m_Base : m_Base * dimTo) * NightShift.Brightness;
             if (m_Panel != null) m_Panel.enabled = on;
         }
     }
