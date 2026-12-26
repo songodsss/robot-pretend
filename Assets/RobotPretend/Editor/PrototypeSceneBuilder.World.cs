@@ -1343,7 +1343,7 @@ namespace RobotPretend.EditorTools
                 s_Coop.shelfSlot = slot;
                 s_Coop.shelfDoor = hinge;
             }
-            s_Coop.recordsTerminal = MakeConsole("C2_RecordsTerminal", st.FromCorner(0.35f, 12f), 90f, "재고 기록", "CyanGlow", L);
+            s_Coop.recordsTerminal = MakeConsole("C2_RecordsTerminal", st.FromCorner(6.9f, 0.35f), 0f, "재고 기록", "CyanGlow", L);
             s_Coop.mistConsole = MakeConsole("C2_MistConsole", paint.FromCorner(13f, 0.35f), 0f, "도장 안개 · 수동", "RedGlow", L);
             s_Coop.dockConsole = MakeConsole("C2_DockHold", st.FromCorner(11f, 0.35f), 0f, "적재대 문", "CyanGlow", L);
 

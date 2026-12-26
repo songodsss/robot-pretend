@@ -907,6 +907,7 @@ namespace RobotPretend.EditorTools
             var go = KitProp("charging_station", pos, yaw, new Vector3(1f, 2f, 0.6f), s_Level);
             var cs = go.AddComponent<ChargingStation>();
             cs.radius = 1.7f;
+            Sign("충전기", pos + Vector3.up * 2.3f + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.1f, yaw + 180f, new Color(0.4f, 0.95f, 1f), go.transform);
             PointLight("ChargeGlow", pos + Vector3.up * 1.5f, new Color(0.3f, 0.95f, 1f), 4f, 1.4f, go.transform);
         }
 
