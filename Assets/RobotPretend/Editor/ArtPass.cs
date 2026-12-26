@@ -554,7 +554,7 @@ namespace RobotPretend.EditorTools
                 {
                     Color tint = st.wall * (mat == "DarkSteel" ? 0.55f : mat == "Corrugated" ? 0.85f : mat == "Concrete" ? 0.8f : 1f);
                     tint.a = 1f;
-                    WallSkin(b, sz.x < sz.z, tint, st, outRoot);
+                    WallSkin(b, sz.x < sz.z, tint, st, outRoot, nm == "NightWall");
                     walls++;
                     continue;
                 }
@@ -591,7 +591,8 @@ namespace RobotPretend.EditorTools
                 return true;
             }
             string model = null;
-            if (nm.Contains("Desk") && sz.y < 1.6f) model = fitSz.x > 2.4f ? "E/Prop_Desk_Medium" : "E/Prop_Desk_Small";
+            if (nm == "NightShelf") model = fitSz.x > 2.2f ? "E/Prop_Shelves_WideTall" : "E/Prop_Shelves_ThinTall"; // 밤 방 물건이 이 칸 높이에 맞춰 놓여 있다
+            else if (nm.Contains("Desk") && sz.y < 1.6f) model = fitSz.x > 2.4f ? "E/Prop_Desk_Medium" : "E/Prop_Desk_Small";
             else if (nm.Contains("Crate") && !nm.Contains("Carried") && !nm.Contains("Belt"))
                 model = fitSz.x / Mathf.Max(0.1f, fitSz.z) > 1.8f ? "E/Prop_Crate_Large" : "E/Prop_Crate";
             else if ((nm.Contains("Cabinet") || nm.Contains("Locker")) && sz.y > 1.2f) model = "E/Prop_Locker";
@@ -644,6 +645,8 @@ namespace RobotPretend.EditorTools
 
         static void Swap(string model, Vector3 bottom, float yaw, Vector3 fit, Transform parent)
         {
+            // fit은 모델 기준(x = 가로가 긴 쪽)인데 Place는 월드 크기로 맞춘다. 90도 돌린 것은 가로와 깊이를 바꿔 넘긴다
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, -90f)) < 1f) fit = new Vector3(fit.z, fit.y, fit.x);
             var it = new Item { m = model, c = new[] { bottom.x, bottom.y, bottom.z }, yaw = yaw, s = new[] { 1f, 1f, 1f }, fit = new[] { fit.x, fit.y, fit.z } };
             Place(it, parent);
         }
@@ -982,11 +985,12 @@ namespace RobotPretend.EditorTools
                 }
         }
 
-        /// <summary>벽 상자 양쪽 면에 벽 판을 붙인다. alongZ = 벽이 z 방향으로 길다.</summary>
-        static void WallSkin(Bounds b, bool alongZ, Color tint, Style st, Transform parent)
+        /// <summary>벽 상자 양쪽 면에 벽 판을 붙인다. alongZ = 벽이 z 방향으로 길다.
+        /// small = 작은 방(밤 방 · 정비실): 2 m마다 이음선, 위 0.7 m는 케이블 벽. 아니면 낮은 방은 판 한 장이라 밋밋하다.</summary>
+        static void WallSkin(Bounds b, bool alongZ, Color tint, Style st, Transform parent, bool small = false)
         {
             float len = alongZ ? b.size.z : b.size.x;
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / (small ? 2f : 4f)));
             float seg = len / n, h = b.size.y, y0 = b.min.y;
             var t = new[] { tint.r, tint.g, tint.b };
             foreach (int side in new[] { -1, 1 })
@@ -999,11 +1003,11 @@ namespace RobotPretend.EditorTools
                 {
                     float a = (alongZ ? b.min.z : b.min.x) + seg * (i + 0.5f);
                     // 아래 3 m: 띠 벽, 그 위: 케이블 · 단순 판을 높이에 맞게
-                    float lower = Mathf.Min(3f, h);
+                    float lower = small ? h - 0.7f : Mathf.Min(3f, h);
                     Stick("Q/Walls/WallBand_Straight", alongZ, face, a, y0, yaw, new Vector3(1f, lower / 3f, seg / 4f), normal, t, parent);
                     float rest = h - lower;
                     if (rest > 0.3f)
-                        Stick(i % 2 == 0 ? "Q/Walls/TopCables_Straight" : "Q/Walls/TopSimple_Straight", alongZ, face, a, y0 + lower, yaw,
+                        Stick(small || i % 2 == 0 ? "Q/Walls/TopCables_Straight" : "Q/Walls/TopSimple_Straight", alongZ, face, a, y0 + lower, yaw,
                             new Vector3(1f, rest / 2f, seg / 4f), normal, t, parent);
                 }
                 if (!string.IsNullOrEmpty(st.band) && s_Named != null)

@@ -55673,31 +55673,31 @@
 "name": "HideSpot_storage_night"
 },
 {
-"t": "box",
+"t": "model",
+"m": "night_belongings",
 "p": [
-16.38,
-0.45,
-18.2
+18.1,
+0,
+16.3
 ],
-"s": [
-0.55,
-0.05,
-2.6
+"r": [
+0,
+0,
+0
 ],
-"mat": "DarkSteel",
-"name": "NightShelf"
+"name": "HL_night_belongings"
 },
 {
 "t": "box",
 "p": [
-16.38,
+16.62,
 1.15,
-18.2
+18.02
 ],
 "s": [
 0.55,
-0.05,
-2.6
+2.3,
+2.7
 ],
 "mat": "DarkSteel",
 "name": "NightShelf"
@@ -55705,450 +55705,62 @@
 {
 "t": "box",
 "p": [
-16.38,
-1.85,
-18.2
+19.52,
+0.28,
+17.2
 ],
 "s": [
-0.55,
-0.05,
-2.6
+0.62,
+0.56,
+1.3
 ],
-"mat": "DarkSteel",
-"name": "NightShelf"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-16.15,
+19.62,
 1.0,
-16.95
+17.3
 ],
 "s": [
-0.06,
+0.46,
 2.0,
-0.06
+1.0
 ],
-"mat": "DarkSteel",
-"nocol": true
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-16.15,
-1.0,
-19.45
+18.72,
+0.15,
+18.02
 ],
 "s": [
-0.06,
-2.0,
-0.06
+0.5,
+0.3,
+0.4
 ],
-"mat": "DarkSteel",
-"nocol": true
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
-"t": "box",
+"t": "light",
 "p": [
-16.38,
-0.615,
-17.25
+16.95,
+1.5,
+18.23
 ],
-"s": [
-0.4,
-0.28,
-0.42
+"c": [
+1,
+0.7,
+0.4
 ],
-"mat": "TarpBeige",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-0.615,
-17.87
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-0.615,
-18.49
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpBlue",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-0.615,
-19.11
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-1.315,
-17.25
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpBlue",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-1.315,
-17.87
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-1.315,
-18.49
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpGreen",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-1.315,
-19.11
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpBeige",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-2.015,
-17.25
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpGreen",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-2.015,
-17.87
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpBeige",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-2.015,
-18.49
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-16.38,
-2.015,
-19.11
-],
-"s": [
-0.4,
-0.28,
-0.42
-],
-"mat": "TarpBlue",
-"nocol": true,
-"name": "Belongings"
-},
-{
-"t": "box",
-"p": [
-17.13,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Rubber",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-17.27,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Rubber",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-17.49,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-17.63,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-17.85,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-17.99,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-18.21,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Rubber",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-18.35,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Rubber",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-18.57,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "box",
-"p": [
-18.71,
-0.05,
-19.45
-],
-"s": [
-0.1,
-0.1,
-0.27
-],
-"mat": "Wood",
-"nocol": true,
-"name": "Shoes"
-},
-{
-"t": "cyl",
-"p": [
-17.7,
-0.85,
-19.6
-],
-"s": [
-0.07,
-0.8,
-0.07
-],
-"mat": "CableRed",
-"axis": "y",
-"nocol": true,
-"name": "Umbrella"
-},
-{
-"t": "cyl",
-"p": [
-18.0,
-0.85,
-19.6
-],
-"s": [
-0.07,
-0.8,
-0.07
-],
-"mat": "TarpBlue",
-"axis": "y",
-"nocol": true,
-"name": "Umbrella"
-},
-{
-"t": "cyl",
-"p": [
-18.3,
-0.85,
-19.6
-],
-"s": [
-0.07,
-0.8,
-0.07
-],
-"mat": "Rubber",
-"axis": "y",
-"nocol": true,
-"name": "Umbrella"
+"range": 1.6,
+"i": 0.8
 }
 ]
 },
@@ -77676,7 +77288,7 @@
 2.8,
 0.3
 ],
-"mat": "PipeWhite",
+"mat": "OffWhite",
 "name": "NightWall"
 },
 {
@@ -77691,7 +77303,7 @@
 2.8,
 0.3
 ],
-"mat": "PipeWhite",
+"mat": "OffWhite",
 "name": "NightWall"
 },
 {
@@ -77706,7 +77318,7 @@
 2.8,
 4.8
 ],
-"mat": "PipeWhite",
+"mat": "OffWhite",
 "name": "NightWall"
 },
 {
@@ -77831,381 +77443,124 @@
 "name": "HideSpot_warehouse_night"
 },
 {
-"t": "cyl",
+"t": "model",
+"m": "night_cold",
 "p": [
-28.85,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-28.85,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.41,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.41,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.97,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.97,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-30.53,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-30.53,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-31.09,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-31.09,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-31.65,
-0.36,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-31.65,
-1.08,
-4.25
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-28.85,
-0.36,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-28.85,
-1.08,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.41,
-0.36,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.41,
-1.08,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.97,
-0.36,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-29.97,
-1.08,
-7.75
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"nocol": true,
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-32.05,
-0.36,
-5.0
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-32.05,
-0.36,
-5.5
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-32.05,
-0.36,
+28.3,
+0,
 6.0
 ],
-"s": [
-0.48,
-0.68,
-0.48
+"r": [
+0,
+90,
+0
 ],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
-},
-{
-"t": "cyl",
-"p": [
-32.05,
-0.36,
-6.5
-],
-"s": [
-0.48,
-0.68,
-0.48
-],
-"mat": "PipeWhite",
-"axis": "y",
-"name": "NutrientCan"
+"name": "HL_night_cold"
 },
 {
 "t": "box",
 "p": [
-32.23,
-2.3,
-6.0
+30.25,
+0.73,
+4.43
 ],
 "s": [
-0.12,
-0.45,
-2.2
+3.2,
+1.46,
+0.5
 ],
-"mat": "PipeGray",
-"nocol": true,
-"name": "CoolerVent"
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+29.4,
+0.73,
+7.57
+],
+"s": [
+1.64,
+1.46,
+0.5
+],
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+31.95,
+0.8,
+6.42
+],
+"s": [
+0.3,
+1.6,
+0.96
+],
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+31.62,
+0.33,
+6.42
+],
+"s": [
+0.46,
+0.66,
+0.46
+],
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+31.78,
+0.36,
+5.38
+],
+"s": [
+0.46,
+0.72,
+1.04
+],
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+30.5,
+0.45,
+5.45
+],
+"s": [
+0.6,
+0.9,
+0.6
+],
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+31.82,
+2.06,
+5.65
+],
+"s": [
+0.46,
+0.56,
+2.1
+],
+"mat": "Invisible",
+"name": "NightBlock"
 }
 ]
 },
@@ -90575,159 +89930,124 @@
 "name": "HideSpot_lobby_night"
 },
 {
+"t": "model",
+"m": "night_visiting",
+"p": [
+8.0,
+0,
+20.3
+],
+"r": [
+0,
+0,
+0
+],
+"name": "HL_night_visiting"
+},
+{
 "t": "box",
 "p": [
 8.0,
-0.74,
+0.39,
 22.2
 ],
 "s": [
 0.8,
-0.05,
+0.78,
 1.1
 ],
-"mat": "Wood",
-"name": "VisitTable"
-},
-{
-"t": "box",
-"p": [
-8.0,
-0.36,
-22.2
-],
-"s": [
-0.1,
-0.72,
-0.1
-],
-"mat": "DarkSteel",
-"nocol": true
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
 7.15,
-0.44,
+0.46,
 22.2
 ],
 "s": [
-0.44,
-0.05,
-0.44
+0.5,
+0.92,
+0.46
 ],
-"mat": "TarpBlue",
-"name": "VisitChair"
-},
-{
-"t": "box",
-"p": [
-6.95,
-0.75,
-22.2
-],
-"s": [
-0.05,
-0.55,
-0.44
-],
-"mat": "TarpBlue",
-"nocol": true,
-"name": "VisitChair"
-},
-{
-"t": "box",
-"p": [
-7.15,
-0.21,
-22.2
-],
-"s": [
-0.34,
-0.42,
-0.34
-],
-"mat": "DarkSteel",
-"nocol": true
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
 8.85,
-0.44,
+0.46,
 22.2
 ],
 "s": [
-0.44,
-0.05,
-0.44
+0.5,
+0.92,
+0.46
 ],
-"mat": "TarpBlue",
-"name": "VisitChair"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-9.05,
-0.75,
-22.2
+6.36,
+0.45,
+22.05
 ],
 "s": [
-0.05,
 0.55,
-0.44
+0.9,
+1.3
 ],
-"mat": "TarpBlue",
-"nocol": true,
-"name": "VisitChair"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-8.85,
-0.21,
-22.2
-],
-"s": [
-0.34,
-0.42,
-0.34
-],
-"mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "cyl",
-"p": [
-7.4,
-2.1,
-23.86
+6.36,
+0.4,
+23.28
 ],
 "s": [
 0.4,
-0.05,
+0.8,
 0.4
 ],
-"mat": "OffWhite",
-"axis": "z",
-"nocol": true,
-"name": "VisitClock"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-8.35,
-1.6,
-23.875
+6.3,
+0.69,
+20.9
 ],
 "s": [
-0.7,
-0.5,
-0.03
+0.38,
+1.38,
+0.36
 ],
-"mat": "OffWhite",
-"nocol": true,
-"name": "VisitNotice"
+"mat": "Invisible",
+"name": "NightBlock"
+},
+{
+"t": "box",
+"p": [
+9.74,
+0.62,
+20.92
+],
+"s": [
+0.36,
+1.24,
+0.46
+],
+"mat": "Invisible",
+"name": "NightBlock"
 }
 ]
 },
@@ -130000,396 +129320,94 @@
 "label": "정비실"
 },
 {
-"t": "box",
+"t": "model",
+"m": "night_repair_m",
 "p": [
-19.4,
-0.86,
--3.7
+22.0,
+0,
+-0.3
 ],
-"s": [
-2.2,
-0.08,
-0.8
+"r": [
+0,
+180,
+0
 ],
-"mat": "Wood",
-"name": "RepairBench"
+"name": "HL_night_repair_m"
 },
 {
 "t": "box",
 "p": [
-18.4,
-0.41,
--3.38
+18.54,
+1.15,
+-1.8
 ],
 "s": [
-0.08,
-0.82,
-0.08
+0.55,
+2.3,
+1.8
 ],
 "mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-18.4,
-0.41,
--4.02
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-20.4,
-0.41,
--3.38
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-20.4,
-0.41,
--4.02
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
+"name": "NightShelf"
 },
 {
 "t": "box",
 "p": [
 19.4,
-1.75,
--4.16
+0.45,
+-3.52
 ],
 "s": [
 2.2,
 0.9,
-0.05
+0.8
 ],
-"mat": "PipeGray",
-"nocol": true,
-"name": "ToolBoard"
-},
-{
-"t": "box",
-"p": [
-19.0,
-1.0,
--3.7
-],
-"s": [
-0.35,
-0.2,
-0.5
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareArm"
-},
-{
-"t": "box",
-"p": [
-19.7,
-0.98,
--3.75
-],
-"s": [
-0.3,
-0.16,
-0.3
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "ToolBox"
-},
-{
-"t": "box",
-"p": [
-18.6,
-1.75,
--4.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-19.0,
-1.75,
--4.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-19.4,
-1.75,
--4.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
 19.8,
-1.75,
--4.11
+0.9,
+-0.74
 ],
 "s": [
-0.07,
-0.45,
-0.04
+1.7,
+1.8,
+0.36
 ],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-20.2,
-1.75,
--4.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-18.3,
-0.5,
+20.05,
+0.48,
 -1.8
 ],
 "s": [
-0.5,
-0.05,
-1.8
+0.56,
+0.96,
+0.76
 ],
-"mat": "DarkSteel",
-"name": "PartShelf"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-18.3,
-1.2,
--1.8
+19.55,
+0.28,
+-2.72
 ],
 "s": [
-0.5,
-0.05,
-1.8
+0.4,
+0.56,
+0.4
 ],
-"mat": "DarkSteel",
-"name": "PartShelf"
-},
-{
-"t": "box",
-"p": [
-18.3,
-1.9,
--1.8
-],
-"s": [
-0.5,
-0.05,
-1.8
-],
-"mat": "DarkSteel",
-"name": "PartShelf"
-},
-{
-"t": "box",
-"p": [
-18.3,
-0.66,
--1.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-0.66,
--1.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-0.66,
--2.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-1.36,
--1.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-1.36,
--1.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-1.36,
--2.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-2.06,
--1.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-2.06,
--1.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-18.3,
-2.06,
--2.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
+"mat": "Invisible",
+"name": "NightBlock"
 }
 ]
 },
@@ -137711,396 +136729,94 @@
 "label": "정비실"
 },
 {
-"t": "box",
+"t": "model",
+"m": "night_repair",
 "p": [
-11.4,
-0.86,
-7.7
+14.0,
+0,
+4.3
 ],
-"s": [
-2.2,
-0.08,
-0.8
+"r": [
+0,
+0,
+0
 ],
-"mat": "Wood",
-"name": "RepairBench"
+"name": "HL_night_repair"
 },
 {
 "t": "box",
 "p": [
-10.4,
-0.41,
-7.38
+10.54,
+1.15,
+5.8
 ],
 "s": [
-0.08,
-0.82,
-0.08
+0.55,
+2.3,
+1.8
 ],
 "mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-10.4,
-0.41,
-8.02
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-12.4,
-0.41,
-7.38
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
-},
-{
-"t": "box",
-"p": [
-12.4,
-0.41,
-8.02
-],
-"s": [
-0.08,
-0.82,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true
+"name": "NightShelf"
 },
 {
 "t": "box",
 "p": [
 11.4,
-1.75,
-8.16
+0.45,
+7.52
 ],
 "s": [
 2.2,
 0.9,
-0.05
+0.8
 ],
-"mat": "PipeGray",
-"nocol": true,
-"name": "ToolBoard"
-},
-{
-"t": "box",
-"p": [
-11.0,
-1.0,
-7.7
-],
-"s": [
-0.35,
-0.2,
-0.5
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareArm"
-},
-{
-"t": "box",
-"p": [
-11.7,
-0.98,
-7.75
-],
-"s": [
-0.3,
-0.16,
-0.3
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "ToolBox"
-},
-{
-"t": "box",
-"p": [
-10.6,
-1.75,
-8.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-11.0,
-1.75,
-8.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-11.4,
-1.75,
-8.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
 11.8,
-1.75,
-8.11
+0.9,
+4.74
 ],
 "s": [
-0.07,
-0.45,
-0.04
+1.7,
+1.8,
+0.36
 ],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-12.2,
-1.75,
-8.11
-],
-"s": [
-0.07,
-0.45,
-0.04
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "Tool"
-},
-{
-"t": "box",
-"p": [
-10.3,
-0.5,
+12.05,
+0.48,
 5.8
 ],
 "s": [
-0.5,
-0.05,
-1.8
+0.56,
+0.96,
+0.76
 ],
-"mat": "DarkSteel",
-"name": "PartShelf"
+"mat": "Invisible",
+"name": "NightBlock"
 },
 {
 "t": "box",
 "p": [
-10.3,
-1.2,
-5.8
+11.55,
+0.28,
+6.72
 ],
 "s": [
-0.5,
-0.05,
-1.8
+0.4,
+0.56,
+0.4
 ],
-"mat": "DarkSteel",
-"name": "PartShelf"
-},
-{
-"t": "box",
-"p": [
-10.3,
-1.9,
-5.8
-],
-"s": [
-0.5,
-0.05,
-1.8
-],
-"mat": "DarkSteel",
-"name": "PartShelf"
-},
-{
-"t": "box",
-"p": [
-10.3,
-0.66,
-5.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-0.66,
-5.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-0.66,
-6.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-1.36,
-5.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-1.36,
-5.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-1.36,
-6.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-2.06,
-5.2
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-2.06,
-5.8
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "OffWhite",
-"nocol": true,
-"name": "SpareHead"
-},
-{
-"t": "box",
-"p": [
-10.3,
-2.06,
-6.4
-],
-"s": [
-0.32,
-0.26,
-0.36
-],
-"mat": "PipeGray",
-"nocol": true,
-"name": "SpareHead"
+"mat": "Invisible",
+"name": "NightBlock"
 }
 ]
 },
