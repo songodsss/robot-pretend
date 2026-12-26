@@ -394,7 +394,9 @@ namespace RobotPretend.EditorTools
         static readonly (string id, float x0, float x1)[] HallKeepClear =
         {
             ("hall_prod_3f", 25f, 43f),   // 3F 점호 줄
-            ("hall_logi_3f", 128.5f, 134f) // 챕터 6 끝 셔터
+            ("hall_logi_3f", 128.5f, 134f), // 챕터 6 끝 셔터
+            ("hall_prod_1f", 16.5f, 19.5f), // 정비실 문
+            ("hall_logi_1f", 100.5f, 103.5f) // 정비실 문
         };
 
         /// <summary>
@@ -617,21 +619,18 @@ namespace RobotPretend.EditorTools
                 foreach (var r in rends) b.Encapsulate(r.bounds);
                 float yaw = t.eulerAngles.y;
                 Vector3 bottom = new Vector3(b.center.x, b.min.y, b.center.z);
-                Vector3 fwd = Quaternion.Euler(0, yaw, 0) * Vector3.right;
                 switch (m)
                 {
                     case "shelf_full":
+                    case "shelf_empty": // 낮은 선반 모델을 쓰면 그 위 1.4 m가 안 보이는 벽이 된다 (충돌체는 3 m)
                         Swap("E/Prop_Shelves_WideTall", bottom, yaw, new Vector3(2.35f, 2.9f, 0.95f), outRoot);
-                        break;
-                    case "shelf_empty":
-                        Swap("E/Prop_Shelves_WideShort", bottom, yaw, new Vector3(2.35f, 1.6f, 0.95f), outRoot);
                         break;
                     case "crate_single":
                         Swap("E/Prop_Crate", bottom, yaw, new Vector3(0.95f, 0.95f, 0.95f), outRoot);
                         break;
                     case "crate_stack":
-                        Swap("E/Prop_Crate_Large", bottom, yaw, new Vector3(1.9f, 1.15f, 1f), outRoot);
-                        Swap("E/Prop_Crate", bottom + Vector3.up * 1.15f - fwd * 0.4f, yaw + 12f, new Vector3(0.85f, 0.85f, 0.85f), outRoot);
+                        Swap("E/Prop_Crate_Large", bottom, yaw, new Vector3(2f, 1f, 1f), outRoot);
+                        Swap("E/Prop_Crate", bottom + Vector3.up, yaw, new Vector3(1f, 1f, 1f), outRoot); // 충돌체와 같은 자리 (위 상자는 가운데)
                         break;
                     case "pallet_boxes":
                         Swap("E/Prop_Crate_Tarp", bottom, yaw, new Vector3(1.2f, 1f, 1f), outRoot);

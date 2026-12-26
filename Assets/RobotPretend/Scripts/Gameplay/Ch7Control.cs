@@ -88,7 +88,7 @@ namespace RobotPretend
             bool someone = false;
             foreach (var p in RobotPlayer.All)
             {
-                if (p.Suspicion == null || p.Suspicion.IsDetained || p.Suspicion.IsSeen || authZone == null) continue;
+                if (p == null || !p.CanAct || p.Suspicion.IsSeen || authZone == null) continue;
                 Vector3 d = p.transform.position - authZone.position;
                 if (Mathf.Abs(d.y) > 3f) continue; // 다른 층
                 d.y = 0f;

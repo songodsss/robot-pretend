@@ -118,6 +118,7 @@ namespace RobotPretend
             if (GameClock.Now < m_NextAt) return;
             m_NextAt = GameClock.Now + Random.Range(minInterval, maxInterval);
             if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) return;
+            if (ChapterDirector.IsNight) return; // 절전 중인 로봇은 묻지 않는다
 
             var npcs = FindObjectsByType<NpcWorker>(FindObjectsSortMode.None);
             var pool = new List<(RobotPlayer p, NpcWorker npc)>();

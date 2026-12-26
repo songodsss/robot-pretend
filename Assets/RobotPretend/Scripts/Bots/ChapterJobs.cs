@@ -69,7 +69,7 @@ namespace RobotPretend
                         bool humanNear = false, allHumansUp = true;
                         foreach (var p in RobotPlayer.All)
                         {
-                            if (p == null || p.IsBot || p.Suspicion == null || p.Suspicion.IsDetained) continue;
+                            if (p == null || p.IsBot || !p.CanAct) continue;
                             if (p.transform.position.y < topY) allHumansUp = false;
                             if ((p.transform.position - c.LiftZone.position).sqrMagnitude < 7f * 7f) humanNear = true;
                         }
@@ -84,7 +84,7 @@ namespace RobotPretend
                     if (!c.BroadcastDone)
                     {
                         bool guarded = false;
-                        foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null && !p.Suspicion.IsDetained && c.InRoomPublic(p.transform.position)) guarded = true;
+                        foreach (var p in RobotPlayer.All) if (p != null && p.CanAct && c.InRoomPublic(p.transform.position)) guarded = true;
                         into.Add(J(CoopControl.BotJobKind.Stand, Ch10Room, c.roomCenter, "제어실", !guarded));
                         if (c.relays != null)
                             for (int i = 0; i < c.relays.Length; i++)

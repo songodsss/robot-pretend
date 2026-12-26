@@ -16,7 +16,16 @@ namespace RobotPretend
         public int toChapter = 0;
         [Tooltip("이 챕터들에서도 같은 칸을 쓴다 (범위 밖)")]
         public int[] extraChapters;
-        bool Covers(int ch) => ch == chapter || (extraChapters != null && System.Array.IndexOf(extraChapters, ch) >= 0) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
+        [Tooltip("반전 전: 고장 난 유닛이 재점검을 기다리는 정비실")]
+        public bool beforeTwist;
+        [Tooltip("반전 뒤: 사람인 걸 안 오르도가 바로 보내는 지하 세뇌실")]
+        public bool afterTwist;
+        [Tooltip("재점검을 못 받은 유닛을 밤에 옮겨 오는 칸 (갇히는 곳은 아님)")]
+        public bool nightReset;
+        [Tooltip("화면에 보여 줄 장소 이름")]
+        public string place = "정비실";
+        bool Covers(int ch) => !nightReset && !(beforeTwist && ChapterDirector.Fugitive) && !(afterTwist && !ChapterDirector.Fugitive) && CoversChapter(ch);
+        bool CoversChapter(int ch) => ch == chapter || (extraChapters != null && System.Array.IndexOf(extraChapters, ch) >= 0) || (toChapter > 0 && ch >= chapter && ch <= toChapter);
         /// <summary>지금 챕터의 것 (없으면 null).</summary>
         public static HoldingCell Instance
         {
@@ -28,6 +37,9 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>밤에 재세뇌되는 칸 (없으면 null).</summary>
+        public static HoldingCell NightReset { get { foreach (var x in s_List) if (x.nightReset) return x; return null; } }
+
         [Tooltip("갇힌 플레이어가 놓이는 곳 (비우면 자기 위치)")]
         public Transform inside;
         [Tooltip("구출 패널 위치")]
@@ -35,7 +47,7 @@ namespace RobotPretend
         [Tooltip("풀려난 플레이어가 나오는 곳")]
         public Transform releasePoint;
         public float panelRange = 1.8f;
-        [Tooltip("0보다 크면 재세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
+        [Tooltip("0보다 크면 세뇌실 (2막): 이 시간(초) 안에 동료가 비상 정지를 누르지 않으면 모두 체크포인트로")]
         public float reformatSeconds = 0f;
         public bool IsReformatLine => reformatSeconds > 0f;
         /// <summary>재세뇌까지 실제 시간: 멀리 떨어진 챕터에서도 걸어서 구하러 올 수 있게 거리만큼 늘린다.</summary>
@@ -62,6 +74,14 @@ namespace RobotPretend
             if (Mathf.Abs(d.y) > 3f) return false; // 다른 층
             d.y = 0f;
             return d.magnitude <= panelRange && RobotPlayer.LooksAt(panel.position);
+        }
+
+        /// <summary>어느 챕터의 것이든 수용 칸 안쪽인가.</summary>
+        public static bool AnyHolds(Vector3 pos, float radius = 3.5f)
+        {
+            foreach (var x in s_List)
+                if ((x.InsidePosition - pos).sqrMagnitude < radius * radius) return true;
+            return false;
         }
 
         public static bool AnyoneDetained()

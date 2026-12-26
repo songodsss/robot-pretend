@@ -74,7 +74,7 @@ namespace RobotPretend
 
         void Update()
         {
-            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            bool frozen = (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) || ChapterDirector.IsNight;
             if (frozen) m_Until = 0f;
 
             if (!frozen && Time.time >= m_Next)

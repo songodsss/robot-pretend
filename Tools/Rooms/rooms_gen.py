@@ -590,8 +590,8 @@ def storage():
     # 천장 채광창 (밤빛) — 슈퍼점프로 지붕 배관실(옥상)로
     it += [box((10, h + 0.1, 8 - 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False), box((10, h + 0.1, 8 + 1.15), (3.0, 0.4, 0.3), "DarkSteel", col=False),
            light((10, h - 1, 8), (.6, .7, 1), 8, 0.8)]
-    # 바닥 화물 리프트 구멍(난간)
-    it += [box((15.5, 0.02, 3.2), (3, 0.04, 3), "Hazard", col=False)] + rail((14, 1.7), (17, 1.7), 0) + rail((14, 4.7), (17, 4.7), 0) + rail((17, 1.7), (17, 4.7), 0)
+    # 바닥 화물 리프트 자리 (표시만). 문 바로 앞이라 난간을 두지 않는다: 난간의 투명 벽 때문에 점프해야 들어올 수 있었다
+    it += [box((15.5, 0.02, 3.2), (3, 0.04, 3), "Hazard", col=False)]
     it += [kit("records_terminal", (5.5, 0, 2), 0, (.8, 2, .6)), marker("voicelog", (5.5, 1.3, 2.7), "음성 기록 #2 · 대시 해금", 0)]
     it += [npc(16, 13.6, 0)]
     it += crates(1.5, 2, "sS") + [kit("pallet_boxes", (8.5, 0, 2.2), 0, (1.2, 1, 1))]
@@ -1127,18 +1127,18 @@ def human(x, z, yaw=0, pose="stand", y=0.0, suit="TarpBeige"):
     return o
 
 def cage():
-    """인간 수용소 (B1): 세뇌가 끝나기 전 사람들이 머무는 곳. 접수창구 · 세뇌 방송실 · 2층 침대 숙소 · 재세뇌실."""
+    """인간 수용소 (B1): 세뇌가 끝나기 전 사람들이 머무는 곳. 접수창구 · 세뇌 방송실 · 2층 침대 숙소 · 세뇌실."""
     w, d, h = 22, 32, 6
     it = shell(w, d, h, doors={"N": [(4, 2.4, 3)], "E": [(30.2, 2.0, 3)], "W": [(16, 24, 2.2, 0.9)]}, wall="Concrete", lc=(1, .9, .8), li=0.7, ceil_hole=(3, 23, 2.4, 2.4))
     it += [box((0, 2.0, 16), (0.08, 2.2, 24), "Glass", name="CampWindow")]       # 서쪽 관찰 복도에서 들여다보는 유리
     it += door_frame("N", 4, w, d) + door_frame("E", 30.2, w, d, 2.0, 3) + [sign("물건 보관 → 변환", (w - 0.2, 3.4, 30.2), 270, 0.045, (0.95, 0.85, 0.4))]
     it += [box((3, 0.02, 23), (2.6, 0.03, 2.6), "Hazard", col=False), marker("secret", (3, 0.3, 24.4), "슈트 착지 지점 (위 불량품 처리장에서 떨어짐)", 0)]
     # 구역 칸막이 (유리 + 낮은 벽)
-    # 재세뇌실 유리벽: z 6~8에 문 (구출하러 들어가는 길)
+    # 세뇌실 유리벽: z 6~8에 문 (구출하러 들어가는 길)
     it += [box((12.5, 1.5, 3.0), (0.15, 3.0, 6.0), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 3.0), (0.2, 0.8, 6.0), "Concrete"),
            box((12.5, 1.5, 10.5), (0.15, 3.0, 5.0), "Glass", col=True, name="GlassWall"), box((12.5, 0.4, 10.5), (0.2, 0.8, 5.0), "Concrete"),
            box((12.5, 1.5, 5.9), (0.3, 3.0, 0.2), "Mustard", col=False, name="DoorFrame"), box((12.5, 1.5, 8.1), (0.3, 3.0, 0.2), "Mustard", col=False, name="DoorFrame"),
-           box((12.5, 3.05, 7.0), (0.3, 0.15, 2.4), "Mustard", col=False, name="DoorFrame"), sign("재세뇌실", (12.35, 3.4, 7.0), 270, 0.04, (1, 0.4, 0.3))]
+           box((12.5, 3.05, 7.0), (0.3, 0.15, 2.4), "Mustard", col=False, name="DoorFrame"), sign("세뇌실", (12.35, 3.4, 7.0), 270, 0.04, (1, 0.4, 0.3))]
     it += [box((6, 1.5, 13.2), (12, 3.0, 0.15), "Glass", name="GlassWall"), box((17.25, 1.5, 13.2), (9.5, 3.0, 0.15), "Glass", name="GlassWall")]
     it += [box((6, 0.4, 13.2), (12, 0.8, 0.2), "Concrete"), box((17.25, 0.4, 13.2), (9.5, 0.8, 0.2), "Concrete")]
     it[-4]["s"][0] = 9.6; it[-4]["p"][0] = 7.2       # 방송실 입구 (x 0..2.4 비움)
@@ -1183,21 +1183,21 @@ def cage():
             if (row * 4 + col) % 3 == 0: it += human(x, z, 0, "lie", 0.62)
             elif (row * 4 + col) % 3 == 1: it += human(x - 0.2, z + 1.3, 180, "sit", 0.0)
     it += [box((16, 0.4, d - 0.6), (8, 0.8, 0.6), "Wood", name="Bench"), marker("clue", (16, 1.0, d - 0.9), "침대 틀에 새긴 날짜와 이름 (세뇌 전 사람의 흔적)")]
-    # ---- 재세뇌실 (남동): 잡힌 플레이어가 끌려오는 곳
+    # ---- 세뇌실 (남동): 잡힌 플레이어가 끌려오는 곳
     it += [box((17.5, 0.5, 5.5), (1.2, 1.0, 1.4), "OffWhite", name="ReprogramChair"), box((17.5, 1.5, 6.1), (1.2, 1.2, 0.25), "OffWhite", col=False),
            box((17.5, 2.35, 5.8), (0.9, 0.35, 0.9), "DarkSteel", col=False, name="HeadUnit"), box((17.5, 2.15, 5.8), (0.7, 0.05, 0.7), "RedGlow", col=False),
            light((17.5, 3.5, 5.5), RED, 7, 1.6), marker("ordo", (17.5, 2.6, 5.8), "재세뇌 의자", 0)]
     for x in (14.5, 20.5):
         it += [box((x, 0.06, 2.2), (2.6, 0.12, 2.6), "DarkSteel"), kit("holding_cage", (x, 0.12, 2.2), 0, (2.1, 2.4, 2.1))]
     it += [box((20.6, 0.7, 9.5), (1.6, 1.4, 0.9), "Mustard", name="ControlPanel"), box((20.6, 1.35, 9.2), (1.4, 0.5, 0.05), "Screen", r=(-25, 0, 0), col=False),
-           marker("rescue", (20.6, 0.1, 8.8), "구출 제어반 (3초 조작)", 180), marker("cage", (17.5, 0.1, 4), "재세뇌실 (잡히면 여기로)", 0)]
+           marker("rescue", (20.6, 0.1, 8.8), "구출 제어반 (3초 조작)", 180), marker("cage", (17.5, 0.1, 4), "세뇌실 (잡히면 여기로)", 0)]
     it += [box((x, 3.6, 0.4), (0.25, 0.25, 0.1), "RedGlow", col=False) for x in (14, 17, 20)]
     it += pipe((0.5, 5.3, d - 0.5), (21.5, 5.3, d - 0.5), 0.25) + pipe((0.5, 5.5, 0.5), (21.5, 5.5, 0.5), 0.18, "PipeGray")
     it += [npc(9.5, 15.0, 90, 0, "stand", "경비 로봇"), npc(13.5, 9.0, 270, 0, "stand", "")]
     it += cam((21.6, 5.3, 13.6), 225) + cam((0.4, 5.3, d - 0.4), 135) + cam((12.3, 5.3, 0.4), 45)
     return it
 room("cage", "인간 수용소", 3, "B2", (3, -36.6), (22, 32, 6), cage(),
-     "세뇌가 끝나기 전 사람들이 머무는 곳. 자원 접수창구, 세뇌 방송실, 2층 침대 숙소, 재세뇌실(잡히면 여기로, 동료가 제어반으로 구출).", ambient=(0.4, 0.35, 0.33))
+     "세뇌가 끝나기 전 사람들이 머무는 곳. 자원 접수창구, 세뇌 방송실, 2층 침대 숙소, 세뇌실(잡히면 여기로, 동료가 제어반으로 구출).", ambient=(0.4, 0.35, 0.33))
 
 # --- 자원자 기록 보관소 (관리동 B1): 자원 신청서와 변환 기록이 쌓인 지하 서고. 스캔 위장 문 너머.
 def archive_b1():
@@ -1978,6 +1978,120 @@ def hideout_tunnel_lift():
     tun["items"] += [box((tx, 3.15, tz + sg * 0.86), (1.9, 0.12, 0.12), "Rust", col=False) for sg in (-1, 1)] + \
                     [box((tx + sg * 0.86, 3.15, tz), (0.12, 0.12, 1.9), "Rust", col=False) for sg in (-1, 1)]
 hideout_tunnel_lift()
+
+# ------------------------------------------------------------------ 밤에만 열리는 방 세 곳 (2026-12-25, 은률 님)
+# 큰 방의 벽을 뚫고 바깥 빈자리에 작은 방을 붙인다. 문(NightDoor)은 챕터 씬을 만들 때 놓는다.
+NIGHT_DOOR = (1.8, 2.4)   # 문 구멍 폭, 높이
+
+def cut_wall(r, side, c, ow, oh):
+    """방 r의 side 벽(과 같은 자리의 투명 벽, 바닥 띠)을 가운데 c, 폭 ow, 높이 oh 만큼 뚫는다."""
+    w, d, h = r["size"]
+    ax = 0 if side in "NS" else 2                     # 벽을 따라가는 축
+    face = {"N": d, "S": 0, "E": w, "W": 0}[side]     # 벽 안쪽 면
+    a, b, out, cut = c - ow / 2, c + ow / 2, [], 0
+    for it in r["items"]:
+        n = it.get("name") or ""
+        on = n in ("Wall_" + side, "HallWall", "BoundsBlock", "Stripe", "Pilaster") and abs(it["p"][2 - ax] - face) < 0.3 and it["s"][2 - ax] < 0.5
+        lo, hi = (it["p"][ax] - it["s"][ax] / 2, it["p"][ax] + it["s"][ax] / 2) if on else (0, 0)
+        y0, y1 = (it["p"][1] - it["s"][1] / 2, it["p"][1] + it["s"][1] / 2) if on else (0, 0)
+        if not on or hi <= a or lo >= b or y0 >= oh: out.append(it); continue
+        if n == "Pilaster": continue
+        cut += n.startswith(("Wall_", "HallWall"))
+        for (u0, u1, v0, v1) in ((lo, a, y0, y1), (b, hi, y0, y1), (max(lo, a), min(hi, b), oh, y1)):
+            if u1 - u0 < 0.05 or v1 - v0 < 0.05: continue
+            e = json.loads(json.dumps(it))
+            e["p"][ax], e["s"][ax] = (u0 + u1) / 2, u1 - u0
+            e["p"][1], e["s"][1] = (v0 + v1) / 2, v1 - v0
+            out.append(e)
+    assert cut == 1, (r["id"], side, cut)
+    r["items"][:] = out
+
+def annex(rid, side, c, w, d, h, wall, floor, lamp, things, door=NIGHT_DOOR):
+    """rid 방의 N, S 또는 E 벽 바깥에 w x d x h 방을 붙인다. things(at) 는 (문 기준 옆, 깊이) 좌표로 물건을 놓는다."""
+    r = _room(rid); W, D, _ = r["size"]; T = 0.3
+    cut_wall(r, side, c, *door)
+    def at(u, y, v):          # u = 문 가운데에서 옆으로, v = 큰 방 벽 바깥 면에서 안쪽으로
+        if side == "S": return (c + u, y, -T - v)
+        return (c + u, y, D + T + v) if side == "N" else (W + T + v, y, c + u)
+    def dim(su, sy, sv): return (su, sy, sv) if side in "NS" else (sv, sy, su)
+    def b(u, y, v, su, sy, sv, mat, col=True, name=""): return box(at(u, y, v), dim(su, sy, sv), mat, col=col, name=name)
+    it = [b(0, -0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, floor, name="Floor"),
+          b(0, h + 0.15, d / 2 + T / 2, w + 2 * T, 0.3, d + T, "ConcreteDark", name="Ceiling"),
+          b(-w / 2 - T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"), b(w / 2 + T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"),
+          b(0, h / 2, d + T / 2, w + 2 * T, h, T, wall, name="NightWall")]
+    # 문틀
+    for sg in (-1, 1): it.append(b(sg * (door[0] / 2 + 0.07), door[1] / 2, -T - 0.03, 0.14, door[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
+    it.append(b(0, door[1] + 0.07, -T - 0.03, door[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
+    it.append(light(at(0, h - 0.4, d * 0.55), lamp, 6, 1.3))
+    it.append(b(0, h - 0.04, d * 0.55, 0.9, 0.06, 0.2, "LightPanel", col=False, name="LampStrip"))
+    r["items"] += it + things(b, at)
+
+def hide_at(rid, kind, p, yaw):
+    bw, bd, bh = HIDE_SIZE[kind]
+    return {"t": "hide", "kind": kind, "p": [p[0], 0, p[2]], "r": [0, yaw, 0], "s": [bw, bh, bd], "name": "HideSpot_%s_night" % rid}
+
+def night_rooms():
+    # 챕터 2: 보관실 옆 폐기 물품 칸. 끌려온 사람들의 물건
+    def belongings(b, at):
+        o = [sign("폐기 물품", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("storage", "locker", at(1.5, 0, 3.05), 180)]
+        for y in (0.45, 1.15, 1.85): o.append(b(-1.72, y, 1.9, 0.55, 0.05, 2.6, "DarkSteel", name="NightShelf"))
+        for v in (0.65, 3.15): o.append(b(-1.95, 1.0, v, 0.06, 2.0, 0.06, "DarkSteel", col=False))
+        mats = ("TarpBeige", "Wood", "TarpBlue", "OffWhite", "TarpGreen")
+        for k, y in enumerate((0.475, 1.175, 1.875)):
+            for j in range(4): o.append(b(-1.72, y + 0.14, 0.95 + 0.62 * j, 0.4, 0.28, 0.42, mats[(k * 2 + j) % 5], col=False, name="Belongings"))
+        for j in range(5):    # 줄 맞춰 놓은 신발
+            for sg in (-1, 1): o.append(b(-0.9 + 0.36 * j + sg * 0.07, 0.05, 3.15, 0.1, 0.1, 0.27, ("Rubber", "Wood", "OffWhite")[j % 3], col=False, name="Shoes"))
+        for j, m in enumerate(("CableRed", "TarpBlue", "Rubber")):   # 벽에 기댄 우산
+            o.append(cyl(at(-0.4 + 0.3 * j, 0.85, 3.3), 0.035, 0.8, m, col=False, name="Umbrella"))
+        return o
+    annex("storage", "N", 18.1, 4.0, 3.4, 2.8, "OffWhite", "Concrete", WARM, belongings)
+
+    # 챕터 4: 창고 옆 냉장 칸. 지하 2층으로 가는 영양액 통
+    def cold(b, at):
+        o = [sign("냉장", at(0, 2.75, -0.36), 90, 0.05, (0.92, 0.93, 0.9)), hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270)]
+        for sg, n in ((-1, 6), (1, 3)):
+            for j in range(n):
+                for y in (0.36, 1.08): o.append(cyl(at(sg * 1.75, y, 0.55 + 0.56 * j), 0.24, 0.68, "PipeWhite", col=(y < 1), name="NutrientCan"))
+        for j in range(4): o.append(cyl(at(-0.9 + 0.5 * j - 0.1, 0.36, 3.75), 0.24, 0.68, "PipeWhite", name="NutrientCan"))
+        o.append(b(0, 2.3, 3.93, 2.2, 0.45, 0.12, "PipeGray", col=False, name="CoolerVent"))
+        return o
+    annex("warehouse", "E", 6.0, 4.2, 4.0, 2.8, "PipeWhite", "ConcreteDark", (.6, .85, 1), cold)
+
+    # 챕터 6: 로비 옆 면회실. 한 번도 안 쓰인 의자 두 개
+    def visiting(b, at):
+        o = [sign("면회실", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("lobby", "closet", at(1.65, 0, 3.15), 180)]
+        o += [b(0, 0.74, 1.9, 0.8, 0.05, 1.1, "Wood", name="VisitTable"), b(0, 0.36, 1.9, 0.1, 0.72, 0.1, "DarkSteel", col=False)]
+        for sg in (-1, 1):
+            o += [b(sg * 0.85, 0.44, 1.9, 0.44, 0.05, 0.44, "TarpBlue", name="VisitChair"), b(sg * 1.05, 0.75, 1.9, 0.05, 0.55, 0.44, "TarpBlue", col=False, name="VisitChair"),
+                  b(sg * 0.85, 0.21, 1.9, 0.34, 0.42, 0.34, "DarkSteel", col=False)]
+        o += [cyl(at(-0.6, 2.1, 3.56), 0.2, 0.05, "OffWhite", axis="z", col=False, name="VisitClock"), b(0.35, 1.6, 3.575, 0.7, 0.5, 0.03, "OffWhite", col=False, name="VisitNotice")]
+        return o
+    annex("lobby", "N", 8.0, 4.4, 3.6, 2.8, "OffWhite", "Concrete", WARM, visiting)
+
+night_rooms()
+
+def repair_rooms():
+    """정비실: 챕터 7 반전 전까지 잡힌 유닛이 재점검을 기다리는 곳. 창살 칸, 제어판, 녹음은 유니티 쪽(MaintenanceCell)에서 놓는다.
+    문이 없고 늘 열려 있다. 창살 칸 자리(문 기준 옆 1.0~3.8)는 비워 둔다."""
+    def things(yaw):
+        def f(b, at):
+            o = [sign("정비실", at(0, 2.85, -0.36), yaw, 0.05, (0.92, 0.93, 0.9)),
+                 b(-2.6, 0.86, 3.4, 2.2, 0.08, 0.8, "Wood", name="RepairBench")]
+            for su in (-3.6, -1.6):
+                for sv in (3.08, 3.72): o.append(b(su, 0.41, sv, 0.08, 0.82, 0.08, "DarkSteel", col=False))
+            o += [b(-2.6, 1.75, 3.86, 2.2, 0.9, 0.05, "PipeGray", col=False, name="ToolBoard"),
+                  b(-3.0, 1.0, 3.4, 0.35, 0.2, 0.5, "OffWhite", col=False, name="SpareArm"),
+                  b(-2.3, 0.98, 3.45, 0.3, 0.16, 0.3, "DarkSteel", col=False, name="ToolBox")]
+            for k in range(5): o.append(b(-3.4 + 0.4 * k, 1.75, 3.81, 0.07, 0.45, 0.04, "DarkSteel", col=False, name="Tool"))
+            for y in (0.5, 1.2, 1.9): o.append(b(-3.7, y, 1.5, 0.5, 0.05, 1.8, "DarkSteel", name="PartShelf"))
+            for k, y in enumerate((0.52, 1.22, 1.92)):
+                for j in range(3): o.append(b(-3.7, y + 0.14, 0.9 + 0.6 * j, 0.32, 0.26, 0.36, ("OffWhite", "PipeGray", "OffWhite")[(k + j) % 3], col=False, name="SpareHead"))
+            return o
+        return f
+    annex("hall_prod_1f", "S", 22.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(180), door=(2.0, 2.6))
+    annex("hall_logi_1f", "N", 14.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(0), door=(2.0, 2.6))
+
+repair_rooms()
 
 # ---------------------------------------------------------------- 검사 + 출력
 def check():

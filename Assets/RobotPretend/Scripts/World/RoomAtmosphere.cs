@@ -24,6 +24,7 @@ namespace RobotPretend
         static Color s_FogC, s_Sky, s_Eq, s_Gr;
         static float s_FogS, s_FogE;
         static int s_Frame = -1;
+        static bool s_Dimmed; // 밤이라 어둡게 해 둔 상태 (방 밖에서도 되돌려야 한다)
 
         RoomAnchor m_Anchor;
 
@@ -42,6 +43,7 @@ namespace RobotPretend
                 s_FogC = RenderSettings.fogColor; s_FogS = RenderSettings.fogStartDistance; s_FogE = RenderSettings.fogEndDistance;
                 s_Sky = RenderSettings.ambientSkyColor; s_Eq = RenderSettings.ambientEquatorColor; s_Gr = RenderSettings.ambientGroundColor;
             }
+            float dim = NightShift.Brightness;
             RoomAtmosphere inside = null;
             var p = cam.transform.position;
             foreach (var a in s_All)
@@ -51,18 +53,31 @@ namespace RobotPretend
             if (inside != null)
             {
                 s_Current = inside;
-                Blend(inside.fogColor, inside.fogStart, inside.fogEnd, inside.ambientSky, inside.ambientEquator, inside.ambientGround, k);
+                Blend(inside.fogColor, inside.fogStart, inside.fogEnd, inside.ambientSky, inside.ambientEquator, inside.ambientGround, k, dim);
+                s_Dimmed |= dim < 1f;
             }
-            else if (s_Current != null)
+            else if (s_Current != null || dim < 1f || s_Dimmed)
             {
                 // 막 나왔을 때만 기본값으로 돌아간다. 다 돌아가면 손을 뗀다.
-                Blend(s_FogC, s_FogS, s_FogE, s_Sky, s_Eq, s_Gr, k);
-                if (Mathf.Abs(RenderSettings.fogEndDistance - s_FogE) < 0.5f) { Blend(s_FogC, s_FogS, s_FogE, s_Sky, s_Eq, s_Gr, 1f); s_Current = null; }
+                Blend(s_FogC, s_FogS, s_FogE, s_Sky, s_Eq, s_Gr, k, dim);
+                if (dim < 1f) { s_Dimmed = true; return; }
+                if (Mathf.Abs(RenderSettings.fogEndDistance - s_FogE) < 0.5f && Mathf.Abs(RenderSettings.ambientSkyColor.g - s_Sky.g) < 0.01f) { Blend(s_FogC, s_FogS, s_FogE, s_Sky, s_Eq, s_Gr, 1f, 1f); s_Current = null; s_Dimmed = false; }
             }
         }
 
-        static void Blend(Color fc, float fs, float fe, Color sky, Color eq, Color gr, float k)
+        /// <summary>밤에 어두워진 색. 마당과 창고처럼 원래 어두운 곳은 길이 안 보일 만큼 까매지지 않게 남긴다.</summary>
+        static Color Night(Color c, float dim)
         {
+            float m = c.maxColorComponent;
+            if (dim >= 1f || m <= 0.001f) return c;
+            var n = c * (Mathf.Max(m * dim, Mathf.Min(m, 0.14f)) / m);
+            n.a = c.a;
+            return n;
+        }
+
+        static void Blend(Color fc, float fs, float fe, Color sky, Color eq, Color gr, float k, float dim)
+        {
+            fc = Night(fc, dim); sky = Night(sky, dim); eq = Night(eq, dim); gr = Night(gr, dim);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, fc, k);
             RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, fs, k);
             RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, fe, k);

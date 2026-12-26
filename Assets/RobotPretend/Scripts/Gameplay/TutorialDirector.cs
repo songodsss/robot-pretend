@@ -63,6 +63,7 @@ namespace RobotPretend
         public string VoiceSpeaker => CurrentStep == Step.Glitch ? "???" : speakerName;
 
         RobotPlayer m_StartedFor;
+        float m_StartedAt;
         AudioSource m_Audio;
         AudioClip m_StaticClip;
         AudioClip m_BlipClip;
@@ -93,6 +94,7 @@ namespace RobotPretend
             else if (local != null && local != m_StartedFor)
             {
                 m_StartedFor = local;
+                m_StartedAt = Time.time;
                 StopAllCoroutines();
                 StartCoroutine(Run(local));
             }
@@ -104,7 +106,8 @@ namespace RobotPretend
                 ResetState();
             }
 
-            if (!IsComplete && m_StartedFor != null && GameInput.SkipPressed) Finish();
+            // 오프닝 영상을 넘기려고 Enter를 연달아 누르면 튜토리얼까지 넘어가지 않게, 시작하고 잠깐은 받지 않는다. 창이 떠 있을 때의 Enter도 건너뛰기가 아니다
+            if (!IsComplete && m_StartedFor != null && Time.time - m_StartedAt > 2f && !CutscenePlayer.Playing && !ClueJournal.IsOpen && !PauseMenu.IsOpen && GameInput.SkipPressed) Finish();
             if (UnlockToast != null && Time.time > m_ToastUntil) UnlockToast = null;
         }
 
