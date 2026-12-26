@@ -1908,3 +1908,19 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 잠겨 있어요	Locked
 잠겨 있어요 ·	Locked ·
 마당 문 통로	Yard Door Passage
+폐기 승인 카드	Disposal Card
+냉각수 처리장 · 북쪽 위 발판	Coolant Plant · upper north walkway
+찾은 물건: 폐기 승인 카드	Item found: Disposal Card
+(붉은 줄이 그어진 카드. '불량품 투입구 · 비상 시 전용'이라고 적혀 있다.)	(A card with a red stripe. It reads 'Reject Chute · emergency use only'.)
+(투입구는 같은 층 불량품 처리장에 있다. 사람 키의 두 배라 그냥은 못 올라간다.)	(The chute is in Reject Disposal on this floor. It's twice as tall as a person, so there's no climbing it the normal way.)
+불량품 투입구 · 비상 시 전용	Reject Chute · emergency use only
+불량품 투입구	Reject Chute
+불량품 처리장 · 투입구 위	Reject Disposal · on top of the chute
+승인 카드 필요	Needs card
+위에서 열기	Opens from above
+숨은 길 열림: 지하 1층 → 지하 2층	Hidden way open: B1 → B2
+(카드를 긁자 발밑이 꺼진다. 불량품이 떨어지던 길이다.)	(You swipe the card and the floor drops away. This is where the rejects used to fall.)
+로봇 출고 전용	Robot dispatch only
+U-01 전용	U-01 only
+출입 금지	No entry
+생산동 계단이 지하 2층까지 열려 있어요	The Production Wing stairs are open down to B2

@@ -118,6 +118,7 @@ namespace RobotPretend
             foreach (var p in Part.All)
             {
                 if (p == null || p.IsDelivered || p.IsHeld) continue;
+                if (p.IsItem && !ClueDirector.IsFoundId(p.itemClue)) continue; // 아직 못 찾은 물건은 알려 주지 않는다
                 if (p.CanBeGrabbed) Add(p.transform.position, Vector3.one * 0.6f, p.DisplayName, p.IsHeavy ? "둘이 들기" : null, true);
             }
             // 협동 장치 (단말기, 레버, 콘솔, 잠금, 붙잡기 ...): 이미 끝난 건 빼고
@@ -156,7 +157,8 @@ namespace RobotPretend
             foreach (var k in KeyDoor.All)
             {
                 if (k == null || !k.Shown) continue;
-                string need = k.use.Locked ? k.use.needText : k.floorHatch && eye.y > k.MarkCenter.y ? "아래에서 열기" : null;
+                string need = k.use.LockedFor(RobotPlayer.Local) ? k.use.needText
+                    : !k.floorHatch || (eye.y > k.MarkCenter.y) == k.fromAbove ? null : k.fromAbove ? "위에서 열기" : "아래에서 열기";
                 Add(k.MarkCenter, k.markSize, k.use.title, need, need == null);
             }
             // 챕터 문

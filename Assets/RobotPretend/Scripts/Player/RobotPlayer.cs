@@ -646,7 +646,7 @@ namespace RobotPretend
                 foreach (var part in Part.All)
                     if (part.IsHeldBy(PlayerId))
                     {
-                        if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) part.PackRpc();
+                        if (part.CanPack && PackingStation.FindNear(transform.position) != null) part.PackRpc();
                         else part.ToggleHoldRpc();
                         return;
                     }
@@ -744,7 +744,12 @@ namespace RobotPretend
             {
                 if (part.IsHeldBy(PlayerId))
                 {
-                    if (!part.IsPacked && PackingStation.FindNear(transform.position) != null) { part.PackRpc(); PlayerPrefs.SetInt("tip_pack", 1); }
+                    if (ClueDirector.Instance != null && ClueDirector.Instance.CanUseHere(this, part))
+                    {
+                        m_PressUntil = Time.time + 0.9f;
+                        ClueDirector.Instance.TryInteract(this); // 든 열쇠로 문 열기
+                    }
+                    else if (part.CanPack && PackingStation.FindNear(transform.position) != null) { part.PackRpc(); PlayerPrefs.SetInt("tip_pack", 1); }
                     else part.ToggleHoldRpc();
                     return;
                 }
@@ -852,13 +857,15 @@ namespace RobotPretend
             if (practice != null) return practice;
             foreach (var part in Part.All)
                 if (part.IsHeldBy(PlayerId))
-                    return !part.IsPacked && PackingStation.FindNear(transform.position) != null
+                    return ClueDirector.Instance != null && ClueDirector.Instance.CanUseHere(this, part)
+                        ? ClueDirector.Instance.GetInteractHint(this)
+                        : part.CanPack && PackingStation.FindNear(transform.position) != null
                         ? "[F] 상자에 담기"
                         : part.IsHeavy && Carry == CarryKind.HeavyAlone
                         ? $"[F] {part.DisplayName} 놓기 · 동료가 반대쪽을 잡아야 해요"
                         : part.IsPacked
                             ? "[F] 상자 내려놓기   [1~5] 소지품"
-                            : $"[F] 내려놓기   [1~5] 소지품" + (PlayerPrefs.GetInt("tip_pack", 0) == 0 ? "\n포장대에서 상자에 담으면 덜 수상해요" : "");
+                            : $"[F] 내려놓기   [1~5] 소지품" + (!part.IsItem && PlayerPrefs.GetInt("tip_pack", 0) == 0 ? "\n포장대에서 상자에 담으면 덜 수상해요" : "");
 
             foreach (var part in Part.All)
                 if (part.CanBeGrabbed && Vector3.Distance(transform.position, part.transform.position) < interactRange && LooksAt(part.transform.position))

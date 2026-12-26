@@ -266,7 +266,7 @@ namespace RobotPretend
             bool someoneCarrying = false, guardNearCarrier = false;
             foreach (var part in Part.All)
             {
-                if (part == null || !part.IsHeld) continue;
+                if (part == null || part.IsItem || !part.IsHeld) continue;
                 someoneCarrying = true;
                 foreach (var g in GuardRobot.All)
                     if (g != null && g.IsActiveChapter && (g.transform.position - part.transform.position).sqrMagnitude < 14f * 14f) guardNearCarrier = true;
@@ -321,7 +321,7 @@ namespace RobotPretend
                 {
                     case CoopControl.BotJobKind.Hold:
                         // 들고 가는 사람이 있는 동안, 또는 막 시작했으면 잡고 있는다
-                        foreach (var part in Part.All) if (part != null && part.IsHeld) return true;
+                        foreach (var part in Part.All) if (part != null && !part.IsItem && part.IsHeld) return true;
                         return Time.time - m_TaskSince < 12f;
                     case CoopControl.BotJobKind.Switch: return !j.done && Time.time - m_TaskSince < 25f;
                     case CoopControl.BotJobKind.Repeat:

@@ -22,6 +22,8 @@ namespace RobotPretend
         public Collider openBlock;
         [Tooltip("바닥 점검구: 닫혀 있으면 밟고 지나가고, 열리면 구멍이라 AI가 돌아간다. 끄면 벽의 문: 열려야 AI가 지나간다")]
         public bool floorHatch;
+        [Tooltip("바닥 점검구를 위에서 여는가 (끄면 아래에서)")]
+        public bool fromAbove;
         [Tooltip("로봇 시야 표시의 가운데 (이 물체 기준)와 크기")]
         public Vector3 markOffset;
         public Vector3 markSize = new Vector3(1.8f, 2.4f, 0.4f);

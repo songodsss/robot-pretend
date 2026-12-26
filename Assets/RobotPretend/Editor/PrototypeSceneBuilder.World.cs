@@ -43,6 +43,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh9();
             BuildWorldCh10();
             BuildWorldHideout();
+            BuildWorldB2Seals(); // 지하 2층으로 내려가는 평범한 길 막기
             BuildWorldShortcuts(); // 찾은 물건으로 여는 지름길 (마당 문, 유리 다리 점검구)
             BuildWorldTram(); // 1층 남쪽 화물 트램 + 정류장 옆 점호 자리와 작업대 (챕터 4부터)
             BuildWorldFloorSigns();
@@ -253,6 +254,7 @@ namespace RobotPretend.EditorTools
             System.Array.Sort(parts, (a, b) => string.CompareOrdinal(a.name, b.name));
             foreach (var part in parts)
             {
+                if (part.IsItem) continue; // 열쇠 같은 물건은 포장하지 않는다
                 var partCols = part.GetComponentsInChildren<Collider>();
                 float floorY = FloorBelow(part.transform.position + Vector3.up * 0.2f, partCols);
                 if (float.IsNaN(floorY)) continue;
@@ -962,6 +964,7 @@ namespace RobotPretend.EditorTools
             var sl = lockGo.AddComponent<StairLock>();
             sl.grille = grille;
             sl.openFromChapter = 4;
+            sl.openAfterHatchOf = 3; // 챕터 3 끝: 배관 통로(지하 1층)로 내려갈 수 있게
             sl.openWhenDetained = false; // 1막에는 정비실이 1층에 있어 지하로 구하러 갈 일이 없다
 
             // ---- 3층 → 옥상 계단도 3막(챕터 9) 전까지 막혀 있다 ----
@@ -1587,13 +1590,15 @@ namespace RobotPretend.EditorTools
         /// <summary>
         /// 찾아서 쓰는 물건과 지름길 (은률 님: 능력으로 가고, 찾은 물건으로 연다). 못 찾아도 이야기는 막히지 않는다.
         /// - 점검구 손잡이 (챕터 2 도장 부스) → 유리 다리 바닥 점검구: 마당 컨테이너 위에서 열고 슈퍼점프로 올라간다
+        /// - 폐기 승인 카드 (챕터 4부터 냉각수 처리장 위 발판) → 불량품 투입구 (지하 1층 → 지하 2층 수용소). 챕터 7 반전 뒤에만: 그 전에 내려가면 반전이 새어 나간다
+        /// 물건은 진짜로 한 명이 들고 다니는 것이다 (Part.itemClue): 가진 사람만 열고, 열린 길은 모두가 쓴다.
         /// - 마당 문 열쇠 (챕터 6 기록 보관소 2층) → 마당과 물류동 1층 복도 사이 문: 창고를 지나지 않는다
         /// 구멍과 통로는 rooms_gen.py의 yard_shortcuts()에 있다. id는 z로 시작: 예전 저장의 단서 번호가 밀리지 않게 맨 뒤에 정렬된다.
         /// </summary>
         static void BuildWorldShortcuts()
         {
-            var yard = R("yard"); var bridge = R("bridge"); var paint = R("paint"); var arch = R("archive");
-            if (yard == null || bridge == null || paint == null || arch == null) return;
+            var yard = R("yard"); var bridge = R("bridge"); var paint = R("paint"); var arch = R("archive"); var scrap = R("scrap"); var cool = R("coolant");
+            if (yard == null || bridge == null || paint == null || arch == null || scrap == null || cool == null) return;
             var L = new GameObject("World_Shortcuts").transform;
             L.SetParent(s_Level, false);
 
@@ -1601,17 +1606,13 @@ namespace RobotPretend.EditorTools
             Box("HandleChest", paint.FromCorner(0.8f, 9.6f, 0.4f), new Vector3(0.6f, 0.8f, 0.9f), "Gunmetal", L);
             Vector3 hp = paint.FromCorner(0.8f, 9.6f, 0.84f);
             var handle = ShortcutClue("z_item_handle", "점검구 손잡이", "도장 부스 · 서쪽 공구함 위", 2, hp, 1.6f, L);
-            handle.interactVerb = "챙기기";
             handle.foundToast = "찾은 물건: 점검구 손잡이";
             handle.lines = new[]
             {
                 "(도료가 말라붙은 크랭크 손잡이. 꼬리표에 '유리 다리 바닥 점검구'라고 적혀 있다.)",
                 "(점검구는 다리 아래, 마당 컨테이너 쪽에 있다. 사다리를 가져오라고 적혀 있다. 높이 뛸 수 있으면 필요 없다.)",
             };
-            var hv = ItemVisual(handle);
-            Box("HandleShaft", hp + new Vector3(0f, 0.03f, 0f), new Vector3(0.05f, 0.05f, 0.42f), "SafetyYellow", hv, false);
-            Box("HandleArm", hp + new Vector3(0.1f, 0.03f, 0.2f), new Vector3(0.24f, 0.05f, 0.05f), "SafetyYellow", hv, false);
-            Box("HandleGrip", hp + new Vector3(0.2f, 0.1f, 0.2f), new Vector3(0.05f, 0.18f, 0.05f), "BlackRubber", hv, false);
+            MakeItem("Item_HatchHandle", handle, "z_use_hatch", hp - Vector3.up * 0.04f, PartShape.Handle);
 
             // ---- 유리 다리 바닥 점검구 (다리 기준 구멍 x 29.3~30.7, z 1.65~3.0) ----
             Vector3 hc = bridge.FromCorner(30f, 2.325f);
@@ -1649,19 +1650,13 @@ namespace RobotPretend.EditorTools
             Sign("압수품", arch.FromCorner(1.9f, 13.7f, 5.9f), 180f, new Color(1f, 0.6f, 0.2f), L);
             Vector3 kp = arch.FromCorner(1.9f, 13.2f, 5.32f);
             var key = ShortcutClue("z_item_yardkey", "마당 문 열쇠", "기록 보관소 · 2층 회랑 압수품 상자", 6, kp, 1.7f, L);
-            key.requireUnseen = true;
-            key.interactVerb = "챙기기";
             key.foundToast = "찾은 물건: 마당 문 열쇠";
             key.lines = new[]
             {
                 "(봉투에 든 열쇠 하나. 꼬리표: \"U-15에게서 압수. 장소: 보급실.\")",
                 "(이름표는 '마당 문'. 마당 동쪽 벽에 잠긴 문이 있었다.)",
             };
-            var kv = ItemVisual(key);
-            Box("KeyBag", kp, new Vector3(0.36f, 0.02f, 0.26f), "OffWhite", kv, false);
-            Box("KeyStem", kp + new Vector3(0.03f, 0.025f, 0f), new Vector3(0.2f, 0.025f, 0.03f), "SafetyYellow", kv, false);
-            Box("KeyHead", kp + new Vector3(-0.1f, 0.025f, 0f), new Vector3(0.08f, 0.025f, 0.1f), "SafetyYellow", kv, false);
-            Box("KeyTooth", kp + new Vector3(0.11f, 0.025f, 0.03f), new Vector3(0.03f, 0.025f, 0.05f), "SafetyYellow", kv, false);
+            MakeItem("Item_YardKey", key, "z_use_yarddoor", kp - Vector3.up * 0.02f, PartShape.Key);
 
             // ---- 마당 문 (마당 동쪽 벽 z 17.3~19.1). 통로 안쪽으로 열린다 ----
             Vector3 dc = yard.FromCorner(30.15f, 18.2f);
@@ -1694,6 +1689,139 @@ namespace RobotPretend.EditorTools
             kd.markSize = new Vector3(0.4f, 2.6f, 1.8f);
             kd.pathBlockCenter = new Vector3(0f, 1.3f, 0f);
             kd.pathBlockSize = new Vector3(0.5f, 2.6f, 2f);
+
+            // ---- 폐기 승인 카드: 냉각수 처리장 북쪽 위 발판 동쪽 끝 ----
+            Vector3 cp = cool.FromCorner(18.3f, 15.2f, 4.1f);
+            Box("CardBox", cool.FromCorner(18.3f, 15.2f, 3.85f), new Vector3(0.6f, 0.5f, 0.5f), "DarkSteel", L);
+            var card = ShortcutClue("z_item_scrapcard", "폐기 승인 카드", "냉각수 처리장 · 북쪽 위 발판", 4, cp, 1.6f, L);
+            card.foundToast = "찾은 물건: 폐기 승인 카드";
+            card.lines = new[]
+            {
+                "(붉은 줄이 그어진 카드. '불량품 투입구 · 비상 시 전용'이라고 적혀 있다.)",
+                "(투입구는 같은 층 불량품 처리장에 있다. 사람 키의 두 배라 그냥은 못 올라간다.)",
+            };
+            MakeItem("Item_ScrapCard", card, "z_use_chute", cp, PartShape.Card);
+
+            // ---- 불량품 투입구 뚜껑 (통 안쪽 2.4 x 2.4, 윗면 y 3.4. 통은 rooms_gen.py의 scrap()) ----
+            Vector3 tc = scrap.FromCorner(6f, 7f, 3.4f);
+            var chute = new GameObject("ScrapChute");
+            chute.transform.SetParent(L, false);
+            chute.transform.position = tc;
+            var flap = new GameObject("Lid").transform; // 서쪽 모서리가 경첩, 아래로 젖혀진다
+            flap.SetParent(chute.transform, false);
+            flap.localPosition = new Vector3(-1.18f, -0.06f, 0f);
+            Box("LidPlate", tc + new Vector3(0f, -0.06f, 0f), new Vector3(2.36f, 0.12f, 2.36f), "Rust", flap, false);
+            foreach (float z in new[] { -0.8f, 0.8f }) Box("LidStripe", tc + new Vector3(0f, 0.005f, z), new Vector3(2.3f, 0.01f, 0.12f), "SafetyYellow", flap, false);
+            Box("CardSlot", tc + new Vector3(0f, 0.03f, 0f), new Vector3(0.4f, 0.06f, 0.26f), "DarkSteel", flap, false);
+            Box("CardSlotLight", tc + new Vector3(0f, 0.065f, 0.06f), new Vector3(0.26f, 0.01f, 0.04f), "RedGlow", flap, false);
+            var chuteFloor = Invisible(Box("ChuteFloor", tc + new Vector3(0f, -0.1f, 0f), new Vector3(2.4f, 0.2f, 2.4f), "DarkSteel", chute.transform));
+            Sign("불량품 투입구 · 비상 시 전용", scrap.FromCorner(6f, 5.46f, 2.2f), 0f, new Color(1f, 0.6f, 0.3f), chute.transform);
+            var openChute = ShortcutClue("z_use_chute", "불량품 투입구", "불량품 처리장 · 투입구 위", 7, tc + Vector3.up * 0.1f, 1.9f, L);
+            openChute.requireClue = card.id;
+            openChute.afterTwist = true;
+            openChute.needText = "승인 카드 필요";
+            openChute.interactVerb = "열기";
+            openChute.foundToast = "숨은 길 열림: 지하 1층 → 지하 2층";
+            openChute.lines = new[] { "(카드를 긁자 발밑이 꺼진다. 불량품이 떨어지던 길이다.)" };
+            var cd = chute.AddComponent<KeyDoor>();
+            cd.use = openChute;
+            cd.leaf = flap;
+            cd.openAngles = new Vector3(0f, 0f, -90f);
+            cd.openSeconds = 0.6f;
+            cd.closedBlock = chuteFloor;
+            cd.floorHatch = true;
+            cd.fromAbove = true;
+            cd.markSize = new Vector3(2.4f, 0.3f, 2.4f);
+            cd.pathBlockCenter = new Vector3(0f, 0.4f, 0f);
+            cd.pathBlockSize = new Vector3(2.6f, 1f, 2.6f);
+        }
+
+        /// <summary>
+        /// 지하 2층은 정상적인 길로는 못 간다 (은률 님 2026-12-26). 내려가는 길마다 막아 둔다.
+        /// - 생산동 계단: 구하러 가는 길. 챕터 5, 반전 뒤 동료가 갇혔을 때, 챕터 8부터 열린다
+        /// - 물류동 계단, 로봇 출고 승강기, U-01 승강기 통로(지하 1층), 주조실 슬래그 슈트, 기지의 줄 도르래: 챕터 8부터
+        /// - 서버실 남쪽, 동쪽 문: 챕터 8부터 (챕터 5에 지하 2층에 가도 서버실과 오르도 코어는 못 본다)
+        /// 이미 지하 2층에 있는 사람은 계단으로 언제나 올라올 수 있다.
+        /// </summary>
+        static void BuildWorldB2Seals()
+        {
+            var L = new GameObject("World_B2Seals").transform;
+            L.SetParent(s_Level, false);
+
+            foreach (var id in new[] { "core_prod", "core_logi" })
+            {
+                var stairs = R(id);
+                if (stairs == null) continue;
+                Vector3 c = stairs.FromCorner(3.4f, 2.6f, 8.3f); // 지하 1층 승강장(y 7)에서 내려가는 계단 첫머리
+                var go = new GameObject("StairLock_B2_" + id);
+                go.transform.SetParent(L, false);
+                go.transform.position = c;
+                var sl = go.AddComponent<StairLock>();
+                sl.grille = MakeHiddenWall(go.transform, c, 2.2f);
+                sl.openFromChapter = 8;
+                sl.openWhenDetained = false;
+                sl.rescueRoute = id == "core_prod";
+                sl.insideDir = Vector3.down; // 승강장(발 높이 7)보다 아래에 선 사람 = 지하 2층에서 올라온 사람
+                sl.insideFrom = 1.42f;
+                // 벽 위 빈틈: 슈퍼점프로 못 넘게 고정된 벽 (움직이는 벽은 이 앞으로 올라간다)
+                Box("WallTop", c + new Vector3(0f, 3.75f, 0.23f), new Vector3(2.3f, 2.9f, 0.22f), "Concrete", go.transform);
+            }
+
+            var lift = R("robot_lift"); var u01 = R("u01_lift"); var srv = R("server"); var fnd = R("foundry"); var hide = R("hideout");
+            if (lift != null) SealedDoor("B2Seal_RobotLift", lift.FromCorner(2f, 4.15f, 15.5f), new Vector3(2.2f, 3f, 0.24f), Vector3.back, "로봇 출고 전용", 180f, L);
+            if (u01 != null) SealedDoor("B2Seal_U01Shaft", u01.FromCorner(-0.15f, 2.2f, 8.5f), new Vector3(0.24f, 3f, 2.2f), Vector3.right, "U-01 전용", -90f, L);
+            if (srv != null)
+            {
+                SealedDoor("B2Seal_ServerS", srv.FromCorner(6f, -0.15f, 1.5f), new Vector3(2.4f, 3f, 0.24f), Vector3.forward, "출입 금지", 0f, L);
+                SealedDoor("B2Seal_ServerE", srv.FromCorner(24.15f, 10.8f, 1.5f), new Vector3(0.24f, 3f, 2.4f), Vector3.left, "출입 금지", 90f, L);
+            }
+            if (fnd != null)
+            {
+                var cover = SealedCover("B2Seal_SlagChute", fnd.FromCorner(18.6f, 10.5f), L);
+                Box("SlagLid", fnd.FromCorner(18.6f, 10.5f, 0.05f), new Vector3(1.7f, 0.1f, 1.7f), "Rust", cover);
+                Box("SlagLidBar", fnd.FromCorner(18.6f, 10.5f, 0.12f), new Vector3(1.8f, 0.05f, 0.16f), "SafetyYellow", cover, false);
+            }
+            if (hide != null)
+            {
+                // 기지 동쪽 구석의 구멍은 챕터 8부터 드러난다. 그 전에는 낡은 판자로 덮여 있다
+                var cover = SealedCover("B2Seal_HideoutHole", hide.FromCorner(16.8f, 8.9f), L);
+                foreach (var t in hide.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "LiftCage" && t.localPosition.y < -3f) cover.parent.GetComponent<SealedUntil>().revealed = t.gameObject; // 도르래 줄이 판자 위로 삐져나오지 않게
+                Invisible(Box("HoleFloor", hide.FromCorner(16.8f, 8.9f, 0.04f), new Vector3(1.7f, 0.1f, 1.7f), "Wood", cover));
+                for (int k = 0; k < 6; k++)
+                    Box("HolePlank", hide.FromCorner(16.8f - 0.7f + k * 0.28f, 8.9f, 0.07f), new Vector3(0.25f, 0.05f, 1.75f), "Wood", cover, false);
+            }
+        }
+
+        /// <summary>챕터 8부터 가까이 가면 위로 열리는 잠긴 문. inside = 막아 둔 쪽 (그쪽에 있는 사람은 나올 수 있다).</summary>
+        static void SealedDoor(string name, Vector3 center, Vector3 size, Vector3 inside, string text, float yaw, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = center;
+            var door = new GameObject("Door").transform;
+            door.SetParent(go.transform, false);
+            Box("Panel", center, size, "Gunmetal", door);
+            Box("PanelBand", center - Vector3.up * 0.4f, new Vector3(size.x + 0.02f, 0.12f, size.z + 0.02f), "SafetyYellow", door, false);
+            Sign(text, center + Vector3.up * 0.5f - inside * 0.14f, yaw, new Color(1f, 0.55f, 0.35f), door);
+            var sl = go.AddComponent<StairLock>();
+            sl.grille = door;
+            sl.openFromChapter = 8;
+            sl.openWhenDetained = false;
+            sl.insideDir = inside;
+            sl.openRise = 2.9f;
+            sl.pathBlockSize = new Vector3(Mathf.Max(size.x, 0.5f), 2.6f, Mathf.Max(size.z, 0.5f));
+        }
+
+        static Transform SealedCover(string name, Vector3 pos, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var cover = new GameObject("Cover").transform;
+            cover.SetParent(go.transform, false);
+            go.AddComponent<SealedUntil>().cover = cover.gameObject;
+            return cover;
         }
 
         /// <summary>어느 챕터에서나 (from부터) 찾거나 쓸 수 있는 것. 챕터 단서 수에 세지 않고 챕터를 다시 해도 남는다.</summary>
@@ -1708,15 +1836,15 @@ namespace RobotPretend.EditorTools
             return c;
         }
 
-        /// <summary>주우면 사라지는 모습을 담는 자리.</summary>
-        static Transform ItemVisual(ClueTrigger item)
+        /// <summary>한 명이 들고 다니는 물건. 처음 주우면 clue가 발견되고, useId 자리에 쓰면 사라진다.</summary>
+        static Part MakeItem(string name, ClueTrigger clue, string useId, Vector3 pos, PartShape shape)
         {
-            var v = new GameObject("Visual").transform;
-            v.SetParent(item.transform, false);
-            var f = item.gameObject.AddComponent<FoundItem>();
-            f.item = item;
-            f.visual = v.gameObject;
-            return v;
+            clue.byPickup = true;
+            var item = MakePart(name, clue.title, false, pos, shape, 0);
+            item.itemClue = clue.id;
+            item.itemUse = useId;
+            item.itemFromChapter = clue.fromChapter;
+            return item;
         }
 
         /// <summary>충돌체만 남긴다.</summary>
@@ -2150,8 +2278,8 @@ namespace RobotPretend.EditorTools
             Recorder(log5b.transform, L);
 
             // ================= 지하 2층 세뇌실 (인간 수용소) =================
-            // 끌려간 동료가 갇히는 칸 (패널 없음: 레버 두 개로만 연다, 240초)
-            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) { cell.reformatSeconds = 240f; cell.place = "지하 2층 세뇌실"; }
+            // 끌려간 동료가 갇히는 칸 (패널 없음: 레버 두 개로만 연다, 270초)
+            foreach (var cell in WorldCage(L, cage.FromCorner(20.5f, 2.2f), ch, removePanel: true)) { cell.reformatSeconds = 270f; cell.place = "지하 2층 세뇌실"; }
 
             // 스캔 게이트: 수용소 북쪽 문 (지하 2층 복도 쪽). 문 = 안쪽 x 2.8~5.2, z 32
             var gateRoot = new GameObject("C5_ScanGate");

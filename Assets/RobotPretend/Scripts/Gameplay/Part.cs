@@ -28,6 +28,19 @@ namespace RobotPretend
         [Tooltip("둘이 들다가 이만큼 멀어지면 떨어뜨린다")]
         public float pairBreakDistance = 3.6f;
 
+        [Header("찾아서 쓰는 물건 (열쇠, 손잡이, 카드)")]
+        [Tooltip("처음 주우면 발견되는 단서 id. 비어 있지 않으면 부품이 아니라 물건: 납품과 포장을 안 하고, 챕터가 바뀌어도 든 사람이 계속 갖고 있다")]
+        public string itemClue = "";
+        [Tooltip("이 물건을 쓰는 자리(문)의 단서 id. 그 문이 열리면 물건은 거기 꽂힌 채 사라진다")]
+        public string itemUse = "";
+        [Tooltip("이 챕터부터 주울 수 있다")]
+        public int itemFromChapter;
+        public bool IsItem => !string.IsNullOrEmpty(itemClue);
+        /// <summary>이미 문에 써서 없어진 물건.</summary>
+        public bool IsSpent => IsItem && ClueDirector.IsFoundId(itemUse);
+        public bool CanPack => !IsItem && !IsPacked;
+        bool m_SpentShown;
+
         readonly NetworkVariable<ulong> m_HolderA = new NetworkVariable<ulong>(NoOne,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         readonly NetworkVariable<ulong> m_HolderB = new NetworkVariable<ulong>(NoOne,
@@ -75,12 +88,14 @@ namespace RobotPretend
         public bool raidOnly;
 
         public bool CanBeGrabbed => IsSpawned && !m_Delivered.Value && !IsStashed && (!raidOnly || Ch8Raid.DeviceFree) &&
+            (!IsItem || (ChapterDirector.Current >= itemFromChapter && !IsSpent)) &&
             (heavy ? (m_HolderA.Value == NoOne || m_HolderB.Value == NoOne) : m_HolderA.Value == NoOne) &&
             (!rackLocked || IsHeld || Ch8Control.RacksCooling || CoopControl.PartUnlocked(this));
 
         void Awake()
         {
             m_StartPos = transform.position;
+            if (IsItem) m_HalfHeight = 0f; // 납작한 물건은 바닥에 붙게
             m_StartRot = transform.rotation;
             m_Colliders = GetComponentsInChildren<Collider>();
             var box = transform.Find("CarryBox");
@@ -103,7 +118,8 @@ namespace RobotPretend
             m_StashOwner.OnValueChanged += OnHolderChanged;
             m_Packed.OnValueChanged += OnPackedChanged;
             RefreshColliders();
-            RefreshColliders();
+            // 새 방: 앞 판에서 들고 다니던 물건은 처음 자리로 (방장을 이어받을 때는 그대로)
+            if (IsServer && IsItem && !HostMigration.KeepProgress) ServerResetToStart();
         }
 
         public override void OnNetworkDespawn()
@@ -131,7 +147,8 @@ namespace RobotPretend
         /// <summary>들고 있는 동안에는 몸에 걸리지 않게 충돌을 끈다.</summary>
         void RefreshColliders()
         {
-            bool ghost = IsHeld || m_Delivered.Value || IsStashed;
+            bool spent = IsSpent;
+            bool ghost = IsHeld || m_Delivered.Value || IsStashed || spent;
             foreach (var c in m_Colliders)
             {
                 if (c == null) continue;
@@ -140,9 +157,9 @@ namespace RobotPretend
             // 포장대에서 상자에 담은 부품은 부품 대신 운반 상자가 보인다 (빛도 끈다).
             bool boxed = m_Packed.Value && !IsStashed && !m_Delivered.Value && m_CarryBox != null;
             if (m_Renderers != null)
-                foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed && !boxed;
+                foreach (var r in m_Renderers) if (r != null) r.enabled = !IsStashed && !boxed && !spent;
             if (m_Lights != null)
-                foreach (var l in m_Lights) if (l != null) l.enabled = !IsStashed && !boxed;
+                foreach (var l in m_Lights) if (l != null) l.enabled = !IsStashed && !boxed && !spent;
             if (m_CarryBox != null) m_CarryBox.SetActive(boxed);
         }
 
@@ -153,7 +170,7 @@ namespace RobotPretend
         public void PackRpc(RpcParams rpcParams = default)
         {
             ulong id = RobotPlayer.SenderId(rpcParams.Receive.SenderClientId);
-            if (m_Packed.Value || m_Delivered.Value || !IsHeldBy(id)) return;
+            if (!CanPack || m_Delivered.Value || !IsHeldBy(id)) return;
             if (PackingStation.FindNear(transform.position) == null)
             {
                 // 들고 있는 부품은 몸 앞에 있으니, 든 사람 위치로도 한 번 더 본다
@@ -180,6 +197,7 @@ namespace RobotPretend
 
             var player = FindPlayer(id);
             if (player == null || (player.Suspicion != null && player.Suspicion.IsDetained)) return;
+            if (IsItem && !CanBeGrabbed) return;
             foreach (var other in All) if (other.IsHeldBy(id)) return; // 이미 다른 걸 들고 있음
             if (Vector3.Distance(player.transform.position, transform.position) > player.interactRange + 0.5f) return;
 
@@ -187,6 +205,7 @@ namespace RobotPretend
             else if (heavy && m_HolderB.Value == NoOne) m_HolderB.Value = id;
             else return;
 
+            if (IsItem && ClueDirector.Instance != null) ClueDirector.Instance.ServerFind(itemClue); // 처음 주웠다: 수첩에 남는다
             ServerRefreshCarryStates();
         }
 
@@ -243,7 +262,10 @@ namespace RobotPretend
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || m_Delivered.Value) return;
+            if (!IsSpawned) return;
+            if (IsItem && IsSpent != m_SpentShown) { m_SpentShown = IsSpent; RefreshColliders(); }
+            if (!IsServer || m_Delivered.Value) return;
+            if (IsItem && !ServerCarrierOk()) return;
             if (IsStashed)
             {
                 var owner = FindPlayer(m_StashOwner.Value);
@@ -302,6 +324,35 @@ namespace RobotPretend
             }
         }
 
+        /// <summary>
+        /// 물건은 든 사람 한 명의 것이다. 잡히면 그 자리에 떨어지고, 나가면 처음 있던 곳으로 돌아간다 (잃어버리지 않게).
+        /// 돌려주는 값: 이번 프레임에 든 사람을 계속 따라가도 되는가.
+        /// </summary>
+        bool ServerCarrierOk()
+        {
+            if (!IsHeld && !IsStashed) return false;
+            if (IsSpent) { ServerLetGo(); return false; }
+            if (HostMigration.KeepProgress) return false;
+            var p = FindPlayer(IsStashed ? m_StashOwner.Value : m_HolderA.Value);
+            if (p == null || p.IsStandIn)
+            {
+                if (!HostMigration.WaitingForFriends) { ServerResetToStart(); ServerRefreshCarryStates(); }
+                return false;
+            }
+            if (p.CanAct) return true;
+            ServerLetGo();
+            ServerDropToGround(); // 아직 끌려가기 전 자리
+            return false;
+        }
+
+        void ServerLetGo()
+        {
+            m_HolderA.Value = NoOne;
+            m_HolderB.Value = NoOne;
+            m_StashOwner.Value = NoOne;
+            ServerRefreshCarryStates();
+        }
+
         void ServerDropToGround()
         {
             Vector3 origin = transform.position + Vector3.up * 0.3f;
@@ -321,7 +372,7 @@ namespace RobotPretend
         void ServerTryDeliver()
         {
             var exit = ExitZone.Instance;
-            if (raidOnly || exit == null || !exit.Contains(transform.position)) return;
+            if (raidOnly || IsItem || exit == null || !exit.Contains(transform.position)) return;
             if (!CoopControl.CanDeliver(chapter)) return; // 챕터 2: 적재대 문이 닫혀 있다
             m_Delivered.Value = true;
             Vector3 slot = heavy && exit.heavySlot != null ? exit.heavySlot.position : exit.GetSlotPosition(CountDelivered(chapter) - 1);
@@ -342,6 +393,20 @@ namespace RobotPretend
         }
 
         // ---------------- 도우미 ----------------
+
+        /// <summary>서버: 찾아서 쓰는 물건을 모두 처음 자리로 (새 게임, 기지로 돌아갈 때).</summary>
+        public static void ServerResetItems()
+        {
+            foreach (var p in All) if (p != null && p.IsItem) p.ServerResetToStart();
+        }
+
+        /// <summary>이 사람이 그 물건을 갖고 있는가 (손이나 소지품 칸).</summary>
+        public static bool Carries(ulong clientId, string itemClue)
+        {
+            foreach (var p in All)
+                if (p != null && p.IsItem && p.itemClue == itemClue && !p.IsSpent && (p.IsHeldBy(clientId) || p.IsStashedBy(clientId))) return true;
+            return false;
+        }
 
         /// <summary>이 사람이 지금 들고 있는 부품 (없으면 null).</summary>
         public static Part HeldBy(ulong clientId)

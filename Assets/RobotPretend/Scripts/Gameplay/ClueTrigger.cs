@@ -61,8 +61,12 @@ namespace RobotPretend
         public int fromChapter;
 
         [Header("찾아서 쓰는 물건")]
-        [Tooltip("이 id의 물건(단서)을 먼저 찾아야 쓸 수 있다. 비우면 조건 없음. 여기에 쓰는 자리(문, 점검구)는 수첩에 나오지 않는다")]
+        [Tooltip("이 id의 물건을 갖고 있는 사람만 쓸 수 있다 (Part.itemClue). 비우면 조건 없음. 여기에 쓰는 자리(문, 점검구)는 수첩에 나오지 않는다")]
         public string requireClue = "";
+        [Tooltip("물건 자체의 단서: F로 조사하지 않고, 그 물건(Part)을 처음 주울 때 발견된다")]
+        public bool byPickup;
+        [Tooltip("챕터 7 반전 뒤(쫓기는 때)에만 쓸 수 있다")]
+        public bool afterTwist;
         [Tooltip("그 물건이 없을 때 보이는 말. 예: 열쇠 필요")]
         public string needText = "";
         [Tooltip("찾거나 썼을 때 위에 뜨는 알림. 비우면 '숨은 단서 발견: ...'")]
@@ -72,11 +76,11 @@ namespace RobotPretend
         public const string RepairVoiceId = "voice_repair";
         /// <summary>사람마다 직접 들어야 하는 녹음: 동료가 먼저 찾았어도 나는 다시 들을 수 있다.</summary>
         public bool Personal => id == RepairVoiceId;
-        public bool InChapter => anyChapter ? ChapterDirector.Current >= fromChapter : chapter == ChapterDirector.Current;
+        public bool InChapter => (!afterTwist || ChapterDirector.Fugitive) && (anyChapter ? ChapterDirector.Current >= fromChapter : chapter == ChapterDirector.Current);
         /// <summary>물건을 쓰는 자리인가 (열쇠를 꽂는 문 등).</summary>
         public bool IsUse => !string.IsNullOrEmpty(requireClue);
-        /// <summary>필요한 물건을 아직 못 찾았다.</summary>
-        public bool Locked => IsUse && !ClueDirector.IsFoundId(requireClue);
+        /// <summary>이 사람이 필요한 물건을 갖고 있지 않다.</summary>
+        public bool LockedFor(RobotPlayer p) => IsUse && (p == null || !Part.Carries(p.PlayerId, requireClue));
 
         [Header("발견하면")]
         [Tooltip("자막 앞에 붙는 이름. 비우면 이름 없이 나온다 (메모, 혼잣말 등)")]
