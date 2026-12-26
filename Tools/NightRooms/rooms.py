@@ -12,7 +12,7 @@ def digits(text, h, m='DarkSteel'):
     w = h * .55; t = h * .16; o = []; step = w * 1.45; x0 = -(len(text) - 1) * step / 2
     P = {'a': (0, h / 2, 1), 'g': (0, 0, 1), 'd': (0, -h / 2, 1), 'f': (-w / 2, h / 4, 0), 'b': (w / 2, h / 4, 0), 'e': (-w / 2, -h / 4, 0), 'c': (w / 2, -h / 4, 0)}
     for i, ch in enumerate(text):
-        for s in SEG[ch]: x, z, hor = P[s]; o.append(bx((x0 + i * step + x, 0, z), (w + t, .004, t) if hor else (t, .004, h / 2 + t), m, 0))
+        for s in SEG[ch]: x, z, hor = P[s]; x = 0 if ch == '1' else x; o.append(bx((x0 + i * step + x, 0, z), (w + t, .004, t) if hor else (t, .004, h / 2 + t), m, 0))
     return o
 def moved(obs, p):
     for o in obs: o.data.transform(Matrix.Translation(p))
@@ -32,7 +32,7 @@ def belongings():
     # 오른쪽 벽: 투입구와 그 아래 쏟아진 더미 (숨는 칸 앞 y 1.7~2.7은 비워 둔다)
     W = 2 - SKIN; at(chute(), (W, 1.0, 0), -90); at(reader(), (W - .06, 1.72, 1.42), -90)
     at(suitcase('DarkSteel', .56, .38, .2, 'PipeGray'), (1.5, 1.36, .1), -72, -86); at(duffel('ContainerYellow'), (1.42, .66, 0), -65); at(briefcase('Rust'), (1.24, 1.26, .1), -35, -74); at(backpack('TarpGreen', 'Rust'), (1.42, 1.02, .2), -80, -26, 8)
-    at(carton(), (1.5, .28, 0), 14); at(umbrella('ContainerRed'), (1.12, .3, .02), 20, -14, 10); at(umbrella('ContainerBlue'), (1.2, .42, .02), 100, 9, 10)
+    at(carton(), (1.5, .36, 0), 14); at(umbrella('ContainerRed'), (1.12, .45, .02), 20, -14, 10); at(umbrella('ContainerBlue'), (1.2, .55, .02), 100, 9, 10)
     at(open_case(), (.62, 1.72, 0), -26); at(umbrella('DarkSteel'), (.1, 1.0, .043), 62, 90); at(shoe('TarpBlue', 'OffWhite', 0, 'OffWhite'), (.95, .95, .054), -120, 0, 90); at(bin_(), (-.92, .55, 0), 72); at(cloth('TarpBeige', .32, .28, .22, 7), (-.92, .55, .05), 30); at(thermos(), (-.5, 1.2, .043), 25, 90); at(drain(), (-.05, 1.5, 0), 0)
     for i, (x, y, a) in enumerate(((-.55, .7, 20), (-.4, 1.75, 70), (.3, 1.3, 130), (-.62, 1.98, 200), (.6, .7, 260), (-.1, .5, 300))): at(paper(.13 if i % 3 else .09), (x, y, .004 + .001 * i), a)
     bar([(.95, .9, H), (.95, .9, 2.5), (.9, .96, 2.3), (.98, 1.0, 2.12)], .022, 'Rubber'); bar([(1.05, 1.0, H), (1.05, 1.0, 2.48), (1.1, .95, 2.36)], .014, 'ContainerRed')
@@ -180,9 +180,8 @@ def repair():
             if m < 2: at(head(), (SX, y, z), 90 + (6, -4, 3)[j])
             elif m == 2: at(bin_(('PipeGray', 'ContainerYellow', 'TarpBlue')[k]), (SX, y, z), 90)
             else: at(batteries(), (SX, y, z), 90) if k < 2 else at(carton(.4, .34, .28), (SX, y, z), 84)
-    at(limb_rack(), (-2.2, .27, 0), 180); at(cart(), (-.72, 2.75, 0), 68)
-    at(batteries(), (-1.0, .42, 0), 180) if False else None
-    at(bx((0, 0, .006), (2.1, .9, .012), 'Rubber', .004), (-2.6, 2.35, 0)); at(drain(), (-1.3, 1.5, 0))
+    at(limb_rack(), (-2.2, .27, 0), 180); at(cart(), (-1.95, 1.5, 0), 78)
+    at(bx((0, 0, .006), (2.1, .9, .012), 'Rubber', .004), (-2.6, 2.35, 0)); at(drain(), (-.6, 1.5, 0))
     # 벽의 전선관과 공구용 공기 호스
     bar([(-1.3, B - .03, H - .7), (-1.3, B - .03, 1.5)], .05, 'PipeGray'); bx((-1.3, B - .06, 1.4), (.2, .1, .26), 'DarkSteel', .015); bx((-1.3, B - .115, 1.45), (.05, .012, .03), 'CyanGlow', 0)
     bar([(-1.35, B - .06, 1.28), (-1.32, B - .1, 1.02), (-1.5, B - .16, .95), (-1.56, B - .3, .93)], .022, 'ContainerRed')

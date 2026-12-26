@@ -228,6 +228,8 @@ namespace RobotPretend.EditorTools
             Lit("TarpGreen", 0.36f, 0.48f, 0.34f, 0.05f);
             Lit("TarpBlue", 0.30f, 0.42f, 0.56f, 0.05f);
             Lit("TarpBeige", 0.78f, 0.72f, 0.58f, 0.05f);
+            Lit("IcePale", 0.82f, 0.90f, 0.93f, 0.5f);             // 밤 방 모델: 성에, 물통
+            Lit("TagYellow", 0.865f, 0.715f, 0.35f, 0.25f);        // 밤 방 모델: 분류 꼬리표, U-07 예비 부품 (U-07 머스터드와 같은 색)
             Lit("Void", 0.01f, 0.01f, 0.01f, 0f);
             Glow("LightPanel", 0.95f, 0.97f, 1f, 1.6f);
             Glow("CyanGlow", 0.2f, 0.92f, 1f, 2.4f);
@@ -235,6 +237,7 @@ namespace RobotPretend.EditorTools
             Glow("GreenGlow", 0.3f, 1f, 0.45f, 1.6f);
             Glow("Screen", 0.35f, 0.75f, 0.95f, 1.3f);
             Glow("Molten", 1f, 0.45f, 0.08f, 3.2f);
+            Glow("FrostGlow", 0.8f, 0.93f, 0.97f, 0.5f);
             Glow("BulbGlow", 1f, 0.82f, 0.5f, 2.2f);
             Glow("CueYellow", 1f, 0.74f, 0.24f, 0.9f); // 점호 · 검사 발자리 앞 표시 (게임 신호 노랑, 은은하게)
             Clear("Glass", 0.70f, 0.85f, 0.95f, 0.22f);
@@ -371,6 +374,7 @@ namespace RobotPretend.EditorTools
                 case "sphere": Prim(PrimitiveType.Sphere, it, geo); break;
                 case "cyl": Prim(PrimitiveType.Cylinder, it, geo); break;
                 case "kit": Kit(it, geo); break;
+                case "model": Model(it, geo); break;
                 case "light": MakeLight(it, lights); break;
                 case "marker": if (!s_Game) Marker(it, marks); break;
                 case "fx": Fx(it, geo); break;
@@ -419,6 +423,58 @@ namespace RobotPretend.EditorTools
         }
 
         /// <summary>키트 FBX를 바닥 위치에 놓는다 (바닥에 붙이고 가운데 맞춤). 없으면 같은 크기의 상자.</summary>
+        const string ModelDir = "Assets/RobotPretend/Art/Models/NightRooms/";
+
+        /// <summary>
+        /// 방 하나의 물건을 통째로 담은 모델 (Tools/NightRooms/export.py). p = 방문 가운데 바닥, r[1] = 안쪽을 보는 방향.
+        /// 파일 안의 기준점(Mark_O 원점, Mark_R 오른쪽 1 m, Mark_F 안쪽 1 m)으로 크기와 방향을 맞춘다. 충돌체는 rooms.json의 Invisible 상자.
+        /// </summary>
+        static void Model(Item it, Transform parent)
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + it.m + ".fbx");
+            if (fbx == null) { Debug.LogWarning("[방 디자인] 모델 없음: " + ModelDir + it.m + ".fbx"); return; }
+            var go = Object.Instantiate(fbx);
+            Transform mo = null, mr = null, mf = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Mark_O") mo = t;
+                else if (t.name == "Mark_R") mr = t;
+                else if (t.name == "Mark_F") mf = t;
+            }
+            if (mo == null || mr == null || mf == null)
+            {
+                Debug.LogWarning("[방 디자인] 기준점이 없는 모델: " + it.m);
+                Object.DestroyImmediate(go);
+                return;
+            }
+            var holder = new GameObject(string.IsNullOrEmpty(it.name) ? it.m : it.name).transform;
+            holder.SetParent(parent, false);
+            holder.localPosition = V(it.p);
+            holder.localRotation = Quaternion.Euler(0, it.r != null && it.r.Length == 3 ? it.r[1] : 0f, 0);
+
+            // 기준점의 오른쪽 · 안쪽이 holder의 오른쪽 · 앞과 겹치도록 돌리고, 원점을 맞춘다
+            Vector3 right = mr.position - mo.position, fwd = mf.position - mo.position;
+            go.transform.localScale *= 1f / Mathf.Max(1e-5f, right.magnitude);
+            go.transform.rotation = holder.rotation * Quaternion.Inverse(Quaternion.LookRotation(fwd, Vector3.Cross(fwd, right))) * go.transform.rotation;
+            go.transform.position += holder.position - mo.position;
+            go.transform.SetParent(holder, true);
+            Object.DestroyImmediate(mo.gameObject); Object.DestroyImmediate(mr.gameObject); Object.DestroyImmediate(mf.gameObject);
+
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                r.name = "HL_" + it.m; // HeroLook이 여러 재질을 섞은 이 메시를 금속 하나로 보고 바꾸지 않게
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    string n = mats[i] != null ? mats[i].name : "";
+                    if (!s_Mats.ContainsKey(n)) Debug.LogWarning($"[방 디자인] {it.m}: 재질 '{n}'이 없어요.");
+                    mats[i] = Mat(n);
+                }
+                r.sharedMaterials = mats;
+            }
+            SetStatic(holder.gameObject);
+        }
+
         static void Kit(Item it, Transform parent)
         {
             if (!s_Kit.TryGetValue(it.m, out var fbx))

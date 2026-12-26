@@ -2030,66 +2030,51 @@ def hide_at(rid, kind, p, yaw):
     bw, bd, bh = HIDE_SIZE[kind]
     return {"t": "hide", "kind": kind, "p": [p[0], 0, p[2]], "r": [0, yaw, 0], "s": [bw, bh, bd], "name": "HideSpot_%s_night" % rid}
 
+def model(m, at, side):
+    """방 하나의 물건 모델 (Art/Models/NightRooms, Tools/NightRooms/export.py). 원점 = 문 가운데, 큰 방 벽 바깥 면.
+    보이기만 하고 부딪히지 않으므로, 몸이 닿는 물건 자리에는 Invisible 상자를 같이 놓는다."""
+    return {"t": "model", "m": m, "p": list(at(0, 0, 0)), "r": [0, {"N": 0, "E": 90, "S": 180}[side], 0], "name": "HL_" + m}
+
 def night_rooms():
-    # 챕터 2: 보관실 옆 폐기 물품 칸. 끌려온 사람들의 물건
+    # 챕터 2: 보관실 옆 폐기 물품 칸. 끌려온 사람들의 물건. 관리가 안 되는 비밀 통로라 어질러져 있다
     def belongings(b, at):
-        o = [sign("폐기 물품", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("storage", "locker", at(1.5, 0, 3.05), 180)]
-        for y in (0.45, 1.15, 1.85): o.append(b(-1.72, y, 1.9, 0.55, 0.05, 2.6, "DarkSteel", name="NightShelf"))
-        for v in (0.65, 3.15): o.append(b(-1.95, 1.0, v, 0.06, 2.0, 0.06, "DarkSteel", col=False))
-        mats = ("TarpBeige", "Wood", "TarpBlue", "OffWhite", "TarpGreen")
-        for k, y in enumerate((0.475, 1.175, 1.875)):
-            for j in range(4): o.append(b(-1.72, y + 0.14, 0.95 + 0.62 * j, 0.4, 0.28, 0.42, mats[(k * 2 + j) % 5], col=False, name="Belongings"))
-        for j in range(5):    # 줄 맞춰 놓은 신발
-            for sg in (-1, 1): o.append(b(-0.9 + 0.36 * j + sg * 0.07, 0.05, 3.15, 0.1, 0.1, 0.27, ("Rubber", "Wood", "OffWhite")[j % 3], col=False, name="Shoes"))
-        for j, m in enumerate(("CableRed", "TarpBlue", "Rubber")):   # 벽에 기댄 우산
-            o.append(cyl(at(-0.4 + 0.3 * j, 0.85, 3.3), 0.035, 0.8, m, col=False, name="Umbrella"))
-        return o
+        inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
+        return [sign("폐기 물품", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("storage", "locker", at(1.5, 0, 3.05), 180), model("night_belongings", at, "N"),
+                b(-1.48, 1.15, 1.72, 0.55, 2.3, 2.7, "DarkSteel", name="NightShelf"),
+                inv(1.42, 0.28, 0.9, 0.62, 0.56, 1.3), inv(1.52, 1.0, 1.0, 0.46, 2.0, 1.0), inv(0.62, 0.15, 1.72, 0.5, 0.3, 0.4),
+                light(at(-1.15, 1.5, 1.93), (1, .7, .4), 1.6, 0.8)]   # 도시락통 위 작은 등
     annex("storage", "N", 18.1, 4.0, 3.4, 2.8, "OffWhite", "Concrete", WARM, belongings)
 
-    # 챕터 4: 창고 옆 냉장 칸. 지하 2층으로 가는 영양액 통
+    # 챕터 4: 창고 옆 냉장 칸. 지하 2층으로 가는 영양액 통. 동쪽 벽이라 모델의 왼쪽 = +u
     def cold(b, at):
-        o = [sign("냉장", at(0, 2.75, -0.36), 90, 0.05, (0.92, 0.93, 0.9)), hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270)]
-        for sg, n in ((-1, 6), (1, 3)):
-            for j in range(n):
-                for y in (0.36, 1.08): o.append(cyl(at(sg * 1.75, y, 0.55 + 0.56 * j), 0.24, 0.68, "PipeWhite", col=(y < 1), name="NutrientCan"))
-        for j in range(4): o.append(cyl(at(-0.9 + 0.5 * j - 0.1, 0.36, 3.75), 0.24, 0.68, "PipeWhite", name="NutrientCan"))
-        o.append(b(0, 2.3, 3.93, 2.2, 0.45, 0.12, "PipeGray", col=False, name="CoolerVent"))
-        return o
-    annex("warehouse", "E", 6.0, 4.2, 4.0, 2.8, "PipeWhite", "ConcreteDark", (.6, .85, 1), cold)
+        inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
+        return [sign("냉장", at(0, 2.75, -0.36), 90, 0.05, (0.92, 0.93, 0.9)), hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270), model("night_cold", at, "E"),
+                inv(-1.57, 0.73, 1.95, 0.5, 1.46, 3.2), inv(1.57, 0.73, 1.1, 0.5, 1.46, 1.64), inv(0.42, 0.8, 3.65, 0.96, 1.6, 0.3), inv(0.42, 0.33, 3.32, 0.46, 0.66, 0.46),
+                inv(-0.62, 0.36, 3.48, 1.04, 0.72, 0.46), inv(-0.55, 0.45, 2.2, 0.6, 0.9, 0.6), inv(-0.35, 2.06, 3.52, 2.1, 0.56, 0.46)]
+    annex("warehouse", "E", 6.0, 4.2, 4.0, 2.8, "OffWhite", "ConcreteDark", (.6, .85, 1), cold)
 
     # 챕터 6: 로비 옆 면회실. 한 번도 안 쓰인 의자 두 개
     def visiting(b, at):
-        o = [sign("면회실", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("lobby", "closet", at(1.65, 0, 3.15), 180)]
-        o += [b(0, 0.74, 1.9, 0.8, 0.05, 1.1, "Wood", name="VisitTable"), b(0, 0.36, 1.9, 0.1, 0.72, 0.1, "DarkSteel", col=False)]
-        for sg in (-1, 1):
-            o += [b(sg * 0.85, 0.44, 1.9, 0.44, 0.05, 0.44, "TarpBlue", name="VisitChair"), b(sg * 1.05, 0.75, 1.9, 0.05, 0.55, 0.44, "TarpBlue", col=False, name="VisitChair"),
-                  b(sg * 0.85, 0.21, 1.9, 0.34, 0.42, 0.34, "DarkSteel", col=False)]
-        o += [cyl(at(-0.6, 2.1, 3.56), 0.2, 0.05, "OffWhite", axis="z", col=False, name="VisitClock"), b(0.35, 1.6, 3.575, 0.7, 0.5, 0.03, "OffWhite", col=False, name="VisitNotice")]
-        return o
+        inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
+        return [sign("면회실", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("lobby", "closet", at(1.65, 0, 3.15), 180), model("night_visiting", at, "N"),
+                inv(0, 0.39, 1.9, 0.8, 0.78, 1.1), inv(-0.85, 0.46, 1.9, 0.5, 0.92, 0.46), inv(0.85, 0.46, 1.9, 0.5, 0.92, 0.46), inv(-1.64, 0.45, 1.75, 0.55, 0.9, 1.3),
+                inv(-1.64, 0.4, 2.98, 0.4, 0.8, 0.4), inv(-1.7, 0.69, 0.6, 0.38, 1.38, 0.36), inv(1.74, 0.62, 0.62, 0.36, 1.24, 0.46)]
     annex("lobby", "N", 8.0, 4.4, 3.6, 2.8, "OffWhite", "Concrete", WARM, visiting)
 
 night_rooms()
 
 def repair_rooms():
     """정비실: 챕터 7 반전 전까지 잡힌 유닛이 재점검을 기다리는 곳. 창살 칸, 제어판, 녹음은 유니티 쪽(MaintenanceCell)에서 놓는다.
-    문이 없고 늘 열려 있다. 창살 칸 자리(문 기준 옆 1.0~3.8)는 비워 둔다."""
-    def things(yaw):
+    문이 없고 늘 열려 있다. 창살 칸 자리(문 기준 옆 1.0~3.8), 나오는 자리(옆 -0.2), 녹음 자리(옆 -1.25, 깊이 3.4)는 비워 둔다."""
+    def things(yaw, side):
         def f(b, at):
-            o = [sign("정비실", at(0, 2.85, -0.36), yaw, 0.05, (0.92, 0.93, 0.9)),
-                 b(-2.6, 0.86, 3.4, 2.2, 0.08, 0.8, "Wood", name="RepairBench")]
-            for su in (-3.6, -1.6):
-                for sv in (3.08, 3.72): o.append(b(su, 0.41, sv, 0.08, 0.82, 0.08, "DarkSteel", col=False))
-            o += [b(-2.6, 1.75, 3.86, 2.2, 0.9, 0.05, "PipeGray", col=False, name="ToolBoard"),
-                  b(-3.0, 1.0, 3.4, 0.35, 0.2, 0.5, "OffWhite", col=False, name="SpareArm"),
-                  b(-2.3, 0.98, 3.45, 0.3, 0.16, 0.3, "DarkSteel", col=False, name="ToolBox")]
-            for k in range(5): o.append(b(-3.4 + 0.4 * k, 1.75, 3.81, 0.07, 0.45, 0.04, "DarkSteel", col=False, name="Tool"))
-            for y in (0.5, 1.2, 1.9): o.append(b(-3.7, y, 1.5, 0.5, 0.05, 1.8, "DarkSteel", name="PartShelf"))
-            for k, y in enumerate((0.52, 1.22, 1.92)):
-                for j in range(3): o.append(b(-3.7, y + 0.14, 0.9 + 0.6 * j, 0.32, 0.26, 0.36, ("OffWhite", "PipeGray", "OffWhite")[(k + j) % 3], col=False, name="SpareHead"))
-            return o
+            inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
+            return [sign("정비실", at(0, 2.85, -0.36), yaw, 0.05, (0.92, 0.93, 0.9)), model("night_repair" if side == "N" else "night_repair_m", at, side),
+                    b(-3.46, 1.15, 1.5, 0.55, 2.3, 1.8, "DarkSteel", name="NightShelf"),
+                    inv(-2.6, 0.45, 3.22, 2.2, 0.9, 0.8), inv(-2.2, 0.9, 0.44, 1.7, 1.8, 0.36), inv(-1.95, 0.48, 1.5, 0.56, 0.96, 0.76), inv(-2.45, 0.28, 2.42, 0.4, 0.56, 0.4)]
         return f
-    annex("hall_prod_1f", "S", 22.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(180), door=(2.0, 2.6))
-    annex("hall_logi_1f", "N", 14.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(0), door=(2.0, 2.6))
+    annex("hall_prod_1f", "S", 22.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(180, "S"), door=(2.0, 2.6))
+    annex("hall_logi_1f", "N", 14.0, 8.0, 3.9, 3.4, "OffWhite", "Concrete", WARM, things(0, "N"), door=(2.0, 2.6))
 
 repair_rooms()
 
