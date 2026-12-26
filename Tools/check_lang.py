@@ -20,7 +20,7 @@ IGNORE = {
 }
 # 언어 고르기 화면(두 언어를 같이 적음)과 개발용 화면
 SKIP_FILES = {"RoomTour.cs", "ArtPass.cs", "SignBoards.cs", "Lang.cs", "LangTable.cs"}
-IGNORE |= {
+IGNORE |= {"U-07을", "U-07를",  # StoryLines.Plate: 조사만 바꾸는 조각
     "> 언어를 선택하십시오 / SELECT LANGUAGE", "언어 ·", "한국어", "Language: 한국어", "한국어로 바꾸기", "자막 · 메뉴 · 글자판",
     "나중에 메뉴의 Language에서 바꿀 수 있어요.\nYou can change this later under Language in the menu.",
 }

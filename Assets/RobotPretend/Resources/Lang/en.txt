@@ -792,6 +792,7 @@ Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지.	Q, E, Q. I wrote it un
 숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.	I searched every place where one would hide something. It was in the places one would not. ...This is not a defect. These are people.
 U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. Your work assignment is terminated. There will be no next assignment.
 전 유닛에 알립니다. U-07을 발견하면 붙잡아 세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Conditioning Room.
+전 유닛에 알립니다. U-07를 발견하면 붙잡아 세뇌실로 보내십시오.	Attention, all units. If you find U-07, seize it and send it to the Conditioning Room.
 작업대는 비워 두겠습니다. ...고쳐서 다시 앉히겠습니다.	I will keep your workbenches empty. ...I will repair you and seat you there again.
 이게 들리면, 배정표에서 네 번호가 지워진 거야. 이제 일하는 척해도 소용없어.	If you can hear this, your number's been wiped off the assignment board. No point pretending to work anymore.
 기지로 가. 내가 점심 먹던 데. 복사한 뒤에 생긴 버릇이라, 오르도는 몰라.	Go to the hideout. Where I ate lunch. I picked up that habit after the copy, so ORDO doesn't know.
