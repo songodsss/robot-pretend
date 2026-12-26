@@ -65,6 +65,9 @@ namespace RobotPretend
             "오르도 · 오늘도 수고 많으십니다.",
             "(전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)",
             "민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 지우도 같이 있어. 집으로 전화하지 마.",
+            "(한서진이 그 휴대폰을 건네받는다. 한참 망설이다가 문자를 하나 보낸다.)",
+            "한서진의 문자 · 지우야, 숨바꼭질은 네가 이겼어. 많이 늦었지. 나 이제 퇴근해.",
+            "(문자 옆에 '읽음'이 뜬다.)",
             "(산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)",
         };
 
@@ -226,7 +229,7 @@ namespace RobotPretend
             float m_CookieStart = -1f;
             const float CookieLine = 4.2f, CookieLead = 3f;
             /// <summary>줄마다 띄우는 시간: 긴 줄(로봇 다리 줄, 울타리 줄, 민지 문자)은 더 오래.</summary>
-            static float LineLen(string[] a, int i) => a[i].Length > 60 ? CookieLine * 1.7f : a[i].Length > 40 ? CookieLine * 1.3f : CookieLine;
+            static float LineLen(string[] a, int i) => a[i].Length > 60 || a[i].Contains("의 문자 · ") ? CookieLine * 1.7f : a[i].Length > 40 ? CookieLine * 1.3f : CookieLine;
             static float StartOf(string[] a, int i) { float t = 0f; for (int k = 0; k < i; k++) t += LineLen(a, k); return t; }
             static int IndexAt(string[] a, float lt) { for (int k = 0; k < a.Length; k++) if (lt < StartOf(a, k + 1)) return k; return a.Length; }
             static float WakeTotal => StartOf(Wake, Wake.Length);
