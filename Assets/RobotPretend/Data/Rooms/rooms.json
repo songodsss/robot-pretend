@@ -53517,6 +53517,22 @@
 {
 "t": "box",
 "p": [
+10.0,
+3.0,
+16.15
+],
+"s": [
+20.0,
+6.0,
+0.3
+],
+"mat": "OffWhite",
+"name": "NightWhole",
+"nocol": true
+},
+{
+"t": "box",
+"p": [
 8.6,
 3.0,
 16.15
@@ -53527,7 +53543,7 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -53542,7 +53558,7 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -53557,33 +53573,17 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
 "p": [
-8.6,
+10.0,
 0.25,
 15.98
 ],
 "s": [
-17.2,
-0.5,
-0.06
-],
-"mat": "Hazard",
-"nocol": true,
-"name": "Stripe"
-},
-{
-"t": "box",
-"p": [
-19.5,
-0.25,
-15.98
-],
-"s": [
-1.0,
+20.0,
 0.5,
 0.06
 ],
@@ -55552,54 +55552,6 @@
 "name": "NightWall"
 },
 {
-"t": "box",
-"p": [
-17.13,
-1.2,
-15.97
-],
-"s": [
-0.14,
-2.4,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-19.07,
-1.2,
-15.97
-],
-"s": [
-0.14,
-2.4,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-18.1,
-2.47,
-15.97
-],
-"s": [
-2.08,
-0.14,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
 "t": "light",
 "p": [
 18.1,
@@ -55629,28 +55581,6 @@
 "mat": "LightPanel",
 "nocol": true,
 "name": "LampStrip"
-},
-{
-"t": "sign",
-"p": [
-18.1,
-2.75,
-15.94
-],
-"r": [
-0,
-0,
-0
-],
-"s": [
-0.05
-],
-"c": [
-0.92,
-0.93,
-0.9
-],
-"label": "폐기 물품"
 },
 {
 "t": "hide",
@@ -73366,6 +73296,22 @@
 "p": [
 28.15,
 6.5,
+10.0
+],
+"s": [
+0.3,
+13.0,
+20.0
+],
+"mat": "Concrete",
+"name": "NightWhole",
+"nocol": true
+},
+{
+"t": "box",
+"p": [
+28.15,
+6.5,
 2.55
 ],
 "s": [
@@ -73374,7 +73320,7 @@
 5.1
 ],
 "mat": "Concrete",
-"name": "Wall_E"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -73389,7 +73335,7 @@
 13.1
 ],
 "mat": "Concrete",
-"name": "Wall_E"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -73404,35 +73350,19 @@
 1.8
 ],
 "mat": "Concrete",
-"name": "Wall_E"
+"name": "NightCut"
 },
 {
 "t": "box",
 "p": [
 27.98,
 0.25,
-2.55
+10.0
 ],
 "s": [
 0.06,
 0.5,
-5.1
-],
-"mat": "Hazard",
-"nocol": true,
-"name": "Stripe"
-},
-{
-"t": "box",
-"p": [
-27.98,
-0.25,
-13.45
-],
-"s": [
-0.06,
-0.5,
-13.1
+20.0
 ],
 "mat": "Hazard",
 "nocol": true,
@@ -77322,54 +77252,6 @@
 "name": "NightWall"
 },
 {
-"t": "box",
-"p": [
-27.97,
-1.2,
-5.03
-],
-"s": [
-0.08,
-2.4,
-0.14
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-27.97,
-1.2,
-6.97
-],
-"s": [
-0.08,
-2.4,
-0.14
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-27.97,
-2.47,
-6.0
-],
-"s": [
-0.08,
-0.14,
-2.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
 "t": "light",
 "p": [
 30.5,
@@ -77399,28 +77281,6 @@
 "mat": "LightPanel",
 "nocol": true,
 "name": "LampStrip"
-},
-{
-"t": "sign",
-"p": [
-27.94,
-2.75,
-6.0
-],
-"r": [
-0,
-90,
-0
-],
-"s": [
-0.05
-],
-"c": [
-0.92,
-0.93,
-0.9
-],
-"label": "냉장"
 },
 {
 "t": "hide",
@@ -87618,6 +87478,22 @@
 {
 "t": "box",
 "p": [
+8.0,
+3.5,
+20.15
+],
+"s": [
+16.0,
+7.0,
+0.3
+],
+"mat": "OffWhite",
+"name": "NightWhole",
+"nocol": true
+},
+{
+"t": "box",
+"p": [
 3.55,
 3.5,
 20.15
@@ -87628,7 +87504,7 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -87643,7 +87519,7 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
@@ -87658,33 +87534,17 @@
 0.3
 ],
 "mat": "OffWhite",
-"name": "Wall_N"
+"name": "NightCut"
 },
 {
 "t": "box",
 "p": [
-3.55,
+8.0,
 0.25,
 19.98
 ],
 "s": [
-7.1,
-0.5,
-0.06
-],
-"mat": "Hazard",
-"nocol": true,
-"name": "Stripe"
-},
-{
-"t": "box",
-"p": [
-12.45,
-0.25,
-19.98
-],
-"s": [
-7.1,
+16.0,
 0.5,
 0.06
 ],
@@ -89809,54 +89669,6 @@
 "name": "NightWall"
 },
 {
-"t": "box",
-"p": [
-7.03,
-1.2,
-19.97
-],
-"s": [
-0.14,
-2.4,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-8.97,
-1.2,
-19.97
-],
-"s": [
-0.14,
-2.4,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
-"t": "box",
-"p": [
-8.0,
-2.47,
-19.97
-],
-"s": [
-2.08,
-0.14,
-0.08
-],
-"mat": "DarkSteel",
-"nocol": true,
-"name": "NightFrame"
-},
-{
 "t": "light",
 "p": [
 8.0,
@@ -89886,28 +89698,6 @@
 "mat": "LightPanel",
 "nocol": true,
 "name": "LampStrip"
-},
-{
-"t": "sign",
-"p": [
-8.0,
-2.75,
-19.94
-],
-"r": [
-0,
-0,
-0
-],
-"s": [
-0.05
-],
-"c": [
-0.92,
-0.93,
-0.9
-],
-"label": "면회실"
 },
 {
 "t": "hide",
