@@ -40,7 +40,7 @@ def light(k, p, col, w, size=.1, tgt=None, s2=None):
     o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); o.location = p
     if tgt: o.rotation_euler = (Vector(tgt) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
 light('AREA', (.15, 1.55, H - .34), (.97, .98, 1), 60, 1.2, (.15, 1.55, 0), .12); light('AREA', (.1, -1.2, 2.1), (.9, .95, 1), 26, 1.8, (0, 2, .9)); light('POINT', (.2, 1.3, 1.95), (1, .98, .95), 7, .4); light('POINT', (SX + .25, 1.63, L3 - .2), (1, .7, .4), 4, .03); light('POINT', (1.7, .5, 1.48), (.25, .9, 1), .8, .06)
-w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .73, .76, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .5
+ambient(float(os.environ.get('AMB', '.8'))); w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .73, .76, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .5
 sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16; sc.view_settings.view_transform = os.environ.get('VT', 'ACES 1.3'); sc.view_settings.exposure = .95
 V = {'main': ((.12, -1.25, 1.62), (.02, 2.6, 1.2), 20), 'u07': ((.12, -1.25, 1.62), (.02, 2.6, 1.2), 20), 'shelf': ((-.35, .95, 1.5), (-1.5, 1.75, 1.15), 26)}
 for k in views:

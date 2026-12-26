@@ -22,13 +22,12 @@ def detail(m, col, name, amt, tile, namt, uv=False):
     d = N('ShaderNodeVectorMath'); d.operation = 'SCALE'; d.inputs['Scale'].default_value = 2; L(t.outputs[0], d.inputs[0]); k = N('ShaderNodeMix'); k.data_type = 'RGBA'; k.inputs[0].default_value = amt; k.inputs[6].default_value = (1, 1, 1, 1); L(d.outputs[0], k.inputs[7])
     x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; (L(col, x.inputs[6]) if not isinstance(col, tuple) else setattr(x.inputs[6], 'default_value', (*col, 1))); L(k.outputs[2], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color'])
 def M(n):
-    """게임 재질 그대로: 단색 + 매끈함 + 금속. 어두운 금속만 HeroLook 처럼 약한 금속판 무늬."""
+    """게임 재질 그대로: 단색 + 매끈함 + 금속. 실제 게임 화면에서 무늬가 안 보여 디테일 맵은 뺐다."""
     if n in MATS: return MATS[n]
     m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; c = (GLOW.get(n) or UNITY.get(n)); b.inputs['Base Color'].default_value = (*lin(c[:3]), 1)
     if n in GLOW: b.inputs['Emission Color'].default_value = (*lin(c[:3]), 1); b.inputs['Emission Strength'].default_value = c[3]
     else:
         b.inputs['Roughness'].default_value = 1 - c[3]; b.inputs['Metallic'].default_value = c[4]
-        if n == 'DarkSteel': detail(m, lin(c[:3]), 'MetalPlates013', .9, 1, .4)
     MATS[n] = m; return m
 def mesh(v, f, m):
     me = bpy.data.meshes.new('m'); me.from_pydata([tuple(p) for p in v], [], f); me.update(); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
@@ -170,11 +169,20 @@ def pack(path, c, yaw, fit, mats, top=False):
     o = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(); o.data.transform(Matrix.Rotation(R(yaw), 4, 'Z')); V = o.data.vertices; bb = lambda: ([min(v.co[i] for v in V) for i in range(3)], [max(v.co[i] for v in V) for i in range(3)])
     a, b = bb(); o.data.transform(Matrix.Diagonal([(fit[i] / max(1e-4, b[i] - a[i])) if fit[i] else 1 for i in range(3)] + [1])); a, b = bb(); o.location = (c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2, c[2] - (b[2] if top else a[2])); return o
 def room(WX, D, H, front=-1.5):
-    """게임이 자동으로 입히는 벽 · 바닥 · 천장 그대로 (ArtPass.AutoDress + HeroLook.Surfaces, 부품 보관실 설정)."""
-    wm = packset('w', (1, 1, 1), ('PaintedMetal012', .6, .4, .25)); fm = packset('f', (1, 1, 1), ('Concrete031', .8, .5, .35), True); cm = packset('c', (.32, .33, .36), None); LL = D - front; y = (D + front) / 2
-    pack('Walls/WallBand_Straight', (0, D - .1, 0), -90, (WX, .2, H), wm)
-    for s in (-1, 1): pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), D / 2, 0), 0 if s < 0 else 180, (.2, D, H), wm); pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), front / 2, 0), 0 if s < 0 else 180, (.2, -front, H), wm); bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
+    """팩 벽판으로 만든 방. 실제 게임 화면(2026-12-26)에서 벽 · 바닥은 얼룩이 안 보이므로 디테일 맵은 넣지 않는다.
+    벽: 아래 WallBand(2 m 간격 이음선) + 위 .7 m 케이블 벽."""
+    wm = packset('w', (1, 1, 1), None); fm = packset('f', (1, 1, 1), None, True); cm = packset('c', (.32, .33, .36), None); LL = D - front; y = (D + front) / 2; HB = H - .7
+    def wall(c, L, yaw, side):
+        n = max(1, round(L / 2)); w = L / n
+        for i in range(n):
+            u = c + (i + .5) * w - L / 2; p = (u, D - .1) if side == 0 else (side * (WX / 2 - .1), u)
+            f = lambda t: (w, t) if side == 0 else (t, w)
+            pack('Walls/WallBand_Straight', (*p, 0), yaw, (*f(.2), HB), wm); pack('Walls/TopCables_Straight', (*p, HB), yaw, (*f(.3), H - HB), wm)
+    wall(0, WX, -90, 0); wall(y, LL, 0, -1); wall(y, LL, 180, 1)
+    for s in (-1, 1): bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
     bx((0, D - .22, .2), (WX, .04, .4), 'DarkSteel', 0); pack('Platforms/Platform_Metal', (0, y, .0), 0, (WX, LL, 0), fm); pack('Platforms/Platform_DarkPlates', (0, y, H), 0, (WX, LL, 0), cm)
-    o = []
-    for x, r in ((-1.35, .07), (-1.15, .04), (1.5, .08)): o.append(prism([(r, -(D - .05)), (r, 1.2)], 'PipeGray', 8, (x, 0, H - .2), (R(90), 0, 0))); o += [bx((x, yy, H - .15), (r * 2 + .07, .06, r * 2 + .16), 'DarkSteel', .01) for yy in (.2, 1.5, 2.9)]
-    return join(o, 'Pipes')
+def ambient(k):
+    """유니티의 고른 주변광 흉내: 그림자 없는 약한 해 여섯 개"""
+    for r in ((0, 0), (180, 0), (90, 0), (90, 90), (90, 180), (90, 270)):
+        l = bpy.data.lights.new('Amb', 'SUN'); l.energy = k; l.color = (.9, .97, 1); l.use_shadow = False; l.specular_factor = 0
+        o = bpy.data.objects.new('Amb', l); bpy.context.scene.collection.objects.link(o); o.rotation_euler = (R(r[0]), 0, R(r[1]))
