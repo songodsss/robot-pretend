@@ -561,8 +561,6 @@ namespace RobotPretend.EditorTools
         static readonly List<Light> s_C8RackLights = new List<Light>();
         static readonly List<Renderer> s_C8RackLeds = new List<Renderer>();
         static Vector3 s_C8HeatCenter, s_C8HeatSize;
-        static Transform s_C8Core;
-        static Light s_C8CoreLight;
 
         // =====================================================================
         // 챕터 9 · 방송탑 (지붕). z = 610
@@ -1009,8 +1007,6 @@ namespace RobotPretend.EditorTools
             c8.rackLeds = s_C8RackLeds.ToArray();
             c8.heatCenter = s_C8HeatCenter;
             c8.heatSize = s_C8HeatSize;
-            c8.core = s_C8Core;
-            c8.coreLight = s_C8CoreLight;
             var c9 = director.AddComponent<Ch9Control>(); // 챕터 9: 드론 출격, 층별 콘솔, 화물 승강기
             c9.consoles = s_C9Consoles.ToArray();
             c9.consoleLamps = s_C9ConsoleLamps.ToArray();

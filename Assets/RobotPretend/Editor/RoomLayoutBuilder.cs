@@ -231,6 +231,7 @@ namespace RobotPretend.EditorTools
             Lit("IcePale", 0.82f, 0.90f, 0.93f, 0.5f);             // 밤 방 모델: 성에, 물통
             Lit("TagYellow", 0.865f, 0.715f, 0.35f, 0.25f);        // 밤 방 모델: 분류 꼬리표, U-07 예비 부품 (U-07 머스터드와 같은 색)
             Lit("Void", 0.01f, 0.01f, 0.01f, 0f);
+            Lit("CoreSteel", 1f, 1f, 1f, 0.38f, 0.45f);            // 오르도 코어: 녹슨 철판 (아래에서 텍스처를 붙인다)
             Glow("LightPanel", 0.95f, 0.97f, 1f, 1.6f);
             Glow("CyanGlow", 0.2f, 0.92f, 1f, 2.4f);
             Glow("RedGlow", 1f, 0.12f, 0.08f, 2.6f);
@@ -253,6 +254,13 @@ namespace RobotPretend.EditorTools
                 if (fm.HasProperty("_BaseMap")) fm.SetTexture("_BaseMap", fb);
                 if (fm.HasProperty("_MainTex")) fm.SetTexture("_MainTex", fb);
                 EditorUtility.SetDirty(fm);
+            }
+            var rs = AssetDatabase.LoadAssetAtPath<Texture2D>(CoreDir + "CoreSteel.png");
+            if (rs != null && s_Mats.TryGetValue("CoreSteel", out var cm))
+            {
+                if (cm.HasProperty("_BaseMap")) cm.SetTexture("_BaseMap", rs);
+                if (cm.HasProperty("_MainTex")) cm.SetTexture("_MainTex", rs);
+                EditorUtility.SetDirty(cm);
             }
             var hz = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RobotPretend/Art/Textures/AmbientCG/PaintedMetal016_Hazard.png") ?? HeroLook.HazardStripes();
             if (hz != null && s_Mats.TryGetValue("Hazard", out var hm))
@@ -424,6 +432,7 @@ namespace RobotPretend.EditorTools
 
         /// <summary>키트 FBX를 바닥 위치에 놓는다 (바닥에 붙이고 가운데 맞춤). 없으면 같은 크기의 상자.</summary>
         const string ModelDir = "Assets/RobotPretend/Art/Models/NightRooms/";
+        const string CoreDir = "Assets/RobotPretend/Art/Models/OrdoCore/";
 
         /// <summary>
         /// 방 하나의 물건을 통째로 담은 모델 (Tools/NightRooms/export.py). p = 방문 가운데 바닥, r[1] = 안쪽을 보는 방향.
@@ -431,7 +440,8 @@ namespace RobotPretend.EditorTools
         /// </summary>
         static void Model(Item it, Transform parent)
         {
-            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + it.m + ".fbx");
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + it.m + ".fbx")
+                   ?? AssetDatabase.LoadAssetAtPath<GameObject>(CoreDir + it.m + ".fbx");
             if (fbx == null) { Debug.LogWarning("[방 디자인] 모델 없음: " + ModelDir + it.m + ".fbx"); return; }
             var go = Object.Instantiate(fbx);
             Transform mo = null, mr = null, mf = null;

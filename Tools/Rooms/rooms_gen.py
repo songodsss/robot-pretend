@@ -1471,12 +1471,11 @@ def ordo_core():
     it = shell(w, d, h, doors={"S": [(10, 2.4, 3)]}, wall="DarkSteel", lights=False)
     it += door_frame("S", 10, w, d)
     cx, cz = 10, 10
-    it += [cyl((cx, 0.5, cz), 3.2, 1.0, "DarkSteel", name="CoreBase"), cyl((cx, 5, cz), 2.0, 8.0, "Void", name="CoreBody"),
-           cyl((cx, 9.6, cz), 3.0, 0.8, "DarkSteel", col=False)]
-    for y in (2.5, 4.5, 6.5, 8.5):
-        it.append(cyl((cx, y, cz), 2.08, 0.15, "RedGlow", col=False, name="CoreRing"))
-    it += [{"t": "sphere", "p": [cx, 5, cz - 2.0], "s": [1.2, 1.2, 0.4], "mat": "RedGlow", "nocol": True, "name": "OrdoEye"},
-           light((cx, 5, cz - 3.5), RED, 14, 2.2), light((cx, 9, cz), RED, 12, 1.0)]
+    # 몸통 = 모델 (Art/Models/OrdoCore, Tools/OrdoCore/build.py), 눈과 빛 = Scripts/World/OrdoCore.cs. 여기는 부딪히는 자리만.
+    it += [cyl((cx, 0.5, cz), 3.2, 1.0, "Invisible", name="CoreBase"), cyl((cx, 5.5, cz), 2.3, 9.0, "Invisible", name="CoreBody"),
+           {"t": "model", "m": "ordo_core", "p": [cx, 0, cz], "r": [0, 0, 0], "name": "HL_ordo_core"}]
+    # 어두운 방에서 녹슨 철판이 보이게 푸른 빛을 조금 (영상과 같은 색)
+    it += [light((cx, 8.8, 2.5), (.62, .74, .95), 14, 1.5), light((3, 7.5, 6), (.5, .62, .85), 11, 1.0), light((17, 7.5, 6), (.5, .62, .85), 11, 1.0)]
     # 둘레 캣워크 (y 4): 벽에서 벽까지, 가운데 코어 자리만 비움. 남쪽 벽 따라 계단 → 문 위 발판.
     it += [box((10, 3.94, 4.25), (20, 0.12, 2.5), "Grate", name="Deck"), box((10, 3.94, 16.25), (20, 0.12, 3.5), "Grate", name="Deck"),
            box((2.25, 3.94, 10), (4.5, 0.12, 9), "Grate", name="Deck"), box((17.75, 3.94, 10), (4.5, 0.12, 9), "Grate", name="Deck"),
@@ -1486,7 +1485,7 @@ def ordo_core():
     it += stair(3.0, 1.5, 0, 4.0, 90, 1.2)
     for (x, z) in [(3, 15.5), (17, 15.5), (17, 4.5)]:
         it += [box((x, 4.6, z), (1.2, 1.2, 0.8), "DarkSteel", name="CoreConsole"), box((x, 5.3, z), (1.0, 0.4, 0.05), "Screen", col=False)]
-    it += pipe_path([(0.5, 8, 10), (7.8, 8, 10)], 0.35, "CableRed") + pipe_path([(19.5, 8, 10), (12.2, 8, 10)], 0.35, "CableRed")
+    it += pipe_path([(0.5, 8, 10), (8.4, 8, 10)], 0.35, "Rubber") + pipe_path([(19.5, 8, 10), (11.6, 8, 10)], 0.35, "Rubber")
     return it
 room("ordo_core", "오르도 코어", 3, "B2", (8, 18.3), (20, 18, 10), ordo_core(), "서버실 북쪽. 붉은 눈의 코어 기둥과 둘레 캣워크 (y 4).",
      ambient=(0.25, 0.1, 0.1))
