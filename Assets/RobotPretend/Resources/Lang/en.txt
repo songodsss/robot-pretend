@@ -1878,3 +1878,6 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 (데크 난간의 안내판: "산 너머 · 2공장, 3공장". 거기도 같은 시간에 업데이트를 한다.)	(A sign on the deck railing: "Beyond the mountains · Factory 2, Factory 3". They update at the same time.)
 "납품 차량: 2공장 출발. 운전자 없음. 인수증의 기사 이름은 오르도가 씀."	"Delivery trucks: depart from Factory 2. No drivers. Driver names on the receipts are written by ORDO."
 (방송을 들은 사람들이 울타리 밖으로 모여든다. 그날 쉬던 조 사람들이다. 포스터에 '우리는 아직 밖에 있다'고 적은 사람들.)	(People who heard the broadcast gather outside the fence. The crew that was off that day. The ones who wrote 'We are still outside' on the poster.)
+(한서진이 그 휴대폰을 건네받는다. 한참 망설이다가 문자를 하나 보낸다.)	(Morgan Hale takes the phone, hesitates for a long time, and sends one text.)
+한서진의 문자 · 지우야, 숨바꼭질은 네가 이겼어. 많이 늦었지. 나 이제 퇴근해.	Text from Morgan Hale · Riley, you won at hide-and-seek. I know I'm really late. I'm clocking out now.
+(문자 옆에 '읽음'이 뜬다.)	('Read' appears next to the text.)
