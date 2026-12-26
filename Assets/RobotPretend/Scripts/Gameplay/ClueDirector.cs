@@ -213,7 +213,8 @@ namespace RobotPretend
         {
             m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + (clue.anyChapter ? "" : $"  ({FoundCount}/{Total})");
             if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
-            m_Toast += "\n<size=20>[J] 다시 보기</size>";
+            if (!string.IsNullOrEmpty(clue.foundToast)) m_Toast = clue.foundToast;
+            if (!clue.IsUse) m_Toast += "\n<size=20>[J] 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
@@ -303,6 +304,7 @@ namespace RobotPretend
         {
             if (!clue.InChapter) return false;
             if (clue.nightOnly && !ChapterDirector.IsNight) return false;
+            if (clue.LockedFor(me)) return false;
             if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return false;
@@ -322,7 +324,7 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < Max; i++)
             {
                 var c = all[i];
-                if (c.mode != ClueTrigger.Mode.Interact || (c.Personal ? (me.Body & ChapterDirector.RepairSignal) != 0 : IsFound(i)) || !c.InChapter || (c.nightOnly && !ChapterDirector.IsNight)) continue;
+                if (c.mode != ClueTrigger.Mode.Interact || c.byPickup || (c.Personal ? (me.Body & ChapterDirector.RepairSignal) != 0 : IsFound(i)) || !c.InChapter || (c.nightOnly && !ChapterDirector.IsNight)) continue;
                 float d = Vector3.Distance(me.transform.position, c.Position);
                 if (d <= c.radius && d < bestDist && RobotPlayer.LooksAt(c.Position)) { bestDist = d; best = c; index = i; }
             }
@@ -336,7 +338,9 @@ namespace RobotPretend
             if (clue == null) return false;
             if (!LocalConditionsMet(clue, me))
             {
-                if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
+                if (clue.LockedFor(me))
+                    m_Toast = "잠겨 있어요 · " + clue.needText;
+                else if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
                     m_Toast = "녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
                 else if (clue.requireUnseen)
                     m_Toast = "지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.";
@@ -349,10 +353,19 @@ namespace RobotPretend
             return true;
         }
 
+        /// <summary>들고 있는 물건을 쓸 자리 앞인가 (그러면 F는 내려놓기가 아니라 열기).</summary>
+        public bool CanUseHere(RobotPlayer me, Part item)
+        {
+            if (item == null || !item.IsItem) return false;
+            var clue = FindInteractable(me, out _);
+            return clue != null && clue.requireClue == item.itemClue;
+        }
+
         public string GetInteractHint(RobotPlayer me)
         {
             var clue = FindInteractable(me, out _);
             if (clue == null) return null;
+            if (clue.LockedFor(me)) return $"{clue.title} · {clue.needText}";
             string hint = $"[F] {clue.title} {clue.interactVerb}";
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) hint += "  <color=#ff8866>(카메라가 보고 있어요)</color>";
             return hint;
@@ -379,6 +392,7 @@ namespace RobotPretend
             if (Vector3.Distance(player.transform.position, clue.Position) > limit) return;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
             if (clue.nightOnly && !ChapterDirector.IsNight) return;
+            if (clue.byPickup || clue.LockedFor(player) || !clue.InChapter) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
             if (clue.Personal)
@@ -398,6 +412,20 @@ namespace RobotPretend
             if (clue.upgrade != ClueUpgrade.None) m_Upgrades.Value |= (ushort)clue.upgrade;
             if (clue.unlocks != Ability.None && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerUnlock(clue.unlocks);
             if ((clue.upgrade & ClueUpgrade.SuperJumpQuiet) != 0 && ChapterDirector.Instance != null) ChapterDirector.Instance.ServerHear(ChapterDirector.QuietLand);
+        }
+
+        /// <summary>서버: 물건을 처음 주웠다. 그 물건의 단서를 찾은 것으로 표시한다.</summary>
+        public void ServerFind(string id)
+        {
+            if (!IsServer) return;
+            var all = ClueTrigger.All;
+            for (int i = 0; i < all.Count && i < Max; i++)
+            {
+                if (all[i] == null || all[i].id != id) continue;
+                if (i < 64) m_Found.Value |= 1UL << i;
+                else m_Found2.Value |= 1UL << (i - 64);
+                return;
+            }
         }
 
         const float HearRange = 4f;

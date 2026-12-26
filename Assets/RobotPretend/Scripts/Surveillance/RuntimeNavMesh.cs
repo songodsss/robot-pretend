@@ -63,6 +63,9 @@ namespace RobotPretend
                     || c.GetComponentInParent<Part>() != null
                     || c.GetComponentInParent<GuardRobot>() != null
                     || c.GetComponentInParent<NightDoor>() != null // 밤에 열리는 문: 길은 이어 둔다
+                    || c.GetComponentInParent<StairLock>() != null // 열리는 벽과 문: 닫혀 있는 동안은 StairLock이 길을 막는다
+                    || c.GetComponentInParent<SealedUntil>() != null // 덮개: 밑의 구멍은 처음부터 길이 아니다
+                    || KeyDoor.LeavesPath(c) // 열쇠로 여는 문: 길은 이어 두고, 닫혀 있는 동안은 문이 막는다
                     || c.GetComponentInParent<NpcWorker>() != null;
             });
             return sources;
@@ -103,6 +106,9 @@ namespace RobotPretend
                     || c.GetComponentInParent<Part>() != null
                     || c.GetComponentInParent<GuardRobot>() != null
                     || c.GetComponentInParent<NightDoor>() != null
+                    || c.GetComponentInParent<StairLock>() != null // 열리는 벽과 문: 닫혀 있는 동안은 StairLock이 길을 막는다
+                    || c.GetComponentInParent<SealedUntil>() != null // 덮개: 밑의 구멍은 처음부터 길이 아니다
+                    || KeyDoor.LeavesPath(c)
                     || c.GetComponentInParent<NpcWorker>() != null;
             });
 

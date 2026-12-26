@@ -1025,7 +1025,7 @@ namespace RobotPretend.EditorTools
             // 챕터 1의 점호 줄, 스캔 빔, 부품, 경비 로봇은 이어진 공장 안에 있다 (BuildWorldCh1)
         }
 
-        enum PartShape { Gear, Coil, Battery, Board, Antenna, Chip }
+        enum PartShape { Gear, Coil, Battery, Board, Antenna, Chip, Handle, Key, Card }
 
         static Part MakePart(string name, string display, bool heavy, Vector3 pos, PartShape shape, int chapter = 1)
         {
@@ -1086,6 +1086,32 @@ namespace RobotPretend.EditorTools
                     var led = Box("Led", Vector3.zero, new Vector3(0.04f, 0.02f, 0.04f), "CyanGlow", go.transform, false); led.transform.localPosition = new Vector3(0.09f, 0.04f, 0.05f);
                     break;
                 }
+                // 찾아서 쓰는 물건 (MakeItem)
+                case PartShape.Handle:
+                {
+                    size = new Vector3(0.34f, 0.2f, 0.48f);
+                    ItemBox("Shaft", new Vector3(-0.1f, -0.06f, 0f), new Vector3(0.05f, 0.05f, 0.42f), "SafetyYellow");
+                    ItemBox("Arm", new Vector3(0f, -0.06f, 0.2f), new Vector3(0.24f, 0.05f, 0.05f), "SafetyYellow");
+                    ItemBox("Grip", new Vector3(0.1f, 0.01f, 0.2f), new Vector3(0.05f, 0.18f, 0.05f), "BlackRubber");
+                    break;
+                }
+                case PartShape.Key:
+                {
+                    size = new Vector3(0.36f, 0.08f, 0.26f);
+                    ItemBox("Bag", new Vector3(0f, -0.03f, 0f), new Vector3(0.36f, 0.02f, 0.26f), "OffWhite");
+                    ItemBox("Stem", new Vector3(0.03f, 0f, 0f), new Vector3(0.2f, 0.025f, 0.03f), "SafetyYellow");
+                    ItemBox("Head", new Vector3(-0.1f, 0f, 0f), new Vector3(0.08f, 0.025f, 0.1f), "SafetyYellow");
+                    ItemBox("Tooth", new Vector3(0.11f, 0f, 0.03f), new Vector3(0.03f, 0.025f, 0.05f), "SafetyYellow");
+                    break;
+                }
+                case PartShape.Card:
+                {
+                    size = new Vector3(0.32f, 0.06f, 0.22f);
+                    ItemBox("Plate", new Vector3(0f, -0.02f, 0f), new Vector3(0.32f, 0.02f, 0.22f), "OffWhite");
+                    ItemBox("Band", new Vector3(0f, -0.005f, 0.05f), new Vector3(0.32f, 0.015f, 0.05f), "RedGlow");
+                    ItemBox("Chip", new Vector3(-0.09f, -0.005f, -0.04f), new Vector3(0.06f, 0.015f, 0.05f), "Mustard");
+                    break;
+                }
                 default:
                 {
                     size = new Vector3(1.4f, 0.7f, 0.7f);
@@ -1099,6 +1125,12 @@ namespace RobotPretend.EditorTools
                     h2.transform.localPosition = new Vector3(0.76f, 0.1f, 0);
                     break;
                 }
+            }
+
+            void ItemBox(string n, Vector3 local, Vector3 s, string mat)
+            {
+                var b = Box(n, Vector3.zero, s, mat, go.transform, false);
+                b.transform.localPosition = local;
             }
 
             // 들고 갈 때 보이는 운반 상자 (평소엔 꺼 둠). 부품이 상자 안에 들어간 것처럼 보여서
@@ -1118,6 +1150,7 @@ namespace RobotPretend.EditorTools
             col.size = size;
             go.transform.position = pos + Vector3.up * (size.y * 0.5f);
 
+            if (shape == PartShape.Handle || shape == PartShape.Key || shape == PartShape.Card) return part; // 숨은 물건은 빛나지 않는다
             var glow = PointLight("PartGlow", go.transform.position + Vector3.up * 0.6f, new Color(0.3f, 0.95f, 1f), 3.5f, 1.6f, go.transform);
             glow.transform.localPosition = new Vector3(0, 0.6f, 0);
             return part;

@@ -991,6 +991,7 @@ namespace RobotPretend
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return; // 호스트만
             ServerResetChapterState();
+            Part.ServerResetItems();
             if (CoopBots.Instance != null) CoopBots.Instance.ServerClear();
             ResetPlayersAndGuards(toLobby: true);
             m_State.Value = (byte)State.Lobby;
@@ -1003,6 +1004,7 @@ namespace RobotPretend
         void ServerBeginNewGame()
         {
             SaveGame.BeginNew();
+            Part.ServerResetItems();
             ServerForgetBodies();
             foreach (var p in RobotPlayer.All) if (p != null) p.ServerSetBody(0);
             if (ClueDirector.Instance != null) { ClueDirector.Instance.ServerReset(); ClueDirector.Instance.ServerSetNames(""); }
@@ -1147,7 +1149,7 @@ namespace RobotPretend
 
         void ServerResetChapterState()
         {
-            foreach (var part in Part.All) part.ServerResetToStart();
+            foreach (var part in Part.All) if (!part.IsItem) part.ServerResetToStart(); // 찾은 물건은 든 사람이 계속 갖고 있다
             m_CheckpointAt.Value = -1;
             m_TeamAbilities.Value = 0;
             if (ClueDirector.Instance != null) ClueDirector.Instance.ServerResetChapter(Chapter);
@@ -1279,6 +1281,7 @@ namespace RobotPretend
                         if (c5 != null && c5.RescuePending)
                             s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
                                         : "\n<color=#ff8a6b>동료가 세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
+                        if (world5) s += "\n생산동 계단이 지하 2층까지 열려 있어요";
                         if (!m_VoiceLogHeard.Value) s += world5 ? "\n관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)" : "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
                         else s += "\nG: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)";
                         s += world5 ? "\n관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요" : "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";

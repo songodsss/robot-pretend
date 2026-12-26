@@ -111,7 +111,8 @@ namespace RobotPretend
             for (int i = 0; i < all.Count && i < ClueDirector.Max; i++)
             {
                 var c = all[i];
-                if (c.chapter > current) continue; // 아직 안 간 챕터의 단서는 숨긴다
+                int page = Mathf.Max(1, c.anyChapter ? c.fromChapter : c.chapter);
+                if (page > current || c.IsUse) continue; // 아직 안 간 챕터의 단서와 물건을 쓰는 자리(문)는 숨긴다
                 string reward = null;
                 if (c.unlocks != Ability.None) reward = "능력: " + AbilityNames.Korean(c.unlocks);
                 else if ((c.upgrade & ClueUpgrade.BatteryPlus20) != 0) reward = "업그레이드: 배터리 용량 +20%";
@@ -123,7 +124,7 @@ namespace RobotPretend
                     found = clues != null && clues.IsFound(i), main = c.main,
                     isLog = c.sound == ClueTrigger.Sound.Recorder || !string.IsNullOrEmpty(c.speaker),
                     reward = reward,
-                    voiceId = c.id, chapter = Mathf.Max(1, c.chapter), night = c.nightOnly,
+                    voiceId = c.id, chapter = page, night = c.nightOnly,
                 });
             }
 

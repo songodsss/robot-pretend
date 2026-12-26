@@ -1881,3 +1881,46 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 (한서진이 그 휴대폰을 건네받는다. 한참 망설이다가 문자를 하나 보낸다.)	(Morgan Hale takes the phone, hesitates for a long time, and sends one text.)
 한서진의 문자 · 지우야, 숨바꼭질은 네가 이겼어. 많이 늦었지. 나 이제 퇴근해.	Text from Morgan Hale · Riley, you won at hide-and-seek. I know I'm really late. I'm clocking out now.
 (문자 옆에 '읽음'이 뜬다.)	('Read' appears next to the text.)
+점검구 손잡이	Hatch Handle
+도장 부스 · 서쪽 공구함 위	Paint Booth · on the west tool chest
+챙기기	Take
+찾은 물건: 점검구 손잡이	Item found: Hatch Handle
+(도료가 말라붙은 크랭크 손잡이. 꼬리표에 '유리 다리 바닥 점검구'라고 적혀 있다.)	(A crank handle caked in dry paint. The tag says 'Glass Bridge floor hatch'.)
+(점검구는 다리 아래, 마당 컨테이너 쪽에 있다. 사다리를 가져오라고 적혀 있다. 높이 뛸 수 있으면 필요 없다.)	(The hatch is under the bridge, above the yard containers. It says to bring a ladder. No need for one if you can jump high enough.)
+다리 점검구	Bridge Hatch
+마당 · 유리 다리 아래	Yard · under the Glass Bridge
+손잡이 필요	Needs handle
+아래에서 열기	Opens from below
+열기	Open
+지름길 열림: 마당 ↔ 유리 다리	Shortcut open: Yard ↔ Glass Bridge
+(손잡이를 끼우고 돌리자 머리 위 뚜껑이 젖혀진다. 여기서 뛰어오르면 바로 다리 위다.)	(You fit the handle and turn it. The lid overhead swings open. Jump up from here and you're on the bridge.)
+마당 문 열쇠	Yard Door Key
+기록 보관소 · 2층 회랑 압수품 상자	Archive · confiscated items box on the 2F gallery
+찾은 물건: 마당 문 열쇠	Item found: Yard Door Key
+(봉투에 든 열쇠 하나. 꼬리표: "U-15에게서 압수. 장소: 보급실.")	(A single key in an envelope. The tag: "Confiscated from U-15. Location: Supply Room.")
+(이름표는 '마당 문'. 마당 동쪽 벽에 잠긴 문이 있었다.)	(It's labeled 'Yard door'. There was a locked door in the yard's east wall.)
+마당 문	Yard Door
+마당 · 동쪽 벽	Yard · east wall
+열쇠 필요	Needs key
+지름길 열림: 마당 ↔ 물류동 1층 복도	Shortcut open: Yard ↔ Logistics Wing 1F Hallway
+(딸깍. 그날 밤 열려던 문이다.)	(Click. This is the door someone meant to open that night.)
+(물류동 1층 복도로 바로 이어진다. 이제 창고를 지나지 않아도 된다.)	(It leads straight to the Logistics Wing 1F hallway. No more going through the Warehouse.)
+잠겨 있어요	Locked
+잠겨 있어요 ·	Locked ·
+마당 문 통로	Yard Door Passage
+폐기 승인 카드	Disposal Card
+냉각수 처리장 · 북쪽 위 발판	Coolant Plant · upper north walkway
+찾은 물건: 폐기 승인 카드	Item found: Disposal Card
+(붉은 줄이 그어진 카드. '불량품 투입구 · 비상 시 전용'이라고 적혀 있다.)	(A card with a red stripe. It reads 'Reject Chute · emergency use only'.)
+(투입구는 같은 층 불량품 처리장에 있다. 사람 키의 두 배라 그냥은 못 올라간다.)	(The chute is in Reject Disposal on this floor. It's twice as tall as a person, so there's no climbing it the normal way.)
+불량품 투입구 · 비상 시 전용	Reject Chute · emergency use only
+불량품 투입구	Reject Chute
+불량품 처리장 · 투입구 위	Reject Disposal · on top of the chute
+승인 카드 필요	Needs card
+위에서 열기	Opens from above
+숨은 길 열림: 지하 1층 → 지하 2층	Hidden way open: B1 → B2
+(카드를 긁자 발밑이 꺼진다. 불량품이 떨어지던 길이다.)	(You swipe the card and the floor drops away. This is where the rejects used to fall.)
+로봇 출고 전용	Robot dispatch only
+U-01 전용	U-01 only
+출입 금지	No entry
+생산동 계단이 지하 2층까지 열려 있어요	The Production Wing stairs are open down to B2
