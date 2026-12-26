@@ -536,6 +536,7 @@ namespace RobotPretend.EditorTools
                 Vector3 sz = b.size;
                 float thin = Mathf.Min(sz.x, sz.z), lng = Mathf.Max(sz.x, sz.z);
 
+                if (nm == "NightCut") continue; // 낮에 숨는 문: 겉면은 안 뚫린 벽(NightWhole)에 붙이고 HiddenDoor가 오린다
                 if (PropSwap(r, b, outRoot)) { props++; continue; }
                 if (nm.EndsWith("_Panel") && mat == "LampPanel")
                 {

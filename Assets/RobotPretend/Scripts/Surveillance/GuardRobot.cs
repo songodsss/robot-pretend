@@ -323,7 +323,8 @@ namespace RobotPretend
             HideLocker.EnsureInit();
             var near = new List<HideLocker>();
             foreach (var l in HideLocker.All)
-                if (l != null && Mathf.Abs(l.transform.position.y - transform.position.y) < 4f && Vector3.Distance(l.transform.position, transform.position) < 35f) near.Add(l);
+                if (l != null && Mathf.Abs(l.transform.position.y - transform.position.y) < 4f && Vector3.Distance(l.transform.position, transform.position) < 35f
+                    && !NightDoor.Sealed(l.transform.position, transform.position)) near.Add(l);
             if (near.Count == 0) return;
             ServerOpenLocker(near[Random.Range(0, near.Count)], false);
         }

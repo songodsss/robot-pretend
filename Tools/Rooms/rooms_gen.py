@@ -1983,8 +1983,10 @@ hideout_tunnel_lift()
 # 큰 방의 벽을 뚫고 바깥 빈자리에 작은 방을 붙인다. 문(NightDoor)은 챕터 씬을 만들 때 놓는다.
 NIGHT_DOOR = (1.8, 2.4)   # 문 구멍 폭, 높이
 
-def cut_wall(r, side, c, ow, oh):
-    """방 r의 side 벽(과 같은 자리의 투명 벽, 바닥 띠)을 가운데 c, 폭 ow, 높이 oh 만큼 뚫는다."""
+def cut_wall(r, side, c, ow, oh, hidden=False):
+    """방 r의 side 벽(과 같은 자리의 투명 벽, 바닥 띠)을 가운데 c, 폭 ow, 높이 oh 만큼 뚫는다.
+    hidden = 낮에는 벽으로 보이는 문: 뚫은 벽(NightCut) 말고 안 뚫린 벽 모양(NightWhole, 보이기만)도 남긴다.
+    유니티 쪽 HiddenDoor가 그 겉면을 문 모양대로 오려 문짝에 붙인다. 바닥 띠도 거기서 오린다."""
     w, d, h = r["size"]
     ax = 0 if side in "NS" else 2                     # 벽을 따라가는 축
     face = {"N": d, "S": 0, "E": w, "W": 0}[side]     # 벽 안쪽 면
@@ -1995,7 +1997,11 @@ def cut_wall(r, side, c, ow, oh):
         lo, hi = (it["p"][ax] - it["s"][ax] / 2, it["p"][ax] + it["s"][ax] / 2) if on else (0, 0)
         y0, y1 = (it["p"][1] - it["s"][1] / 2, it["p"][1] + it["s"][1] / 2) if on else (0, 0)
         if not on or hi <= a or lo >= b or y0 >= oh: out.append(it); continue
+        if hidden and n == "Stripe": out.append(it); continue
         if n == "Pilaster": continue
+        if hidden and n.startswith("Wall_"):
+            out.append(dict(json.loads(json.dumps(it)), name="NightWhole", nocol=True))
+            it = dict(it, name="NightCut")
         cut += n.startswith(("Wall_", "HallWall"))
         for (u0, u1, v0, v1) in ((lo, a, y0, y1), (b, hi, y0, y1), (max(lo, a), min(hi, b), oh, y1)):
             if u1 - u0 < 0.05 or v1 - v0 < 0.05: continue
@@ -2009,7 +2015,8 @@ def cut_wall(r, side, c, ow, oh):
 def annex(rid, side, c, w, d, h, wall, floor, lamp, things, door=NIGHT_DOOR):
     """rid 방의 N, S 또는 E 벽 바깥에 w x d x h 방을 붙인다. things(at) 는 (문 기준 옆, 깊이) 좌표로 물건을 놓는다."""
     r = _room(rid); W, D, _ = r["size"]; T = 0.3
-    cut_wall(r, side, c, *door)
+    hidden = door is NIGHT_DOOR   # 낮에는 문이 있는 줄 모르게: 문틀도 표지판도 없다
+    cut_wall(r, side, c, *door, hidden=hidden)
     def at(u, y, v):          # u = 문 가운데에서 옆으로, v = 큰 방 벽 바깥 면에서 안쪽으로
         if side == "S": return (c + u, y, -T - v)
         return (c + u, y, D + T + v) if side == "N" else (W + T + v, y, c + u)
@@ -2020,8 +2027,8 @@ def annex(rid, side, c, w, d, h, wall, floor, lamp, things, door=NIGHT_DOOR):
           b(-w / 2 - T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"), b(w / 2 + T / 2, h / 2, d / 2, T, h, d, wall, name="NightWall"),
           b(0, h / 2, d + T / 2, w + 2 * T, h, T, wall, name="NightWall")]
     # 문틀
-    for sg in (-1, 1): it.append(b(sg * (door[0] / 2 + 0.07), door[1] / 2, -T - 0.03, 0.14, door[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
-    it.append(b(0, door[1] + 0.07, -T - 0.03, door[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
+    for sg in () if hidden else (-1, 1): it.append(b(sg * (door[0] / 2 + 0.07), door[1] / 2, -T - 0.03, 0.14, door[1], 0.08, "DarkSteel", col=False, name="NightFrame"))
+    if not hidden: it.append(b(0, door[1] + 0.07, -T - 0.03, door[0] + 0.28, 0.14, 0.08, "DarkSteel", col=False, name="NightFrame"))
     it.append(light(at(0, h - 0.4, d * 0.55), lamp, 6, 1.3))
     it.append(b(0, h - 0.04, d * 0.55, 0.9, 0.06, 0.2, "LightPanel", col=False, name="LampStrip"))
     r["items"] += it + things(b, at)
@@ -2039,7 +2046,7 @@ def night_rooms():
     # 챕터 2: 보관실 옆 폐기 물품 칸. 끌려온 사람들의 물건. 관리가 안 되는 비밀 통로라 어질러져 있다
     def belongings(b, at):
         inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
-        return [sign("폐기 물품", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("storage", "locker", at(1.5, 0, 3.05), 180), model("night_belongings", at, "N"),
+        return [hide_at("storage", "locker", at(1.5, 0, 3.05), 180), model("night_belongings", at, "N"),
                 b(-1.48, 1.15, 1.72, 0.55, 2.3, 2.7, "DarkSteel", name="NightShelf"),
                 inv(1.42, 0.28, 0.9, 0.62, 0.56, 1.3), inv(1.52, 1.0, 1.0, 0.46, 2.0, 1.0), inv(0.62, 0.15, 1.72, 0.5, 0.3, 0.4),
                 light(at(-1.15, 1.5, 1.93), (1, .7, .4), 1.6, 0.8)]   # 도시락통 위 작은 등
@@ -2048,7 +2055,7 @@ def night_rooms():
     # 챕터 4: 창고 옆 냉장 칸. 지하 2층으로 가는 영양액 통. 동쪽 벽이라 모델의 왼쪽 = +u
     def cold(b, at):
         inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
-        return [sign("냉장", at(0, 2.75, -0.36), 90, 0.05, (0.92, 0.93, 0.9)), hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270), model("night_cold", at, "E"),
+        return [hide_at("warehouse", "locker", at(1.55, 0, 3.25), 270), model("night_cold", at, "E"),
                 inv(-1.57, 0.73, 1.95, 0.5, 1.46, 3.2), inv(1.57, 0.73, 1.1, 0.5, 1.46, 1.64), inv(0.42, 0.8, 3.65, 0.96, 1.6, 0.3), inv(0.42, 0.33, 3.32, 0.46, 0.66, 0.46),
                 inv(-0.62, 0.36, 3.48, 1.04, 0.72, 0.46), inv(-0.55, 0.45, 2.2, 0.6, 0.9, 0.6), inv(-0.35, 2.06, 3.52, 2.1, 0.56, 0.46)]
     annex("warehouse", "E", 6.0, 4.2, 4.0, 2.8, "OffWhite", "ConcreteDark", (.6, .85, 1), cold)
@@ -2056,7 +2063,7 @@ def night_rooms():
     # 챕터 6: 로비 옆 면회실. 한 번도 안 쓰인 의자 두 개
     def visiting(b, at):
         inv = lambda u, y, v, su, sy, sv: b(u, y, v, su, sy, sv, "Invisible", name="NightBlock")
-        return [sign("면회실", at(0, 2.75, -0.36), 0, 0.05, (0.92, 0.93, 0.9)), hide_at("lobby", "closet", at(1.65, 0, 3.15), 180), model("night_visiting", at, "N"),
+        return [hide_at("lobby", "closet", at(1.65, 0, 3.15), 180), model("night_visiting", at, "N"),
                 inv(0, 0.39, 1.9, 0.8, 0.78, 1.1), inv(-0.85, 0.46, 1.9, 0.5, 0.92, 0.46), inv(0.85, 0.46, 1.9, 0.5, 0.92, 0.46), inv(-1.64, 0.45, 1.75, 0.55, 0.9, 1.3),
                 inv(-1.64, 0.4, 2.98, 0.4, 0.8, 0.4), inv(-1.7, 0.69, 0.6, 0.38, 1.38, 0.36), inv(1.74, 0.62, 0.62, 0.36, 1.24, 0.46)]
     annex("lobby", "N", 8.0, 4.4, 3.6, 2.8, "OffWhite", "Concrete", WARM, visiting)

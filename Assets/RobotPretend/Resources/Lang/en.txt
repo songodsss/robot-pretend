@@ -1824,9 +1824,6 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 한서진 · ...병원까지 뛰면, 얼마나 걸려?	Morgan Hale · ...If I run, how long to the hospital?
 ...병원까지 뛰면, 얼마나 걸려?	...If I run, how long to the hospital?
 # 밤에만 열리는 방, 점검표로 구하기, 과부하
-폐기 물품	Discarded Items
-냉장	Cold Store
-면회실	Visiting Room
 정비실 · 정비대 옆	Maintenance Room · beside the workbench
 {0}, 불량 의심. 정비 로봇의 재점검을 기다립니다.	{0}, suspected defect. Awaiting re-inspection by the maintenance robot.
 {0}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.	{0}, re-inspection passed. Checked by: U-01. Return to work.

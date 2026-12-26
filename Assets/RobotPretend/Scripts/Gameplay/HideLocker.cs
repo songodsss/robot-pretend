@@ -69,7 +69,7 @@ namespace RobotPretend
             {
                 if (l == null) continue;
                 float d = (l.FrontPosition - pos).sqrMagnitude;
-                if (d < bd && l.Occupant == null && RobotPlayer.LooksAt(l.transform.position)) { bd = d; best = l; }
+                if (d < bd && l.Occupant == null && !NightDoor.Sealed(l.transform.position, pos) && RobotPlayer.LooksAt(l.transform.position)) { bd = d; best = l; }
             }
             return best;
         }
