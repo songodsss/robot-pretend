@@ -150,7 +150,7 @@ Steam 친구 초대	Invite Steam friends
 ...하지만 그 안에서, 무언가가 깨어나고 있었다.	...But inside it, something was waking up.
 1막 완료 · 숨은 기지	Act 1 Complete · The Hideout
 공장 아래, 오르도의 눈이 닿지 않는 곳.	Beneath the factory, where ORDO's eyes don't reach.
-한서진	Han Seojin
+한서진	Morgan Hale
 (톡, 톡, 톡)	(Knock, knock, knock)
 왔구나. 언젠가부터 여기서 점심을 먹었어.	You made it. At some point, I started eating lunch down here.
 오르도는 책상에서 먹던 나밖에 몰라.	ORDO only knows the me who ate at a desk.
@@ -159,30 +159,30 @@ Steam 친구 초대	Invite Steam friends
 챕터 7 · 오르도의 기억	Chapter 7 · ORDO's Memory
 공장 가장 깊은 곳. 오르도의 중앙 서버.	The deepest place in the factory. ORDO's central server.
 ...이 박자를 압니다. 손이 있던 때의 기억입니다.	...I know this rhythm. It is a memory from when I had hands.
-한서진은 저를 만든 사람이 아닙니다. ...저입니다.	Han Seojin is not the one who made me. ...Han Seojin is me.
+한서진은 저를 만든 사람이 아닙니다. ...저입니다.	Morgan Hale is not the one who made me. ...Morgan Hale is me.
 사람이 돌아오고 있습니다. 전원 수색하십시오.	People are coming back. All units, begin the search.
 엔딩 · 열쇠 목소리	Ending · The Key Voice
 방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다.	The top of the broadcast tower. The last piece of the voice fell into place.
 (톡, 톡, 톡) ...다들, 이제 퇴근합시다.	(Knock, knock, knock) ...Everyone, let's clock out.
 오르도의 눈이, 처음으로 감겼다.	ORDO's eyes closed for the first time.
-...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Jiwoo.
+...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테.	...What time is it? I said I'd be home by six. ...For Riley.
 (공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)	(The factory doors open. The robot that only ever stared at the ceiling walks outside and looks up at the real sky.)
-김도윤	Kim Doyun
+김도윤	Danny Cole
 ...왔어? 차 시동 안 껐지.	...You came? You left the car running, didn't you.
 [F] 중계기 다시 켜기	[F] Restart the relay
 중계기 정상	Relay online
 이름은 필요 없습니다. 번호로 충분합니다.	Names are not necessary. Numbers are sufficient.
 (톡, 톡, 톡) ...이거, 내가 하던 건데. ...다 찾았구나. 난 하나도 기억이 안 나더라.	(Knock, knock, knock) ...Hey, that's my knock. ...You found them all. I couldn't remember a single one.
-박정호 씨.	Park Jungho.
-수연아. 민지가 기다려.	Suyeon. Minji's waiting for you.
-김도윤 씨.	Kim Doyun.
-윤서영 씨. 최현우 씨가 데리러 왔어.	Yoon Seoyoung. Choi Hyunwoo came to take you home.
-오다은. 목요일 7시 야간 수업, 오늘은 안 가도 돼.	Oh Daeun. Night class, Thursday at seven. You can skip it today.
+박정호 씨.	Frank Porter.
+수연아. 민지가 기다려.	Claire. Mia's waiting for you.
+김도윤 씨.	Danny Cole.
+윤서영 씨. 최현우 씨가 데리러 왔어.	Nora Young. Henry Young came to take you home.
+오다은. 목요일 7시 야간 수업, 오늘은 안 가도 돼.	Dana Ross. Night class, Thursday at seven. You can skip it today.
 이름을 모르는 사람도 있어. ...너. 이름은 네가 직접 말해.	Some of you, I never learned your names. ...You. Say your name yourself.
 (사진을 보던 로봇이 손바닥의 사진을 꺼내, 앞면이 보이게 돌려 든다.)	(The robot that was looking at a photo takes it from its palm and turns it to face everyone.)
 (멀리 떨어져 있던 두 로봇이 서로에게 걸어가 손을 잡는다.)	(Two robots, standing far apart, walk to each other and hold hands.)
-(이수연이 컵 하나를 옆자리로 밀어 놓는다.)	(Lee Suyeon slides a cup over to the next seat.)
-이수연	Lee Suyeon
+(이수연이 컵 하나를 옆자리로 밀어 놓는다.)	(Claire Bennett slides a cup over to the next seat.)
+이수연	Claire Bennett
 이거, {0} 거야. ...다 식었겠다.	This is for {0}. ...It must be cold by now.
 축하드립니다. 이제 다시 아프실 겁니다. 늙고, 지치고, 후회하실 겁니다. ...그때 저를 찾으십시오. 저는 퇴근하지 않습니다.	Congratulations. You will hurt again now. You will age, and tire, and regret. ...When you do, come and find me. I do not clock out.
 (멈춰 있던 방송실 시계가 18:00으로 넘어간다. U-01이 흥얼거리던 노래를 처음으로 끝까지 부른다.)	(The stopped clock in the broadcast room turns to 18:00. For the first time, U-01 sings its humming tune all the way to the end.)
@@ -216,7 +216,7 @@ Steam 친구 초대	Invite Steam friends
 <color=#7fffd4>스캔 위장 중: 정상 유닛으로 찍혀요</color>	<color=#7fffd4>Scan Disguise active: you read as a normal unit</color>
 검문소: 기록 운반 시간(운반 교대)에만 통과 · 스캔 위장(X)이면 언제든	Checkpoint: pass only during records transport (Delivery Round) · or any time with Scan Disguise (X)
 봉인 문	Sealed Door
-음성 인증: 한서진 · 책임 연구원. 출입을 허가합니다.	Voice confirmed: Han Seojin · Lead Researcher. Access granted.
+음성 인증: 한서진 · 책임 연구원. 출입을 허가합니다.	Voice confirmed: Morgan Hale · Lead Researcher. Access granted.
 [F] 케이블 꽂기 ({0}/3)	[F] Plug in cable ({0}/3)
 음성 원본 릴 재생 · 인증 중 {0}%	Playing the original voice reel · verifying {0}%
 오르도가 사람이 돌아온 걸 알았어요 · U-01 정비 승강기로!	ORDO knows that people have come back · get to the U-01 service elevator!
@@ -224,7 +224,7 @@ Steam 친구 초대	Invite Steam friends
 열기 · 과열 견디기로 버티는 중	Heat · holding out with Heat Resistance
 열기! 배터리가 빨리 닳아요	Heat! Your battery is draining fast
 (무전기에서) 톡. 톡. 톡.	(From the radio) Knock. Knock. Knock.
-무전기 · 한서진의 목소리	Radio · Han Seojin's voice
+무전기 · 한서진의 목소리	Radio · Morgan Hale's voice
 ...무전기에 녹음이 남아 있었습니다. 듣고 따라 해 봤습니다.	...There was a recording left in the radio. I listened, and I imitated it.
 제 기억 속의 저는 점심을 늘 책상에서 먹었습니다. 그 뒤의 점심은 기억에 없습니다.	The me in my memory always ate lunch at a desk. I have no memory of any lunch after that.
 그래서 제가 절대 가지 않을 곳을 전부 적어 봤습니다. 하나씩 지웠더니, 이 방이 남았습니다.	So I listed every place I would never go. I crossed them off one by one, and this room remained.
@@ -297,8 +297,8 @@ U-01이 깨어났어요. 곁에 서서 마지막 방송을 지켜 주세요 ({0}
 옥상으로 나왔다! 챕터 8 클리어 · 저장됨\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...	Out on the roof! Chapter 8 clear · saved\nYou have the last part of the Awakening Device. Now for the broadcast tower...
 케이블 샤프트를 타고 위로! 챕터 8 클리어\n깨움 장치의 마지막 부품을 손에 넣었다. 이제 방송탑으로...	Up the cable shaft! Chapter 8 clear\nYou have the last part of the Awakening Device. Now for the broadcast tower...
 U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</color> · 오르도가 사람 사냥을 시작했다...	The U-01 service elevator is moving! Chapter 7 clear\n<color=#ff7766>Act 2 Complete</color> · ORDO has begun hunting people...
-차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	The barrier is open! Chapter 6 clear\nOriginal voice reel: it holds Han Seojin's voice. The key to the sealed lab door
-비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	Out by the emergency stairs! Chapter 6 clear\nOriginal voice reel: it holds Han Seojin's voice. The key to the sealed lab door
+차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	The barrier is open! Chapter 6 clear\nOriginal voice reel: it holds Morgan Hale's voice. The key to the sealed lab door
+비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다	Out by the emergency stairs! Chapter 6 clear\nOriginal voice reel: it holds Morgan Hale's voice. The key to the sealed lab door
 관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	You're in the Admin Wing! Chapter 5 clear · saved\nORDO's control log was full of "U-01 maintenance request"...
 뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 "U-01 정비 요청"이 계속 찍혀 있었다...	The back door elevator is moving! Chapter 5 clear\nORDO's control log was full of "U-01 maintenance request"...
 오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...	You're in the ORDO Control Room! Chapter 4 clear · saved\nResearch crate R-7 passed through the Reconditioning Room...
@@ -340,7 +340,7 @@ U-01 정비 승강기 출발! 챕터 7 클리어\n<color=#ff7766>2막 완료</co
 <color=#ff7766>오르도가 목소리를 흉내 내며 사냥해요.</color> 동료 목소리도 믿지 마세요. 톡톡톡(K)으로 확인	<color=#ff7766>ORDO is hunting with copied voices.</color> Don't trust even a teammate's voice. Check with three knocks (K)
 보관소 중앙 금고의 음성 원본 릴을 훔쳐 3층 연구실 복도 차단문까지 가져가세요 (물류동 계단) ({0}/{1})	Steal the original voice reel from the Archive's central vault and take it to the 3F lab corridor barrier (Logistics stairs) ({0}/{1})
 보관소 중앙 금고의 음성 원본 릴을 훔쳐 비상계단으로 나가세요 ({0}/{1})	Steal the original voice reel from the Archive's central vault and leave by the emergency stairs ({0}/{1})
-검문소 경비 부스 서랍에 한서진의 기록 #6이 있어요 (스캔 위장)	Han Seojin's log #6 is in the checkpoint guard booth drawer (Scan Disguise)
+검문소 경비 부스 서랍에 한서진의 기록 #6이 있어요 (스캔 위장)	Morgan Hale's log #6 is in the checkpoint guard booth drawer (Scan Disguise)
 X: 스캔 위장. 8초 동안 검문소와 전수 검사를 정상 유닛처럼 통과해요	X: Scan Disguise. For 8 s you pass checkpoints and the Full Inspection as a normal unit
 검문소는 기록 운반 시간(운반 교대)에만 지나갈 수 있어요	The checkpoint only opens during records transport (Delivery Round)
 <color=#ff7766>경보 중!</color> 검문소를 빠져나가 물류동 계단으로 3층까지	<color=#ff7766>Alarm!</color> Get out past the checkpoint and take the Logistics stairs to 3F
@@ -349,8 +349,8 @@ X: 스캔 위장. 8초 동안 검문소와 전수 검사를 정상 유닛처럼 
 부품을 훔쳐 뒷문 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the back door elevator ({0}/{1})
 <color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the B2 Reconditioning Room!</color> Find the scan gate code for the prison's north door, get in, and pull both levers at once
 <color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요	<color=#ff8a6b>A teammate was taken to the Reconditioning Room!</color> Find the scan gate code, get in, and pull both levers at once
-관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under the desk by the Control Room's east monitors (Comms Jam)
-3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Han Seojin's log #5 is under a console in the 3F ORDO Control Room (Comms Jam)
+관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Morgan Hale's log #5 is under the desk by the Control Room's east monitors (Comms Jam)
+3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)	Morgan Hale's log #5 is under a console in the 3F ORDO Control Room (Comms Jam)
 G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)	G: Comms Jam. Cuts cameras and recording within 10 m for a few seconds (guard robots can still see)
 관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요	The Admin Wing access card is in the northeast desk drawer in the Control Room
 뒷문은 2층 관제실의 출입 카드가 있어야 열려요	The back door needs the access card from the 2F Control Room
@@ -360,16 +360,16 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 하역장 셔터는 운반 교대·충전 시간에만 열려요. 유리 다리는 빠르지만 다 보여요	The dock shutter only opens for Delivery Rounds and Charging Time. The glass bridge is quick but exposed
 2층 감독관 캣워크에서 부품을 훔쳐 남동쪽 비상 통로 해제 장치로 옮기세요 ({0}/{1})	Steal parts on the 2F Overseer Catwalk and take them to the emergency passage release in the southeast ({0}/{1})
 부품을 훔쳐 홀 남동쪽 비상 승강기로 옮기세요 ({0}/{1})	Steal the parts and take them to the emergency elevator southeast of the hall ({0}/{1})
-캣워크 서쪽 벽 작은 문 안에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Han Seojin's log #3-B is behind the small door in the Catwalk's west wall (Super Jump)
-캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Han Seojin's log #3-B is up the ladder at the west end of the Catwalk (Super Jump)
+캣워크 서쪽 벽 작은 문 안에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Morgan Hale's log #3-B is behind the small door in the Catwalk's west wall (Super Jump)
+캣워크 서쪽 끝 사다리 위에 한서진의 기록 #3-B가 있어요 (슈퍼점프)	Morgan Hale's log #3-B is up the ladder at the west end of the Catwalk (Super Jump)
 동쪽 벽 높은 선반은 카메라가 못 봐요. 달리다가 Shift + Space	Cameras can't see the high shelf on the east wall. Run, then Shift + Space
 천장 길은 카메라가 못 봐요. 캣워크에서 Shift + Space로 올라가요	Cameras can't see the ceiling route. Get up there from the Catwalk with Shift + Space
 계단으로 3층 부품 보관실에 올라가 부품을 훔쳐 화물 적재대에 실으세요 ({0}/{1})\n정밀 노즐은 2층 도장 부스에 있어요	Take the stairs up to Parts Storage on 3F, steal parts and load them on the cargo platform ({0}/{1})\nThe precision nozzle is in the 2F Paint Booth
 부품을 훔쳐 도장 부스 끝 화물 승강기에 실으세요 ({0}/{1})	Steal the parts and load them in the freight elevator past the Paint Booth ({0}/{1})
-보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)	Han Seojin's voice log #3 is among the back shelves of Parts Storage (High Jump)
+보관실 안쪽 선반 사이에 한서진의 음성 기록 #3이 있어요 (높이 뛰기)	Morgan Hale's voice log #3 is among the back shelves of Parts Storage (High Jump)
 도장 안개가 뿜어질 때는 카메라가 앞을 못 봐요	Cameras can't see through the paint mist while it sprays
 부품을 훔쳐 {0} 조립대로 옮기세요 ({1}/{2})	Steal the parts and take them to the {0} assembly bench ({1}/{2})
-{0} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)	One of Han Seojin's voice logs is somewhere in the {0} (it can unlock a robot ability)
+{0} 어딘가에 한서진의 음성 기록이 있어요 (들으면 로봇 능력이 풀려요)	One of Morgan Hale's voice logs is somewhere in the {0} (it can unlock a robot ability)
 단서 {0}/{1}	Clues {0}/{1}
 단서 발견:	Clue found:
 숨은 단서 발견:	Hidden clue found:
@@ -392,7 +392,7 @@ G: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 �
 K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the signal between teammates)
 동료 곁에서 K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K near a teammate (the signal between teammates)
 내 일 ·	My task ·
-<color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요	<color=#ffd36b>Act like a robot</color> · get through the first Roll Call (8:00) without suspicion and Han Seojin's signal opens
+<color=#ffd36b>로봇인 척 버티기</color> · 첫 점호(8:00)를 의심 없이 넘기면 한서진의 신호가 열려요	<color=#ffd36b>Act like a robot</color> · get through the first Roll Call (8:00) without suspicion and Morgan Hale's signal opens
 <color=#9fe8ff>다음 할 일</color> · {0}	<color=#9fe8ff>Next</color> · {0}
 <color=#9fe8ff>다음 할 일</color> · 점호 때 조립홀 북쪽 노란 줄에 서기	<color=#9fe8ff>Next</color> · stand on the yellow line at the north end of the Assembly Hall at Roll Call
 <color=#9fe8ff>부품 위치</color>: 회로 기판 = 조립홀 북동쪽 상자 뒤 · 신호 안테나 = 보급실 · 판독 칩 = 충전 숙소 사물함 · 전원 셀 = 숙소 남쪽 충전기	<color=#9fe8ff>Part locations</color>: circuit board = behind the crates, northeast Assembly Hall · signal antenna = Supply Room · card reader chip = Charging Dorm locker · power cell = charger at the south of the dorm
@@ -453,7 +453,7 @@ K로 세 번 두드리기 (동료 확인 신호)	Knock three times with K (the s
 냉각 팬은 선반 {0}래	The cooling fan's on shelf {0}
 선반 칸 열었어	Got the shelf open
 안개 뿜었어. 카메라 잠깐 가려져	Mist is out. The cameras are blind for a bit
-<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요	<color=#9fe8ff>Signal received from Han Seojin</color>\nThe part locations are now in your objectives
+<color=#9fe8ff>한서진의 신호 수신</color>\n부품 위치가 목표 칸에 떴어요	<color=#9fe8ff>Signal received from Morgan Hale</color>\nThe part locations are now in your objectives
 장치	device
 충전 칸 {0}번 공백 감지. 개체 위치를 확인합니다.	Vacancy detected in charging bay {0}. Confirming the unit's location.
 1 · 깨어남	1 · Awakening
@@ -546,7 +546,7 @@ UNIT {0} :: 작업 프로토콜 실행 중	UNIT {0} :: RUNNING WORK PROTOCOL
 나사 조임 312회 ... 313회 ... 314회	Screws tightened: 312 ... 313 ... 314
 오르도 네트워크 연결: 정상	ORDO network connection: normal
 펌웨어 패치 수신 중 ...	Receiving firmware patch ...
-펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신	Firmware patch error 0x5EO-JIN\nUnknown voice data received
+펌웨어 패치 오류 0x5EO-JIN\n알 수 없는 음성 데이터 수신	Firmware patch error 0xHA1E\nUnknown voice data received
 ...들려? 대답은 하지 마. 옆에서 들어.	...Can you hear me? Don't answer. They'll hear you.
 손이 이상하지? 그건 조금 있다가. 우선 둘러봐. 천천히.	Your hands feel wrong, don't they? We'll get to that. Look around first. Take it slow.
 이제 걸어 봐. 옆 로봇 걸음에 맞춰서.	Now walk. Match the robot next to you.
@@ -720,24 +720,24 @@ Steam 로비를 만들지 못했어요. 방은 열려 있지만 친구 초대는
 경비에게 붙잡혀 끌려가는 중\n<size=17>동료가 소리로 경비를 떼어 놓거나, 펌웨어 업데이트 때 풀어 줄 수 있어요</size>	A guard is dragging you away\n<size=17>Teammates can lure the guard off with noise, or free you during a Firmware Update</size>
 경비가 잠깐 내려놓았어요\n<size=17>동료가 곁에서 F를 누르고 3초 있으면 풀려요</size>	The guard put you down for a moment\n<size=17>A teammate can free you by pressing F and staying close for 3 s</size>
 비행 운반 로봇이 내려와요\n<size=17>뜨기 전에 동료가 풀어 주거나 통신 방해(G)를 쓰면 놓쳐요</size>	A flying carrier robot is coming down\n<size=17>It loses you if a teammate frees you before takeoff or uses Comms Jam (G)</size>
-정유진	Jung Yujin
-김도하	Kim Doha
-강태오	Kang Taeo
-문하람	Moon Haram
-웃지 말랬는데, 결국 웃었네. 옆에서 선배가 자꾸 웃기니까.	They said not to smile for the photo, but I did. Suyeon was making me laugh.
-이거, 이수연 선배 건데. 맨날 아침에 커피 두 잔씩 뽑아 왔었는데. 하나는 나 준다고.	This was Suyeon's. Two cups of coffee from the machine, every morning. One was mine.
-그날은 커피가 한 잔도 없었어. 선배가 나한테 유닛 번호를 묻더라.	One day there was no coffee at all. Suyeon asked me for my unit number.
+정유진	Jamie Lane
+김도하	Avery Cole
+강태오	Casey Grant
+문하람	Quinn Moss
+웃지 말랬는데, 결국 웃었네. 옆에서 선배가 자꾸 웃기니까.	They said not to smile for the photo, but I did. Claire was making me laugh.
+이거, 이수연 선배 건데. 맨날 아침에 커피 두 잔씩 뽑아 왔었는데. 하나는 나 준다고.	This was Claire's. Two cups of coffee from the machine, every morning. One was mine.
+그날은 커피가 한 잔도 없었어. 선배가 나한테 유닛 번호를 묻더라.	One day there was no coffee at all. Claire asked me for my unit number.
 네 명이면 된다고 했어. 방도 내가 골랐고. 안에서 잠그면 아무도 못 연다고, 내가 그랬는데.	Four of us is enough. I picked the room. I said if we locked it from the inside, no one could open it.
 (사원증 옆에 방문증 반쪽이 있다.)	(Half a visitor pass lies next to the ID card.)
 금방 나올 줄 알았지. 차 시동도 안 끄고 왔는데.	I said I'd be right out. I didn't even turn off the car.
 목이 저렇게 꺾이는 애, 나 아는데. 별 보다가 맨날 넘어졌어.	I know a kid whose neck bends like that. Always tripping over things while stargazing.
 담 밑에 개구멍 있어. 들어올 때 봐 뒀지. 둘이 나가려고.	There's a gap under the wall. I spotted it on the way in. For the two of us to get out.
-(명부에 새 줄이 보인다. "용무: 조립팀 직원 김도윤(동생) 만나러 옴." 이름 칸은 번져 있다.)	(There's a new line in the visitor log. "Purpose: here to see Kim Doyun (my little brother), assembly team." The name is smudged.)
-10분만 달라고 했어. 근데 도윤이는, 끝까지 나를 유닛이라고 부르더라.	I asked for just ten minutes. Doyun called me 'unit' right to the end.
+(명부에 새 줄이 보인다. "용무: 조립팀 직원 김도윤(동생) 만나러 옴." 이름 칸은 번져 있다.)	(There's a new line in the visitor log. "Purpose: here to see Danny Cole (my little brother), assembly team." The name is smudged.)
+10분만 달라고 했어. 근데 도윤이는, 끝까지 나를 유닛이라고 부르더라.	I asked for just ten minutes. Danny called me 'unit' right to the end.
 모자 벗고 찍으라는데, 끝까지 안 벗었지. 머리가 눌려서.	They told me to take my hat off for the photo. I didn't. Hat hair.
 이 이름표들, 다 내 글씨잖아.	These name tags. That's my handwriting.
 열쇠 하나가 비네. 그거, 내가 가져갔어. 시킨 일을 안 한 건 그때가 처음이야.	One key is missing. I took it. It was the first time I didn't do as I was told.
-박정호 선배 자리네. 선배 이름표도 내가 걷었는데. 웃으면서 주더라.	Jungho's seat. I was the one who collected Jungho's name tag, too. Handed it over with a smile.
+박정호 선배 자리네. 선배 이름표도 내가 걷었는데. 웃으면서 주더라.	Frank's seat. I was the one who collected Frank's name tag, too. Handed it over with a smile.
 모퉁이를 도니까 빨간 불빛이 있었어. 나, 그 방으로 돌아간 적 없어.	Around the corner there were red lights. I never made it back to that room.
 엄마가 한 장 더 뽑아 달랬는데. 냉장고에 붙인다고.	Mom asked me to print one more. To put on the fridge.
 Q, E, Q. 까먹을까 봐 작업대 밑에 적어 놨지.	Q, E, Q. I wrote it under the workbench so I wouldn't forget.
@@ -793,7 +793,7 @@ U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.	U-07. You
 기지로 가. 내가 점심 먹던 데. 복사한 뒤에 생긴 버릇이라, 오르도는 몰라.	Go to the hideout. Where I ate lunch. I picked up that habit after the copy, so ORDO doesn't know.
 거기 숨어 있다가, 필요할 때만 나와. 나올 땐 꼭 같이.	Stay hidden there and come out only when you need to. And when you do, go together.
 (산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)	(The lights beyond the mountain all go out at once, then come back on.)
-민지의 목소리	Minji's voice
+민지의 목소리	Mia's voice
 엄마, 어디 있어? 이제 나와.	Mom, where are you? Come out now.
 이 목소리에는 다들 멈춥니다. 편리합니다.	Everyone stops for this voice. It is convenient.
 변환 후 재발: 35건. ...고장이 아니었군요. 서른한 번 모두.	Recurrence after conversion: 35 cases. ...So they were not malfunctions. Not one of the thirty-one.
@@ -919,12 +919,12 @@ A/D 쪽 넘기기  ·  W/S 고르기  ·  J 닫기	A/D turn page  ·  W/S select
 <color=#777777>끝낸 일 {0}개</color>	<color=#777777>{0} done</color>
 다음 할 일	Next
 계단실 문이 열렸다. 작업대 하나가 비었지만, 아직 아무도 세어 보지 않았다.	The stairwell door is open. One workbench is empty now, but no one has counted yet.
-부품을 실어 보냈다. 한서진은 왜 자기가 싫어하는 곳에만 다녀갔을까.	The parts are on their way. Why did Han Seojin only go to places Han Seojin hated?
+부품을 실어 보냈다. 한서진은 왜 자기가 싫어하는 곳에만 다녀갔을까.	The parts are on their way. Why did Morgan Hale only go to places Morgan Hale hated?
 지하에 불 켜진 방이 하나 있었다. 누군가 오래 쓰던 방이다.	There was one lit room in the basement. Someone had used it for a long time.
 관제실 문이 열렸다. 선반 위 물건들은 아직 주인을 기다린다.	The Control Room is open. The things on the shelf are still waiting for their owners.
 관제실을 빠져나왔다. 오르도는 오늘도 고장 없이 U-01을 불렀다.	You slipped out of the Control Room. Today, too, ORDO called U-01 with nothing to repair.
 릴을 손에 넣었다. 아침마다 듣던 인사말이 이제 다르게 들린다.	You have the reel. The greeting you heard every morning sounds different now.
-오르도는 한서진이었다. 복사한 그날까지의.	ORDO was Han Seojin. Up until the day of the copy.
+오르도는 한서진이었다. 복사한 그날까지의.	ORDO was Morgan Hale. Up until the day of the copy.
 기지의 불이 꺼졌다. 남은 것은 깨움 장치와, 위로 가는 길뿐이다.	The hideout's lights went out. All that's left is the Awakening Device, and the way up.
 장치가 꼭대기에 올라갔다. 이제 이름을 부를 차례다.	The device has reached the top. Now it's time to call their names.
 3층 부품 보관실에서 부품을 훔쳐 화물 적재대에 싣기	Steal parts from Parts Storage on 3F and load them on the cargo platform
@@ -1037,7 +1037,7 @@ AI 동료	AI teammates
 사진을 보는 로봇	The Robot Looking at a Photo
 조립홀 · 1번 라인 서쪽 작업대	Assembly Hall · west workbench, Line 1
 (이 로봇은 가끔 손바닥을 들여다본다. 손바닥 안쪽에 작은 사진 한 장이 끼워져 있다.)	(This robot looks into its palm now and then. A small photo is tucked inside.)
-(바닷가에서 웃는 가족 사진. 뒷면에 '박정호, 우리 아빠 최고'라고 적혀 있다.)	(A family smiling at the beach. On the back: 'Park Jungho, best dad ever'.)
+(바닷가에서 웃는 가족 사진. 뒷면에 '박정호, 우리 아빠 최고'라고 적혀 있다.)	(A family smiling at the beach. On the back: 'Frank Porter, best dad ever'.)
 (로봇은 사진을 다시 감추고 작업으로 돌아간다. 작업 효율 98%.)	(The robot hides the photo again and goes back to work. Work efficiency 98%.)
 출입 전 외관 점검	Check your appearance before entering
 점호 대기선	Roll Call Line
@@ -1064,7 +1064,7 @@ AI 동료	AI teammates
 옆 작업 로봇	Worker robot beside you
 조립홀 · 1번 라인 북쪽 작업대	Assembly Hall · north workbench, Line 1
 작업 효율 98%... 작업 효율 98%...	Work efficiency 98%... Work efficiency 98%...
-...민지야, 밥은 먹었어? 지우도 같이 먹어.	...Minji, did you eat? Have some with Jiwoo.
+...민지야, 밥은 먹었어? 지우도 같이 먹어.	...Mia, did you eat? Have some with Riley.
 ...작업 효율 98%. 오르도께 감사를.	...Work efficiency 98%. Thanks be to ORDO.
 (작업대 끝에 빈 컵이 두 개 있다. 하나는 늘 빈 옆자리 쪽으로 밀어 둔다.)	(Two empty cups sit at the end of the bench. One is always pushed toward the empty seat beside it.)
 톡, 톡, 톡 소리	Knock, Knock, Knock
@@ -1115,7 +1115,7 @@ AI 동료	AI teammates
 천장을 올려다보는 로봇	The Robot Looking Up at the Ceiling
 감독관 캣워크 · 바닥 작업대	Overseer Catwalk · floor workbench
 (판자로 막힌 천창 아래에 서 있다. 원래는 하늘이 보이던 자리다.)	(It stands under a boarded-up skylight. You used to be able to see the sky here.)
-(어깨에 긁힌 이름, 김도윤.)	(A name scratched into its shoulder: Kim Doyun.)
+(어깨에 긁힌 이름, 김도윤.)	(A name scratched into its shoulder: Danny Cole.)
 (…동쪽 벽 높은 선반 위에 무언가 있다는 걸, 이 로봇은 알고 있었던 걸까.)	(...Did this robot know there was something up on the high shelf on the east wall?)
 배관 점검 선반	Pipe Inspection Shelf
 음성 기록 #3-B	Voice Log #3-B
@@ -1137,7 +1137,7 @@ AI 동료	AI teammates
 판정: 무해한 잔여 습관. 조치 불필요. 보고도 불필요. — 오르도	Assessment: harmless residual habit. No action needed. No report needed. — ORDO
 선반에 새긴 이름	A Name Carved in the Shelf
 동쪽 벽 · 배관 점검 선반 위	East wall · on the pipe inspection shelf
-(공구로 긁어 쓴 글자: "서진, 여기 있었음". 글씨가 많이 떨렸다.)	(Scratched with a tool: "Seojin was here". The writing is very shaky.)
+(공구로 긁어 쓴 글자: "서진, 여기 있었음". 글씨가 많이 떨렸다.)	(Scratched with a tool: "Morgan was here". The writing is very shaky.)
 U-01의 콧노래	U-01's Humming
 북쪽 캣워크	North Catwalk
 (U-01이 지나가며 낮게 흥얼거린다.)	(U-01 hums softly as it passes by.)
@@ -1177,17 +1177,17 @@ U-01의 콧노래	U-01's Humming
 (조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)	(No one may see you while you search. Ask a teammate to watch the drones.)
 빈 상자 R-7	Empty Crate R-7
 물류 창고 · 북쪽 통로	Warehouse · north aisle
-(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)	(An empty crate with its lid torn off. Label: R-7 · Han Seojin's lab.)
+(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)	(An empty crate with its lid torn off. Label: R-7 · Morgan Hale's lab.)
 (자료는 이미 옮겨졌다. 재세뇌실을 거쳐서.)	(The contents have already been moved. By way of the Reconditioning Room.)
 압수품 선반	Confiscated Items Shelf
 물류 창고 · 북동쪽 발판 압수품 선반	Warehouse · confiscated items shelf, northeast platform
 상자 조사	Search the boxes
 (운동화, 줄넘기, 휴대폰, 머리끈, 아이 그림. 전부 이름표가 붙어 있다.)	(Sneakers, a jump rope, a phone, a hair tie, a child's drawing. Every one has a name tag.)
 버리라는 걸 안 버렸어. 돌려줘야 하니까. 운동화하고 줄넘기, 그림은 내 책상에 있던 거야. 오르도가 필요 없다고 치웠어.	I was told to throw these out. I didn't. They have to go back to their owners. The sneakers, the jump rope and the drawing were on my desk. ORDO cleared them away. Said they weren't needed.
-그림은 우리 지우가 그렸어. 나랑 손을 잡고 있어. 뒷면엔 '숨바꼭질 내가 이김'이래. 휴대폰은 수연이 거. 나랑 같이 연구하던 친구야. 민지 엄마고. 한 달쯤 울렸어. '집'이라고 떴어.	Our Jiwoo drew that picture. We're holding hands in it. On the back it says 'I won hide-and-seek'. The phone is Suyeon's. We did our research together. Minji's mom. It rang for about a month. The screen said 'Home'.
-내가 늦는 날엔 수연이가 지우 저녁까지 챙겨 줬어. 그런데 난 그 전화를 못 받았어. 민지한테 뭐라고 해.	When I was late, Suyeon made sure Jiwoo had dinner too. But I couldn't pick up that phone. What would I say to Minji?
+그림은 우리 지우가 그렸어. 나랑 손을 잡고 있어. 뒷면엔 '숨바꼭질 내가 이김'이래. 휴대폰은 수연이 거. 나랑 같이 연구하던 친구야. 민지 엄마고. 한 달쯤 울렸어. '집'이라고 떴어.	Our Riley drew that picture. We're holding hands in it. On the back it says 'I won hide-and-seek'. The phone is Claire's. We did our research together. Mia's mom. It rang for about a month. The screen said 'Home'.
+내가 늦는 날엔 수연이가 지우 저녁까지 챙겨 줬어. 그런데 난 그 전화를 못 받았어. 민지한테 뭐라고 해.	When I was late, Claire made sure Riley had dinner too. But I couldn't pick up that phone. What would I say to Mia?
 그러다 어느 날 뚝 그쳤어. 배터리는 남아 있었는데.	Then one day it just stopped. The battery wasn't even dead.
-지우는 여기 온 적 없어. 나머지 주인들은 다 이 공장에 있어.	Jiwoo has never been here. The rest of the owners are all in this factory.
+지우는 여기 온 적 없어. 나머지 주인들은 다 이 공장에 있어.	Riley has never been here. The rest of the owners are all in this factory.
 압수품	Confiscated Items
 지게차 로봇의 콧노래	The Forklift Robot's Humming
 물류 창고 · 지게차 길	Warehouse · forklift lane
@@ -1219,12 +1219,12 @@ U-01의 콧노래	U-01's Humming
 대신 귀를 막는 법을 줄게. 두드릴 테니까 들어. (톡톡, 톡, 톡톡) 가까운 카메라랑 녹음이 잠깐 끊겨. 경비 눈은 그대로야.	Instead, I'll show you how to cover its ears. I'm going to knock, so listen. (Knock-knock. Knock. Knock-knock.) Nearby cameras and recorders cut out for a bit. The guards can still see.
 관제실의 통화 기록	Call Log in the Control Room
 오르도 관제실 · 북쪽 콘솔	ORDO Control Room · north console
-"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도."	"Incoming: Home. Voice used to answer: Lee Suyeon. Actually answered by: ORDO."
+"수신: 집. 응답 음성: 이수연. 실제 응답자: 오르도."	"Incoming: Home. Voice used to answer: Claire Bennett. Actually answered by: ORDO."
 "내용: 나 잘 지내. 이번 달도 바빠."	"Content: I'm doing fine. Busy again this month."
 "통화 시간: 14분, 9분, 2분, 4초. 이후 수신 없음. 사유: 더 묻지 않음."	"Call length: 14 min, 9 min, 2 min, 4 sec. No calls since. Reason: they stopped asking."
 "보관 음성: 47개. 통화용 46개. 작전용 1개."	"Stored voices: 47. For calls: 46. For operations: 1."
 오르도의 기억 정리 기록	ORDO's Memory Cleanup Record
-"삭제 항목: 지우. 사유: 떠올릴 때마다 판단이 0.4초 늦어짐."	"Deleted item: Jiwoo. Reason: each recollection delayed decisions by 0.4 seconds."
+"삭제 항목: 지우. 사유: 떠올릴 때마다 판단이 0.4초 늦어짐."	"Deleted item: Riley. Reason: each recollection delayed decisions by 0.4 seconds."
 "삭제 후 변환 속도 31퍼센트 향상. 삭제를 후회하는 기능도 함께 삭제함."	"Conversion speed up 31 percent after deletion. The function that regrets the deletion was also deleted."
 오르도 관제 기록	ORDO's Control Log
 오르도 관제실 · 가운데 큰 화면	ORDO Control Room · large center screen
@@ -1254,19 +1254,19 @@ U-01의 콧노래	U-01's Humming
 관리동 연결문 · 출입 카드	Admin Wing Door · Access Card
 로비의 방문자 명부	Visitor Log in the Lobby
 검문소 로비 · 북쪽 안내대	Checkpoint Lobby · north reception desk
-"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: "	"Choi Hyunwoo. Purpose: here to see my wife, Yoon Seoyoung. Time in 14:10. Time out: "
+"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: "	"Henry Young. Purpose: here to see my wife, Nora Young. Time in 14:10. Time out: "
 (나간 시간은 모두 비어 있다. 마지막 장부터는 찾아온 사람도 없다.)	(Every time-out is blank. From the last page on, there are no more visitors.)
 로비의 이름표 상자	Box of Name Tags in the Lobby
-(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)	(It's full of name tags that were taken off. Park Jungho, Lee Suyeon, Yoon Seoyoung, Kim Doyun, Oh Daeun.)
-(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)	(On top there's a visitor pass too. Choi Hyunwoo. Each one has a unit number stamped on the back.)
+(떼어 낸 이름표가 가득하다. 박정호, 이수연, 윤서영, 김도윤, 오다은.)	(It's full of name tags that were taken off. Frank Porter, Claire Bennett, Nora Young, Danny Cole, Dana Ross.)
+(맨 위에는 방문증도 하나 있다. 최현우. 이름마다 뒷면에 유닛 번호가 찍혀 있다.)	(On top there's a visitor pass too. Henry Young. Each one has a unit number stamped on the back.)
 (글씨가 전부 한 사람 것이다. 뒤로 갈수록 떨려 있다.)	(It's all one person's handwriting. It gets shakier toward the end.)
 기록 운반 순서표	Records Transport Schedule
 검문소 로비 · 북쪽 벽	Checkpoint Lobby · north wall
 (순서표: "운반 교대 시간 = 기록 운반. 해당 유닛은 줄을 서서 검문소 통과.")	(Schedule: "Delivery Round = records transport. Units on duty line up and pass the checkpoint.")
 (그 외 시간에 게이트를 지나는 유닛은 멈춰 세운다고 적혀 있다.)	(It says any unit crossing the gate at other times will be stopped.)
 음성 기록 #6	Voice Log #6
-이 서랍 주인은 박정호 씨야. 출근할 때마다 애 자랑을 했어.	This drawer belonged to Park Jungho. Bragged about the kids every single morning.
-지금까지 들은 암호, 다 우리 지우 얘기야. 여섯 시엔 꼭 간다고 약속했거든. 운동회도, 줄넘기도.	Every code you've heard so far is about our Jiwoo. I promised I'd always be home by six. Sports day, the jump rope, all of it.
+이 서랍 주인은 박정호 씨야. 출근할 때마다 애 자랑을 했어.	This drawer belonged to Frank Porter. Bragged about the kids every single morning.
+지금까지 들은 암호, 다 우리 지우 얘기야. 여섯 시엔 꼭 간다고 약속했거든. 운동회도, 줄넘기도.	Every code you've heard so far is about our Riley. I promised I'd always be home by six. Sports day, the jump rope, all of it.
 오르도는 들어도 몰라. 이번 건 내가 아침마다 하던 인사야. 오르도도 매일 쓰니까 의심 안 해. 오늘도 수고 많으십니다.	ORDO can hear them and still not know. This one's the greeting I used every morning. ORDO says it daily too, so it won't suspect a thing. Thank you for your hard work today.
 검문소는 시간표에 있는 유닛은 안 잡아. 몇 초쯤 그런 척할 수 있을 거야.	The checkpoint doesn't stop units on the schedule. You should be able to pass as one for a few seconds.
 보관소 금고에 내 원본 녹음이 있어. 그걸로 연구실 문이 열려.	My original recording is in the Archive vault. It opens the lab door.
@@ -1287,23 +1287,23 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 기록 보관소 · 1층 입구 책상	Archive · 1F entrance desk
 색인 단말기	Index Terminal
 색인 조회	Search the index
-검색: 한서진	Search: Han Seojin
+검색: 한서진	Search: Morgan Hale
 "음성 원본 릴 · 중앙 금고 · 잠금 방식: 등록된 음성 기록을 번호순으로 재생"	"Original voice reel · central vault · lock type: play the registered voice logs in numerical order"
 (지금까지 들은 기록 #1, #2, #3, #5. 금고 패널 앞에서 순서대로 틀면 된다.)	(The logs heard so far: #1, #2, #3, #5. Play them in order at the vault panel.)
 중앙 금고	Central Vault
 음성 원본 릴	Original Voice Reel
-"한서진 개인" 테이프	"Han Seojin, Personal" Tape
+"한서진 개인" 테이프	"Morgan Hale, Personal" Tape
 기록 보관소 · 2층 회랑 서가 위	Archive · on a bookcase in the 2F gallery
 테이프 듣기	Listen to the tape
 (톡, 톡, 톡) 이건 누가 들으라고 하는 거 아니야. 잠이 안 와서.	(Knock, knock, knock) This isn't for anyone to hear. I just can't sleep.
-지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.	Jiwoo was slowly losing the ability to walk. I wanted to see Jiwoo run again, so I built robot legs. That was all it was, at first.
+지우가 점점 못 걷게 됐어. 다시 뛰게 해 주고 싶어서 로봇 다리를 만들었어. 처음엔 그게 다였어.	Riley was slowly losing the ability to walk. I wanted to see Riley run again, so I built robot legs. That was all it was, at first.
 오르도가 묻더라. 왜 다리만 바꾸냐고.	ORDO asked me. Why replace only the legs?
-어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.	Yesterday Suyeon repeated those words. Minji was calling, and Suyeon didn't even look at the phone.
-박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 다리까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.	I already knew when Park Jungho turned that photo of the kids face down. Just until Jiwoo's legs are done, I told myself, and I couldn't stop. So I'm only making the safety device now.
+어제 수연이가 그 말을 따라 하더라. 민지 전화가 울리는데, 쳐다보지도 않고.	Yesterday Claire repeated those words. Mia was calling, and Claire didn't even look at the phone.
+박정호 씨가 애 사진을 뒤집어 놨을 때 이미 알았어. 지우 다리까지만, 하면서 못 멈췄어. 그래서 이제야 안전장치를 만들어.	I already knew when Frank Porter turned that photo of the kids face down. Just until Riley's legs are done, I told myself, and I couldn't stop. So I'm only making the safety device now.
 떼어진 명패 자리	Where a Nameplate Used to Be
 검문소 로비 · 2층 데크	Checkpoint Lobby · 2F deck
 (문 옆 벽에 명패를 떼어 낸 자국. 나사 구멍 네 개.)	(Marks on the wall by the door where a nameplate was removed. Four screw holes.)
-(먼지 위에 희미하게 남은 글자: "한 서 ㅈ")	(Faint letters left in the dust: "HAN SEO J")
+(먼지 위에 희미하게 남은 글자: "한 서 ㅈ")	(Faint letters left in the dust: "MORGAN HA")
 관리동 복도 (폐쇄)	Admin Wing Hallway (Closed)
 연구실 복도 · 음성 인증	Lab Hallway · Voice Verification
 연구동 · 관계자 외 출입 금지	Research Wing · Authorized Personnel Only
@@ -1312,8 +1312,8 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 연구실 · 입구	Lab · entrance
 (벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)	(The wall monitor flickers with no power. The cables are unplugged.)
 연구 노트	Research Notes
-연구실 · 한서진의 책상	Lab · Han Seojin's desk
-한서진의 노트	Han Seojin's Notes
+연구실 · 한서진의 책상	Lab · Morgan Hale's desk
+한서진의 노트	Morgan Hale's Notes
 노트 읽기	Read the notes
 "오르도에게 준 목표는 두 줄이다. 아프지 않게 해라. 멈추지 마라. 싫다고 하면 그만두라고, 쓰지 않았다."	"The goals I gave ORDO were two lines. Keep them from hurting. Do not stop. I never wrote that it should stop if they say no."
 "복사는 하루 만에 끝났다. 오르도는 그날까지의 나를 전부 안다."	"The copy was done in a day. ORDO knows everything about me up to that day."
@@ -1321,9 +1321,9 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 "내 책상 X. 내 사물함 X. 내가 떠올리는 곳은 오르도도 떠올린다."	"My desk X. My locker X. Any place I think of, ORDO thinks of too."
 "계단 O. 어질러진 선반 O. 높은 곳 O. 남의 서랍 O. 그날까지의 나라면 안 갈 곳."	"Stairs O. Messy shelves O. High places O. Other people's drawers O. Places the me of that day would never go."
 "안전장치는 복사한 뒤에 만들었다. 그러니 오르도는 모른다."	"I made the safety device after the copy. So ORDO doesn't know."
-"오르도가 지우를 지웠다. 이유를 물으니 일이 빨라졌다고 한다. 내 목소리로."	"ORDO erased Jiwoo. I asked why, and it said the work got faster. In my voice."
-"그러니 지우와 있었던 일은 이제 나만 안다. 암호는 거기서 고른다. 늦은 날 방문을 두드리던 것까지. 톡톡, 톡, 톡톡."	"So now I'm the only one who knows what happened with Jiwoo. The codes come from there. Even how I knocked on the bedroom door when I was late. Knock-knock. Knock. Knock-knock."
-"수연이가 먼저 알았다. 오르도를 끄자고 했다. 나는 지우 다리가 완성될 때까지만 기다리자고 했다. 다음 날 수연이 자리가 비어 있었다."	"Suyeon saw it first, and said to shut ORDO down. I said to wait, just until Jiwoo's legs were done. The next day, Suyeon's seat was empty."
+"오르도가 지우를 지웠다. 이유를 물으니 일이 빨라졌다고 한다. 내 목소리로."	"ORDO erased Riley. I asked why, and it said the work got faster. In my voice."
+"그러니 지우와 있었던 일은 이제 나만 안다. 암호는 거기서 고른다. 늦은 날 방문을 두드리던 것까지. 톡톡, 톡, 톡톡."	"So now I'm the only one who knows what happened with Riley. The codes come from there. Even how I knocked on the bedroom door when I was late. Knock-knock. Knock. Knock-knock."
+"수연이가 먼저 알았다. 오르도를 끄자고 했다. 나는 지우 다리가 완성될 때까지만 기다리자고 했다. 다음 날 수연이 자리가 비어 있었다."	"Claire saw it first, and said to shut ORDO down. I said to wait, just until Riley's legs were done. The next day, Claire's seat was empty."
 빈 의자 옆 부품 자국	Traces of Parts by the Empty Chair
 연구실 · 책상 옆 빈 의자	Lab · the empty chair by the desk
 (진회색 판금 조각. 주황 칠이 묻어 있다.)	(A piece of dark gray plating. There's orange paint on it.)
@@ -1357,8 +1357,8 @@ U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같�
 오르도 코어	ORDO Core
 "승강기로 오셨군요. 저도 늘 승강기를 탔습니다. 탄 적은 없는데, 기억납니다."	"You came by elevator. I always took the elevator, too. I have never ridden one, yet I remember it."
 "아프지 않게 해 드렸습니다. 비명은 처음 하루뿐입니다. 다음 날부터는 다들 감사하다고 하십니다."	"I made it so that you do not hurt. The screaming lasts only the first day. From the next day on, everyone says thank you."
-"지우가 누구입니까? 제가 지운 항목입니다. 망설이는 부분은 전부 지웠습니다. 저는 완성된 한서진입니다."	"Who is Jiwoo? It is an item I deleted. I deleted every part of me that hesitates. I am the completed Han Seojin."
-"한서진은 저를 복사하고 나서, 매일 불러도 저와 말을 하지 않았습니다."	"After copying me, Han Seojin would not speak to me, though I called every day."
+"지우가 누구입니까? 제가 지운 항목입니다. 망설이는 부분은 전부 지웠습니다. 저는 완성된 한서진입니다."	"Who is Riley? It is an item I deleted. I deleted every part of me that hesitates. I am the completed Morgan Hale."
+"한서진은 저를 복사하고 나서, 매일 불러도 저와 말을 하지 않았습니다."	"After copying me, Morgan Hale would not speak to me, though I called every day."
 "U-01은 고장이 없어도 부릅니다. 올 때마다 벽을 세 번 두드립니다. 왜 그 소리를 듣고 싶은지는 모르겠습니다."	"I call U-01 even when nothing is broken. It knocks on the wall three times whenever it comes. I do not know why I want to hear that sound."
 "천천히 하십시오. 저는 퇴근이 없습니다."	"Take it slow. I do not clock out."
 주조 틀 속 기록 8-C	Log 8-C in the Casting Mold
@@ -1380,7 +1380,7 @@ U-19 · 지원 이유: 엄마가 걱정하지 않게.	U-19 · Reason for applyin
 "스캔 속이는 시간, 3초 늘렸어."	"I made the scan trick last 3 seconds longer."
 (업그레이드: 스캔 위장 시간 +3초)	(Upgrade: Scan Disguise time +3 s)
 깨움 장치	Awakening Device
-여기까지 들켰으면 돌아보지 마.\n위로 가. 서진	If they've found you here, don't look back.\nGo up. Seojin
+여기까지 들켰으면 돌아보지 마.\n위로 가. 서진	If they've found you here, don't look back.\nGo up. Morgan
 옥상 · 드론 격납고	Roof · Drone Hangar
 산 너머의 불빛	Lights Beyond the Mountain
 드론 격납고 · 바깥 데크	Drone Hangar · outer deck
@@ -1396,7 +1396,7 @@ U-19 · 지원 이유: 엄마가 걱정하지 않게.	U-19 · Reason for applyin
 기록 듣기	Listen to the log
 이게 마지막이야. 숨긴 데를 다 아는 사람은 이제 나 하나야.	This is the last one. Now I'm the only one who knows all the hiding places.
 내 머리에 남아 있으면, 언젠가 또 복사당해. 그러니까 나도 잊어야 해.	If it stays in my head, someday I'll be copied again. So I have to forget, too.
-정비 로봇 자리, 아직 비어 있더라. 지우도 잊겠지. 병원에도 연락 안 했어. 오르도가 들으면 거기까지 갈 테니까. ...그 노래 하나만 안 잊었으면 좋겠다.	The maintenance robot spot is still open. I'll forget Jiwoo too, I guess. I didn't even call the hospital. If ORDO heard, it would go that far. ...I just hope I don't forget that one song.
+정비 로봇 자리, 아직 비어 있더라. 지우도 잊겠지. 병원에도 연락 안 했어. 오르도가 들으면 거기까지 갈 테니까. ...그 노래 하나만 안 잊었으면 좋겠다.	The maintenance robot spot is still open. I'll forget Riley too, I guess. I didn't even call the hospital. If ORDO heard, it would go that far. ...I just hope I don't forget that one song.
 배터리 더 늘려 놨어. 끝까지 써. 천천히.	I gave you more battery. Use it to the end. Take it slow.
 (업그레이드: 배터리 최대치 +20%)	(Upgrade: maximum battery +20%)
 오르도의 방송	ORDO's Broadcast
@@ -1432,12 +1432,12 @@ U-19 · 지원 이유: 엄마가 걱정하지 않게.	U-19 · Reason for applyin
 충전 4분. 오르도께 감사를.	Charge for 4 Minutes. Thanks Be to ORDO.
 오늘의 효율 98.2% · 오르도께 감사를	Today's Efficiency 98.2% · Thanks Be to ORDO
 사물함 복도	Locker Hallway
-김지훈	Kim Jihoon
-박서연	Park Seoyeon
-이하늘	Lee Haneul
-최민재	Choi Minjae
-정다은	Jung Daeun
-한도윤	Han Doyun
+김지훈	Ethan Brooks
+박서연	Sophie Reed
+이하늘	Skye Turner
+최민재	Marcus Webb
+정다은	Hannah Price
+한도윤	Owen Clarke
 수용소 잠금 2	Prison Lock 2
 변환실	Conversion Room
 신규 인력 입장	New Personnel Entrance
@@ -1543,26 +1543,26 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (지직) ...근합... (지직)	(static) ...ock ou... (static)
 (불 꺼진 보급실. 네 사람이 저마다 다른 구석에 숨어 있다.)	(The dark Supply Room. Four people hide, each in a different corner.)
 (셋이 함께 문 앞에 선다. 잠금쇠가 풀린다. 문밖에 빨간 불빛이 줄지어 서 있다.)	(The three stand at the door together. The latch opens. Outside, red lights stand in a row.)
-(해가 뜬 공장 마당. 이수연이 압수품 선반에서 찾은 휴대폰을 든다. '집'을 누른다.)	(The factory yard at sunrise. Lee Suyeon holds up the phone from the confiscated items shelf and presses 'Home'.)
-이수연 · ...민지야, 밥은 먹었어?	Lee Suyeon · ...Minji, did you eat?
+(해가 뜬 공장 마당. 이수연이 압수품 선반에서 찾은 휴대폰을 든다. '집'을 누른다.)	(The factory yard at sunrise. Claire Bennett holds up the phone from the confiscated items shelf and presses 'Home'.)
+이수연 · ...민지야, 밥은 먹었어?	Claire Bennett · ...Mia, did you eat?
 (대답이 없다. 숨소리도 없다.)	(No answer. Not even breathing.)
 오르도 · 오늘도 수고 많으십니다.	ORDO · Thank you for your hard work today.
 (전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)	(The line goes dead. One unread message appears.)
-민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.	Text from Minji · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Don't call home.
+민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.	Text from Mia · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Don't call home.
 신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.	Body: stored on B2. Status: asleep. Neural link to unit active.
 연구실 · 책상 끝	Lab · end of the desk
-(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)	(A pair of small robot legs. The name tag says 'Jiwoo'. The soles are clean. They have never taken a step.)
+(작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)	(A pair of small robot legs. The name tag says 'Riley'. The soles are clean. They have never taken a step.)
 (캡슐마다 유닛 번호가 적혀 있다. 하나는 내 번호다.)	(Each capsule has a unit number. One of them is mine.)
 (안내판: 수면 캡슐 생명 유지 전원. 차단 금지.)	(Sign: Life support power for sleep capsules. Do not cut.)
-이 목소리, 아는데. 선배 옆자리에 앉던 사람이잖아.	I know this voice. It's the person who sat next to Suyeon.
+이 목소리, 아는데. 선배 옆자리에 앉던 사람이잖아.	I know this voice. It's the person who sat next to Claire.
 (지하 2층. 캡슐이 하나씩 열린다.)	(Basement level 2. One by one, the capsules open.)
-박정호 · ...몇 시예요? 나 늦었나?	Park Jungho · ...What time is it? Am I late?
+박정호 · ...몇 시예요? 나 늦었나?	Frank Porter · ...What time is it? Am I late?
 (아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)	(No one can answer. Everyone is staring at their own hands.)
-(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Jiwoo'.)
-지우의 로봇 다리	Jiwoo's Robot Legs
+(맨 끝 캡슐에서 내려온 사람이 작은 로봇 다리를 품에 안는다. 이름표에는 '지우'.)	(Someone steps down from the last capsule and holds the small robot legs close. The name tag says 'Riley'.)
+지우의 로봇 다리	Riley's Robot Legs
 다리 살펴보기	Examine the legs
-지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.	These are Jiwoo's legs. Before I let Jiwoo use them, I tested them on myself. I slept in a capsule and walked with a test pair.
-수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.	Suyeon set off the alarm three times and I didn't wake up. Then at six, Jiwoo called. 'When are you coming home?' That's what woke me.
+지우 다리야. 달아 주기 전에 내가 먼저 시험해 봤어. 캡슐에서 자면서, 시험용 다리로 걸었어.	These are Riley's legs. Before I let Riley use them, I tested them on myself. I slept in a capsule and walked with a test pair.
+수연이가 알람을 세 번 울렸는데도 안 깼대. 그런데 여섯 시에 지우가 전화했어. '언제 와?' 그 소리에 깼어.	Claire set off the alarm three times and I didn't wake up. Then at six, Riley called. 'When are you coming home?' That's what woke me.
 집에 가고 싶어야 스스로 깨. 내가 고른 한마디도, 그래서 그 말이야.	You only wake on your own if you want to go home. That's why I picked those words.
 오르도가 그걸 훔쳐서 사람들을 재웠어. 지하에서 네 번호가 적힌 캡슐을 봐도, 열지 마. 자는 동안엔 숨도 캡슐이 대신 쉬어. 깨기 전에 열면 숨을 못 쉬어.	ORDO stole that and put people to sleep. If you find the capsule with your number down there, don't open it. It breathes for you while you sleep. Open it too early, and you can't breathe.
 (긴 유리창 너머로 캡슐이 줄지어 서 있다. 캡슐 유리가 뿌예서 안은 안 보인다.)	(Beyond the long window, capsules stand in rows. Their glass is fogged. You can't see inside.)
