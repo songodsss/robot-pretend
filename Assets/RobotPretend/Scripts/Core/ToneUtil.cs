@@ -34,6 +34,27 @@ namespace RobotPretend
             return clip;
         }
 
+        /// <summary>
+        /// 손가락으로 책상을 두드리는 둔탁한 소리 한 번. 목소리보다 작고, 울림 없이 바로 끝난다.
+        /// Resources/Voice 녹음 속 두드리는 소리와 같은 방식이라, 여기를 바꾸면 그 파일들도 다시 만들어야 한다.
+        /// </summary>
+        static void AddKnock(float[] data, int start, int length, System.Random rng)
+        {
+            float lowPass = 1f - Mathf.Exp(-2f * Mathf.PI * 1500f / Rate);
+            float strength = 0.28f * (0.85f + 0.15f * (float)rng.NextDouble()); // 매번 조금씩 다르게
+            float tap = 0f;
+            for (int i = 0; i < length && start + i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float body = Wave(165f, t) * 0.8f * Mathf.Exp(-t * 75f) + Wave(290f, t) * 0.5f * Mathf.Exp(-t * 95f)
+                           + Wave(470f, t) * 0.3f * Mathf.Exp(-t * 130f) + Wave(760f, t) * 0.14f * Mathf.Exp(-t * 190f);
+                tap += lowPass * ((float)rng.NextDouble() * 2f - 1f - tap);
+                data[start + i] += (body + tap * Mathf.Exp(-t * 170f)) * Mathf.Min(1f, t / 0.0015f) * strength;
+            }
+        }
+
+        static float Wave(float freq, float t) => Mathf.Sin(2f * Mathf.PI * freq * t);
+
         /// <summary>"톡, 톡, 톡" 두드림 (한서진이 녹음 전에 마이크를 두드리던 소리).</summary>
         public static AudioClip Knocks(int count = 3, float gapSeconds = 0.42f)
         {
@@ -44,15 +65,7 @@ namespace RobotPretend
             var rng = new System.Random(11);
             for (int k = 0; k < count; k++)
             {
-                int start = k * gap;
-                for (int i = 0; i < knock && start + i < total; i++)
-                {
-                    float t = i / (float)Rate;
-                    float env = Mathf.Exp(-t * 45f);
-                    float body = Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * 420f * t) * 0.3f;
-                    float click = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 300f);
-                    data[start + i] += (body * env + click * 0.6f) * 0.6f;
-                }
+                AddKnock(data, k * gap, knock, rng);
             }
             var clip = AudioClip.Create("Knocks", total, 1, Rate, false);
             clip.SetData(data, 0);
@@ -69,15 +82,7 @@ namespace RobotPretend
             var rng = new System.Random(13);
             foreach (float a0 in at)
             {
-                int start = (int)(a0 * Rate);
-                for (int i = 0; i < knock && start + i < total; i++)
-                {
-                    float t = i / (float)Rate;
-                    float env = Mathf.Exp(-t * 45f);
-                    float body = Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * 420f * t) * 0.3f;
-                    float click = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 300f);
-                    data[start + i] += (body * env + click * 0.6f) * 0.6f;
-                }
+                AddKnock(data, (int)(a0 * Rate), knock, rng);
             }
             var clip = AudioClip.Create("KnockCode", total, 1, Rate, false);
             clip.SetData(data, 0);
@@ -206,14 +211,17 @@ namespace RobotPretend
             int total = (int)(0.16f * Rate);
             var data = new float[total];
             var rng = new System.Random(seed);
-            float f1 = 140f + seed * 17 % 40, f2 = 900f + seed * 53 % 300;
+            float f1 = 88f + seed * 17 % 20, f2 = 640f + seed * 53 % 180;
+            float lowPass = 1f - Mathf.Exp(-2f * Mathf.PI * 2200f / Rate);
+            float scuff = 0f;
             for (int i = 0; i < total; i++)
             {
                 float t = i / (float)Rate;
-                float thump = Mathf.Sin(2f * Mathf.PI * f1 * t) * Mathf.Exp(-t * 38f);
-                float ring = Mathf.Sin(2f * Mathf.PI * f2 * t) * Mathf.Exp(-t * 55f) * 0.25f;
-                float hit = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 220f) * 0.5f;
-                data[i] = (thump + ring + hit) * 0.5f;
+                // 음이 또렷하게 울리면 "통통" 튀는 소리가 된다. 그래서 짧게 끊고, 걸러 낸 잡음을 섞는다
+                float thump = Wave(f1, t) * Mathf.Exp(-t * 62f) + Wave(f1 * 2.3f, t) * 0.4f * Mathf.Exp(-t * 95f);
+                float ring = (Wave(f2, t) + 0.6f * Wave(f2 * 1.47f, t)) * 0.1f * Mathf.Exp(-t * 110f);
+                scuff += lowPass * ((float)rng.NextDouble() * 2f - 1f - scuff);
+                data[i] = (thump * 0.7f + ring + scuff * Mathf.Exp(-t * 70f)) * Mathf.Min(1f, t / 0.002f) * 0.42f;
             }
             var clip = AudioClip.Create("Clank", total, 1, Rate, false);
             clip.SetData(data, 0);
@@ -226,12 +234,15 @@ namespace RobotPretend
             int total = (int)(0.3f * Rate);
             var data = new float[total];
             var rng = new System.Random(5);
+            float lowPass = 1f - Mathf.Exp(-2f * Mathf.PI * 900f / Rate);
+            float rattle = 0f;
             for (int i = 0; i < total; i++)
             {
                 float t = i / (float)Rate;
-                float body = Mathf.Sin(2f * Mathf.PI * (70f + 40f * Mathf.Exp(-t * 20f)) * t) * Mathf.Exp(-t * 14f);
-                float rattle = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 60f) * 0.35f;
-                data[i] = (body + rattle) * 0.7f;
+                // 높이가 미끄러지면 공이 튀는 소리처럼 들려서, 낮은 음 하나로 짧게 눌러 준다
+                float body = Wave(62f, t) * Mathf.Exp(-t * 24f) + Wave(143f, t) * 0.4f * Mathf.Exp(-t * 48f);
+                rattle += lowPass * ((float)rng.NextDouble() * 2f - 1f - rattle);
+                data[i] = (body + rattle * 1.4f * Mathf.Exp(-t * 40f)) * Mathf.Min(1f, t / 0.003f) * 0.6f;
             }
             var clip = AudioClip.Create("Thud", total, 1, Rate, false);
             clip.SetData(data, 0);
