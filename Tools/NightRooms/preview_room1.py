@@ -1,87 +1,47 @@
-# 폐기 물품 칸 미리보기: python3 preview_room1.py out.png [샘플] [가로]
-import sys, os, math; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+# 폐기 물품 칸 미리보기: python3 preview_room1.py <out.png> [샘플] [가로] [main,shelf,u07]
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 from props import *
-R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')) + '/Assets/RobotPretend/Art/Packs/'
-Q = R + 'Quaternius_SciFi/'; T = Q + 'Textures/'
-out = sys.argv[1]; spp = int(sys.argv[2]) if len(sys.argv) > 2 else 48; W = int(sys.argv[3]) if len(sys.argv) > 3 else 960
-sc = bpy.context.scene
-def tex(name, base, nrm, tint, rough, metal):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(T + base, check_existing=True); x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tint, 1)
-    nt.links.new(t.outputs[0], x.inputs[6]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
-    n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(T + nrm, check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(n.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], b.inputs['Normal']); return m
-CLEAR = bpy.data.materials.new('clear'); CLEAR.use_nodes = True; CLEAR.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0
-def packmats(tint, key):
-    s = lambda t: tuple(a * b for a, b in zip(t, tint))
-    return {'MI_Trim_01': tex(key + '1', 'T_Trim_01_BaseColor.png', 'T_Trim_01_Normal.png', s((.93, .91, .86)), .5, .25), 'MI_Trim_02': tex(key + '2', 'T_Trim_02_BaseColor.png', 'T_Trim_02_Normal.png', s((.93, .91, .86)), .55, .15),
-            'Trim_03': tex(key + '3', 'T_Trim_03_BaseColor.png', 'T_Trim_03_Normal.png', s((.55, .56, .58)), .5, .4), 'Decal': CLEAR, 'M_Light': mat('packlight', (.95, .93, .85), emit=5)}
-def pack(path, c, yaw, fit=None, sc3=(1, 1, 1), mats=None, anchor='bottom'):
-    """c = 바운딩 박스 바닥(또는 top: 위) 가운데. fit = 돌린 뒤 크기."""
-    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=path); new = [o for o in bpy.data.objects if o not in before]; ms = [o for o in new if o.type == 'MESH']
-    for o in ms:
-        for s in o.material_slots:
-            for k, v in mats.items():
-                if s.material and k in s.material.name: s.material = v; break
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in ms]; bpy.context.view_layer.objects.active = ms[0]
-    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
-    if len(ms) > 1: bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply()
-    o.data.transform(Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Diagonal((*sc3, 1)))
-    bb = lambda: ([min(v.co[i] for v in o.data.vertices) for i in range(3)], [max(v.co[i] for v in o.data.vertices) for i in range(3)])
-    if fit: a, b = bb(); o.data.transform(Matrix.Diagonal([(fit[i] / max(1e-4, b[i] - a[i])) if fit[i] else 1 for i in range(3)] + [1]))
-    a, b = bb(); o.location = (c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2, c[2] - (a[2] if anchor == 'bottom' else b[2])); return o
-# ---- 방 껍데기: 게임의 자동 꾸미기(ArtPass)와 같은 팩 벽 · 바닥 · 천장
-WX, D, H = 4.0, 3.4, 2.8
-room(WX, D, H)
-o = [bx((0, 0, 0), (1.25, .16, .07), GREY(), .01), bx((0, 0, -.045), (1.15, .09, .03), mat('strip', (.93, .97, 1), emit=6), .008)]; at(join(o, 'Strip'), (.15, 2.0, H - .25))
-for x, r in ((-1.3, .055), (-1.15, .03), (1.5, .06)): join([tube([(x, .0, H - .27), (x, D - .1, H - .27)], r, GREY() if r > .04 else STEEL(), 10)] + [bx((x, y, H - .24), (r * 2 + .06, .05, .2), STEEL(), .006) for y in (.3, 1.6, 2.9)], 'Pipe')
-for z in (2.12, 2.18, 2.24): join([tube([(-1.9, D - .03, z), (1.9, D - .03, z)], .016, STEEL(), 6)], 'Conduit')
-join([bx((x, D - .03, 2.18), (.05, .06, .2), GREY(), .004) for x in (-1.2, -.1, 1.0)], 'Clips')
-# ---- 왼쪽 선반: 분류가 끝난 물건
-SX = -1.52; at(shelf(2.7, .5), (SX, 1.72, 0), 90)
-def on(ob, y, z, yaw=0, dx=0): return at(ob, (SX + dx, y, z + .016), 90 + yaw)
-L1, L2, L3 = .42, 1.08, 1.74
-on(suitcase((.10, .14, .15), .5, .36, .2, 1), .72, L1, 4); at(suitcase((.24, .145, .07), .46, .32, .18, 2), (SX + .03, 1.28, L1 + .02), 84, 0, 13); on(duffel((.10, .13, .07), 5), 2.0, L1, 6); on(heap((.2,.2,.2), .5, .4, .14, 12), 2.7, L1)
-on(backpack((.17, .19, .10), 'BackpackOlive'), .62, L2, -8); on(briefcase(), 1.1, L2, 6); on(lunchbox(), 1.62, L2, 14, .08); on(bin_((.16, .18, .2)), 2.2, L2); on(backpack((.09, .12, .15), 'BackpackBlue', 9), 2.72, L2, 7)
-on(bin_((.16, .18, .2)), .62, L3); on(duffel((.20, .085, .055), 8), 1.3, L3, -4); on(carton(.4, .34, .28), 2.02, L3, 12); on(suitcase((.24, .21, .15), .5, .34, .2, 3), 2.62, L3, 3)
-at(cap(), (SX + .02, 2.2, L2 + .25), 60); at(lamp(), (SX + .12, 1.62, L3 - .03), 0)
-# ---- 안쪽 벽: 한쪽이 빠져 기운 옷걸이 봉, 쏠린 외투들, 흩어진 신발
-RY, TILT = 2.92, 7.0; Lr = rail(2.15); at(Lr, (-.12, RY, 1.84)); Lr.rotation_euler = (0, math.radians(TILT), 0)
-rz = lambda x: 1.84 - (x + .12) * math.tan(math.radians(TILT))
-coats = [((.09, .145, .20), .8, 'CoatNavy', -.72, -16), ((.23, .23, .22), .98, 'CoatGrey', .02, 12), ((.36, .24, .11), 1.02, 'CoatCamel', .4, 52), ((.15, .19, .10), .78, 'CoatOlive', .66, 60)]
-for i, (c, L, n, x, yaw) in enumerate(coats): at(coat(c, L, n, i * 1.7), (x, RY - .02 * (i % 2), rz(x) - .012), yaw, 0, (0, 4, -3, 5)[i])
-at(heap((.27, .08, .05), .85, .55, .2, 3, 'FallenCoat'), (-.45, 2.55, 0), 20); at(heap((.12, .14, .16), .6, .5, .15, 6), (.1, 2.85, 0), -15)
-T_, B_, S_, K_ = [dict(col=c, sole=s, boot=b, toe=t, name=n) for c, b, t, n, s in (((.30, .15, .045), 1, None, 'BootTan', (.05, .035, .025)), ((.07, .03, .018), 0, None, 'ShoeBrown', (.03, .02, .02)), ((.10, .16, .25), 0, (.7, .68, .6), 'SneakerBlue', (.65, .62, .55)), ((.025, .024, .026), 0, None, 'ShoeBlack', (.02, .02, .02)))]
-for kw, x, y, z, yaw, roll in ((T_, -1.0, 2.72, 0, 18, 0), (T_, -.86, 2.42, .055, 75, 84), (B_, .33, 2.62, 0, -14, 0), (B_, .47, 2.66, 0, 6, 0), (S_, -.02, 2.3, .045, 130, -82), (S_, .3, 2.2, 0, -48, 0), (K_, .78, 2.72, .045, 30, 80), (K_, .66, 2.36, 0, 160, 0)): at(shoe(**kw), (x, y, z), yaw, 0, roll)
-at(locker(), (1.4, 3.02, 0))
-# ---- 오른쪽 벽: 물건이 떨어지던 투입구와 넘친 더미
-at(chute(), (1.84, 1.35, 0), -90)
-at(suitcase((.10, .10, .11), .56, .38, .2, 4), (1.42, 1.72, .1), -72, -84); at(duffel((.24, .18, .09), 11), (1.45, 1.05, .0), -65); at(briefcase((.05, .035, .03)), (1.25, 1.62, .21), -40, -78); at(backpack((.21, .085, .055), 'BackpackRed', 13), (1.42, 1.34, .24), -80, -28, 8)
-at(heap((.33, .30, .24), .7, .5, .16, 9), (1.2, 1.2, 0), 40); at(open_case((.20, .11, .05)), (.88, 1.92, 0), -28)
-at(carton(), (1.5, .55, 0), 24); at(umbrella((.32, .035, .03), 0), (1.42, .5, .06), 20, -14, 10); at(umbrella((.04, .10, .22), 1), (1.55, .6, .05), 100, 10, 14); at(umbrella((.03, .03, .033), 2), (.55, 1.12, .04), 62, 90)
-at(shoe((.10, .16, .25), (.65, .62, .55), 0, toe=(.7, .68, .6), name='SneakerBlue'), (1.0, .92, .045), -120, 0, 80)
-# ---- 버려진 티: 넘어진 바구니, 종이, 거미줄, 때, 늘어진 전선
-at(bin_(), (-.86, 1.5, .2), -62, 0, 90); at(carton(.36, .3, .26), (-1.0, .32, .13), 15, 0, 90); at(thermos(), (-.5, 1.42, .04), 25, 90)
-for i, (x, y, a) in enumerate(((-.55, .85, 20), (-.3, 1.05, 70), (.15, 1.55, 130), (-.6, 1.75, 200), (.5, .75, 260), (-.12, .5, 300), (.75, 1.4, 15), (-.35, 1.95, 95))): at(paper(i, .13 if i % 3 else .08), (x, y, .02), a)
-cobweb((-1.85, 3.2, 2.72), (1, 0, 0), (0, 0, -1), (0, -.5, 0), .55, 1); cobweb((1.84, 3.2, 2.72), (-1, 0, 0), (0, -1, 0), (0, 0, -.8), .5, 2); cobweb((-1.72, .42, 2.2), (0, 1, 0), (0, 0, -1), (.5, 0, 0), .42, 3); cobweb((1.0, 2.68, 1.98), (-1, 0, .25), (0, 0, -1), (0, -.2, 0), .32, 4)
-grime((0, 1.6, .012), 3.7, 3.6, scale=1.6, lo=.42, hi=.6, a=.38, col=(.09, .075, .055)); grime((0, 1.6, .014), 3.7, 3.6, col=(.20, .165, .12), scale=3.2, lo=.48, hi=.56, a=.35)
-grime((.1, 3.195, 1.6), 3.6, 2.3, (90, 0, 0), (.12, .07, .035), 1.6, .5, .62, .6, (3.2, .35, 1), True); grime((1.835, 1.7, 1.6), 3.2, 2.3, (90, 0, -90), (.12, .07, .035), 1.6, .5, .62, .6, (3.2, .35, 1), True)
-tube([(.9, 1.2, 2.72), (.86, 1.26, 2.3), (.95, 1.35, 1.98), (1.12, 1.4, 2.06)], .011, RUB()); tube([(.94, 1.2, 2.72), (1.0, 1.15, 2.42), (.95, 1.1, 2.24)], .007, mat('redwire', (.3, .03, .02), .5))
-# ---- 빛
-def light(kind, p, col, w, size=.1, tgt=None, spot=None, s2=None):
-    l = bpy.data.lights.new('L', kind); l.energy = w; l.color = col
-    if kind == 'AREA': l.size = size; l.shape = 'RECTANGLE'; l.size_y = s2 or size
+out = sys.argv[1]; spp = int(sys.argv[2]) if len(sys.argv) > 2 else 24; W = int(sys.argv[3]) if len(sys.argv) > 3 else 960; views = sys.argv[4].split(',') if len(sys.argv) > 4 else ['main']
+sc = bpy.context.scene; D, H = 3.4, 2.8; room(4.0, D, H); at(strip(), (.15, 1.55, H - .25))
+# 왼쪽 선반
+SX = -1.55; L1, L2, L3 = .42, 1.08, 1.74; at(shelf(), (SX, 1.72, 0), 90)
+def on(o, y, z, yaw=0, dx=0): return at(o, (SX + dx, y, z + .016), 90 + yaw)
+on(suitcase('TarpBlue', .5, .36, .2), .7, L1, 4); at(suitcase('Wood', .46, .32, .18), (SX + .03, 1.25, L1 + .02), 84, 0, 9); on(books(['TarpGreen', 'TarpBeige', 'ContainerRed']), 1.55, L1); on(duffel('TarpGreen'), 2.12, L1, 5); on(cloth('PipeGray', .42, .36, .12, 5), 2.74, L1)
+on(backpack('TarpGreen', 'Wood'), .62, L2, -8); on(briefcase(), 1.1, L2, 6); on(mug(), 1.4, L2, 40, .13); on(lunchbox(), 1.63, L2, 14, .09); on(folded(['TarpBlue', 'TarpBeige', 'Rust']), 1.93, L2, 6, .0); on(bin_('PipeGray'), 2.32, L2); at(cap(), (SX + .02, 2.32, L2 + .2), 60); on(backpack('ContainerBlue', 'Rust'), 2.76, L2, 7)
+on(radio(), .62, L3, 12); on(duffel('Rust'), 1.17, L3, -4); on(books(['ContainerRed', 'ContainerBlue', 'TarpBeige', 'TarpGreen', 'Wood']), 1.6, L3); on(carton(.4, .34, .28), 2.08, L3, 10); on(suitcase('TarpBeige', .5, .34, .2, 'Rust'), 2.66, L3, 3); at(lamp(), (SX + .14, 1.63, L3 - .015))
+# 안쪽 벽: 기운 옷걸이 봉
+T = 7.0; q = at(rail(), (-.14, 2.96, 1.86), 0, 0, T); rz = lambda x: 1.86 - (x + .14) * math.tan(R(T))
+for c, L, x, y, r in (('ContainerBlue', .8, -.74, -14, 0), ('PipeGray', 1.0, .0, 10, 3), ('Wood', 1.04, .42, 54, -3), ('TarpGreen', .8, .7, 62, 4)): at(coat(c, L), (x, 2.95, rz(x) - .02), y, 0, r)
+at(cloth('ContainerRed', .85, .55, .17, 3), (-.42, 2.55, 0), 20); at(cloth('PipeGray', .55, .45, .13, 6), (.12, 2.86, 0), -15)
+for a, x, y, z, yaw, roll in ((('Wood', 'Rubber', 1), -.98, 2.72, 0, 18, 0), (('Wood', 'Rubber', 1), -.88, 2.36, .05, 75, 90), (('Rust',), .34, 2.55, 0, -14, 0), (('Rust',), .49, 2.6, 0, 8, 0), (('TarpBlue', 'OffWhite', 0, 'OffWhite'), -.02, 2.2, .054, 130, -90), (('TarpBlue', 'OffWhite', 0, 'OffWhite'), .28, 2.12, 0, -48, 0), (('DarkSteel',), .78, 2.75, .054, 30, 90)): at(shoe(*a), (x, y, z), yaw, 0, roll)
+at(locker(), (1.42, 3.05, 0))
+# 오른쪽 벽: 투입구와 넘친 더미
+at(chute(), (1.94, 1.4, 0), -90); at(reader(), (1.9, .5, 1.42), -90)
+at(suitcase('DarkSteel', .56, .38, .2, 'PipeGray'), (1.62, 1.78, .1), -72, -86); at(duffel('ContainerYellow'), (1.5, 1.05, 0), -65); at(briefcase('Rust'), (1.33, 1.68, .1), -35, -74); at(backpack('ContainerRed', 'Wood'), (1.52, 1.42, .2), -80, -26, 8)
+at(open_case(), (.86, 1.98, 0), -26); at(carton(), (1.5, .55, 0), 24); at(umbrella('ContainerRed'), (1.42, .5, .02), 20, -14, 10); at(umbrella('ContainerBlue'), (1.58, .6, .02), 100, 9, 10); at(umbrella('DarkSteel'), (.42, 1.02, .043), 62, 90)
+at(shoe('TarpBlue', 'OffWhite', 0, 'OffWhite'), (1.0, 1.1, .054), -120, 0, 90); at(bin_(), (-.92, 1.05, 0), 72); at(cloth('TarpBeige', .32, .28, .22, 7), (-.92, 1.05, .05), 30); at(thermos(), (-.42, 1.2, .043), 25, 90); at(drain(), (.05, 1.5, 0), 0)
+for i, (x, y, a) in enumerate(((-.55, .7, 20), (-.3, 1.7, 70), (.55, 1.5, 130), (-.62, 1.95, 200), (.6, .7, 260), (-.1, .5, 300))): at(paper(.13 if i % 3 else .09), (x, y, .004 + .001 * i), a)
+bar([(.95, 1.0, H), (.95, 1.0, 2.5), (.9, 1.06, 2.3), (.98, 1.1, 2.12)], .022, 'Rubber'); bar([(1.05, 1.1, H), (1.05, 1.1, 2.48), (1.1, 1.05, 2.36)], .014, 'ContainerRed')
+if 'u07' in views:
+    b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath='/mnt/project-files/art/3d/u07/U07.glb'); n = [o for o in bpy.data.objects if o not in b]; e = bpy.data.objects.new('u', None); sc.collection.objects.link(e)
+    for o in n:
+        if o.parent is None: o.parent = e
+    arm = [o for o in n if o.type == 'ARMATURE']
+    if arm:
+        for pb in arm[0].pose.bones:
+            if 'UpperArm' in pb.name:
+                Mx = arm[0].matrix_world @ pb.matrix; s = 1 if Mx.translation.x > 0 else -1; piv = Mx.translation.copy(); pb.matrix = arm[0].matrix_world.inverted() @ Matrix.Translation(piv) @ Matrix.Rotation(R(74 * s), 4, 'Y') @ Matrix.Translation(-piv) @ Mx
+    e.location = (.2, 1.35, 0); e.rotation_euler = (0, 0, R(18))
+def light(k, p, col, w, size=.1, tgt=None, s2=None):
+    l = bpy.data.lights.new('L', k); l.energy = w; l.color = col
+    if k == 'AREA': l.shape = 'RECTANGLE'; l.size = size; l.size_y = s2 or size
     else: l.shadow_soft_size = size
-    if spot: l.spot_size = math.radians(spot); l.spot_blend = .7
     o = bpy.data.objects.new('L', l); sc.collection.objects.link(o); o.location = p
     if tgt: o.rotation_euler = (Vector(tgt) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
-light('AREA', (.15, 2.0, H - .33), (.95, .97, 1), 62, 1.2, (.35, 1.55, 0), s2=.2); light('POINT', (.3, 1.3, 2.0), (.97, .98, 1), 34, .3)
-light('POINT', (SX + .2, 1.62, L3 - .2), (1, .66, .33), 5, .03); light('AREA', (0, -.4, 1.9), (.85, .92, 1), 16, 1.6, (0, 2, .9))
-w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .66, .68, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35
-sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16
-sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = .95
-V = {'main': ((.35, -.35, 1.58), (-.12, 2.6, 1.05), 18), 'shelf': ((-.35, .95, 1.5), (-1.5, 1.75, 1.15), 26), 'coats': ((.45, .9, 1.35), (-.25, 2.95, .85), 24)}
-for k in (sys.argv[4].split(',') if len(sys.argv) > 4 else ['main']):
-    p, t, f = V[k]; cam = bpy.data.cameras.new('C'); cam.lens = f; cam.clip_start = .02; c = bpy.data.objects.new('C', cam); sc.collection.objects.link(c); c.location = p; c.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = c
-    sc.render.filepath = out.replace('.png', '_%s.png' % k); bpy.ops.render.render(write_still=True)
+light('AREA', (.15, 1.55, H - .34), (.97, .98, 1), 60, 1.2, (.15, 1.55, 0), .12); light('AREA', (.1, -1.2, 2.1), (.9, .95, 1), 26, 1.8, (0, 2, .9)); light('POINT', (.2, 1.3, 1.95), (1, .98, .95), 7, .4); light('POINT', (SX + .25, 1.63, L3 - .2), (1, .7, .4), 4, .03); light('POINT', (1.7, .5, 1.48), (.25, .9, 1), .8, .06)
+w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .73, .76, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .3
+sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = .42
+V = {'main': ((.12, -1.25, 1.62), (.02, 2.6, 1.2), 20), 'u07': ((.12, -1.25, 1.62), (.02, 2.6, 1.2), 20), 'shelf': ((-.35, .95, 1.5), (-1.5, 1.75, 1.15), 26)}
+for k in views:
+    p, t, f = V[k]; c = bpy.data.cameras.new('C'); c.lens = f; c.clip_start = .02; o = bpy.data.objects.new('C', c); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; sc.render.filepath = out.replace('.png', '_%s.png' % k); bpy.ops.render.render(write_still=True)
