@@ -106,6 +106,7 @@ namespace RobotPretend
             bool seeing = false;
             var me = RobotPlayer.Local;
             if (me != null && IsActive) seeing = CanSee(me);
+            if (spot != null && spot.enabled == ChapterDirector.IsNight) spot.enabled = !ChapterDirector.IsNight; // 밤에는 꺼진다
             if (spot != null) spot.color = seeing ? new Color(1f, 0.1f, 0.05f) : new Color(1f, 0.55f, 0.35f);
         }
 

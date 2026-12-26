@@ -146,6 +146,24 @@ namespace RobotPretend
             }
             m_FreeTarget = null;
 
+            // 밤: 경비가 보고 있으면 절전 중인 로봇처럼 멈춰 선다
+            if (ChapterDirector.IsNight && sus.IsSeen && (guard == null || !guard.IsChasingPlayer(m_Me))) { m_LastPos = m_Me.transform.position; return; }
+
+            // 사람이 모두 재세뇌됐다: 열쇠 목소리로 깨우러 간다. 녹음기가 비었으면 충전부터
+            var asleep = SleepingHuman();
+            if (asleep != null)
+            {
+                Unclaim();
+                Run = !sus.IsSeen;
+                if (!sus.KeyCharged) { MoveTo(KeyChargeSpot(), 1f); Finish(); return; }
+                if (MoveTo(asleep.transform.position, 2f))
+                {
+                    FaceToward(asleep.transform.position);
+                    if (Time.time >= m_NextUse) { m_NextUse = Time.time + 1.2f; m_Me.BotKeyVoice(); }
+                }
+                Finish(); return;
+            }
+
             if (Time.time >= m_NextThink) { m_NextThink = Time.time + Random.Range(1.2f, 2.4f) + m_Reaction; Decide(d); }
 
             // 가끔 멈춰서 두리번거린다 (급한 일 중에는 덜)
@@ -533,6 +551,44 @@ namespace RobotPretend
                 return p;
             }
             return null;
+        }
+
+        /// <summary>내가 깨우러 갈 사람: 스스로 움직일 수 있는 사람이 하나도 없을 때만 (있으면 찾는 건 사람 몫). 녹음기가 찬 AI 가운데 가장 가까운 하나가 간다.</summary>
+        RobotPlayer SleepingHuman()
+        {
+            RobotPlayer target = null;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.IsBot) continue;
+                if (!p.IsBrainwashed) return null; // 아직 구할 수 있거나 움직일 수 있는 사람이 있다
+                if (target == null) target = p;
+            }
+            if (target == null) return null;
+            float mine = WakeCost(m_Me, target);
+            foreach (var p in RobotPlayer.All)
+                if (p != m_Me && p != null && p.IsBot && CanGo(p) && WakeCost(p, target) < mine) return null;
+            return target;
+        }
+
+        static float WakeCost(RobotPlayer bot, RobotPlayer target) =>
+            Vector3.Distance(bot.transform.position, target.transform.position) + (bot.Suspicion.KeyCharged ? 0f : 1000f);
+
+        /// <summary>녹음기를 충전하는 곳: 숨은 기지, 기지를 잃은 뒤에는 가까운 공장 충전기.</summary>
+        Vector3 KeyChargeSpot()
+        {
+            var me = m_Me.transform.position;
+            if (!Ch8Raid.HideoutLost)
+            {
+                var h = RoomAnchor.Get("hideout");
+                return h != null ? h.transform.position : me;
+            }
+            Vector3 best = me; float bd = float.MaxValue;
+            foreach (var c in FindObjectsByType<ChargingStation>(FindObjectsSortMode.None))
+            {
+                float d = (c.transform.position - me).sqrMagnitude;
+                if (d < bd) { bd = d; best = c.transform.position; }
+            }
+            return best;
         }
 
         bool ShouldRescue()

@@ -29,10 +29,10 @@ namespace RobotPretend
         public string chapter10Title = "챕터 10 · 열쇠 목소리";
         /// <summary>프로토타입에 들어 있는 챕터 수.</summary>
         public const int ChapterCount = 10;
-        /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 재세뇌실 시험).</summary>
+        /// <summary>에디터 전용 "2막 시험장" (드론, 이상 개체 게이지, 세뇌실 시험).</summary>
         public const int TestChapter = 99;
         public string testTitle = "2막 시험장 (에디터 전용)";
-        [Tooltip("생산 사이클 길이 (초). 12분 시간표 + 전수 검사 24초 = 744초 (WorkSchedule)")]
+        [Tooltip("생산 사이클 길이 (초). 쓰지 않음: 시작할 때 시간표(WorkSchedule)의 길이로 맞춘다")]
         public float cycleSeconds = WorkSchedule.CycleSeconds;
         [Tooltip("쓰지 않음: 사이클 수 제한 없이 계속 이어진다")]
         public int cycles = 3;
@@ -104,6 +104,8 @@ namespace RobotPretend
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         /// <summary>몸 부위 "조용한 착지" (능력 비트와 겹치지 않는 맨 윗 비트).</summary>
         public const ushort QuietLand = 1 << 15;
+        /// <summary>몸 부위 "정비 신호". 암호를 치지 않고, 녹음(ClueTrigger.RepairVoiceId)을 직접 들은 사람의 몸에서만 풀린다.</summary>
+        public const ushort RepairSignal = 1 << 14;
         public ushort HeardCodes => m_Heard.Value;
         /// <summary>내 몸에서 이 부위를 풀었나 (사람마다 따로).</summary>
         public bool BodyUnlocked(ushort bit) => RobotPlayer.Local != null && (RobotPlayer.Local.Body & bit) == bit;
@@ -123,6 +125,9 @@ namespace RobotPretend
             if (p == null) return;
             ServerGiveBody(p, (ushort)(p.Body | bit));
         }
+
+        /// <summary>서버: 정비 신호 녹음 앞에서 직접 들은 사람의 몸에 넣는다.</summary>
+        public void ServerGiveRepairSignal(RobotPlayer p) { if (IsServer && p != null) ServerGiveBody(p, (ushort)(p.Body | RepairSignal)); }
 
         void ServerGiveBody(RobotPlayer p, ushort body)
         {
@@ -154,7 +159,7 @@ namespace RobotPretend
                 }
                 team |= p.Body;
             }
-            ushort abil = (ushort)(team & ~QuietLand);
+            ushort abil = (ushort)(team & ~(QuietLand | RepairSignal));
             if (m_TeamAbilities.Value != abil) m_TeamAbilities.Value = abil;
         }
         /// <summary>전원 포획 후 체크포인트 재시작 시각 (-1 = 없음).</summary>
@@ -167,7 +172,7 @@ namespace RobotPretend
         bool m_ScanDone;
         readonly NetworkVariable<double> m_RescueStart = new NetworkVariable<double>(-1);
         readonly NetworkVariable<ulong> m_Rescuer = new NetworkVariable<ulong>(ulong.MaxValue);
-        [Tooltip("재세뇌실 제어판을 이 시간(초) 동안 조작해야 구출된다")]
+        [Tooltip("세뇌실 제어판을 이 시간(초) 동안 조작해야 구출된다")]
         public float rescueSeconds = 3f;
         /// <summary>제어판 구출 진행도 (0~1, 진행 중이 아니면 -1).</summary>
         public float RescueProgress => m_RescueStart.Value < 0 ? -1f : Mathf.Clamp01((float)(GameClock.Now - m_RescueStart.Value) / rescueSeconds);
@@ -230,6 +235,8 @@ namespace RobotPretend
         public int CycleIndex => m_CycleIndex.Value;
         public WorkSchedule.Slot CurrentSlot => WorkSchedule.At(CycleElapsed);
         public WorkSchedule.Block CurrentBlock => CurrentSlot.block;
+        /// <summary>밤(절전 시간): 불과 카메라가 꺼지고 로봇이 멈춘다. 경비만 돌아다닌다. 반전 뒤에는 없다.</summary>
+        public static bool IsNight => Instance != null && Instance.IsPlaying && !Fugitive && Instance.CurrentBlock == WorkSchedule.Block.Night;
         /// <summary>다음 시간표 칸까지 남은 초.</summary>
         public float SecondsToNextBlock => Mathf.Max(0f, CurrentSlot.end * 60f - CycleElapsed);
         public float SecondsToScan => Mathf.Max(0f, 12f * 60f - CycleElapsed);
@@ -248,6 +255,7 @@ namespace RobotPretend
         void Awake()
         {
             Instance = this;
+            cycleSeconds = WorkSchedule.CycleSeconds; // 예전에 만든 씬에 옛 길이가 저장돼 있어도 시간표와 어긋나지 않게
         }
 
         public override void OnNetworkSpawn()
@@ -303,6 +311,7 @@ namespace RobotPretend
             for (int i = 0; i < 4 && slotBody != null && i < slotBody.Length; i++) m_SlotBody[i] = slotBody[i];
             m_SkipTutorial.Value = true;
             m_ScanDone = CycleElapsed >= 12f * 60f;
+            m_NightSaid = IsNight;
             m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue;
             m_AutoNextAt = -1f; m_PendingStart = 0;
             m_StartSnap.Clear(); m_StartCycleLeft = -1f;
@@ -350,7 +359,7 @@ namespace RobotPretend
                 }
                 if (Chapter == 4)
                 {
-                    m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 재세뇌실로 끌려가요";
+                    m_Toast += "\n<color=#ffb050>2막</color> · 게이지가 \"이상 개체\"로 바뀌었어요. 잡히면 물류동 정비실로 끌려가요";
                     m_ToastUntil = Time.time + 7f;
                 }
             }
@@ -416,7 +425,7 @@ namespace RobotPretend
                 ServerFullScan();
             }
 
-            if (GameClock.Now >= m_CycleEnd.Value)
+            if (GameClock.Now >= m_CycleEnd.Value || (Fugitive && CurrentBlock == WorkSchedule.Block.Night)) // 쫓기는 몸에게는 밤이 없다
             {
                 // 사이클 수 제한은 없다: 공장은 계속 돌아가고, 전수 검사 통과 = 세이브 지점일 뿐
                 // 다음 사이클
@@ -424,6 +433,7 @@ namespace RobotPretend
                 m_CycleEnd.Value = GameClock.Now + cycleSeconds;
                 m_ScanDone = false;
             }
+            ServerNightTick();
 
             // 충전 시간: 모두 충전소에서 배터리가 다 찼으면 절전 모드로 남은 시간을 건너뛴다
             // (속은 사람이라 필요한 만큼만 충전하고 움직인다. 기다리기 지루하지 않게)
@@ -435,25 +445,23 @@ namespace RobotPretend
                 if (GameClock.Now >= m_CheckpointAt.Value) ServerCheckpointRestart();
                 return;
             }
-            // 재세뇌실 (2막~): 시간 안에 못 구하면 그 사람은 재세뇌된다 (평범한 로봇이 되어 무리 속으로)
-            var line = HoldingCell.Instance;
-            if (line != null && line.IsReformatLine)
-            {
-                // 멀리 떨어진 챕터에서도 걸어서 구하러 갈 수 있게: 수용실 ↔ 이 챕터 싣는 곳 거리로 시간을 늘린다
-                float limit = line.LimitSeconds;
+            // 못 구한 동료는 재세뇌된다: 밤(절전 시간)이 시작될 때까지 (반전 뒤에는 세뇌실의 제한 시간까지)
+            // 사람이 모두 잡혀 AI 동료를 기다리는 중이면 그쪽 시간을 따른다 (ServerWaitForBotRescue)
+            if (m_BotRescueBy.Value < 0 && m_RescueStart.Value < 0)
                 foreach (var p in RobotPlayer.All)
                 {
-                    if (p.Suspicion == null || !p.Suspicion.IsDetained || p.Suspicion.DetainedSeconds < limit) continue;
+                    if (p.Suspicion == null || !p.Suspicion.IsDetained) continue;
+                    double by = BrainwashAt(p.Suspicion);
+                    if (by < 0 || GameClock.Now < by) continue;
                     p.Suspicion.ServerBrainwash();
-                    AnnounceRpc(3, 0);
+                    AnnounceRpc((byte)(IsNight ? 10 : 3), 0);
                 }
-            }
             ServerUpdateRescue();
             // 열쇠 목소리 녹음기: 숨은 기지(단말기 옆)에서 다시 충전
             foreach (var p in RobotPlayer.All)
                 if (p.Suspicion != null && !p.Suspicion.KeyCharged && (Ch8Raid.HideoutLost ? ChargingStation.IsNear(p.transform.position) : LobbyTerminal.InHideout(p.transform.position))) // 기지가 들킨 뒤로는 공장 충전기에서
                     p.Suspicion.ServerSetKeyCharged(true);
-            if (AllPlayersDetained())
+            if (AllPlayersDetained() && !ServerWaitForBotRescue())
             {
                 m_CheckpointAt.Value = GameClock.Now + allCaughtDelay;
                 return;
@@ -471,7 +479,7 @@ namespace RobotPretend
                 bool someoneInside = false;
                 foreach (var p in RobotPlayer.All)
                 {
-                    if (p.Suspicion != null && p.Suspicion.IsDetained) continue;
+                    if (p == null || !p.CanAct) continue;
                     if (exit != null && exit.Contains(p.transform.position)) { someoneInside = true; break; }
                 }
                 if (someoneInside)
@@ -496,7 +504,7 @@ namespace RobotPretend
                     var hatch = Chapter == 1 ? Ch1Hatch.Instance : null;
                     foreach (var p in RobotPlayer.All)
                     {
-                        if (p.Suspicion != null && p.Suspicion.IsDetained) continue;
+                        if (p == null || !p.CanAct) continue; // 끌려가다 문을 스친 건 탈출이 아니다
                         Vector3 pos = p.transform.position;
                         if ((gate != null && gate.InTrigger(pos)) || (hatch != null && hatch.Contains(pos))) { m_State.Value = (byte)State.Escaped; ServerSave(cleared: true); break; }
                     }
@@ -524,6 +532,10 @@ namespace RobotPretend
 
         // ---------------- 수용 케이지 / 체크포인트 ----------------
 
+        /// <summary>이 사람이 제어판을 쓸 수 있나: 정비 신호 녹음을 직접 들었거나, 반전 뒤라 억지로 열 때 (경보가 울린다).</summary>
+        public static bool CanOpenCell(RobotPlayer p) => Fugitive || HasRepairSignal(p);
+        static bool HasRepairSignal(RobotPlayer p) => p != null && (p.Body & RepairSignal) != 0;
+
         /// <summary>케이지 패널에서 F: 갇힌 동료 전원 구출.</summary>
         [Rpc(SendTo.Server)]
         public void RescueRpc(RpcParams rpcParams = default)
@@ -534,8 +546,10 @@ namespace RobotPretend
             var cell = HoldingCell.Instance;
             if (rescuer == null || cell == null || rescuer.Suspicion.IsDetained) return;
             if (!cell.IsNearPanel(rescuer.transform.position) || m_RescueStart.Value >= 0) return;
+            if (!rescuer.IsBot && !CanOpenCell(rescuer)) return;
+            if (!Fugitive && HasRepairSignal(rescuer)) { if (!rescuer.IsBrainwashed && !rescuer.Suspicion.IsCaptured && HoldingCell.AnyoneDetained()) ServerOpenCell(); return; } // 손을 대면 바로 열린다
             m_Rescuer.Value = sender;
-            m_RescueStart.Value = GameClock.Now; // 제어판을 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
+            m_RescueStart.Value = GameClock.Now; // 억지로 열 때(반전 뒤, 녹음을 못 들은 AI)는 3초 동안 조작해야 한다 (패널 앞에서 떠나면 끊김)
         }
 
         void ServerUpdateRescue()
@@ -548,8 +562,19 @@ namespace RobotPretend
                       && !rescuer.IsBrainwashed && cell.IsNearPanel(rescuer.transform.position) && HoldingCell.AnyoneDetained();
             if (!ok) { m_RescueStart.Value = -1; m_Rescuer.Value = ulong.MaxValue; return; }
             if (GameClock.Now - m_RescueStart.Value < rescueSeconds) return;
+            ServerOpenCell();
+        }
+
+        void ServerOpenCell()
+        {
+            string units = "";
             foreach (var p in RobotPlayer.All)
-                if (p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerRescue();
+            {
+                if (p.Suspicion == null || !p.Suspicion.IsDetained) continue;
+                units += (units.Length > 0 ? ", " : "") + p.UnitName;
+                p.Suspicion.ServerRescue();
+            }
+            StoryLines.ServerOnRescued(units);
             m_RescueStart.Value = -1;
             m_Rescuer.Value = ulong.MaxValue;
         }
@@ -560,8 +585,121 @@ namespace RobotPretend
             // 사람만 센다: AI 동료만 남아도 끝없이 이어지지 않게, 사람이 모두 잡히면 챕터 시작으로
             if (RobotPlayer.HumanCount == 0 || HostMigration.WaitingForFriends) return false; // 방장이 바뀐 직후: 친구들이 돌아올 시간을 준다
             foreach (var p in RobotPlayer.All)
-                if (!p.IsBot && (p.Suspicion == null || (!p.Suspicion.IsDetained && !p.Suspicion.IsBrainwashed && !p.Suspicion.IsCaptured))) return false;
+                if (!p.IsBot && (p.Suspicion == null || p.CanAct)) { ServerClearBotRescue(); return false; }
             return true;
+        }
+
+        [Tooltip("사람이 모두 갇혔어도 움직일 수 있는 AI 동료가 있으면 이만큼은 구하러 올 시간을 준다. 못 구하면 재세뇌된다 (초)")]
+        public float botRescueSeconds = 60f;
+        [Tooltip("사람이 모두 재세뇌됐을 때 AI 동료가 열쇠 목소리로 깨우러 올 시간. 못 깨우면 챕터 시작으로 (초)")]
+        public float botWakeSeconds = 60f;
+        readonly NetworkVariable<double> m_BotRescueBy = new NetworkVariable<double>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        double m_BotWakeBy = -1;
+
+        /// <summary>사람이 모두 갇혀 AI 동료를 기다리는 중이면 재세뇌까지 남은 초 (아니면 -1).</summary>
+        public float BotRescueSecondsLeft => m_BotRescueBy.Value < 0 ? -1f : Mathf.Max(0f, (float)(m_BotRescueBy.Value - GameClock.Now));
+
+        [Tooltip("밤이 되기 직전에 잡혔으면 적어도 이만큼은 구할 시간을 준다. 모자라면 다음 날 밤까지 (초)")]
+        public float minRescueSeconds = 120f;
+
+        /// <summary>갇힌 동료가 재세뇌되는 시각 (서버 시계). 정해진 때가 없으면 -1.</summary>
+        double BrainwashAt(SuspicionMeter s)
+        {
+            var line = HoldingCell.Instance;
+            if (line == null) return -1;
+            if (Fugitive) return line.IsReformatLine ? s.DetainedAt + line.LimitSeconds : -1;
+            // 멀리 떨어진 챕터에서도 걸어서 구하러 갈 수 있게, 가장 짧은 시간은 거리만큼 늘어난다
+            double earliest = s.DetainedAt + Mathf.Max(minRescueSeconds, line.LimitSeconds);
+            double night = m_CycleEnd.Value - (cycleSeconds - WorkSchedule.NightSecond);
+            while (night < earliest) night += cycleSeconds;
+            return night;
+        }
+
+        /// <summary>갇힌 동료가 재세뇌되기까지 남은 초 (정해진 때가 없으면 -1).</summary>
+        public float SecondsToBrainwash(SuspicionMeter s)
+        {
+            if (s == null || !s.IsDetained) return -1f;
+            double by = BrainwashAt(s);
+            return by < 0 ? -1f : Mathf.Max(0f, (float)(by - GameClock.Now));
+        }
+
+        bool m_NightSaid;
+        /// <summary>서버: 밤이 시작될 때 알리고, 아침이 되면 밤사이 재세뇌된 몸을 로봇들 사이에 세운다.</summary>
+        void ServerNightTick()
+        {
+            foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerFollowCell();
+            if (IsNight)
+            {
+                if (!m_NightSaid) { m_NightSaid = true; AnnounceRpc(9, 0); }
+                ServerNightFastForward();
+                return;
+            }
+            m_NightSaid = false;
+            foreach (var p in RobotPlayer.All)
+                if (p != null && p.Suspicion != null && p.Suspicion.ServerLeaveCellAtMorning()) AnnounceRpc(3, 0);
+        }
+
+        /// <summary>서버: 움직일 수 있는 사람이 모두 충전소에 모이면 밤을 건너뛴다 (AI 동료는 기다리지 않는다).</summary>
+        void ServerNightFastForward()
+        {
+            int n = 0;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || !p.IsSpawned || p.IsBot || !p.CanAct) continue;
+                if (!ChargingStation.IsNear(p.transform.position)) return;
+                n++;
+            }
+            float skip = SecondsLeft - 2f;
+            if (n == 0 || skip < 3f || CycleElapsed < WorkSchedule.NightSecond + 4f) return; // 밤이 온 걸 볼 틈은 준다
+            m_CycleEnd.Value -= skip;
+            AnnounceRpc(8, 0);
+        }
+
+        /// <summary>서버: 하루가 지난다. 재세뇌된 몸은 다음 루틴이 시작될 때 로봇들 사이에 서 있다 (깨어 있는 사람이 없어서 건너뛰어도 된다).</summary>
+        void ServerNextDay()
+        {
+            m_CycleIndex.Value++;
+            m_CycleEnd.Value = GameClock.Now + cycleSeconds;
+            m_ScanDone = false;
+            foreach (var p in RobotPlayer.All) if (p != null && p.Suspicion != null) p.Suspicion.ServerResetQuota();
+        }
+
+        void ServerClearBotRescue()
+        {
+            m_BotWakeBy = -1;
+            if (m_BotRescueBy.Value >= 0) m_BotRescueBy.Value = -1;
+        }
+
+        /// <summary>
+        /// 서버: 사람이 모두 잡혔을 때, AI 동료가 도울 수 있으면 바로 챕터를 되돌리지 않는다.
+        /// 끌려가는 동안 → 갇힌 뒤 60초 안에 구출 → 못 구하면 재세뇌되고 하루가 지나 다음 루틴 시작 → AI가 열쇠 목소리로 깨운다 → 그것도 못 하면 챕터 시작으로.
+        /// </summary>
+        bool ServerWaitForBotRescue()
+        {
+            bool helper = false, captured = false, detained = false;
+            foreach (var p in RobotPlayer.All)
+            {
+                if (p == null || p.Suspicion == null) continue;
+                if (p.IsBot) helper |= p.CanAct;
+                else if (p.Suspicion.IsCaptured) captured = true;
+                else if (p.Suspicion.IsDetained) detained = true;
+            }
+            if (!helper) { ServerClearBotRescue(); return false; }
+            if (captured) { ServerClearBotRescue(); return true; }
+            if (detained)
+            {
+                if (m_BotRescueBy.Value < 0) m_BotRescueBy.Value = GameClock.Now + botRescueSeconds;
+                if (GameClock.Now < m_BotRescueBy.Value || m_RescueStart.Value >= 0) return true;
+                foreach (var p in RobotPlayer.All)
+                    if (p != null && !p.IsBot && p.Suspicion != null && p.Suspicion.IsDetained) p.Suspicion.ServerBrainwash();
+                ServerNextDay();
+                m_BotWakeBy = -1;
+            }
+            if (IsNight) { ServerNextDay(); m_BotWakeBy = -1; } // 깨어 있는 사람이 없으니 아침으로
+            if (m_BotRescueBy.Value >= 0) m_BotRescueBy.Value = -1;
+            if (m_BotWakeBy < 0) m_BotWakeBy = GameClock.Now + botWakeSeconds;
+            return GameClock.Now < m_BotWakeBy;
         }
 
         /// <summary>
@@ -604,12 +742,15 @@ namespace RobotPretend
         [Rpc(SendTo.Everyone)]
         void AnnounceRpc(byte code, int value)
         {
-            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 수용 케이지에 있어요";
+            if (code == 1) m_Toast = $"전수 검사 통과 ({value}명)\n걸린 동료는 정비실에 있어요";
             else if (code == 2) m_Toast = "전수 검사에 모두 걸렸어요...";
             else if (code == 3) m_Toast = "동료가 재세뇌돼 로봇 무리 속에 서 있어요\n들리는 소리로 찾아서, 습관 없는 로봇 앞에서 [Y]";
             else if (code == 4) m_Toast = "절전 모드 · 충전 시간을 건너뜁니다";
             else if (code == 5) m_Toast = "U-01 정비 승강기가 지하 2층으로 내려갑니다...";
             else if (code == 7) m_Toast = "전수 검사 중 · 다른 로봇들은 작업대에 묶여 있어요\n경비가 빈 복도를 뒤지니 숨어 있거나 기지로 가세요";
+            else if (code == 8) m_Toast = "모두 충전소에 모여서 밤을 건너뜁니다";
+            else if (code == 9) { m_Toast = "절전 시간 · 카메라가 꺼지고 경비만 돌아다녀요\n밤에만 찾을 수 있는 단서가 있어요 (모두 충전소에 모이면 건너뛰기)"; m_ToastUntil = Time.time + 8f; return; }
+            else if (code == 10) { m_Toast = "구하지 못한 동료가 재세뇌되고 있어요\n아침에 로봇들 사이로 돌아와요"; m_ToastUntil = Time.time + 8f; return; }
             else if (code == 6) { m_Toast = $"작업 할당량 미달 유닛 {value}명 · 불량 의심 상승\n조립 블록 동안 작업대에서 부품을 만들어 두세요"; m_ToastUntil = Time.time + 5f; return; }
             m_ToastUntil = Time.time + 5f;
         }
@@ -1069,8 +1210,8 @@ namespace RobotPretend
                     if (Chapter == 6) return connectedChapters >= 6 ? "차단문이 열렸어요! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다" : "비상계단으로 탈출! 챕터 6 클리어\n음성 원본 릴: 한서진의 목소리가 담겨 있다. 봉인된 연구실 문을 열 열쇠다";
                     if (Chapter == 5 && ChapterGate.For(5) != null) return "관리동에 들어왔다! 챕터 5 클리어 · 저장됨\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
                     if (Chapter == 5) return "뒷문 승강기 출발! 챕터 5 클리어\n오르도의 관제 기록에 \"U-01 정비 요청\"이 계속 찍혀 있었다...";
-                    if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
-                    if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 재세뇌실을 거쳐 갔다...";
+                    if (Chapter == 4 && ChapterGate.For(4) != null) return "오르도 관제실에 들어왔다! 챕터 4 클리어 · 저장됨\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...";
+                    if (Chapter == 4) return "화물 승강기 출발! 챕터 4 클리어\n연구 자료 상자 R-7은 세뇌실을 거쳐 갔다...";
                     if (Chapter == 3 && ChapterGate.For(3) != null) return "배관 통로를 지나 숨은 기지로! 챕터 3 클리어 · 저장됨\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 3) return "숨은 기지로 내려가는 승강기 출발! 챕터 3 클리어\n<color=#ffd36b>1막 완료</color> · 오르도가 \"이상 개체\"를 찾기 시작했다...";
                     if (Chapter == 1 && ChapterGate.For(1) != null) return "계단실 문이 열렸다! 챕터 1 클리어 · 저장됨\n계단을 따라 3층 부품 보관실로 올라가자...";
@@ -1136,8 +1277,8 @@ namespace RobotPretend
                         s = world5 ? $"부품을 훔쳐 1층 물류동 복도 동쪽 끝 관리동 연결문 앞으로 옮기세요 ({m_Delivered.Value}/{RequiredParts})"
                                    : $"부품을 훔쳐 뒷문 승강기로 옮기세요 ({m_Delivered.Value}/{RequiredParts})";
                         if (c5 != null && c5.RescuePending)
-                            s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 재세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
-                                        : "\n<color=#ff8a6b>동료가 재세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
+                            s += world5 ? "\n<color=#ff8a6b>동료가 지하 2층 세뇌실로 끌려갔어요!</color> 수용소 북쪽 문 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요"
+                                        : "\n<color=#ff8a6b>동료가 세뇌실로 끌려갔어요!</color> 스캔 게이트 암호를 알아내 들어가서, 레버 두 개를 동시에 당기세요";
                         if (!m_VoiceLogHeard.Value) s += world5 ? "\n관제실 동쪽 모니터 앞 책상 아래에 한서진의 기록 #5가 있어요 (통신 방해)" : "\n3층 오르도 관제실 콘솔 아래에 한서진의 기록 #5가 있어요 (통신 방해)";
                         else s += "\nG: 통신 방해. 10 m 안의 카메라와 녹음이 몇 초 끊겨요 (경비 로봇 눈은 못 막아요)";
                         s += world5 ? "\n관리동 출입 카드는 관제실 북동쪽 책상 서랍에 있어요" : "\n뒷문은 2층 관제실의 출입 카드가 있어야 열려요";
