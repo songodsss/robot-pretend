@@ -2542,7 +2542,6 @@ namespace RobotPretend.EditorTools
                     "(그 뒤로 사람들이 의자에 앉아 차례를 기다린다. 아직 번호가 없다.)",
                 };
             }
-            var ordoRed = new Color(1f, 0.2f, 0.15f);
             s_C8RackLights.Clear(); s_C8RackLeds.Clear();
 
             // ---- 시작: 지하 2층에 내려온 U-01 승강기 안 ----
@@ -2623,10 +2622,7 @@ namespace RobotPretend.EditorTools
                 var coreT = new GameObject("C8_OrdoCore").transform;
                 coreT.SetParent(L, false);
                 coreT.position = core.FromCorner(10f, 10f);
-                s_C8Core = coreT;
-                Box("CoreEyeRing", core.FromCorner(10f, 7.94f, 6f), new Vector3(1.6f, 1.6f, 0.08f), "DarkSteel", coreT, false);
-                Box("CoreEye", core.FromCorner(10f, 7.9f, 6f), new Vector3(0.9f, 0.9f, 0.05f), "RedGlow", coreT, false);
-                s_C8CoreLight = PointLight("C8_CoreGlow", core.FromCorner(10f, 6.5f, 6f), ordoRed, 16f, 1.2f, coreT);
+                coreT.gameObject.AddComponent<OrdoCore>(); // 눈, 번개, 빛 고리 (몸통 모델은 방이 놓는다)
                 var ordo = Clue("ch8_d_ordo", "오르도가 말을 건다", true, ClueTrigger.Mode.Proximity, core.FromCorner(10f, 4f, 1f), 6f);
                 ordo.chapter = ch;
                 ordo.place = "오르도 코어";

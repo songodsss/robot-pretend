@@ -7,7 +7,7 @@ namespace RobotPretend
     /// 챕터 8 · 슈트 아래 (지하 2층 중앙 서버실, 3막 시작).
     /// - 서버 랙 냉각 주기: coolCycle초마다 coolSeconds초 동안 랙이 식는다(파란 불). 그때만 랙 부품을 꺼낼 수 있다.
     /// - 주조실 열기: 열기 구역 안에 있으면 배터리가 닳는다 (숨은 기록 8-C "과열 견디기"면 1/3).
-    /// - 오르도 코어: 가까이 가면 코어 불빛이 숨 쉬듯 밝아진다 (대사는 단서 "오르도가 말을 건다"가 맡는다).
+    /// - 오르도 코어: 눈과 빛 효과는 World/OrdoCore.cs, 대사는 단서 "오르도가 말을 건다"가 맡는다.
     /// 냉각 시계는 GameClock 기준이라 모든 컴퓨터에서 똑같이 돈다.
     /// ChapterDirector와 같은 네트워크 오브젝트에 붙는다.
     /// </summary>
@@ -27,9 +27,8 @@ namespace RobotPretend
         public Vector3 heatSize = new Vector3(14f, 4f, 12f);
         public float heatDrainPerSecond = 6f;
 
-        [Header("오르도 코어")]
-        public Light coreLight;
-        public Transform core;
+        /// <summary>오르도 코어가 깨어날 때 랙 불이 깜빡이는 정도 (1 = 평소). OrdoCore가 바꾼다.</summary>
+        public static float RackFlicker = 1f;
 
         bool m_WasCooling;
         static AudioClip s_Hiss;
@@ -88,15 +87,8 @@ namespace RobotPretend
             m_WasCooling = cooling;
 
             Color c = cooling ? new Color(0.35f, 0.75f, 1f) : new Color(1f, 0.35f, 0.15f);
-            if (rackLights != null) foreach (var l in rackLights) if (l != null) l.color = c;
-            if (rackLeds != null) foreach (var r in rackLeds) if (r != null) r.enabled = !cooling || Mathf.Repeat(Time.time * 2f, 1f) > 0.3f;
-
-            if (coreLight != null && core != null)
-            {
-                float near = 0f;
-                if (RobotPlayer.Local != null) near = Mathf.InverseLerp(30f, 6f, Vector3.Distance(RobotPlayer.Local.transform.position, core.position));
-                coreLight.intensity = 1.2f + near * (2f + Mathf.Sin(Time.time * 2.2f) * 1.2f);
-            }
+            if (rackLights != null) foreach (var l in rackLights) if (l != null) l.color = c * RackFlicker;
+            if (rackLeds != null) foreach (var r in rackLeds) if (r != null) r.enabled = RackFlicker > 0.5f && (!cooling || Mathf.Repeat(Time.time * 2f, 1f) > 0.3f);
         }
 
         void OnGUI()
