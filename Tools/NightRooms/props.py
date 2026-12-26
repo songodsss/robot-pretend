@@ -4,69 +4,76 @@ import bpy, math, random
 from mathutils import Vector, Matrix, noise
 
 MATS = {}
-DUST = .85   # 0 = 깨끗함
-def mat(name, col, rough=0.6, metal=0.0, wear=0.35, emit=None, mottled=0.18):
-    """칠한 금속 · 천 · 가죽: 얼룩 + 모서리 닳음. (텍스처로 구울 수 있는 노드만 쓴다)"""
+DUST = .5   # 0 = 깨끗함
+INKCOL = (.018, .015, .013)
+def tone(c, sat=1.02):
+    """바랜 색: 채도를 낮추고 살짝 따뜻하게."""
+    g = .3 * c[0] + .59 * c[1] + .11 * c[2]; w = (1.05, 1.0, .9); return tuple(max(0, (g + (a - g) * sat) * k) for a, k in zip(c, w))
+def mat(name, col, rough=.85, metal=0.0, wear=.35, emit=None, mottled=.2, rust=0.0):
+    """우리 그림체: 무광, 붓질한 듯한 얼룩, 구석은 어둡고 모서리는 닳음, 먼지. (텍스처로 구울 수 있는 노드만)"""
     if name in MATS: return MATS[name]
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
-    bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; m.use_backface_culling = False
+    bs.inputs['Roughness'].default_value = max(rough, .72); bs.inputs['Metallic'].default_value = 0; bs.inputs['Specular IOR Level'].default_value = .22
     if emit:
         bs.inputs['Base Color'].default_value = (*col, 1); bs.inputs['Emission Color'].default_value = (*col, 1); bs.inputs['Emission Strength'].default_value = emit
         MATS[name] = m; return m
-    N, L = nt.nodes.new, nt.links.new
-    tc = N('ShaderNodeTexCoord'); ns = N('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 7; ns.inputs['Detail'].default_value = 5
-    L(tc.outputs['Object'], ns.inputs['Vector'])
-    r1 = N('ShaderNodeMapRange'); r1.inputs[1].default_value = 0.3; r1.inputs[2].default_value = 0.7; r1.inputs[3].default_value = 1 - mottled; r1.inputs[4].default_value = 1 + mottled * 0.5
-    L(ns.outputs[0], r1.inputs[0])
-    mul = N('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1; mul.inputs[6].default_value = (*col, 1)
-    L(r1.outputs[0], mul.inputs[7]); out = mul.outputs[2]
-    if wear > 0:
-        bv = N('ShaderNodeBevel'); bv.inputs['Radius'].default_value = 0.012; bv.samples = 4
-        geo = N('ShaderNodeNewGeometry'); dot = N('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'
-        L(bv.outputs[0], dot.inputs[0]); L(geo.outputs['Normal'], dot.inputs[1])
-        r2 = N('ShaderNodeMapRange'); r2.inputs[1].default_value = 0.985; r2.inputs[2].default_value = 0.9; r2.inputs[3].default_value = 0; r2.inputs[4].default_value = wear
-        L(dot.outputs['Value'], r2.inputs[0])
-        mm = N('ShaderNodeMath'); mm.operation = 'MULTIPLY'; L(r2.outputs[0], mm.inputs[0]); L(ns.outputs[0], mm.inputs[1])
-        mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; L(mm.outputs[0], mx.inputs[0]); L(out, mx.inputs[6])
-        mx.inputs[7].default_value = (min(1, col[0] * 1.7 + .15), min(1, col[1] * 1.7 + .14), min(1, col[2] * 1.7 + .12), 1); out = mx.outputs[2]
+    if metal > .3: col = tuple(a * 1.25 for a in col)
+    col = tone(col); N, L = nt.nodes.new, nt.links.new
+    def rng(x, a, b, c=0, d=1): r = N('ShaderNodeMapRange'); L(x, r.inputs[0]); r.inputs[1].default_value = a; r.inputs[2].default_value = b; r.inputs[3].default_value = c; r.inputs[4].default_value = d; return r.outputs[0]
+    def mth(op, a, b): q = N('ShaderNodeMath'); q.operation = op; L(a, q.inputs[0]); (L(b, q.inputs[1]) if not isinstance(b, (int, float)) else setattr(q.inputs[1], 'default_value', b)); return q.outputs[0]
+    def blend(f, a, c): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(f, q.inputs[0]); (L(a, q.inputs[6]) if not isinstance(a, tuple) else setattr(q.inputs[6], 'default_value', (*a, 1))); q.inputs[7].default_value = (*c, 1); return q.outputs[2]
+    geo = N('ShaderNodeNewGeometry'); pos = geo.outputs['Position']
+    def nz(sc, det=3, dist=0): n = N('ShaderNodeTexNoise'); L(pos, n.inputs['Vector']); n.inputs['Scale'].default_value = sc; n.inputs['Detail'].default_value = det; n.inputs['Distortion'].default_value = dist; return n.outputs[0]
+    # 붓 자국: 경계가 살짝 또렷한 얼룩 두 겹
+    big = rng(nz(5, 2, 1.2), .47, .53); small = rng(nz(17, 3, 1.5), .5, .56)
+    out = blend(mth('MULTIPLY', big, .55), col, tuple(a * (1 - mottled * 1.5) for a in col))
+    out = blend(mth('MULTIPLY', small, .35), out, tuple(min(1, a * (1 + mottled) + .012) for a in col))
+    if rust: out = blend(mth('MULTIPLY', rng(nz(6, 6, .6), .56, .62), rust), out, (.17, .065, .022))
     if DUST > 0:
-        g2 = N('ShaderNodeNewGeometry'); sp = N('ShaderNodeSeparateXYZ'); L(g2.outputs['Normal'], sp.inputs[0]); n2 = N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 4.5; n2.inputs['Detail'].default_value = 6; L(g2.outputs['Position'], n2.inputs['Vector'])
-        a = N('ShaderNodeMapRange'); a.inputs[1].default_value = .25; a.inputs[2].default_value = .95; L(sp.outputs[2], a.inputs[0])
-        b = N('ShaderNodeMapRange'); b.inputs[1].default_value = .40; b.inputs[2].default_value = .58; b.inputs[3].default_value = .15; L(n2.outputs[0], b.inputs[0])
-        c = N('ShaderNodeMath'); c.operation = 'MULTIPLY'; L(a.outputs[0], c.inputs[0]); L(b.outputs[0], c.inputs[1])
-        e = N('ShaderNodeMath'); e.operation = 'MULTIPLY_ADD'; L(c.outputs[0], e.inputs[0]); e.inputs[1].default_value = DUST; e.inputs[2].default_value = DUST * .04
-        dm = N('ShaderNodeMix'); dm.data_type = 'RGBA'; L(e.outputs[0], dm.inputs[0]); L(out, dm.inputs[6]); dm.inputs[7].default_value = (.20, .17, .13, 1); out = dm.outputs[2]
-        rm = N('ShaderNodeMapRange'); rm.inputs[3].default_value = rough; rm.inputs[4].default_value = .95; L(e.outputs[0], rm.inputs[0]); L(rm.outputs[0], bs.inputs['Roughness'])
-        mt = N('ShaderNodeMapRange'); mt.inputs[3].default_value = metal; mt.inputs[4].default_value = 0; L(e.outputs[0], mt.inputs[0]); L(mt.outputs[0], bs.inputs['Metallic'])
+        sp = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Normal'], sp.inputs[0])
+        out = blend(mth('MULTIPLY', mth('MULTIPLY', rng(sp.outputs[2], .35, .9), rng(nz(4.5, 5, .5), .42, .55, .2, 1)), DUST), out, (.25, .22, .175))
+    ao = N('ShaderNodeAmbientOcclusion'); ao.samples = 6; ao.inputs['Distance'].default_value = .07
+    out = blend(rng(ao.outputs['AO'], .75, .25, 0, .75), out, INKCOL)
+    if wear > 0:
+        bv = N('ShaderNodeBevel'); bv.inputs['Radius'].default_value = .009; bv.samples = 4; dot = N('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L(bv.outputs[0], dot.inputs[0]); L(geo.outputs['Normal'], dot.inputs[1])
+        out = blend(mth('MULTIPLY', mth('MULTIPLY', rng(dot.outputs['Value'], .985, .9), rng(nz(22, 3), .44, .56)), wear * .8), out, tuple(min(1, a * 1.35 + .05) for a in col))
     L(out, bs.inputs['Base Color']); MATS[name] = m; return m
 
-STEEL = lambda: mat('steel', (.075, .08, .09), .42, .6)
-GREY = lambda: mat('grey', (.23, .245, .26), .45, .5)
-WHITE = lambda: mat('white', (.66, .63, .56), .5, .1)
-MUST = lambda: mat('mustard', (.52, .30, .055), .5, .1)
+STEEL = lambda: mat('steel', (.05, .055, .06), .8, .6, .5, rust=.5)
+GREY = lambda: mat('grey', (.13, .135, .135), .8, .5, .6, rust=.6)
+WHITE = lambda: mat('white', (.42, .40, .34), .8, .1, .5, rust=.55)
+MUST = lambda: mat('mustard', (.60, .33, .06), .8, .1, .6, rust=.45)
 RUB = lambda: mat('rubber', (.02, .02, .023), .75, 0, .15)
 BRASS = lambda: mat('brass', (.5, .33, .11), .35, .8, .2)
-PAPER = lambda: mat('paper', (.75, .69, .54), .9, 0, 0)
+PAPER = lambda: mat('paper', (.36, .32, .23), .9, 0, 0)
 TAG = lambda: mat('tag', (.62, .17, .035), .7, 0, .1)
 INK = lambda: mat('ink', (.03, .03, .035), .8, 0, 0)
 
 def finish(ob, m, smooth=40):
     ob.data.materials.clear(); ob.data.materials.append(m)
-    ob.data.polygons.foreach_set('use_smooth', [True] * len(ob.data.polygons))
-    ob.data.set_sharp_from_angle(angle=math.radians(smooth)); return ob
+    ob.data.polygons.foreach_set('use_smooth', [False] * len(ob.data.polygons)); return ob
 def meshob(verts, faces, m, smooth=40):
     me = bpy.data.meshes.new('m'); me.from_pydata([tuple(v) for v in verts], [], faces); me.validate(); me.update()
     ob = bpy.data.objects.new('p', me); bpy.context.scene.collection.objects.link(ob)
     import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
     return finish(ob, m, smooth)
+def facet(ob, ratio):
+    """면을 줄여 각진 덩어리로."""
+    m = ob.data.materials[0]; d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = ratio; apply_mods(ob); return finish(ob, m)
+def outline(ob, w=.0075):
+    """어두운 윤곽선: 살짝 부푼 뒤집힌 껍데기 (유니티에서도 그대로 쓸 수 있다)."""
+    if 'ink_line' not in MATS:
+        m = bpy.data.materials.new('ink_line'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; nt.nodes.remove(b); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*INKCOL, 1); t = nt.nodes.new('ShaderNodeBsdfTransparent'); x = nt.nodes.new('ShaderNodeMixShader'); g = nt.nodes.new('ShaderNodeNewGeometry'); lp = nt.nodes.new('ShaderNodeLightPath'); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1; nt.links.new(lp.outputs['Is Camera Ray'], inv.inputs[1]); mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'
+        nt.links.new(g.outputs['Backfacing'], mx.inputs[0]); nt.links.new(inv.outputs[0], mx.inputs[1]); nt.links.new(mx.outputs[0], x.inputs[0]); nt.links.new(e.outputs[0], x.inputs[1]); nt.links.new(t.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], nt.nodes['Material Output'].inputs[0]); MATS['ink_line'] = m
+    ob.data.materials.append(MATS['ink_line']); s = ob.modifiers.new('line', 'SOLIDIFY'); s.thickness = w; s.offset = 1; s.use_flip_normals = True; s.use_rim = False; s.material_offset = 99; return ob
 def apply_mods(ob):
     dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = me
-def bx(c, s, m, bev=.008, rot=(0, 0, 0), seg=2):
+def bx(c, s, m, bev=.008, rot=(0, 0, 0), seg=1):
     hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     v = [(x, y, z) for x in (-hx, hx) for y in (-hy, hy) for z in (-hz, hz)]
     ob = meshob(v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m)
     if bev:
-        b = ob.modifiers.new('b', 'BEVEL'); b.width = min(bev, min(s) * .49); b.segments = seg; apply_mods(ob); finish(ob, m)
+        b = ob.modifiers.new('b', 'BEVEL'); b.width = min(bev, min(s) * .49); b.segments = min(seg, 2); apply_mods(ob); finish(ob, m)
     ob.data.transform(Matrix.Translation(c) @ Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X')); return ob
 def soft(c, s, m, r=.4, puff=.05, lump=.012, seed=0, taper=0.0):
     """천 · 가죽 덩어리: 둥근 상자 + 불룩함 + 우글거림. taper = 위로 갈수록 좁아짐."""
@@ -93,16 +100,16 @@ def soft(c, s, m, r=.4, puff=.05, lump=.012, seed=0, taper=0.0):
         t = 1 - taper * (p[2] + 1) / 2; w.x *= t; w.y *= t
         w += Vector([noise.noise((w * 9 + Vector((seed * 7.1 + i * 31, 0, 0)))) * lump for i in range(3)])
         out.append(w + Vector(c))
-    return meshob(out, fs, m, 60)
-def lathe(c, prof, m, n=20, pleat=0, amp=0, smooth=40):
-    v = []; f = []
+    return facet(meshob(out, fs, m, 60), .3)
+def lathe(c, prof, m, n=12, pleat=0, amp=0, smooth=40):
+    v = []; f = []; n = min(n, 14) if not pleat else n
     for (r, z) in prof:
         for k in range(n):
             a = 2 * math.pi * k / n; q = r * (1 + (amp * math.cos(pleat * a) if pleat else 0)); v.append((c[0] + q * math.cos(a), c[1] + q * math.sin(a), c[2] + z))
     for i in range(len(prof) - 1):
         for k in range(n): f.append((i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k))
     f.append(tuple(range(n))); f.append(tuple((len(prof) - 1) * n + k for k in range(n))); return meshob(v, f, m, smooth)
-def tube(pts, r, m, n=8, flat=1.0, sub=6):
+def tube(pts, r, m, n=6, flat=1.0, sub=3):
     """점을 잇는 부드러운 관. flat < 1 이면 납작한 끈 (z 방향 두께)."""
     P = [Vector(p) for p in pts]; Q = []
     if len(P) > 2:
@@ -126,11 +133,11 @@ def loft(rings, m, cap=True, smooth=60):
     for i in range(len(rings) - 1):
         for k in range(n): f.append((i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k))
     if cap: f.append(tuple(range(n))); f.append(tuple((len(rings) - 1) * n + k for k in range(n)))
-    return meshob(v, f, m, smooth)
+    ob = meshob(v, f, m, smooth); return facet(ob, .3) if len(rings) * n > 150 else ob
 def join(obs, name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs: o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name; return obs[0]
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name; return obs[0] if name in ('Cobweb',) else outline(obs[0])
 def at(ob, p, yaw=0, pitch=0, roll=0, s=1):
     ob.location = p; ob.rotation_mode = 'XYZ'; ob.rotation_euler = (math.radians(pitch), math.radians(roll), math.radians(yaw)); ob.scale = (s, s, s); return ob
 
@@ -259,7 +266,7 @@ def shelf(w=2.6, d=.5, zs=(.42, 1.08, 1.74), h=2.25):
                 for k in range(int(h / .11)): o.append(bx((sx, sy - .0255, .08 + k * .11), (.012, .003, .04), INK(), 0))
         o.append(bx((sx, 0, .03), (.09, d + .04, .03), GREY(), .006))
     for z in zs:
-        o.append(bx((0, 0, z), (w, d - .02, .03), GREY(), .005)); o.append(bx((0, -d / 2, z), (w + .03, .022, .085), WHITE(), .007))
+        o.append(bx((0, 0, z), (w, d - .02, .03), GREY(), .005)); o.append(bx((0, -d / 2, z), (w + .03, .022, .075), GREY(), .007))
         for k in range(5): o.append(bx((-w / 2 + w * (k + .5) / 5, -d / 2 - .013, z), (.13, .006, .05), STEEL(), .002)); o.append(bx((-w / 2 + w * (k + .5) / 5 - .01, -d / 2 - .017, z), (.09, .003, .03), PAPER(), 0))
         for sx in (-w / 2, 0, w / 2): o.append(lathe((0, 0, 0), [(.011, 0), (.009, .008)], GREY(), 6)); o[-1].data.transform(Matrix.Translation((sx, -d / 2 - .011, z)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
     for sx in (-w / 2, w / 2): o.append(tube([(sx, -d / 2 + .03, .15), (sx, d / 2 - .03, 1.0)], .009, GREY(), 6)); o.append(tube([(sx, d / 2 - .03, 1.1), (sx, -d / 2 + .03, 2.0)], .009, GREY(), 6))
@@ -312,7 +319,7 @@ def heap(col, w=.6, d=.45, h=.16, seed=0, name='ClothHeap'):
         _HEAPS[sh] = ([tuple(q.co) for q in me.vertices], f); bpy.data.objects.remove(ob); bpy.data.objects.remove(fl)
     v, f = _HEAPS[sh]; mn = [min(p[i] for p in v) for i in range(3)]; mx = [max(p[i] for p in v) for i in range(3)]; tz = max(h, .5 * h + .05)
     q = [((p[0] - (mn[0] + mx[0]) / 2) * w / (mx[0] - mn[0]), (p[1] - (mn[1] + mx[1]) / 2) * d / (mx[1] - mn[1]), .004 + (p[2] - mn[2]) * tz / (mx[2] - mn[2])) for p in v]
-    ob = meshob(q, f, mat(name + str(seed), col, .9, 0, 0), 180); sb = ob.modifiers.new('s', 'SOLIDIFY'); sb.thickness = .006; ss = ob.modifiers.new('u', 'SUBSURF'); ss.levels = 1; ss.render_levels = 1; apply_mods(ob); ob.data.polygons.foreach_set('use_smooth', [True] * len(ob.data.polygons)); return join([ob], name)
+    ob = meshob(q, f, mat(name + str(seed), col, .9, 0, 0), 180); sb = ob.modifiers.new('s', 'SOLIDIFY'); sb.thickness = .006; ss = ob.modifiers.new('u', 'SUBSURF'); ss.levels = 1; ss.render_levels = 1; apply_mods(ob); return join([facet(ob, .12)], name)
 def open_case(col, seed=20):
     """바닥에서 벌어진 가방 (뚜껑이 뒤로 젖혀지고 옷이 쏟아짐)."""
     c = mat('case%d' % seed, col, .5, 0, .5); t = mat('casetrim', (.13, .07, .035), .5, 0, .5); l = mat('lining', (.25, .19, .12), .95, 0, 0); W, D, H = .58, .42, .11; o = []
@@ -326,7 +333,7 @@ def open_case(col, seed=20):
         h = heap(cc, w, d, .13, seed + k, 'Clothes'); h.data.transform(Matrix.Translation((x, y, z))); o.append(h)
     return join(o, 'OpenCase')
 def carton(w=.42, d=.34, h=.3, seed=0):
-    c = mat('carton', (.30, .19, .095), .92, 0, .25); tp = mat('tape', (.42, .34, .2), .5, 0, 0); o = [bx((0, 0, .01), (w, d, .012), c, .002)]
+    c = mat('carton', (.38, .23, .11), .92, 0, .25); tp = mat('tape', (.42, .34, .2), .5, 0, 0); o = [bx((0, 0, .01), (w, d, .012), c, .002)]
     for (p, s) in (((-w / 2, 0, h / 2), (.01, d, h)), ((w / 2, 0, h / 2), (.01, d, h)), ((0, -d / 2, h / 2), (w, .01, h)), ((0, d / 2, h / 2), (w, .01, h))): o.append(bx(p, s, c, .002))
     for (px, py, sx, sy, ang, ax) in ((0, -d / 2, w, d / 2, 38, 'X'), (0, d / 2, w, d / 2, -62, 'X'), (-w / 2, 0, w / 2, d, -50, 'Y'), (w / 2, 0, w / 2, d, 25, 'Y')):
         q = bx((0, (-sy / 2 if py < 0 else sy / 2) if ax == 'X' else 0, 0) if ax == 'X' else ((-sx / 2 if px < 0 else sx / 2), 0, 0), (sx, sy, .008), c, .002); q.data.transform(Matrix.Translation((px, py, h)) @ Matrix.Rotation(math.radians(-ang if ax == 'X' else ang), 4, ax)); o.append(q)
@@ -355,3 +362,32 @@ def grime(p, sx, sy, rot=(0, 0, 0), col=(.03, .024, .018), scale=2.2, lo=.45, hi
     if fade:
         s = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], s.inputs[0]); k = N('ShaderNodeMath'); k.operation = 'MULTIPLY'; L(q, k.inputs[0]); L(s.outputs[1], k.inputs[1]); q = k.outputs[0]
     L(q, b.inputs['Alpha']); ob = meshob([(-sx / 2, -sy / 2, 0), (sx / 2, -sy / 2, 0), (sx / 2, sy / 2, 0), (-sx / 2, sy / 2, 0)], [(0, 1, 2, 3)], m); return at(ob, p, rot[2], rot[0], rot[1])
+
+def locker():
+    """기존 사물함 복도 그림의 파란 사물함 (앞이 -y)."""
+    c = mat('lockerblue', (.085, .18, .27), .8, .1, .6, rust=.5); w, d, h = .8, .52, 2.0
+    o = [bx((0, 0, h / 2 + .05), (w, d, h - .1), c, .008), bx((0, -d / 2 - .008, h / 2 + .05), (w - .06, .022, h - .17), c, .006)]
+    for sx in (-1, 1):
+        for sy in (-1, 1): o.append(bx((sx * (w / 2 - .05), sy * (d / 2 - .05), .05), (.07, .07, .1), c, .005))
+    for z0 in (1.62, .32):
+        for k in range(5): o.append(bx((0, -d / 2 - .024, z0 + k * .045), (.34, .02, .028), c, .004, (math.radians(28), 0, 0)))
+    o += [bx((0, -d / 2 - .024, 1.9), (.16, .01, .055), WHITE(), .003), bx((.27, -d / 2 - .024, 1.08), (.085, .014, .2), GREY(), .006), bx((.27, -d / 2 - .034, 1.1), (.03, .02, .1), STEEL(), .004)]
+    for z in (.5, 1.1, 1.7): o.append(bx((-w / 2 + .035, -d / 2 - .02, z), (.02, .02, .09), STEEL(), .003))
+    return join(o, 'NightLocker')
+def room(WX, D, H):
+    """맨 콘크리트 방: 바랜 오프화이트 벽판, 기둥, 바닥 판, 천장 보와 배관."""
+    wal = mat('concwall', (.52, .475, .375), .95, 0, .3, mottled=.13); low = mat('conclow', (.30, .275, .22), .95, 0, .3, mottled=.13); flo = mat('concfloor', (.36, .34, .295), .95, 0, .35, mottled=.14); cei = mat('concceil', (.26, .245, .21), .95, 0, .2, mottled=.12); parts = []
+    def wallrun(M, L):
+        n = max(1, round(L / 1.35)); q = L / n
+        for k in range(n):
+            x = -L / 2 + q * (k + .5)
+            for (z, hh, m) in ((.17, .34, low), (1.52, 2.34, wal)): b = bx((x, .05, z), (q - .012, .1, hh - .012), m, .008); b.data.transform(M); parts.append(b)
+        b = bx((0, .1, H / 2), (L, .02, H), INK(), 0); b.data.transform(M); parts.append(b)
+        for x in (-L / 2 + .02, L / 2 - .02): b = bx((x, -.03, H / 2), (.22, .16, H), wal, .012); b.data.transform(M); parts.append(b)
+    wallrun(Matrix.Translation((0, D, 0)), WX); wallrun(Matrix.Translation((-WX / 2, D / 2, 0)) @ Matrix.Rotation(math.radians(90), 4, 'Z'), D); wallrun(Matrix.Translation((WX / 2, D / 2, 0)) @ Matrix.Rotation(math.radians(-90), 4, 'Z'), D)
+    for i in range(3):
+        for j in range(3): parts.append(bx((-WX / 2 + WX * (i + .5) / 3, -.6 + (D + .6) * (j + .5) / 3, -.05), (WX / 3 - .012, (D + .6) / 3 - .012, .1), flo, .006))
+    parts += [bx((sx * WX / 2, D / 2, -.02), (.3, D + 1, .03), INK(), 0) for sx in (-1, 1)] + [bx((0, D, -.02), (WX, .3, .03), INK(), 0)]
+    parts += [bx((0, D / 2 - .3, -.11), (WX + 1, D + 2, .02), INK(), 0), bx((0, D / 2, H + .05), (WX, D + .4, .1), cei, 0)]
+    for y in (.75, 2.35): parts += [bx((0, y, H - .035), (WX, .13, .02), STEEL(), .003), bx((0, y, H - .19), (WX, .13, .02), STEEL(), .003), bx((0, y, H - .11), (WX, .03, .15), STEEL(), .003)]
+    o = join(parts, 'Room'); return o
