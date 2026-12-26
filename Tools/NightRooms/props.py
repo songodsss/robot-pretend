@@ -6,10 +6,10 @@ import bpy, bmesh, math
 from mathutils import Vector, Matrix
 R = math.radians
 # 이름: (sRGB, 매끈함, 금속) — 유니티 값 그대로
-UNITY = {'Concrete': (.56, .56, .55, .1, 0), 'ConcreteDark': (.30, .31, .33, .1, 0), 'OffWhite': (.84, .82, .76, .2, 0), 'DarkSteel': (.22, .24, .27, .45, .6), 'Grate': (.33, .35, .38, .4, .5), 'PipeGray': (.58, .61, .65, .45, .4),
+UNITY = {'PipeWhite': (.86, .87, .86, .4, .2), 'IcePale': (.82, .90, .93, .5, 0), 'Concrete': (.56, .56, .55, .1, 0), 'ConcreteDark': (.30, .31, .33, .1, 0), 'OffWhite': (.84, .82, .76, .2, 0), 'DarkSteel': (.22, .24, .27, .45, .6), 'Grate': (.33, .35, .38, .4, .5), 'PipeGray': (.58, .61, .65, .45, .4),
          'PipeYellow': (.52, .44, .28, .35, .35), 'Rust': (.48, .27, .17, .2, .3), 'Wood': (.62, .45, .28, .15, 0), 'Rubber': (.07, .07, .08, .1, 0), 'ContainerRed': (.62, .22, .18, .3, .3), 'ContainerYellow': (.56, .46, .28, .25, .3), 'ContainerBlue': (.24, .32, .46, .3, .3),
-         'TarpGreen': (.36, .48, .34, .05, 0), 'TarpBlue': (.30, .42, .56, .05, 0), 'TarpBeige': (.78, .72, .58, .05, 0), 'U07_Mustard': (.865, .715, .35, .25, 0)}
-GLOW = {'LightPanel': (.95, .97, 1, 5), 'CyanGlow': (.2, .92, 1, 2.4), 'BulbGlow': (1, .82, .5, 6)}
+         'TarpGreen': (.36, .48, .34, .05, 0), 'TarpBlue': (.30, .42, .56, .05, 0), 'TarpBeige': (.78, .72, .58, .05, 0), 'TagYellow': (.865, .715, .35, .25, 0)}
+GLOW = {'LightPanel': (.95, .97, 1, 1.6), 'CyanGlow': (.2, .92, 1, 2.4), 'BulbGlow': (1, .82, .5, 2.2), 'FrostGlow': (.8, .93, .97, .5)}
 MATS = {}
 import os
 ART = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RobotPretend/Art')) + '/'
@@ -53,7 +53,7 @@ def bar(pts, w, m, h=None):
 def join(obs, name):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name; return obs[0]
 def at(o, p, yaw=0, pitch=0, roll=0): o.location = p; o.rotation_euler = (R(pitch), R(roll), R(yaw)); return o
-def tag(x, y, z): return [bx((x, y - .008, z - .05), (.07, .008, .11), 'U07_Mustard', .002), bx((x, y - .0135, z - .035), (.045, .004, .018), 'OffWhite', 0), bx((x, y - .0135, z - .07), (.045, .004, .022), 'DarkSteel', 0), bar([(x, y, z + .05), (x, y - .006, z)], .006, 'Rubber')]
+def tag(x, y, z): return [bx((x, y - .008, z - .05), (.07, .008, .11), 'TagYellow', .002), bx((x, y - .0135, z - .035), (.045, .004, .018), 'OffWhite', 0), bx((x, y - .0135, z - .07), (.045, .004, .022), 'DarkSteel', 0), bar([(x, y, z + .05), (x, y - .006, z)], .006, 'Rubber')]
 
 # ------------------------------------------------------------ 사람들의 물건
 def backpack(c='TarpGreen', d='Rust'):
@@ -140,7 +140,7 @@ def lamp(): return join([prism([(.028, 0), (.036, -.055)], 'DarkSteel', 6), pris
 def drain(): return join([bx((0, 0, .004), (.62, .4, .014), 'DarkSteel', .004), bx((0, 0, .0085), (.54, .32, .008), 'Rubber', 0)] + [bx((-.25 + k * .0625, 0, .014), (.026, .32, .01), 'Grate', .002) for k in range(9)], 'Drain')
 def reader():
     """투입구 옆 분류 단말기."""
-    return join([bx((0, 0, 0), (.32, .13, .42), 'OffWhite', .024), bx((0, -.068, .07), (.24, .014, .17), 'DarkSteel', .005), bx((0, -.077, .07), (.2, .006, .13), 'CyanGlow', 0)] + [bx((-.07 + k * .07, -.07, -.1), (.048, .02, .04), ('U07_Mustard', 'PipeGray', 'PipeGray')[k], .005) for k in range(3)] + [bar([(.06, .02, -.2), (.06, .02, -1.36)], .03, 'DarkSteel')], 'TagReader')
+    return join([bx((0, 0, 0), (.32, .13, .42), 'OffWhite', .024), bx((0, -.068, .07), (.24, .014, .17), 'DarkSteel', .005), bx((0, -.077, .07), (.2, .006, .13), 'CyanGlow', 0)] + [bx((-.07 + k * .07, -.07, -.1), (.048, .02, .04), ('TagYellow', 'PipeGray', 'PipeGray')[k], .005) for k in range(3)] + [bar([(.06, .02, -.2), (.06, .02, -1.36)], .03, 'DarkSteel')], 'TagReader')
 def locker(w=.85, d=.6, h=2.0, c='OffWhite'):
     o = [bx((0, 0, h / 2 + .04), (w, d, h - .08), c, .02), bx((0, -d / 2 - .01, h / 2 + .04), (w - .1, .03, h - .2), c, .01), bx((0, 0, .04), (w - .04, d - .04, .08), 'DarkSteel', .008), bx((0, -d / 2 - .03, 1.82), (.2, .012, .07), 'OffWhite', .003), bx((.28, -d / 2 - .034, 1.08), (.07, .03, .2), 'DarkSteel', .008)]
     return join(o + [bx((0, -d / 2 - .028, z + k * .055), (.4, .016, .026), 'DarkSteel', .003) for z in (1.52, .3) for k in range(4)], 'NightLocker')
@@ -175,12 +175,12 @@ def room(WX, D, H, front=-1.5):
     def wall(c, L, yaw, side):
         n = max(1, round(L / 2)); w = L / n
         for i in range(n):
-            u = c + (i + .5) * w - L / 2; p = (u, D - .1) if side == 0 else (side * (WX / 2 - .1), u)
+            u = c + (i + .5) * w - L / 2; p = lambda t: (u, D - t / 2) if side == 0 else (side * (WX / 2 - t / 2), u)
             f = lambda t: (w, t) if side == 0 else (t, w)
-            pack('Walls/WallBand_Straight', (*p, 0), yaw, (*f(.2), HB), wm); pack('Walls/TopCables_Straight', (*p, HB), yaw, (*f(.3), H - HB), wm)
+            pack('Walls/WallBand_Straight', (*p(.21), 0), yaw, (*f(.21), HB), wm); pack('Walls/TopCables_Straight', (*p(.39), HB), yaw, (*f(.39), H - HB), wm)
     wall(0, WX, -90, 0); wall(y, LL, 0, -1); wall(y, LL, 180, 1)
-    for s in (-1, 1): bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
-    bx((0, D - .22, .2), (WX, .04, .4), 'DarkSteel', 0); pack('Platforms/Platform_Metal', (0, y, .0), 0, (WX, LL, 0), fm); pack('Platforms/Platform_DarkPlates', (0, y, H), 0, (WX, LL, 0), cm)
+    for s in (-1, 1): bx((s * (WX / 2 - .24), y, .2), (.04, LL, .4), 'DarkSteel', 0)
+    bx((0, D - .24, .2), (WX, .04, .4), 'DarkSteel', 0); pack('Platforms/Platform_Metal', (0, y, .0), 0, (WX, LL, 0), fm); pack('Platforms/Platform_DarkPlates', (0, y, H), 0, (WX, LL, 0), cm)
 def ambient(k):
     """유니티의 고른 주변광 흉내: 그림자 없는 약한 해 여섯 개"""
     for r in ((0, 0), (180, 0), (90, 0), (90, 90), (90, 180), (90, 270)):
