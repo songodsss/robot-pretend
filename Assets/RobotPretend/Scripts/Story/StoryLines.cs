@@ -52,6 +52,7 @@ namespace RobotPretend
             "박정호 · ...몇 시예요? 나 늦었나?",
             "(아무도 대답하지 못한다. 다들 자기 손을 들여다보고 있다.)",
             "(수용소 문도 열려 있다. 번호를 받기 전이던 사람들이 캡슐 쪽으로 달려온다.)",
+            "(방송을 들은 사람들이 울타리 밖으로 모여든다. 그날 쉬던 조 사람들이다. 포스터에 '우리는 아직 밖에 있다'고 적은 사람들.)",
             "(U-01이 맨 끝 캡슐 앞에 멈춰 서 있다. 품에 작은 로봇 다리를 안고 있다. 캡슐에서 내려온 사람이 그 다리를 받아 든다. 이름표에는 '지우'.)",
             "한서진 · ...병원까지 뛰면, 얼마나 걸려?", // 목소리 wake_seojin (Voice/lines.txt)
         };
@@ -63,7 +64,10 @@ namespace RobotPretend
             "(대답이 없다. 숨소리도 없다.)",
             "오르도 · 오늘도 수고 많으십니다.",
             "(전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)",
-            "민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.",
+            "민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 지우도 같이 있어. 집으로 전화하지 마.",
+            "(한서진이 그 휴대폰을 건네받는다. 한참 망설이다가 문자를 하나 보낸다.)",
+            "한서진의 문자 · 지우야, 숨바꼭질은 네가 이겼어. 많이 늦었지. 나 이제 퇴근해.",
+            "(문자 옆에 '읽음'이 뜬다.)",
             "(산 너머의 불빛들이 한꺼번에 꺼졌다 켜진다.)",
         };
 
@@ -224,11 +228,11 @@ namespace RobotPretend
 
             float m_CookieStart = -1f;
             const float CookieLine = 4.2f, CookieLead = 3f;
-            /// <summary>캡슐 장면 줄마다 띄우는 시간: 긴 줄(로봇 다리 줄)은 더 오래.</summary>
-            static float WakeLen(int i) => Wake[i].Length > 60 ? CookieLine * 1.7f : CookieLine;
-            static float WakeStart(int i) { float t = 0f; for (int k = 0; k < i; k++) t += WakeLen(k); return t; }
-            static float WakeTotal => WakeStart(Wake.Length);
-            static int WakeIndex(float lt) { for (int k = 0; k < Wake.Length; k++) if (lt < WakeStart(k + 1)) return k; return Wake.Length; }
+            /// <summary>줄마다 띄우는 시간: 긴 줄(로봇 다리 줄, 울타리 줄, 민지 문자)은 더 오래.</summary>
+            static float LineLen(string[] a, int i) => a[i].Length > 60 || a[i].Contains("의 문자 · ") ? CookieLine * 1.7f : a[i].Length > 40 ? CookieLine * 1.3f : CookieLine;
+            static float StartOf(string[] a, int i) { float t = 0f; for (int k = 0; k < i; k++) t += LineLen(a, k); return t; }
+            static int IndexAt(string[] a, float lt) { for (int k = 0; k < a.Length; k++) if (lt < StartOf(a, k + 1)) return k; return a.Length; }
+            static float WakeTotal => StartOf(Wake, Wake.Length);
 
             public void StartCookie()
             {
@@ -248,9 +252,9 @@ namespace RobotPretend
                 {
                     float at = Time.time - m_CookieStart, cookie = CookieLead + WakeTotal + WakeGap;
                     int said = at < CookieLead ? -1
-                        : at < cookie ? Mathf.Min(WakeIndex(at - CookieLead), Wake.Length - 1)
+                        : at < cookie ? Mathf.Min(IndexAt(Wake, at - CookieLead), Wake.Length - 1)
                         : at < cookie + CookieLead ? Wake.Length - 1
-                        : Wake.Length + Mathf.Min((int)((at - cookie - CookieLead) / CookieLine), Cookie.Length - 1);
+                        : Wake.Length + Mathf.Min(IndexAt(Cookie, at - cookie - CookieLead), Cookie.Length - 1);
                     if (said > m_CookieSaid)
                     {
                         m_CookieSaid = said;
@@ -270,7 +274,7 @@ namespace RobotPretend
                 if (m_CookieStart < 0f) return;
                 float t = Time.time - m_CookieStart;
                 float cookieAt = CookieLead + WakeTotal + WakeGap;
-                float end = cookieAt + CookieLead + Cookie.Length * CookieLine + 2f;
+                float end = cookieAt + CookieLead + StartOf(Cookie, Cookie.Length) + 2f;
                 if (t > end) { m_CookieStart = -1f; return; }
                 GUI.depth = -1000;
                 float sc = Screen.height / 1080f; // 세로 1080 기준 좌표로 그린다
@@ -283,7 +287,7 @@ namespace RobotPretend
                 GUI.color = old;
                 string[] lines = t < cookieAt ? Wake : Cookie;
                 float lt = t < cookieAt ? t - CookieLead : t - cookieAt - CookieLead;
-                int i = t < cookieAt ? (lt < 0f ? -1 : WakeIndex(lt)) : Mathf.FloorToInt(lt / CookieLine);
+                int i = lt < 0f ? -1 : IndexAt(lines, lt);
                 if (lt < 0f || i < 0 || i >= lines.Length) return;
                 var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true, richText = true };
                 style.normal.textColor = new Color(0.92f, 0.92f, 0.92f, a);

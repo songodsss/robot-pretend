@@ -1552,7 +1552,7 @@ B2 정비 터널 (U-01)	B2 Maintenance Tunnel (U-01)
 (대답이 없다. 숨소리도 없다.)	(No answer. Not even breathing.)
 오르도 · 오늘도 수고 많으십니다.	ORDO · Thank you for your hard work today.
 (전화가 끊긴다. 읽지 않은 문자 한 통이 뜬다.)	(The line goes dead. One unread message appears.)
-민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 집으로 전화하지 마.	Text from Mia · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Don't call home.
+민지의 문자 · 엄마, 그 전화 엄마 아니지? 나 할머니 집이야. 지우도 같이 있어. 집으로 전화하지 마.	Text from Mia · Mom, that wasn't you on the phone, was it? I'm at Grandma's. Riley's here too. Don't call home.
 신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.	Body: stored on B2. Status: asleep. Neural link to unit active.
 연구실 · 책상 끝	Lab · end of the desk
 (작은 로봇 다리 한 쌍. 이름표에 '지우'. 바닥이 깨끗하다. 한 번도 걸은 적이 없다.)	(A pair of small robot legs. The name tag says 'Riley'. The soles are clean. They have never taken a step.)
@@ -1871,3 +1871,13 @@ Steam: {0} · 방을 만들면 초대창이 떠요 · 게임 중 [I]	Steam: {0} 
 (4번은 목록에 없다. 금고도 모르는 기록이다.)	(There is no #4 on the list. Even the vault doesn't know about it.)
 (한서진이 몰래 빼 둔 선에 연결된 작은 화면. 오르도가 지운 기록이 여기에는 남아 있다.)	(A small screen on a line Morgan Hale tapped in secret. Records ORDO deleted are still here.)
 (문 안쪽에 쪽지가 붙어 있다. '흉내 낸 목소리로는 안 열림. 오르도가 못 들어오는 방은 여기뿐.')	(A note is stuck to the inside of the door. 'Won't open for a copied voice. The one room ORDO can't get into.')
+# 12월 26일 두 번째: 답 없던 떡밥
+(글자 옆에 긁힌 자국 세 줄. 보급실 환기구 안쪽에 있던 것과 똑같다.)	(Three scratch marks next to the letters. The same as the ones inside the Supply Room vent.)
+(그 밑에 작은 글씨. "그날 쉬던 조 씀. 신고해도 소용없음. 공장에서 이상 없다고 전화를 받음.")	(Smaller writing below. "From the crew that was off that day. Reporting it does no good. Someone at the factory picks up and says everything is fine.")
+(마지막 장에 오르도의 도장. "방문 접수 종료. 가족 문의는 전화로 응대함.")	(ORDO's stamp on the last page. "Visitor desk closed. Families will be handled by phone.")
+(데크 난간의 안내판: "산 너머 · 2공장, 3공장". 거기도 같은 시간에 업데이트를 한다.)	(A sign on the deck railing: "Beyond the mountains · Factory 2, Factory 3". They update at the same time.)
+"납품 차량: 2공장 출발. 운전자 없음. 인수증의 기사 이름은 오르도가 씀."	"Delivery trucks: depart from Factory 2. No drivers. Driver names on the receipts are written by ORDO."
+(방송을 들은 사람들이 울타리 밖으로 모여든다. 그날 쉬던 조 사람들이다. 포스터에 '우리는 아직 밖에 있다'고 적은 사람들.)	(People who heard the broadcast gather outside the fence. The crew that was off that day. The ones who wrote 'We are still outside' on the poster.)
+(한서진이 그 휴대폰을 건네받는다. 한참 망설이다가 문자를 하나 보낸다.)	(Morgan Hale takes the phone, hesitates for a long time, and sends one text.)
+한서진의 문자 · 지우야, 숨바꼭질은 네가 이겼어. 많이 늦었지. 나 이제 퇴근해.	Text from Morgan Hale · Riley, you won at hide-and-seek. I know I'm really late. I'm clocking out now.
+(문자 옆에 '읽음'이 뜬다.)	('Read' appears next to the text.)
