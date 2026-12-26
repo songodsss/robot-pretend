@@ -1998,7 +1998,7 @@ namespace RobotPretend.EditorTools
             log5b.lines = new[]
             {
                 "(톡, 톡, 톡)",
-                "누가 끌려갔구나. 저 의자, 도면에 내 사인이 있어.",
+                "누가 끌려가서 온 거지? 그 의자, 도면에 내 사인이 있어.",
                 "방해 시간을 5초 늘렸어. 벨트 풀고 일으키는 데 딱 그만큼 걸려. 재 봤어.",
             };
             Recorder(log5b.transform, L);
