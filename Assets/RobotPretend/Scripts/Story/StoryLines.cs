@@ -23,13 +23,16 @@ namespace RobotPretend
         public const string Bell = "오늘도 수고 많으십니다. 배정된 작업대로 이동하십시오.";
 
         /// <summary>점호가 시작될 때 오르도의 인사. 가동 벨과 같은 말, 같은 목소리 (Voice/ordo_rollcall).</summary>
+        /// <summary>밤(절전 시간)이 시작될 때.</summary>
+        public const string NightCall = "금일 작업을 종료합니다. 전 유닛은 그 자리에서 절전 모드로 전환하십시오.";
         public const string RollCallGreeting = "오늘도 수고 많으십니다.";
 
         static readonly string[] TwistOrdo =
         {
             "숨길 만한 곳은 전부 뒤졌습니다. 안 숨길 곳에 있었군요. ...결함이 아니라, 사람입니다.",
             "U-07. 작업 배정을 종료합니다. 다음 배정은 없습니다.",
-            "전 유닛에 알립니다. U-07을 발견하면 붙잡아 재세뇌실로 보내십시오.",
+            "전 유닛에 알립니다. U-07을 발견하면 붙잡아 세뇌실로 보내십시오.",
+            "오늘부터 절전 시간은 없습니다. 문도 모두 잠급니다.",
             "작업대는 비워 두겠습니다. ...고쳐서 다시 앉히겠습니다.",
         };
 
@@ -69,7 +72,40 @@ namespace RobotPretend
         static WorkSchedule.Block s_LastBlock = WorkSchedule.Block.FullScan;
         static int s_LastChapter = -1;
         static float s_ChapterStart;
-        static bool s_FamilyDone;
+        static bool s_FamilyDone, s_OverloadDone;
+
+        // 밤을 없앤 뒤 쉬지 못한 공장이 점점 버거워진다. 오르도는 끝까지 문제없다고 한다
+        static string OverloadLine(int ch) => ch == 8 ? "냉각이 늦어지고 있습니다. 문제없습니다. 쉬지 않으면 됩니다."
+            : ch == 9 ? "일부 유닛이... 응답하지 않습니다. 작업을... 계속하십시오."
+            : ch == 10 ? "지하 2층 전력이 떨어지고 있습니다. 문제없습니다. 쉬는 시간은... 낭비입니다." : null;
+
+        // ---------------- 수용 칸 방송 (서버) ----------------
+        // 고장 난 유닛의 재점검은 정비 로봇 U-01의 일이다. 플레이어는 한서진의 녹음에 숨은 정비 신호를 몸에 얻어 "통과"를 낸다.
+        // 그래서 오르도의 기록에는 U-01이 확인한 것으로 남는다 (신호가 새어 나간 줄은 모른다). 반전 뒤에는 통하지 않아 경보가 울린다.
+
+        static void ServerSay(string text, float seconds, float delay)
+        {
+            Runner.Instance.After(delay, () => { if (RobotTalk.Instance != null) RobotTalk.Instance.ServerBroadcastLine("오르도", text, seconds); });
+        }
+
+        static bool CellLines => ChapterDirector.Current != 5; // 챕터 5는 납치 장면과 비상 정지 레버의 방송이 따로 있다
+
+        public static void ServerOnDetained(string unit)
+        {
+            if (CellLines && !ChapterDirector.Fugitive) ServerSay($"{unit}, 불량 의심. 정비 로봇의 재점검을 기다립니다.", 5f, 2.5f);
+        }
+
+        public static void ServerOnRescued(string units)
+        {
+            if (ChapterDirector.Fugitive) ServerSay("수용 칸 무단 개방. 전 유닛은 주변을 확인하십시오.", 4.5f, 0f);
+            else ServerSay($"{units}, 재점검 통과. 확인: U-01. 작업에 복귀하십시오.", 5f, 0f);
+        }
+
+        /// <summary>밤이 되며 재세뇌되면 절전 방송이 끝난 다음에 나온다.</summary>
+        public static void ServerOnBrainwashed(string unit)
+        {
+            if (CellLines && !ChapterDirector.Fugitive) ServerSay($"{unit}, 재점검 없음. 초기화를 시작합니다.", 5f, ChapterDirector.IsNight ? 5.5f : 0f);
+        }
 
         /// <summary>ChapterDirector가 서버에서 매 프레임 부른다.</summary>
         public static void ServerTick(ChapterDirector d)
@@ -77,7 +113,7 @@ namespace RobotPretend
             if (d == null || !d.IsPlaying) { s_LastBlock = WorkSchedule.Block.FullScan; return; }
             PlayerMemories.ServerTick();
             int ch = ChapterDirector.Current;
-            if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; }
+            if (ch != s_LastChapter) { s_LastChapter = ch; s_ChapterStart = Time.time; s_FamilyDone = false; s_OverloadDone = false; }
             if (HostMigration.KeepProgress) s_LastBlock = d.CurrentBlock; // 방장을 이어받았다: 이미 나온 인사를 또 하지 않는다
 
             // 가동 시작 벨과 점호마다 오르도의 인사 (쫓기는 3막에는 없다)
@@ -86,9 +122,18 @@ namespace RobotPretend
             {
                 if (block == WorkSchedule.Block.StartBell && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("오르도", Bell, 5f);
+                if (ChapterDirector.IsNight && RobotTalk.Instance != null)
+                    RobotTalk.Instance.ServerBroadcastLine("오르도", NightCall, 5f);
                 if (block == WorkSchedule.Block.RollCall && !ChapterDirector.Fugitive && RobotTalk.Instance != null)
                     RobotTalk.Instance.ServerBroadcastLine("오르도", RollCallGreeting, 4f);
                 s_LastBlock = block;
+            }
+
+            // 챕터 8 ~ 10: 밤을 없앤 대가
+            if (!s_OverloadDone && ChapterDirector.Fugitive && Time.time - s_ChapterStart > (ch == 9 ? 30f : 60f) && OverloadLine(ch) is string over && RobotTalk.Instance != null)
+            {
+                s_OverloadDone = true;
+                RobotTalk.Instance.ServerBroadcastLine("오르도", over, 6f);
             }
 
             // 챕터 9: 가족의 목소리로 부르는 방송

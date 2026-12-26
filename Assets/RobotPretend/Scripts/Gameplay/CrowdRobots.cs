@@ -158,7 +158,7 @@ namespace RobotPretend
             if (cam != null && (cam.transform.position - transform.position).sqrMagnitude > drawDistance * drawDistance) return;
             if (CutscenePlayer.Playing) return;
 
-            bool frozen = FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen;
+            bool frozen = (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) || ChapterDirector.IsNight;
             if (frozen && m_DrawCount > 0) { Draw(); return; } // 모두 그 자리에서 멈춘다
             float dt = frozen ? 0f : Time.deltaTime;
             Matrix4x4 root = transform.localToWorldMatrix;

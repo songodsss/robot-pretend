@@ -62,6 +62,7 @@ namespace RobotPretend
                 return c.GetComponentInParent<RobotPlayer>() != null
                     || c.GetComponentInParent<Part>() != null
                     || c.GetComponentInParent<GuardRobot>() != null
+                    || c.GetComponentInParent<NightDoor>() != null // 밤에 열리는 문: 길은 이어 둔다
                     || c.GetComponentInParent<NpcWorker>() != null;
             });
             return sources;
@@ -101,6 +102,7 @@ namespace RobotPretend
                 return c.GetComponentInParent<RobotPlayer>() != null
                     || c.GetComponentInParent<Part>() != null
                     || c.GetComponentInParent<GuardRobot>() != null
+                    || c.GetComponentInParent<NightDoor>() != null
                     || c.GetComponentInParent<NpcWorker>() != null;
             });
 

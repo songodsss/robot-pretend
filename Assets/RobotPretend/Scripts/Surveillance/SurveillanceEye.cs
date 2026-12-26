@@ -41,6 +41,7 @@ namespace RobotPretend
         public bool CanSee(RobotPlayer player)
         {
             if (!IsActive || player == null) return false;
+            if (Jammable && ChapterDirector.IsNight) return false; // 밤에는 카메라와 드론이 꺼지고 경비 눈만 남는다
             if (Jammable && (JamField.Covers(EyeTransform.position) || JamField.Covers(player.transform.position))) return false;
             return CanSeePoint(player.ChestPoint, player) || CanSeePoint(player.HeadPoint, player);
         }

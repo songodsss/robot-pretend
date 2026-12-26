@@ -34,7 +34,7 @@ namespace RobotPretend
         void Update()
         {
             float v = speed;
-            if (FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) v = 0f;
+            if ((FirmwareUpdate.Instance != null && FirmwareUpdate.Instance.IsFrozen) || ChapterDirector.IsNight) v = 0f;
             float dt = Time.deltaTime * v;
 
             if (belt != null)

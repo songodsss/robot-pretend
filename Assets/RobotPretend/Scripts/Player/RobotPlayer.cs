@@ -38,7 +38,7 @@ namespace RobotPretend
         /// <summary>나간 사람의 로봇을 AI가 이어받아 움직이는 중.</summary>
         public bool IsStandIn => m_StandIn.Value;
         public int BotIndex => m_BotIndex.Value;
-        /// <summary>이 로봇 몸에서 푼 부위 (능력 비트 + ChapterDirector.QuietLand). 사람마다 따로 푼다.</summary>
+        /// <summary>이 로봇 몸에서 푼 부위 (능력 비트 + ChapterDirector.QuietLand, RepairSignal). 사람마다 따로 푼다.</summary>
         readonly NetworkVariable<ushort> m_Body = new NetworkVariable<ushort>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public ushort Body => m_Body.Value;
@@ -346,6 +346,8 @@ namespace RobotPretend
         /// <summary>동료끼리 보이는 이름: 챕터 2에서 정한 이름 (아직이면 번호).</summary>
         public string TeamName => PlayerMemories.TeamName(Slot) ?? UnitName;
         public bool IsBrainwashed => m_Suspicion != null && m_Suspicion.IsBrainwashed;
+        /// <summary>지금 제 몸을 스스로 쓸 수 있는가 (갇혔거나 끌려가거나 재세뇌된 몸이 아니다). "몇 명이 할 수 있나"를 셀 때 쓴다.</summary>
+        public bool CanAct => m_Suspicion != null && !m_Suspicion.IsDetained && !m_Suspicion.IsCaptured && !m_Suspicion.IsBrainwashed;
 
         /// <summary>작업 동작 가운데 지금 누를 차례 (0부터).</summary>
         public int WorkStep => m_WorkIndex;
@@ -366,7 +368,7 @@ namespace RobotPretend
                 have |= Ability.Basic;
             if (ChapterDirector.Instance != null && ChapterDirector.Instance.IsSpawned)
             {
-                have |= (Ability)(m_Body.Value & ~ChapterDirector.QuietLand); // 내 몸에서 푼 것만
+                have |= (Ability)(m_Body.Value & ~(ChapterDirector.QuietLand | ChapterDirector.RepairSignal)); // 내 몸에서 푼 것만
                 if (ChapterDirector.Instance.IsInLobby) have |= Ability.Basic; // 기지에서는 기본 조작 모두
             }
             return (have & a) == a;
@@ -867,7 +869,8 @@ namespace RobotPretend
 
             var cage = HoldingCell.Instance;
             if (cage != null && cage.IsNearPanel(transform.position) && HoldingCell.AnyoneDetained())
-                return "[F] 동료 구하기 · 3초";
+                return ChapterDirector.Fugitive ? "[F] 동료 구하기 · 3초"
+                    : ChapterDirector.CanOpenCell(this) ? "[F] 정비 신호로 풀어 주기" : "정비 신호가 필요해요 · 정비대 옆을 찾아보세요";
 
             if (CoopControl.Instance != null)
             {
@@ -962,7 +965,7 @@ namespace RobotPretend
             float best = 3.5f;
             foreach (var p in All)
             {
-                if (p == this || !p.IsBrainwashed) continue;
+                if (p == this || !p.IsBrainwashed || (p.Suspicion != null && p.Suspicion.IsBeingReformatted)) continue; // 밤사이 재세뇌되는 중에는 못 깨운다
                 Vector3 to = p.transform.position + Vector3.up * 1.2f - eye;
                 if (to.magnitude < best && Vector3.Angle(fwd, to) < 45f) { best = to.magnitude; brainwashed = p; }
             }
@@ -975,6 +978,13 @@ namespace RobotPretend
                 if (to.magnitude < best && Vector3.Angle(fwd, to) < 45f) { best = to.magnitude; npcBest = n.transform; }
             }
             return npcBest;
+        }
+
+        /// <summary>서버: AI 동료가 앞에 있는 재세뇌된 사람에게 열쇠 목소리를 튼다. 앞에 그 사람이 없으면 틀지 않는다.</summary>
+        public void BotKeyVoice()
+        {
+            FindKeyTarget(out var asleep);
+            if (asleep != null) KeyVoiceRpc();
         }
 
         [Rpc(SendTo.Server)]
