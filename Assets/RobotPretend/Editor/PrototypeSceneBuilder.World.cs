@@ -1512,6 +1512,7 @@ namespace RobotPretend.EditorTools
             name.lookSeconds = 2f;
             name.lines = new[] {
                 "(공구로 긁어 쓴 글자: \"서진, 여기 있었음\". 글씨가 많이 떨렸다.)",
+                "(글자 옆에 긁힌 자국 세 줄. 보급실 환기구 안쪽에 있던 것과 똑같다.)",
             };
             Box("Engraving", cw.FromCorner(19.2f, 5.2f, 5.405f), new Vector3(0.6f, 0.01f, 0.18f), "BlackRubber", name.transform, false);
 
@@ -1719,6 +1720,7 @@ namespace RobotPretend.EditorTools
             {
                 "(빛바랜 포스터. \"미변환 인원 신고 시 효율 점수 +500\")",
                 "(누군가 그 위에 매직으로 적었다: \"우리는 아직 밖에 있다\")",
+                "(그 밑에 작은 글씨. \"그날 쉬던 조 씀. 신고해도 소용없음. 공장에서 이상 없다고 전화를 받음.\")",
             };
             Box("Poster", yard.FromCorner(10f, 23.92f, 1.8f), new Vector3(1.1f, 1.4f, 0.02f), "OffWhite", poster.transform, false);
 
@@ -2138,7 +2140,7 @@ namespace RobotPretend.EditorTools
             var visitors = Clue("ch6_f_visitors", "로비의 방문자 명부", false, ClueTrigger.Mode.Interact, lobby.FromCorner(11.8f, 13.6f, 1.0f), 1.5f);
             visitors.chapter = ch;
             visitors.place = "검문소 로비 · 북쪽 안내대";
-            visitors.lines = new[] { "\"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: \"", "(나간 시간은 모두 비어 있다. 마지막 장부터는 찾아온 사람도 없다.)" };
+            visitors.lines = new[] { "\"최현우. 용무: 아내 윤서영 만나러 옴. 들어온 시간 14:10. 나간 시간: \"", "(나간 시간은 모두 비어 있다. 마지막 장부터는 찾아온 사람도 없다.)", "(마지막 장에 오르도의 도장. \"방문 접수 종료. 가족 문의는 전화로 응대함.\")" };
 
             var nametags = Clue("ch6_g_nametags", "로비의 이름표 상자", false, ClueTrigger.Mode.Interact, lobby.FromCorner(15.2f, 13.6f, 1.0f), 1.5f);
             nametags.chapter = ch;
@@ -2798,13 +2800,13 @@ namespace RobotPretend.EditorTools
             var lights = Clue("ch9_f_lights", "산 너머의 불빛", false, ClueTrigger.Mode.Proximity, HG(2f, 1.5f, 1.3f), 3f);
             lights.chapter = ch;
             lights.place = "드론 격납고 · 바깥 데크";
-            lights.lines = new[] { "(산 너머에 불빛이 줄지어 있다.)", "(펌웨어 업데이트 시간이 되자, 그 불빛들도 한꺼번에 꺼졌다 켜진다.)" };
+            lights.lines = new[] { "(산 너머에 불빛이 줄지어 있다.)", "(펌웨어 업데이트 시간이 되자, 그 불빛들도 한꺼번에 꺼졌다 켜진다.)", "(데크 난간의 안내판: \"산 너머 · 2공장, 3공장\". 거기도 같은 시간에 업데이트를 한다.)" };
 
             var sched = Clue("ch9_a_sched", "드론 출격 시간표", true, ClueTrigger.Mode.Interact, HG(4f, 11.1f, 1.3f), 1.6f);
             sched.chapter = ch;
             sched.place = "드론 격납고 · 정비 부스";
             sched.interactVerb = "시간표 보기";
-            sched.lines = new[] { "\"출격: 90초 주기. 전 기체 외곽 순찰 40초.\"", "(그 40초 동안 격납고와 탑 아래에는 드론이 한 대도 없다.)" };
+            sched.lines = new[] { "\"출격: 90초 주기. 전 기체 외곽 순찰 40초.\"", "(그 40초 동안 격납고와 탑 아래에는 드론이 한 대도 없다.)", "\"납품 차량: 2공장 출발. 운전자 없음. 인수증의 기사 이름은 오르도가 씀.\"" };
             Drone("C9_Drone_A", ch, new[] { HG(2f, 3f), HG(14f, 3f), HG(14f, 9.5f), HG(2f, 9.5f) }, 0f);
             Drone("C9_Drone_B", ch, new[] { HG(3f, 7f), HG(13f, 7f) }, 0.5f);
             var log9b = Clue("ch9_b_log9b", "냉각기 위 숨은 기록 9-B", false, ClueTrigger.Mode.Interact, HG(4f, 13.5f, 5.6f), 1.4f);
