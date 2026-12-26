@@ -168,7 +168,11 @@ namespace RobotPretend
         static string Plate(string line)
         {
             var me = RobotPlayer.Local;
-            return me != null ? line.Replace("U-07", me.UnitName) : line;
+            if (me == null) return line;
+            string unit = me.UnitName;
+            // 이, 사, 오, 구로 끝나는 번호는 "U-15를" (목소리도 그렇게 읽는다)
+            if (unit.Length > 0 && "2459".IndexOf(unit[unit.Length - 1]) >= 0) line = line.Replace("U-07을", "U-07를");
+            return line.Replace("U-07", unit);
         }
 
         /// <summary>목소리 파일이 없을 때: 단서에 맞는 임시 소리 (U-01의 콧노래).</summary>
