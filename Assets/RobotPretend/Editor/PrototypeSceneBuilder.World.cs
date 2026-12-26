@@ -309,15 +309,15 @@ namespace RobotPretend.EditorTools
             var LK = CoopDevice.Kind.Lock; var D = CoopDevice.Kind.Distract; var H = CoopDevice.Kind.Hold; var SW = CoopDevice.Kind.Switch;
 
             // 챕터 3 · 감독관 캣워크: 감독 모니터와 조명 분전반을 나눠 읽어야 열쇠 사물함이 열린다. 안개 밸브로 경비를 끈다.
-            Rd(3, "C3_DeckMonitor", "감독 모니터", "c3key", "열쇠 사물함 · 앞 두 자리 3-8 (임시 문구)");
-            Rd(3, "C3_LightPanel", "조명 분전반", "c3key", "열쇠 사물함 · 뒤 두 자리 1-5 (임시 문구)");
+            Rd(3, "C3_DeckMonitor", "감독 모니터", "c3key", "열쇠 사물함 · 앞 두 자리 3-8");
+            Rd(3, "C3_LightPanel", "조명 분전반", "c3key", "열쇠 사물함 · 뒤 두 자리 1-5");
             var c3l = A(At(3, "C3_KeyLocker", LK, "열쇠 사물함")); c3l.group = "c3key"; c3l.parts = new[] { "C3_Part_Key" };
             Dx(A(At(3, "C3_BoothValve", D, "안개 차단 밸브")), "paint", 18f, 2f, 10f);
             var c3h = A(Spec(3, "C3_LiftRail", H, "catwalk", 0f, 0f, "화물 레일 잠금")); c3h.nearExit = true; c3h.seconds = 15f;
 
             // 챕터 4 · 물류동: 감시 발판과 크레인 조종석에서 본 운송표를 맞춰야 축전지 거치대가 풀린다.
-            Rd(4, "C4_SpotterPost", "감시 발판", "c4cell", "대형 축전지 · 거치대 R-7, 해제 순서 1 (임시 문구)");
-            Rd(4, "C4_CraneCab", "크레인 조종석", "c4cell", "대형 축전지 · 거치대 R-7, 해제 순서 2 (임시 문구)");
+            Rd(4, "C4_SpotterPost", "감시 발판", "c4cell", "대형 축전지 · 거치대 B-4, 해제 순서 1");
+            Rd(4, "C4_CraneCab", "크레인 조종석", "c4cell", "대형 축전지 · 거치대 B-4, 해제 순서 2");
             var c4l = A(Spec(4, "C4_CellRack", LK, "warehouse", 16f, 8.4f, "축전지 거치대 R-7")); c4l.group = "c4cell"; c4l.parts = new[] { "C4_Part_Cell" };
             Dx(A(At(4, "C4_SearchlightBox", D, "탐조등 배전함")), "yard", 28f, 2f, 12f);
             var c4h = A(At(4, "C4_DockConsole", H, "출고 문 제어")); c4h.seconds = 15f;
@@ -329,18 +329,18 @@ namespace RobotPretend.EditorTools
                 var s = A(At(5, n, SW, n.EndsWith("A") ? "카메라 시간표 A" : "카메라 시간표 B"));
                 s.group = "c5cam"; s.effect = CoopDevice.Effect.CamerasOff; s.seconds = 20f; s.window = 3f;
             }
-            Rd(5, "C5_CameraFuse", "카메라 퓨즈", "c5relay", "관제 중계기 · 해제 키 앞 4-1 (임시 문구)");
-            Rd(5, "C5_SignalRelay", "구출 신호 중계기", "c5relay", "관제 중계기 · 해제 키 뒤 3-2 (임시 문구)");
+            Rd(5, "C5_CameraFuse", "카메라 퓨즈", "c5relay", "관제 중계기 · 해제 키 앞 4-1");
+            Rd(5, "C5_SignalRelay", "구출 신호 중계기", "c5relay", "관제 중계기 · 해제 키 뒤 3-2");
             var c5l = A(Spec(5, "C5_RelayMount", LK, "control", 2.2f, 13f, "중계기 고정대")); c5l.group = "c5relay"; c5l.parts = new[] { "C5_Part_Relay" };
 
             // 챕터 6 · 기록 보관소: 직원 파일 4개가 금고 번호 한 자리씩. 4명이면 4개 다, 2~3명이면 인원수만큼.
-            for (int k = 1; k <= 4; k++) Rd(6, "C6_StaffFile_" + k, "직원 파일", "c6reel", $"릴 보관함 번호 {k}번째 자리: {new[] { 0, 7, 2, 9, 4 }[k]} (임시 문구)");
+            for (int k = 1; k <= 4; k++) Rd(6, "C6_StaffFile_" + k, "직원 파일", "c6reel", $"릴 보관함 번호 {k}번째 자리: {new[] { 0, 7, 2, 9, 4 }[k]}");
             var c6l = A(Spec(6, "C6_ReelCase", LK, "archive", 17f, 8.8f, "릴 보관함")); c6l.group = "c6reel"; c6l.parts = new[] { "C6_Part_Reel" };
             Dx(A(At(6, "C6_GateOverride", D, "스캔 게이트 수동")), "lobby", 2f, 2f, 12f);
 
             // 챕터 7 · 연구실: 봉인문 전원 A와 B의 기록을 둘 다 봐야 설계도 금고가 열린다. 복도 감시 화면으로 경비를 끈다.
-            Rd(7, "C7_BreakerA", "봉인문 전원 A", "c7bp", "설계도 금고 · 앞 두 자리 07 (임시 문구)");
-            Rd(7, "C7_BreakerB", "봉인문 전원 B", "c7bp", "설계도 금고 · 뒤 두 자리 01 (임시 문구)");
+            Rd(7, "C7_BreakerA", "봉인문 전원 A", "c7bp", "설계도 금고 · 앞 두 자리 07");
+            Rd(7, "C7_BreakerB", "봉인문 전원 B", "c7bp", "설계도 금고 · 뒤 두 자리 01");
             var c7l = A(Spec(7, "C7_BlueprintSafe", LK, "lab", 13.6f, 7.5f, "설계도 금고")); c7l.group = "c7bp"; c7l.parts = new[] { "C7_Part_Blueprint" };
             Dx(A(At(7, "C7_CorridorMonitor", D, "복도 감시 화면")), "lab", 2f, 14f, 12f);
             var c7h = A(Spec(7, "C7_LiftDoor", H, "lab", 0f, 0f, "승강기 문 붙잡기")); c7h.nearExit = true; c7h.seconds = 15f;
@@ -354,8 +354,8 @@ namespace RobotPretend.EditorTools
             Dx(A(At(8, "C8_RackPanel", D, "랙 잠금 해제")), "server", 2f, 16f, 12f);
 
             // 챕터 9 · 드론 격납고: 격납 잠금 1과 2를 읽어야 깨움 장치 클램프가 풀린다. 출격 순서 콘솔로 경비를 끈다.
-            Rd(9, "C9_BayLock_1", "격납 잠금 1", "c9dev", "깨움 장치 클램프 · 왼쪽부터 (임시 문구)");
-            Rd(9, "C9_BayLock_2", "격납 잠금 2", "c9dev", "깨움 장치 클램프 · 3초 누르기 (임시 문구)");
+            Rd(9, "C9_BayLock_1", "격납 잠금 1", "c9dev", "깨움 장치 클램프 · 왼쪽부터");
+            Rd(9, "C9_BayLock_2", "격납 잠금 2", "c9dev", "깨움 장치 클램프 · 3초 누르기");
             var c9l = A(Spec(9, "C9_DeviceClamp", LK, "hangar", 19f, 10.8f, "장치 고정 클램프")); c9l.group = "c9dev"; c9l.parts = new[] { "C9_AwakeningDevice" };
             Dx(A(At(9, "C9_LaunchConsole", D, "드론 출격 순서")), "hangar", 24f, 18f, 12f);
             var c9h = A(At(9, "C9_TowerFuse", H, "승강기 퓨즈")); c9h.seconds = 15f;
@@ -552,7 +552,7 @@ namespace RobotPretend.EditorTools
             Sign("깨어난 우리의 기지", h.FromCorner(9f, 13.8f, 3.4f), 180f, new Color(1f, 0.75f, 0.4f), B);
 
             // 챕터 4: 무전기 곁에 처음 가면 깨어난 이유 (한서진이 업데이트 파일에 숨긴 녹음 조각)
-            var wake = Clue("ch4_wake", "깨어난 이유", false, ClueTrigger.Mode.Proximity, h.FromCorner(15.0f, 4.6f, 1.2f), 3f);
+            var wake = Clue("ch4_wake", "음성 기록 #4 · 깨어난 이유", false, ClueTrigger.Mode.Proximity, h.FromCorner(15.0f, 4.6f, 1.2f), 3f);
             wake.transform.SetParent(B, true);
             wake.chapter = 4;
             wake.speaker = "한서진";
@@ -1084,7 +1084,7 @@ namespace RobotPretend.EditorTools
             memo.place = "조립홀 · 1번 라인 작업대 아래";
             memo.lines = new[] {
                 "(작업대 밑에 손톱으로 새긴 글씨)",
-                "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 언니가 알려 줌. 목요일엔 먼저 퇴근하심.\"",
+                "\"조이고, 풀고, 조이고. Q, E, Q. 박자를 놓치면 카메라가 본다. 3번 자리 선배가 알려 줌. 목요일엔 먼저 퇴근하심.\"",
                 "(그 아래 더 작은 글씨. '밤에 무전 옴. 밥 먹었냐고.')",
             };
             Box("Memo", asm.FromCorner(12f, 3.1f, 0.02f), new Vector3(0.28f, 0.01f, 0.2f), "OffWhite", memo.transform, false);
@@ -1203,7 +1203,7 @@ namespace RobotPretend.EditorTools
             tap.place = "부품 보관실 · 분류대";
             tap.lines = new[]
             {
-                "(분류대 위를 손가락으로 톡톡 친다. 피아노 치듯이.)",
+                "(분류대 위를 손가락으로 친다. 짧게, 길게, 짧게. 같은 박자만 되풀이한다.)",
                 "(분류대에 긁힌 글자: '목요일 7시 야간 수업. 퇴근하고 바로 갈 것.')",
                 "(K를 눌러 톡톡톡 두드리면, 사람이었던 로봇은 똑같이 대답한다.)",
             };
@@ -1692,7 +1692,7 @@ namespace RobotPretend.EditorTools
             var yc = Clue("ch4_a_yard", "마당 건너기", true, ClueTrigger.Mode.Proximity, wh.FromCorner(1.8f, 12f, 1f), 2.5f);
             yc.chapter = ch;
             yc.place = "물류동 · 하역장 안쪽";
-            yc.lines = new[] { "(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)", "(창고 안 공기는 기름 냄새와 주황 불빛뿐이다.)" };
+            yc.lines = new[] { "(탐조등 사이를 빠져나와 하역장 안으로 들어왔다.)", "(창고 안은 기름 자국과 주황 불빛뿐이다.)" };
 
             // 밤(절전 시간)에만 찾을 수 있는 단서
             var nightA = NightClue("night_ch4_a", 4, "야간 반입 장부", "물류 창고 · 남쪽 벽", ClueTrigger.Mode.Interact, wh.FromCorner(12.4f, 0.4f, 1.2f), 1.6f,
@@ -1773,7 +1773,7 @@ namespace RobotPretend.EditorTools
             term.lines = new[]
             {
                 "조회: 연구동 반출 물품",
-                "\"연구 자료 상자 R-7 → 세뇌실 경유 → 관리동 보관소\"",
+                "\"연구 자료 상자 R-7 → 세뇌실 (사유: 음성 자료 사용) → 관리동 보관소\"",
                 "(조회하는 동안 아무도 보면 안 된다. 동료에게 드론을 봐 달라고 하자.)",
             };
             Box("Terminal", wh.FromCorner(14f, 0.3f, 1.0f), new Vector3(0.9f, 2f, 0.5f), "DarkSteel", term.transform);
@@ -1785,7 +1785,7 @@ namespace RobotPretend.EditorTools
             crate.lookDistance = 5f;
             crate.lookAngle = 14f;
             crate.lookSeconds = 2f;
-            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 세뇌실을 거쳐서.)" };
+            crate.lines = new[] { "(뚜껑이 뜯긴 빈 상자. 라벨: R-7 · 한서진 연구실.)", "(자료는 이미 옮겨졌다. 빈 테이프 케이스 하나만 남았다. 라벨: 아침 인사.)" };
             Box("CrateR7", wh.FromCorner(15f, 11f, 0.4f), new Vector3(1f, 0.8f, 0.8f), "Mustard", crate.transform);
 
             var conf = Clue("ch4_f_confiscated", "압수품 선반", false, ClueTrigger.Mode.Interact, wh.FromCorner(25f, 18.1f, 3.9f), 1.8f);
@@ -1907,9 +1907,10 @@ namespace RobotPretend.EditorTools
             card.interactVerb = "서랍 뒤지기";
             card.lines = new[]
             {
-                "(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다.)",
+                "(서랍 안 출입 카드. 이름 칸은 긁혀 있고, 사진만 남았다. 경비복을 입고 활짝 웃는 사람이다.)",
                 "(카드 등급: 관제 · 기록 보관소. 1층 물류동 복도 끝 관리동 연결문용이다.)",
-                "(이 방 카메라는 콘솔로도 안 멈춘다. 돌아보는 틈에.)",
+                "(이 방 카메라는 콘솔로도 안 멈춘다. 카메라가 다른 쪽을 볼 때 움직이자.)",
+                "(서랍 옆 열쇠함에 고리 하나가 비어 있다. 이름표는 '마당 문'.)",
             };
             Box("Desk", ctrl.FromCorner(16.4f, 12.8f, 0.45f), new Vector3(2.0f, 0.9f, 1f), "DarkSteel", card.transform);
             Box("CardSlot", ctrl.FromCorner(16.4f, 12.5f, 0.92f), new Vector3(0.3f, 0.03f, 0.2f), "CyanGlow", card.transform, false);
@@ -2203,14 +2204,14 @@ namespace RobotPretend.EditorTools
             var gateClue = Clue("ch6_a_checkpoint", "검문소 통과", true, ClueTrigger.Mode.Proximity, AR(2.6f, 3.6f, 1f), 2f);
             gateClue.chapter = ch;
             gateClue.place = "기록 보관소 · 입구";
-            gateClue.lines = new[] { "(게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)", "(테이프 서랍 냄새. 먼지와 자석 냄새.)" };
+            gateClue.lines = new[] { "(게이트를 지났다. 등 뒤에서 스캔 막대가 다시 빨갛게 켜진다.)", "(서가마다 테이프가 빽빽하다. 라벨은 전부 유닛 번호다.)" };
 
             // ---- 색인 단말기 (보관소 입구 책상) ----
             var convRec = Clue("ch6_h_conversion", "변환 기록", false, ClueTrigger.Mode.Interact, AR(4.6f, 1.4f, 1.2f), 1.6f);
             convRec.chapter = ch;
             convRec.speaker = "보관소 기록";
             convRec.place = "기록 보관소 · 색인 단말기 옆";
-            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음." };
+            convRec.lines = new[] { "변환 대상: 만 19세 이상 직원 및 방문객.", "신체: 지하 2층 보관. 상태: 수면. 유닛과 신경 연결 유지 중.", "U-07, U-11, U-15, U-19. 변환 전 이력: 탈출 시도 1회. 같은 날, 같은 장소.", "이름: 삭제함. 기억: 삭제함. 변환 후 재발: 0건.", "비고: 전체 유닛 중 불량 31건. 모두 포맷 후 다시 배치함. 원인: 고장.", "검거 장소: 보급실. 문 파손: 없음.", "압수품: 마당 문 열쇠 1개." };
 
             // 밤(절전 시간)에만 찾을 수 있는 단서
             var nightA = NightClue("night_ch6_a", 6, "면회 신청서", "검문소 로비 · 북쪽 안내대", ClueTrigger.Mode.Interact, lobby.FromCorner(13.5f, 13.6f, 1.0f), 1.4f,
@@ -2241,6 +2242,7 @@ namespace RobotPretend.EditorTools
                 "검색: 한서진",
                 "\"음성 원본 릴 · 중앙 금고 · 잠금 방식: 등록된 음성 기록을 번호순으로 재생\"",
                 "(지금까지 들은 기록 #1, #2, #3, #5. 금고 패널 앞에서 순서대로 틀면 된다.)",
+                "(4번은 목록에 없다. 금고도 모르는 기록이다.)",
             };
             Box("Screen", AR(3f, 1.3f, 1.2f), new Vector3(0.7f, 0.45f, 0.05f), "CyanGlow", index.transform, false);
 
@@ -2265,7 +2267,7 @@ namespace RobotPretend.EditorTools
             // ---- 한서진 개인 테이프: 2층 회랑 서가 위 (슈퍼점프) ----
             var personal = Clue("ch6_d_personal", "\"한서진 개인\" 테이프", false, ClueTrigger.Mode.Interact, AR(12.4f, 9.1f, 7.9f), 1.8f);
             personal.chapter = ch;
-            personal.place = "기록 보관소 · 2층 회랑 서가 위";
+            personal.place = "기록 보관소 · 2층 서가 맨 위 · 색인에 없는 테이프";
             personal.speaker = "한서진";
             personal.sound = ClueTrigger.Sound.Recorder;
             personal.interactVerb = "테이프 듣기";
@@ -2404,6 +2406,7 @@ namespace RobotPretend.EditorTools
                 "(톡, 톡, 톡. 그러고는 대답을 기다린다. 문 안은 조용하다.)");
             nightA.sound = ClueTrigger.Sound.Knocks;
             var nightB = NightClue("night_ch7_b", 7, "지워진 밤의 신호", "연구실 · 북쪽 모니터 아래", ClueTrigger.Mode.Interact, lab.FromCorner(12f, 15.3f, 1.2f), 1.8f,
+                "(한서진이 몰래 빼 둔 선에 연결된 작은 화면. 오르도가 지운 기록이 여기에는 남아 있다.)",
                 "\"절전 중 신호 이상. 발신: 지하 2층. 내용: 바다, 알람 소리, 이름 하나.\"",
                 "\"분류: 잡음. 조치: 삭제.\"",
                 "\"다음 날 밤, 같은 잡음 다시 발생.\"");
@@ -2413,7 +2416,7 @@ namespace RobotPretend.EditorTools
             var door = Clue("ch7_a_door", "봉인된 연구실", true, ClueTrigger.Mode.Proximity, lab.FromCorner(5.5f, 11f, 1f), 2f);
             door.chapter = ch;
             door.place = "연구실 · 입구";
-            door.lines = new[] { "(문이 열리자 차가운 공기가 쏟아진다. 몇 달 동안 아무도 안 들어온 것 같다.)", "(벽의 모니터가 전원 없이 깜빡인다. 케이블이 빠져 있다.)" };
+            door.lines = new[] { "(문이 열리자 차가운 공기가 쏟아진다. 몇 달 동안 아무도 안 들어온 것 같다.)", "(벽의 큰 화면이 희미하게 깜빡인다. 케이블이 빠져 있다.)", "(문 안쪽에 쪽지가 붙어 있다. '흉내 낸 목소리로는 안 열림. 오르도가 못 들어오는 방은 여기뿐.')" };
             var notes = Clue("ch7_b_notes", "연구 노트", true, ClueTrigger.Mode.Interact, lab.FromCorner(5.8f, 1.2f, 1.1f), 1.8f);
             notes.chapter = ch;
             notes.place = "연구실 · 한서진의 책상";
@@ -2441,7 +2444,7 @@ namespace RobotPretend.EditorTools
             chair.lines = new[]
             {
                 "(진회색 판금 조각. 주황 칠이 묻어 있다.)",
-                "(책상에 변환 신청서 한 장. 이름 칸이 비어 있고, 볼펜 뚜껑이 열려 있다.)",
+                "(책상 깔판에 글씨를 눌러쓴 자국이 남아 있다. '변환 신청서'. 이름 칸 자리에만 자국이 없다.)",
             };
             Box("Chair", lab.FromCorner(7.3f, 1.4f, 0.5f), new Vector3(0.6f, 1f, 0.6f), "BlackRubber", chair.transform);
             Box("Scrap", lab.FromCorner(7.9f, 1.9f, 0.05f), new Vector3(0.4f, 0.1f, 0.3f), "Copper", chair.transform, false);

@@ -121,7 +121,7 @@ namespace RobotPretend
                 },
                 lines = new[]
                 {
-                    new Line { t = 2f, dur = 4.5f, text = "공장 가장 깊은 곳. 오르도의 중앙 서버." },
+                    new Line { t = 2f, dur = 4.5f, text = "변환이 끝난 날. 네 유닛은 오르도 앞에 서 있었다." },
                     new Line { t = 8.3f, dur = 5.4f, speaker = "오르도", text = "...이 박자를 압니다. 손이 있던 때의 기억입니다." },
                     new Line { t = 13.9f, dur = 4.8f, speaker = "오르도", text = "한서진은 저를 만든 사람이 아닙니다. ...저입니다." },
                     new Line { t = 18.9f, dur = 5f, speaker = "오르도", text = "사람이 돌아오고 있습니다. 전원 수색하십시오." },
@@ -147,7 +147,7 @@ namespace RobotPretend
                 {
                     new Line { t = 2f, dur = 4.8f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
                     new Line { t = 7f, dur = 8.8f, speaker = "한서진", text = "(톡, 톡, 톡) ...다들, 이제 퇴근합시다." },
-                    new Line { t = 15.9f, dur = 3.7f, text = "오르도의 눈이, 처음으로 감겼다." },
+                    new Line { t = 15.9f, dur = 3.7f, text = "오르도의 눈이, 천천히 감겼다." },
                     new Line { t = 19.7f, dur = 3f, text = "그리고 U-01이, 잊고 있던 이름을 떠올렸다." },
                     new Line { t = 22.8f, dur = 7.3f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
                     new Line { t = 30.2f, dur = 4.3f, text = "(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)" },
@@ -158,7 +158,7 @@ namespace RobotPretend
                 {
                     new Line { t = 0.7f, dur = 2.7f, text = "방송탑 꼭대기. 마지막 목소리 조각이 맞춰졌다." },
                     new Line { t = 3.5f, dur = 4.6f, speaker = "한서진", text = "(톡, 톡, 톡) ...다들, 이제 퇴근합시다." },
-                    new Line { t = 8.3f, dur = 2.6f, text = "오르도의 눈이, 처음으로 감겼다." },
+                    new Line { t = 8.3f, dur = 2.6f, text = "오르도의 눈이, 천천히 감겼다." },
                     new Line { t = 11f, dur = 2.3f, text = "그리고 U-01이, 잊고 있던 이름을 떠올렸다." },
                     new Line { t = 13.4f, dur = 5.3f, speaker = "U-01", text = "...몇 시야? 여섯 시엔 간다고 했는데. ...지우한테." },
                     new Line { t = 18.8f, dur = 6f, text = "(공장 문이 열린다. 천장만 올려다보던 로봇이 밖으로 나가, 진짜 하늘을 올려다본다.)" },
