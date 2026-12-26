@@ -1,6 +1,6 @@
 # 밤 방 물건 (Blender 파이썬). U-07 · 공장 조각과 같은 규칙으로 만든다.
 #  - 모양: 모서리를 한 번만 깎은 상자, 각기둥. 둥근 면 · 곡선 없음
-#  - 재질: RoomLayoutBuilder.CreateMaterials 의 색 이름을 쓰되 U-07 원본 그림처럼 바래고 벗겨진 칠
+#  - 재질: 게임의 RoomLayoutBuilder.CreateMaterials 값 그대로 (이름도 같다). 새 재질을 만들지 않는다
 # 좌표: x 옆, y 안쪽, z 위, 1 = 1 m. 물건은 앞이 -y를 본다.
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
@@ -11,29 +11,25 @@ UNITY = {'Concrete': (.56, .56, .55, .1, 0), 'ConcreteDark': (.30, .31, .33, .1,
          'TarpGreen': (.36, .48, .34, .05, 0), 'TarpBlue': (.30, .42, .56, .05, 0), 'TarpBeige': (.78, .72, .58, .05, 0), 'U07_Mustard': (.865, .715, .35, .25, 0)}
 GLOW = {'LightPanel': (.95, .97, 1, 5), 'CyanGlow': (.2, .92, 1, 2.4), 'BulbGlow': (1, .82, .5, 6)}
 MATS = {}
-CLOTH = {'TarpGreen', 'TarpBlue', 'TarpBeige', 'Concrete', 'ConcreteDark', 'Wood', 'Rubber'}
+import os
+ART = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RobotPretend/Art')) + '/'
+ACG = ART + 'Textures/AmbientCG/'
+lin = lambda c: tuple(a ** 2.2 for a in c)
+def detail(m, col, name, amt, tile, namt):
+    """HeroLook.Variant 와 같은 약한 디테일 맵 (색 x 디테일 x 2)."""
+    nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; b = nt.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (tile,) * 3; L(g.outputs['Position'], mp.inputs[0])
+    t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(ACG + name + '_Detail.png', check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.projection = 'BOX'; t.projection_blend = .1; L(mp.outputs[0], t.inputs[0])
+    d = N('ShaderNodeVectorMath'); d.operation = 'SCALE'; d.inputs['Scale'].default_value = 2; L(t.outputs[0], d.inputs[0]); k = N('ShaderNodeMix'); k.data_type = 'RGBA'; k.inputs[0].default_value = amt; k.inputs[6].default_value = (1, 1, 1, 1); L(d.outputs[0], k.inputs[7])
+    x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; (L(col, x.inputs[6]) if not isinstance(col, tuple) else setattr(x.inputs[6], 'default_value', (*col, 1))); L(k.outputs[2], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color'])
 def M(n):
-    """U-07 원본 그림의 재질: 무광 칠 + 모서리의 벗겨진 자국 + 드문 긁힘 + 구석의 때. (텍스처로 구울 수 있는 노드만)"""
+    """게임 재질 그대로: 단색 + 매끈함 + 금속. 어두운 금속만 HeroLook 처럼 약한 금속판 무늬."""
     if n in MATS: return MATS[n]
-    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; lin = lambda c: tuple(a ** 2.2 for a in c)
-    if n in GLOW:
-        c = GLOW[n]; bs.inputs['Base Color'].default_value = (*lin(c[:3]), 1); bs.inputs['Emission Color'].default_value = (*lin(c[:3]), 1); bs.inputs['Emission Strength'].default_value = c[3]; MATS[n] = m; return m
-    c = UNITY[n]; g = .3 * c[0] + .59 * c[1] + .11 * c[2]; sat = 1 if n == 'U07_Mustard' else .6 if n == 'OffWhite' else .66   # 바랜 색
-    col = lin([max(.02, (g + (a - g) * sat) * k * .93) for a, k in zip(c, (1.03, 1, .93))]); bs.inputs['Roughness'].default_value = max(.55, 1 - c[3]); bs.inputs['Metallic'].default_value = c[4] * .35
-    N, L = nt.nodes.new, nt.links.new; geo = N('ShaderNodeNewGeometry')
-    def rng(x, a, b, lo=0, hi=1): r = N('ShaderNodeMapRange'); L(x, r.inputs[0]); [setattr(r.inputs[k + 1], 'default_value', q) for k, q in enumerate((a, b, lo, hi))]; return r.outputs[0]
-    def mul(a, b): q = N('ShaderNodeMath'); q.operation = 'MULTIPLY'; L(a, q.inputs[0]); (setattr(q.inputs[1], 'default_value', b) if isinstance(b, (int, float)) else L(b, q.inputs[1])); return q.outputs[0]
-    def noise(sc, det=3, st=(1, 1, 1)): p = N('ShaderNodeMapping'); p.inputs['Scale'].default_value = st; L(geo.outputs['Position'], p.inputs[0]); q = N('ShaderNodeTexNoise'); q.inputs['Scale'].default_value = sc; q.inputs['Detail'].default_value = det; L(p.outputs[0], q.inputs['Vector']); return q.outputs[0]
-    def blend(f, a, b): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(f, q.inputs[0]); (setattr(q.inputs[6], 'default_value', (*a, 1)) if isinstance(a, tuple) else L(a, q.inputs[6])); q.inputs[7].default_value = (*b, 1); return q.outputs[2]
-    out = blend(rng(noise(2.6, 4), .42, .62, 0, .5), tuple(col), tuple(a * .74 for a in col))                      # 넓고 옅은 바램
-    out = blend(mul(rng(noise(9, 6, (1, 1, .3)), .57, .61), .5), out, tuple(a * .55 + b for a, b in zip(col, (.022, .013, .006))))   # 흘러내린 때
-    ao = N('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = .09; out = blend(rng(ao.outputs['AO'], .85, .3, 0, .7), out, (.022, .018, .014))
-    bv = N('ShaderNodeBevel'); bv.inputs['Radius'].default_value = .007; bv.samples = 6; dot = N('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L(bv.outputs[0], dot.inputs[0]); L(geo.outputs['Normal'], dot.inputs[1])
-    chip = tuple(min(.75, a * 1.25 + (.05 if n in CLOTH else .16)) for a in col); amt = .45 if n in CLOTH else .85
-    out = blend(mul(mul(rng(dot.outputs['Value'], .995, .965), rng(noise(16, 4), .46, .53)), amt), out, chip)
-    if n not in CLOTH: out = blend(mul(rng(noise(30, 2, (.25, 1, 1)), .7, .72), .6), out, chip)                     # 긁힘
-    sp = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Normal'], sp.inputs[0]); out = blend(mul(rng(sp.outputs[2], .5, .95), rng(noise(5, 4), .42, .6, .08, .55)), out, (.20, .175, .135))   # 먼지
-    L(out, bs.inputs['Base Color']); MATS[n] = m; return m
+    m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; c = (GLOW.get(n) or UNITY.get(n)); b.inputs['Base Color'].default_value = (*lin(c[:3]), 1)
+    if n in GLOW: b.inputs['Emission Color'].default_value = (*lin(c[:3]), 1); b.inputs['Emission Strength'].default_value = c[3]
+    else:
+        b.inputs['Roughness'].default_value = 1 - c[3]; b.inputs['Metallic'].default_value = c[4]
+        if n == 'DarkSteel': detail(m, lin(c[:3]), 'MetalPlates013', .9, 1, .4)
+    MATS[n] = m; return m
 def mesh(v, f, m):
     me = bpy.data.meshes.new('m'); me.from_pydata([tuple(p) for p in v], [], f); me.update(); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
     o = bpy.data.objects.new('p', me); bpy.context.scene.collection.objects.link(o); me.materials.append(M(m)); return o
@@ -118,7 +114,7 @@ def open_case(c='Wood', t='DarkSteel', seed=3):
         for a in q: a.data.transform(X)
         o.extend(q)
     tray(Matrix.Identity(4)); tray(Matrix.Translation((0, D / 2 + .012, H)) @ Matrix.Rotation(R(108), 4, 'X') @ Matrix.Translation((0, D / 2, 0)))
-    for k, (cc, x, y, z, w, d) in enumerate((('OffWhite', -.13, .02, .03, .3, .32), ('TarpBlue', .14, -.05, .035, .28, .4), ('ContainerRed', .05, -.34, 0, .36, .26))): a = cloth(cc, w, d, .13, seed + k); a.data.transform(Matrix.Translation((x, y, z))); o.append(a)
+    for k, (cc, x, y, z, w, d) in enumerate((('OffWhite', -.13, .02, .03, .3, .32), ('TarpBlue', .14, -.05, .035, .28, .4), ('Rust', .05, -.34, 0, .36, .26))): a = cloth(cc, w, d, .13, seed + k); a.data.transform(Matrix.Translation((x, y, z))); o.append(a)
     return join(o, 'OpenCase')
 def carton(w=.42, d=.34, h=.3):
     o = [bx((0, 0, .01), (w, d, .014), 'Wood', 0)] + [bx((s * w / 2, 0, h / 2), (.014, d, h), 'Wood', 0) for s in (-1, 1)] + [bx((0, s * d / 2, h / 2), (w, .014, h), 'Wood', 0) for s in (-1, 1)] + [bx((0, -d / 2 - .009, h / 2), (.055, .003, h), 'TarpBeige', 0)]
@@ -146,21 +142,39 @@ def drain(): return join([bx((0, 0, .004), (.62, .4, .014), 'DarkSteel', .004), 
 def reader():
     """투입구 옆 분류 단말기."""
     return join([bx((0, 0, 0), (.32, .13, .42), 'OffWhite', .024), bx((0, -.068, .07), (.24, .014, .17), 'DarkSteel', .005), bx((0, -.077, .07), (.2, .006, .13), 'CyanGlow', 0)] + [bx((-.07 + k * .07, -.07, -.1), (.048, .02, .04), ('U07_Mustard', 'PipeGray', 'PipeGray')[k], .005) for k in range(3)] + [bar([(.06, .02, -.2), (.06, .02, -1.36)], .03, 'DarkSteel')], 'TagReader')
-def locker(w=.85, d=.6, h=2.0, c='TarpBlue'):
+def locker(w=.85, d=.6, h=2.0, c='OffWhite'):
     o = [bx((0, 0, h / 2 + .04), (w, d, h - .08), c, .02), bx((0, -d / 2 - .01, h / 2 + .04), (w - .1, .03, h - .2), c, .01), bx((0, 0, .04), (w - .04, d - .04, .08), 'DarkSteel', .008), bx((0, -d / 2 - .03, 1.82), (.2, .012, .07), 'OffWhite', .003), bx((.28, -d / 2 - .034, 1.08), (.07, .03, .2), 'DarkSteel', .008)]
     return join(o + [bx((0, -d / 2 - .028, z + k * .055), (.4, .016, .026), 'DarkSteel', .003) for z in (1.52, .3) for k in range(4)], 'NightLocker')
 def strip(): return join([bx((0, 0, 0), (1.3, .2, .08), 'DarkSteel', .02), bx((0, 0, -.045), (1.16, .11, .035), 'LightPanel', .01)], 'Strip')
+PACK = ART + 'Packs/Quaternius_SciFi/'
+def trim(key, k, tint, sm, me, det=None):
+    """ArtPass.Remap 과 같은 팩 재질 (색 = 텍스처 x 막 색)."""
+    m = bpy.data.materials.new(key + k); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 1 - sm; b.inputs['Metallic'].default_value = me; T = PACK + 'Textures/T_Trim_' + k; N, L = nt.nodes.new, nt.links.new
+    t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(T + '_BaseColor.png', check_existing=True); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*lin(tint), 1); L(t.outputs[0], x.inputs[6])
+    n = N('ShaderNodeTexImage'); n.image = bpy.data.images.load(T + '_Normal.png', check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; q = N('ShaderNodeNormalMap'); L(n.outputs[0], q.inputs[1]); L(q.outputs[0], b.inputs['Normal'])
+    if det: detail(m, x.outputs[2], *det)
+    else: L(x.outputs[2], b.inputs['Base Color'])
+    return m
+def packset(key, tint, det, floor=False):
+    w = lambda c: tuple(a * b for a, b in zip(c, tint)); O = (.93, .91, .86); f = (lambda sm, me: (.68, .05)) if floor else (lambda sm, me: (sm, me))
+    d = bpy.data.materials.new(key + 'decal'); d.use_nodes = True; nt = d.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(PACK + 'Textures/T_Decals.png', check_existing=True); b = nt.nodes['Principled BSDF']; nt.links.new(t.outputs[0], b.inputs['Base Color']); nt.links.new(t.outputs[1], b.inputs['Alpha'])
+    return {'Trim_01': trim(key, '01', w(O), *f(.5, .25), det), 'Trim_02': trim(key, '02', w(O), *f(.45, .15), det), 'Trim_03': trim(key, '03', w((.55, .56, .58)), *f(.5, .4), det), 'Decal': d}
+def pack(path, c, yaw, fit, mats, top=False):
+    old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=PACK + path + '.fbx'); ms = [o for o in bpy.data.objects if o not in old and o.type == 'MESH']
+    for o in ms:
+        for s in o.material_slots:
+            for k, v in mats.items():
+                if s.material and k in s.material.name: s.material = v; break
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in ms]; bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    if len(ms) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(); o.data.transform(Matrix.Rotation(R(yaw), 4, 'Z')); V = o.data.vertices; bb = lambda: ([min(v.co[i] for v in V) for i in range(3)], [max(v.co[i] for v in V) for i in range(3)])
+    a, b = bb(); o.data.transform(Matrix.Diagonal([(fit[i] / max(1e-4, b[i] - a[i])) if fit[i] else 1 for i in range(3)] + [1])); a, b = bb(); o.location = (c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2, c[2] - (b[2] if top else a[2])); return o
 def room(WX, D, H, front=-1.5):
-    """공장 조각과 같은 벽: 오프화이트 판 + 어두운 강철 기둥 · 띠, 콘크리트 바닥 판."""
+    """게임이 자동으로 입히는 벽 · 바닥 · 천장 그대로 (ArtPass.AutoDress + HeroLook.Surfaces, 부품 보관실 설정)."""
+    wm = packset('w', (1, 1, 1), ('PaintedMetal012', .6, .4, .25)); fm = packset('f', (1, 1, 1), ('Concrete031', .8, .5, .35), True); cm = packset('c', (.32, .33, .36), None); LL = D - front; y = (D + front) / 2
+    pack('Walls/WallBand_Straight', (0, D - .1, 0), -90, (WX, .2, H), wm)
+    for s in (-1, 1): pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), y, 0), 0 if s < 0 else 180, (.2, LL, H), wm); bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
+    bx((0, D - .22, .2), (WX, .04, .4), 'DarkSteel', 0); pack('Platforms/Platform_Metal', (0, y, .0), 0, (WX, LL, 0), fm); pack('Platforms/Platform_DarkPlates', (0, y, H), 0, (WX, LL, 0), cm)
     o = []
-    def wall(X, L, n):
-        q = [bx((-L / 2 + L * (k + .5) / n, .06, z), (L / n - .014, .12, hh), 'OffWhite', .012) for k in range(n) for z, hh in ((.25 + .74, 1.48), (1.745 + (H - 1.745) / 2, H - 1.75))] + [bx((0, .04, .12), (L, .16, .24), 'DarkSteel', .012), bx((0, .13, H / 2), (L, .02, H), 'Rubber', 0)]
-        q += [bx((x, -.01, H / 2), (.16, .14, H), 'DarkSteel', .016) for x in (-L / 2 + .06, L / 2 - .06)]
-        for a in q: a.data.transform(X)
-        o.extend(q)
-    T = Matrix.Translation; Z = lambda a: Matrix.Rotation(R(a), 4, 'Z'); LL = D - front; wall(T((0, D, 0)), WX, 3); wall(T((-WX / 2, (D + front) / 2, 0)) @ Z(90), LL, 4); wall(T((WX / 2, (D + front) / 2, 0)) @ Z(-90), LL, 4)
-    o += [bx((-WX / 2 + WX * (i + .5) / 3, front + LL * (j + .5) / 4, -.05), (WX / 3 - .014, LL / 4 - .014, .1), 'Concrete', .008) for i in range(3) for j in range(4)] + [bx((0, D / 2 - .6, -.12), (WX + 1, D + 3, .03), 'Rubber', 0), bx((0, D / 2 - .6, H + .05), (WX + .4, D + 3, .1), 'ConcreteDark', 0)]
-    for y in (.6, 2.45): o += [bx((0, y, H - z), (WX, .15, .03), 'DarkSteel', .004) for z in (.03, .2)] + [bx((0, y, H - .115), (WX, .04, .16), 'DarkSteel', 0)]
-    for x, r in ((-1.35, .07), (-1.15, .04), (1.5, .08)): o.append(prism([(r, -(D - .02)), (r, 1.2)], 'PipeGray', 8, (x, 0, H - .3), (R(90), 0, 0))); o += [bx((x, y, H - .25), (r * 2 + .07, .06, r * 2 + .16), 'DarkSteel', .01) for y in (.2, 1.5, 2.9)]
-    o += [bx((0, D - .03, 2.24 + k * .06), (WX - .2, .035, .035), 'DarkSteel', .005) for k in range(2)] + [bx((x, D - .03, 2.27), (.06, .07, .16), 'PipeGray', .008) for x in (-1.2, -.1, 1.0)]
-    return join(o, 'Room')
+    for x, r in ((-1.35, .07), (-1.15, .04), (1.5, .08)): o.append(prism([(r, -(D - .05)), (r, 1.2)], 'PipeGray', 8, (x, 0, H - .2), (R(90), 0, 0))); o += [bx((x, yy, H - .15), (r * 2 + .07, .06, r * 2 + .16), 'DarkSteel', .01) for yy in (.2, 1.5, 2.9)]
+    return join(o, 'Pipes')
