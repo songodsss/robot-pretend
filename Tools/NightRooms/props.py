@@ -15,10 +15,10 @@ import os
 ART = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RobotPretend/Art')) + '/'
 ACG = ART + 'Textures/AmbientCG/'
 lin = lambda c: tuple(a ** 2.2 for a in c)
-def detail(m, col, name, amt, tile, namt):
+def detail(m, col, name, amt, tile, namt, uv=False):
     """HeroLook.Variant 와 같은 약한 디테일 맵 (색 x 디테일 x 2)."""
-    nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; b = nt.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (tile,) * 3; L(g.outputs['Position'], mp.inputs[0])
-    t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(ACG + name + '_Detail.png', check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.projection = 'BOX'; t.projection_blend = .1; L(mp.outputs[0], t.inputs[0])
+    nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; b = nt.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (tile,) * 3; L(N('ShaderNodeTexCoord').outputs['UV'] if uv else g.outputs['Position'], mp.inputs[0])
+    t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(ACG + name + '_Detail.png', check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; t.projection = 'FLAT' if uv else 'BOX'; t.projection_blend = 0 if uv else .1; L(mp.outputs[0], t.inputs[0])
     d = N('ShaderNodeVectorMath'); d.operation = 'SCALE'; d.inputs['Scale'].default_value = 2; L(t.outputs[0], d.inputs[0]); k = N('ShaderNodeMix'); k.data_type = 'RGBA'; k.inputs[0].default_value = amt; k.inputs[6].default_value = (1, 1, 1, 1); L(d.outputs[0], k.inputs[7])
     x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; (L(col, x.inputs[6]) if not isinstance(col, tuple) else setattr(x.inputs[6], 'default_value', (*col, 1))); L(k.outputs[2], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color'])
 def M(n):
@@ -152,7 +152,7 @@ def trim(key, k, tint, sm, me, det=None):
     m = bpy.data.materials.new(key + k); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 1 - sm; b.inputs['Metallic'].default_value = me; T = PACK + 'Textures/T_Trim_' + k; N, L = nt.nodes.new, nt.links.new
     t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(T + '_BaseColor.png', check_existing=True); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*lin(tint), 1); L(t.outputs[0], x.inputs[6])
     n = N('ShaderNodeTexImage'); n.image = bpy.data.images.load(T + '_Normal.png', check_existing=True); n.image.colorspace_settings.name = 'Non-Color'; q = N('ShaderNodeNormalMap'); L(n.outputs[0], q.inputs[1]); L(q.outputs[0], b.inputs['Normal'])
-    if det: detail(m, x.outputs[2], *det)
+    if det: detail(m, x.outputs[2], *det, uv=True)
     else: L(x.outputs[2], b.inputs['Base Color'])
     return m
 def packset(key, tint, det, floor=False):
@@ -173,7 +173,7 @@ def room(WX, D, H, front=-1.5):
     """게임이 자동으로 입히는 벽 · 바닥 · 천장 그대로 (ArtPass.AutoDress + HeroLook.Surfaces, 부품 보관실 설정)."""
     wm = packset('w', (1, 1, 1), ('PaintedMetal012', .6, .4, .25)); fm = packset('f', (1, 1, 1), ('Concrete031', .8, .5, .35), True); cm = packset('c', (.32, .33, .36), None); LL = D - front; y = (D + front) / 2
     pack('Walls/WallBand_Straight', (0, D - .1, 0), -90, (WX, .2, H), wm)
-    for s in (-1, 1): pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), y, 0), 0 if s < 0 else 180, (.2, LL, H), wm); bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
+    for s in (-1, 1): pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), D / 2, 0), 0 if s < 0 else 180, (.2, D, H), wm); pack('Walls/WallBand_Straight', (s * (WX / 2 - .1), front / 2, 0), 0 if s < 0 else 180, (.2, -front, H), wm); bx((s * (WX / 2 - .22), y, .2), (.04, LL, .4), 'DarkSteel', 0)
     bx((0, D - .22, .2), (WX, .04, .4), 'DarkSteel', 0); pack('Platforms/Platform_Metal', (0, y, .0), 0, (WX, LL, 0), fm); pack('Platforms/Platform_DarkPlates', (0, y, H), 0, (WX, LL, 0), cm)
     o = []
     for x, r in ((-1.35, .07), (-1.15, .04), (1.5, .08)): o.append(prism([(r, -(D - .05)), (r, 1.2)], 'PipeGray', 8, (x, 0, H - .2), (R(90), 0, 0))); o += [bx((x, yy, H - .15), (r * 2 + .07, .06, r * 2 + .16), 'DarkSteel', .01) for yy in (.2, 1.5, 2.9)]
