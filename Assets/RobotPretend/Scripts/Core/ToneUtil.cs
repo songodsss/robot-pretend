@@ -34,29 +34,46 @@ namespace RobotPretend
             return clip;
         }
 
-        /// <summary>
-        /// 손가락으로 책상을 두드리는 둔탁한 소리 한 번. 목소리보다 작고, 울림 없이 바로 끝난다.
-        /// Resources/Voice 녹음 속 두드리는 소리와 같은 방식이라, 여기를 바꾸면 그 파일들도 다시 만들어야 한다.
-        /// </summary>
-        static void AddKnock(float[] data, int start, int length, System.Random rng)
+        const int TapLength = (int)(0.12f * Rate);
+        static float[] s_Taps;
+
+        /// <summary>손가락으로 마이크를 두드린 실제 녹음 (Resources/Sfx/mic_taps, 0.12초씩 네 번). 못 읽으면 빈 배열.</summary>
+        static float[] Taps()
         {
-            float lowPass = 1f - Mathf.Exp(-2f * Mathf.PI * 1500f / Rate);
-            float strength = 0.28f * (0.85f + 0.15f * (float)rng.NextDouble()); // 매번 조금씩 다르게
-            float tap = 0f;
+            if (s_Taps != null) return s_Taps;
+            s_Taps = new float[0];
+            var clip = Resources.Load<AudioClip>("Sfx/mic_taps");
+            if (clip != null && clip.channels == 1 && clip.frequency == Rate && clip.samples >= TapLength)
+            {
+                var data = new float[clip.samples];
+                if (clip.LoadAudioData() && clip.GetData(data, 0)) s_Taps = data;
+            }
+            return s_Taps;
+        }
+
+        /// <summary>두드리는 소리 한 번. index마다 조금씩 다른 녹음을 쓴다. Resources/Voice 녹음 속 소리와 같다.</summary>
+        static void AddKnock(float[] data, int start, int length, int index, System.Random rng)
+        {
+            var taps = Taps();
+            float strength = 0.7f + 0.15f * (float)rng.NextDouble(); // 매번 조금씩 다르게
+            if (taps.Length >= TapLength)
+            {
+                int from = index % (taps.Length / TapLength) * TapLength;
+                for (int i = 0; i < length && i < TapLength && start + i < data.Length; i++) data[start + i] += taps[from + i] * strength;
+                return;
+            }
+            // 녹음 파일이 없을 때만 쓰는 둔탁한 소리
             for (int i = 0; i < length && start + i < data.Length; i++)
             {
                 float t = i / (float)Rate;
-                float body = Wave(165f, t) * 0.8f * Mathf.Exp(-t * 75f) + Wave(290f, t) * 0.5f * Mathf.Exp(-t * 95f)
-                           + Wave(470f, t) * 0.3f * Mathf.Exp(-t * 130f) + Wave(760f, t) * 0.14f * Mathf.Exp(-t * 190f);
-                tap += lowPass * ((float)rng.NextDouble() * 2f - 1f - tap);
-                data[start + i] += (body + tap * Mathf.Exp(-t * 170f)) * Mathf.Min(1f, t / 0.0015f) * strength;
+                data[start + i] += (Wave(82f, t) + Wave(165f, t) * 0.5f) * Mathf.Exp(-t * 90f) * Mathf.Min(1f, t / 0.0015f) * 0.35f * strength;
             }
         }
 
         static float Wave(float freq, float t) => Mathf.Sin(2f * Mathf.PI * freq * t);
 
         /// <summary>"톡, 톡, 톡" 두드림 (한서진이 녹음 전에 마이크를 두드리던 소리).</summary>
-        public static AudioClip Knocks(int count = 3, float gapSeconds = 0.42f)
+        public static AudioClip Knocks(int count = 3, float gapSeconds = 0.3f)
         {
             int knock = (int)(0.12f * Rate);
             int gap = (int)(gapSeconds * Rate);
@@ -65,7 +82,7 @@ namespace RobotPretend
             var rng = new System.Random(11);
             for (int k = 0; k < count; k++)
             {
-                AddKnock(data, k * gap, knock, rng);
+                AddKnock(data, k * gap, knock, k, rng);
             }
             var clip = AudioClip.Create("Knocks", total, 1, Rate, false);
             clip.SetData(data, 0);
@@ -80,9 +97,9 @@ namespace RobotPretend
             int total = (int)(1.5f * Rate) + knock;
             var data = new float[total];
             var rng = new System.Random(13);
-            foreach (float a0 in at)
+            for (int k = 0; k < at.Length; k++)
             {
-                AddKnock(data, (int)(a0 * Rate), knock, rng);
+                AddKnock(data, (int)(at[k] * Rate), knock, k, rng);
             }
             var clip = AudioClip.Create("KnockCode", total, 1, Rate, false);
             clip.SetData(data, 0);
