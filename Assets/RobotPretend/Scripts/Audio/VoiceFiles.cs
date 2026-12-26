@@ -125,7 +125,11 @@ namespace RobotPretend
                         if (tab > 0 && row[0] != '#') s_Lines[row.Substring(tab + 1).Trim()] = row.Substring(0, tab);
                     }
             }
-            return s_Lines.TryGetValue(koreanText.Trim(), out var id) ? id : null;
+            string text = koreanText.Trim();
+            if (s_Lines.TryGetValue(text, out var id)) return id;
+            // "U-03, 재점검 통과. ..."처럼 파일이 없는 번호나 여러 번호로 시작하면, 번호를 뺀 목소리를 쓴다
+            string rest = System.Text.RegularExpressions.Regex.Replace(text, @"^(U-\d+, )+", "");
+            return rest != text && s_Lines.TryGetValue(rest, out id) ? id : null;
         }
 
         static AudioClip FindText(string koreanText)
