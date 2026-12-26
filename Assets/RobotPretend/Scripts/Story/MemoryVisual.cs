@@ -8,10 +8,21 @@ namespace RobotPretend
     /// 기억 장면과 "그날 밤" 영상을 화면 가득 보여 준다. 파일이 없으면 아무것도 하지 않는다 (자막만).
     /// 찾는 곳: Resources/Memories/{이름} 과 Resources/Cutscenes/{이름}. 같은 이름의 영상(.mp4)을 먼저,
     /// 없으면 사진(.png)을 천천히 움직이며 지직거리게. 자막은 이 그림 위에 그대로 나온다.
+    /// 기억을 보는 동안(Holding)은 움직일 수 없고, 그 대신 들키거나 의심이 오르지 않는다 (RobotPlayer.Flag2.Watching).
     /// </summary>
     public class MemoryVisual : MonoBehaviour
     {
-        struct Shot { public string[] keys; public float start, dur; public bool full; }
+        /// <summary>그림 한 장. start = 지금부터 몇 초 뒤. join = 앞 그림에서 까매지지 않고 바로 겹쳐 넘어간다.</summary>
+        public struct Shot
+        {
+            public string[] keys; public float start, dur; public bool join;
+            internal bool full;
+            public Shot(string[] keys, float start, float dur, bool join = false) { this.keys = keys; this.start = start; this.dur = dur; this.join = join; full = false; }
+        }
+
+        /// <summary>마지막 대사가 끝난 뒤 그림이 사라지는 시간.</summary>
+        public const float EndFade = 1.5f;
+        const float Fade = 0.8f, CrossFade = 1f;
 
         static MemoryVisual s_I;
         static MemoryVisual I
@@ -30,6 +41,11 @@ namespace RobotPretend
 
         readonly List<Shot> m_Queue = new List<Shot>();
         Texture m_Tex;            // 지금 보여 주는 사진 또는 영상 화면
+        Texture m_Prev;           // 겹쳐 넘어가는 중인 앞 사진
+        Rect m_PrevRect, m_Rect;  // 앞 사진이 멈춘 자리, 지금 그림의 자리
+        float m_FadeOut = Fade;   // 마지막 그림이 사라지는 시간
+        bool m_Hold;              // 보는 사람을 멈춰 세우고 지켜 주는 장면
+        float m_HeldAt = -10f;
         bool m_IsVideo;
         float m_ShotStart, m_ShotEnd;
         int m_Seed;
@@ -52,30 +68,66 @@ namespace RobotPretend
             return k.ToArray();
         }
 
-        /// <summary>지금 바로 보여 준다 (앞에 있던 것은 지운다).</summary>
-        public static void Show(string[] keys, float seconds)
+        /// <summary>긴 기억의 두 번째 그림 (memory_u11_ch6_2 등). 없으면 null.</summary>
+        public static string[] SecondKeys(int slot, int chapter)
         {
-            if (!Has(keys)) return;
-            I.m_Queue.Clear();
-            I.m_Covered = false;
-            I.m_Queue.Add(new Shot { keys = keys, start = Time.time, dur = seconds, full = false }); // 플레이 중: 영상도 정한 길이만
-            I.Next();
+            var k = new[] { $"memory_{Units[Mathf.Clamp(slot, 0, 3)]}_ch{chapter}_2" };
+            return Has(k) ? k : null;
         }
 
-        /// <summary>여러 장면을 시간표대로 (start = 지금부터 몇 초 뒤).</summary>
-        public static void Schedule(List<(string[] keys, float start, float dur)> shots)
+        /// <summary>챕터 2 발급 창구 그림 (네 사람이 같이 쓴다). 없으면 null.</summary>
+        public static string[] CounterKeys() { var k = new[] { "memory_card" }; return Has(k) ? k : null; }
+
+        /// <summary>기억을 보는 중: 움직일 수 없다.</summary>
+        public static bool Holding => s_I != null && s_I.m_Hold && (s_I.m_Tex != null || s_I.m_Queue.Count > 0);
+        /// <summary>기억을 보는 중이거나 막 끝났다: 들키지 않고 의심도 오르지 않는다 (화면이 돌아오고 1초까지).</summary>
+        public static bool Protected => Holding || (s_I != null && Time.time - s_I.m_HeldAt < 1f);
+
+        /// <summary>플레이 중의 기억: 대사가 끝날 때까지 띄우고 서서히 사라진다. 첫 그림이 없으면 false (자막만).</summary>
+        public static bool Show(List<Shot> shots)
+        {
+            if (shots.Count == 0 || !Has(shots[0].keys)) return false;
+            I.m_Queue.Clear();
+            I.m_Covered = false;
+            for (int n = 0; n < shots.Count; n++)
+            {
+                var s = shots[n];
+                s.start += Time.time;
+                if (n == shots.Count - 1) s.dur += EndFade;
+                I.m_Queue.Add(s); // full = false: 영상도 정한 길이만
+            }
+            I.m_Hold = true;
+            I.m_FadeOut = EndFade;
+            I.Next();
+            return true;
+        }
+
+        /// <summary>보던 기억을 서서히 거둔다 (다른 녹음이 끼어들었을 때).</summary>
+        public static void FadeAway()
+        {
+            if (s_I == null || s_I.m_Tex == null) { Stop(); return; }
+            s_I.m_Queue.Clear();
+            s_I.m_Covered = false;
+            s_I.m_FadeOut = Fade;
+            s_I.m_ShotEnd = Mathf.Min(s_I.m_ShotEnd, Time.time + Fade);
+        }
+
+        /// <summary>여러 장면을 시간표대로 (start = 지금부터 몇 초 뒤). hold = 보는 동안 멈춰 세우고 지켜 준다.</summary>
+        public static void Schedule(List<Shot> shots, bool hold = false)
         {
             bool any = false;
             foreach (var s in shots) if (Has(s.keys)) { any = true; break; }
             if (!any) return;
             I.m_Queue.Clear();
             foreach (var s in shots)
-                if (Has(s.keys)) I.m_Queue.Add(new Shot { keys = s.keys, start = Time.time + s.start, dur = s.dur, full = true });
+                if (Has(s.keys)) I.m_Queue.Add(new Shot(s.keys, Time.time + s.start, s.dur, s.join) { full = true });
+            I.m_Hold = hold;
+            I.m_FadeOut = Fade;
             I.Clear(); // 앞 장면이 덮고 있었다면 검은 바탕은 그대로 둔다
             if (I.m_Queue[0].start <= Time.time) I.Next();
         }
 
-        public static void Stop() { if (s_I != null) { s_I.m_Queue.Clear(); s_I.m_Covered = false; s_I.Clear(); } }
+        public static void Stop() { if (s_I != null) { s_I.m_Queue.Clear(); s_I.m_Covered = false; s_I.m_Hold = false; s_I.Clear(); } }
 
         static readonly Dictionary<string, Object> s_Cache = new Dictionary<string, Object>();
         static Object Load(string key)
@@ -90,20 +142,34 @@ namespace RobotPretend
 
         void Update()
         {
-            if (m_Tex != null && Time.time >= m_ShotEnd) Clear();
+            if (m_Hold)
+            {
+                var d = ChapterDirector.Instance;
+                if (RobotPlayer.Local == null || d == null || !d.IsPlaying || CutscenePlayer.Playing) { Stop(); return; }
+                m_HeldAt = Time.time;
+            }
+            if (m_Prev != null && Time.time - m_ShotStart >= CrossFade) m_Prev = null;
+            if (m_Tex != null && Time.time >= m_ShotEnd) { if (JoinNext) Next(); else Clear(); }
             if (m_Tex == null && m_Queue.Count > 0 && Time.time >= m_Queue[0].start) Next();
-            if (m_Tex == null && m_Queue.Count == 0) m_Covered = false;
+            if (m_Tex == null && m_Queue.Count == 0) { m_Covered = false; m_Hold = false; }
         }
+
+        /// <summary>지금 그림이 다음 그림으로 겹쳐 넘어갈 차례인가.</summary>
+        bool JoinNext => m_Queue.Count > 0 && m_Queue[0].join;
 
         void Next()
         {
+            // 앞 사진 위로 다음 그림이 서서히 떠오르게 (영상은 화면을 다시 쓰니까 겹치지 않는다)
+            Texture prev = m_Tex != null && !m_IsVideo && JoinNext ? m_Tex : null;
+            m_PrevRect = m_Rect;
             Clear();
+            m_Prev = prev;
             if (m_Queue.Count == 0) return;
             var s = m_Queue[0]; m_Queue.RemoveAt(0);
             Object o = null;
             foreach (var k in s.keys) { o = Load(k); if (o != null) break; }
             if (o == null) return;
-            m_FromCovered = m_Covered;
+            m_FromCovered = m_Covered || prev != null;
             m_Covered = s.full;
             m_ShotStart = Time.time; m_ShotEnd = Time.time + Mathf.Max(1f, s.dur); m_Seed = Random.Range(0, 1000);
             if (o is VideoClip clip)
@@ -139,6 +205,7 @@ namespace RobotPretend
         void Clear()
         {
             m_Tex = null;
+            m_Prev = null;
             if (m_Video != null && m_Video.isPlaying) m_Video.Stop();
         }
 
@@ -155,7 +222,9 @@ namespace RobotPretend
                 return;
             }
             float t = Time.time - m_ShotStart, len = Mathf.Max(1f, m_ShotEnd - m_ShotStart);
-            float fadeIn = Mathf.Clamp01(t / 0.8f), fadeOut = Mathf.Clamp01((m_ShotEnd - Time.time) / 0.8f);
+            bool join = JoinNext; // 다음 그림이 이 위로 떠오른다: 사라지지 않고 기다린다
+            float outSeconds = m_Queue.Count == 0 ? m_FadeOut : Fade;
+            float fadeIn = Mathf.Clamp01(t / (m_Prev != null ? CrossFade : Fade)), fadeOut = join ? 1f : Mathf.Clamp01((m_ShotEnd - Time.time) / outSeconds);
             float alpha = fadeIn * fadeOut;
             // 검은 바탕은 장면 묶음의 맨 처음과 맨 끝에서만 서서히 나타나고 사라진다
             float back = (m_FromCovered ? 1f : fadeIn) * (m_Covered && m_Queue.Count > 0 ? 1f : fadeOut);
@@ -164,6 +233,12 @@ namespace RobotPretend
             GUI.color = new Color(0f, 0f, 0f, back);
             GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
 
+            if (m_Prev != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(m_PrevRect, m_Prev, ScaleMode.StretchToFill);
+            }
+
             // 화면에 맞추고, 사진은 천천히 다가가며 옆으로 흐른다
             float aspect = m_Tex.width / (float)Mathf.Max(1, m_Tex.height);
             float zoom = m_IsVideo ? 1f : 1.04f + 0.08f * (t / len);
@@ -171,13 +246,15 @@ namespace RobotPretend
             if (dh < H * zoom) { dh = H * zoom; dw = dh * aspect; }
             float pan = m_IsVideo ? 0f : ((m_Seed % 2 == 0 ? 1f : -1f) * (t / len - 0.5f) * (dw - W) * 0.6f);
             // 지직: 가끔 옆으로 튄다
-            bool edgeIn = t < 0.5f || m_ShotEnd - Time.time < 0.5f; // 나타나고 사라질 때 지직
+            bool edgeIn = (t < 0.5f && m_Prev == null) || (!join && m_ShotEnd - Time.time < 0.5f); // 나타나고 사라질 때 지직
             bool glitch = edgeIn ? Random.value < 0.6f : !m_IsVideo && Mathf.PerlinNoise(Time.time * 3f, m_Seed) > 0.78f;
             float jx = glitch ? Random.Range(-14f, 14f) : 0f;
             GUI.color = new Color(1f, 1f, 1f, alpha * (glitch ? 0.8f : 1f));
-            GUI.DrawTexture(new Rect((W - dw) / 2f + pan + jx, (H - dh) / 2f, dw, dh), m_Tex, ScaleMode.StretchToFill);
+            m_Rect = new Rect((W - dw) / 2f + pan, (H - dh) / 2f, dw, dh);
+            GUI.DrawTexture(new Rect(m_Rect.x + jx, m_Rect.y, dw, dh), m_Tex, ScaleMode.StretchToFill);
 
             // 지직거리는 줄과 가장자리 어둡게
+            if (m_Prev != null) alpha = 1f;
             if (m_Noise == null) m_Noise = MakeNoise();
             GUI.color = new Color(1f, 1f, 1f, alpha * (glitch ? 0.22f : 0.08f));
             float off = (Time.time * 37f) % 1f;

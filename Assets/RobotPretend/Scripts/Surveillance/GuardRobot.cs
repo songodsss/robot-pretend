@@ -308,7 +308,7 @@ namespace RobotPretend
             m_SearchLocker.Value = -1;
             if (l == null) return;
             var who = l.Occupant;
-            if (who != null && who.Suspicion != null)
+            if (who != null && who.Suspicion != null && !who.IsBusyScreen)
             {
                 who.Suspicion.ServerUnhide();
                 StartEscort(who);

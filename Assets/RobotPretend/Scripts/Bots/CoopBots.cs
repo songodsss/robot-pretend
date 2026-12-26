@@ -249,7 +249,7 @@ namespace RobotPretend
         void OnGUI()
         {
             if (RobotPlayer.Local == null || ChapterDirector.Instance == null || !ChapterDirector.Instance.IsPlaying) return;
-            if (KeyBindMenu.IsOpen || FactoryMap.IsOpen || CutscenePlayer.Playing) return;
+            if (KeyBindMenu.IsOpen || FactoryMap.IsOpen || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             // 왼쪽 아래 내 상태 칸과 할당량 칸 바로 위에, GameHud와 같은 세로 1080 기준으로 쌓는다 (새 말이 아래)
             float scale = Screen.height / 1080f;
             var old = GUI.matrix;

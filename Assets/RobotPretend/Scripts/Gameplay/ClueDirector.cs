@@ -138,6 +138,9 @@ namespace RobotPretend
         /// <summary>자막이 나오는 중이거나 남아 있다 (기억이 단서 자막을 끊지 않게).</summary>
         public bool LinesPlaying => Time.time < m_CurrentUntil || m_Lines.Count > 0;
 
+        /// <summary>나오던 자막을 지울 때마다 바뀌는 번호 (기억 대사가 도중에 끊겼는지 알게).</summary>
+        public int LinesTicket { get; private set; }
+
         void Awake()
         {
             Instance = this;
@@ -191,6 +194,7 @@ namespace RobotPretend
                 m_LookTime.Clear();
                 m_Lines.Clear();
                 m_CurrentUntil = 0f;
+                LinesTicket++;
                 return;
             }
             // 저장에서 여러 개가 한꺼번에 돌아왔다: 자막 없이 조용히 기록만 (수첩에는 보인다)
@@ -213,7 +217,7 @@ namespace RobotPretend
             m_ToastUntil = Time.time + 5f;
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
-            if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; VoiceFiles.StopMemory(); }
+            if (VoiceFiles.Find(clue.id) != null) { m_Lines.Clear(); m_CurrentUntil = 0f; LinesTicket++; VoiceFiles.StopMemory(); }
             // 맨 앞의 괄호 설명 줄은 목소리 파일에 없다: 이름 없이 보여 주고, 그만큼 목소리를 늦춘다
             float voiceDelay = 0f;
             bool lead = true;
@@ -441,6 +445,7 @@ namespace RobotPretend
         public void ReplayLocally(string speaker, string[] lines, float secondsPerLine, bool recorderSound, string voiceId = null, string[] voiceKeys = null)
         {
             m_Lines.Clear();
+            LinesTicket++;
             VoiceFiles.StopMemory();
             m_CurrentUntil = 0f;
             float voiceDelay = 0f; // 맨 앞의 괄호 설명 줄만큼 (PlayLocally와 같다)

@@ -226,6 +226,7 @@ namespace RobotPretend
 
         static int s_Seen = -1;
         static bool Seen(int i) { if (s_Seen < 0) s_Seen = PlayerPrefs.GetInt("memories_seen", 0); return (s_Seen & (1 << i)) != 0; }
+        static void Unsee(int i) { Seen(i); s_Seen &= ~(1 << i); PlayerPrefs.SetInt("memories_seen", s_Seen); PlayerPrefs.Save(); }
         static void MarkSeen(int i) { Seen(i); s_Seen |= 1 << i; PlayerPrefs.SetInt("memories_seen", s_Seen); PlayerPrefs.Save(); }
 
         /// <summary>새 게임: 기억을 처음부터 다시 떠올리게.</summary>
@@ -304,7 +305,7 @@ namespace RobotPretend
                 Runner.Instance.BeginReel(TotalSeconds(keys, per));
                 float at = VoiceFiles.MemorySeconds(keys[0], per);
                 // 자막과 같은 순서로 그 사람의 그 챕터 기억 그림
-                var shots = new List<(string[] keys, float start, float dur)>();
+                var shots = new List<MemoryVisual.Shot>();
                 int li = 1;
                 for (int slot = 0; slot < 4; slot++)
                 {
@@ -312,13 +313,21 @@ namespace RobotPretend
                     foreach (var m in All)
                         if (m.slot == slot && !m.afterTwist && !m.quiet && m.chapter >= 2 && m.chapter <= 6)
                         {
+                            var secs = new float[m.lines.Length];
                             float dur = 0f;
-                            for (int n = 0; n < m.lines.Length; n++) dur += VoiceFiles.MemorySeconds(keys[li++], per);
-                            shots.Add((MemoryVisual.MemoryKeys(slot, m.chapter), at, dur));
+                            for (int n = 0; n < secs.Length; n++) dur += secs[n] = VoiceFiles.MemorySeconds(keys[li++], per);
+                            if (HasPicture(m)) AddShots(shots, m, at, secs);
+                            else if (shots.Count > 0)
+                            {
+                                // 그림이 없는 기억(챕터 3 캣워크)은 앞 그림을 이어서 보여 준다
+                                var last = shots[shots.Count - 1];
+                                last.dur = at + dur - last.start;
+                                shots[shots.Count - 1] = last;
+                            }
                             at += dur;
                         }
                 }
-                MemoryVisual.Schedule(shots);
+                MemoryVisual.Schedule(shots, true);
                 ClueDirector.Instance.ReplayLocally("기억 재생", reel, per, false, null, keys);
                 return;
             }
@@ -329,13 +338,38 @@ namespace RobotPretend
             // 그날 밤 영상 세 개를 자막 길이에 나눠서 (영상이 없으면 첫 장면 사진, 그것도 없으면 자막만)
             var nightKeys = NightKeys();
             float total = TotalSeconds(nightKeys, NightLineSeconds), third = total / 3f;
-            MemoryVisual.Schedule(new List<(string[] keys, float start, float dur)>
+            MemoryVisual.Schedule(new List<MemoryVisual.Shot>
             {
-                (new[] { "night_1", "night_1_start" }, 0f, third),
-                (new[] { "night_2", "night_2_start" }, third, third),
-                (new[] { "night_3", "night_3_start" }, third * 2f, third),
-            });
+                new MemoryVisual.Shot(new[] { "night_1", "night_1_start" }, 0f, third),
+                new MemoryVisual.Shot(new[] { "night_2", "night_2_start" }, third, third),
+                new MemoryVisual.Shot(new[] { "night_3", "night_3_start" }, third * 2f, third + 1f), // 마지막 대사가 끝난 뒤에 사라진다
+            }, true);
             ClueDirector.Instance.ReplayLocally("그날 밤", NightLines(), NightLineSeconds, false, null, nightKeys);
+        }
+
+        // ---------------- 기억 그림 ----------------
+
+        /// <summary>그림이 있는 기억인가. 챕터 3 캣워크는 같은 챕터의 다른 기억 그림을 쓰지 않게 뺀다.</summary>
+        static bool HasPicture(Memory m) => !m.quiet && !m.anchor.StartsWith("room:");
+
+        /// <summary>기억 하나의 그림들. 두 번째 그림이 있으면 마지막 줄에서(한 줄이면 가운데서) 넘어간다.</summary>
+        static void AddShots(List<MemoryVisual.Shot> shots, Memory m, float at, float[] secs, bool join = false)
+        {
+            float total = 0f;
+            foreach (var s in secs) total += s;
+            var first = MemoryVisual.MemoryKeys(m.slot, m.chapter);
+            var second = MemoryVisual.SecondKeys(m.slot, m.chapter);
+            if (second == null) { shots.Add(new MemoryVisual.Shot(first, at, total, join)); return; }
+            float cut = secs.Length > 1 ? total - secs[secs.Length - 1] : total * 0.5f;
+            shots.Add(new MemoryVisual.Shot(first, at, cut, join));
+            shots.Add(new MemoryVisual.Shot(second, at + cut, total - cut, true));
+        }
+
+        static float[] LineSeconds(string[] keys, int from, float perLine)
+        {
+            var secs = new float[keys.Length - from];
+            for (int i = 0; i < secs.Length; i++) secs[i] = VoiceFiles.MemorySeconds(keys[from + i], perLine);
+            return secs;
         }
 
         // ---------------- 이 컴퓨터: 기억 떠올리기, 녹음기, 무전기 ----------------
@@ -499,8 +533,35 @@ namespace RobotPretend
                 return null;
             }
 
+            // ---- 그림을 보는 중인 기억 ----
+            int m_Held = -1, m_HeldTicket;
+            float m_HeldLinesEnd;
+
+            /// <summary>기억 그림을 대사가 끝날 때까지 띄운다. 끝나면 다음 기억이 바로 이어지지 않게 잠깐 쉰다.</summary>
+            void HoldPicture(int index, List<MemoryVisual.Shot> shots, float seconds)
+            {
+                if (!MemoryVisual.Show(shots)) return;
+                m_Held = index;
+                m_HeldLinesEnd = Time.time + seconds;
+                m_BusyUntil = m_HeldLinesEnd + MemoryVisual.EndFade + 3f;
+            }
+
+            /// <summary>대사가 도중에 끊기면(다른 녹음이 끼어들거나 붙잡히면) 그림도 거두고, 나중에 처음부터 다시 떠오르게 한다.</summary>
+            void WatchHeld(RobotPlayer me)
+            {
+                if (m_Held < 0) return;
+                if (Time.time >= m_HeldLinesEnd) { m_Held = -1; return; }
+                bool cut = ClueDirector.Instance == null || ClueDirector.Instance.LinesTicket != m_HeldTicket || !MemoryVisual.Holding;
+                if (!cut && me != null && me.CanAct) return;
+                Unsee(m_Held);
+                m_Held = -1;
+                m_BusyUntil = Time.time + 1.5f;
+                MemoryVisual.FadeAway();
+            }
+
             void Update()
             {
+                WatchHeld(RobotPlayer.Local);
                 var d = ChapterDirector.Instance;
                 var me = RobotPlayer.Local;
                 if (d == null || me == null || !d.IsPlaying) return;
@@ -549,32 +610,73 @@ namespace RobotPretend
                     if (m.anchor.StartsWith("room:")) { var r = RoomAnchor.Get(m.anchor.Substring(5)); near = r != null && r.Contains(me.transform.position); }
                     else near = at.HasValue && Vector3.Distance(me.transform.position, RecorderPos(i, at.Value, empty)) < (empty ? 2.2f : 4f);
                     if (!near) continue;
+                    bool card = mine && m.anchor == "ch2_a_label";
+                    var keys = VoiceKeys(m.lines, m.slot);
+                    if (HasPicture(m) && !TimeFor(TotalSeconds(keys, 4f) + (card ? 4f * CardLine + 4f : 0f))) continue; // 점호나 검사 전에 끝나지 않으면 미룬다
 
                     MarkSeen(i);
-                    if (mine && m.anchor == "ch2_a_label")
+                    if (card)
                     {
                         // 사원증 기억(끊김) + 내 사진 기억
                         var l2 = new List<string>(CardIntro(me.Slot));
                         l2.AddRange(m.lines);
                         var keys2 = VoiceKeys(l2, me.Slot);
-                        m_BusyUntil = Time.time + TotalSeconds(keys2, 3.8f) + 1.5f;
+                        float total2 = TotalSeconds(keys2, 3.8f);
+                        m_BusyUntil = Time.time + total2 + 1.5f;
                         Flash();
-                        MemoryVisual.Show(MemoryVisual.MemoryKeys(me.Slot, 2), 5f); // 그림은 짧게, 자막은 끝까지
+                        // 발급 창구 그림으로 시작해서 내 사진 기억에서 내 그림으로. 창구 그림이 없으면 내 그림을 처음부터
+                        var own = LineSeconds(keys2, l2.Count - m.lines.Length, 3.8f);
+                        float ownTotal = 0f;
+                        foreach (var s in own) ownTotal += s;
+                        var shots2 = new List<MemoryVisual.Shot>();
+                        var counter = MemoryVisual.CounterKeys();
+                        if (counter != null)
+                        {
+                            shots2.Add(new MemoryVisual.Shot(counter, 0f, total2 - ownTotal));
+                            AddShots(shots2, m, total2 - ownTotal, own, true);
+                        }
+                        else AddShots(shots2, m, 0f, LineSeconds(keys2, 0, 3.8f));
+                        HoldPicture(i, shots2, total2);
                         ClueDirector.Instance?.ReplayLocally($"기억 · {TeamName(me.Slot) ?? Units[me.Slot]}", l2.ToArray(), 3.8f, false, null, keys2);
+                        if (ClueDirector.Instance != null) m_HeldTicket = ClueDirector.Instance.LinesTicket;
                         continue;
                     }
-                    var keys = VoiceKeys(m.lines, m.slot);
-                    m_BusyUntil = Time.time + TotalSeconds(keys, 4f) + 1.5f;
+                    float total = TotalSeconds(keys, 4f);
+                    m_BusyUntil = Time.time + total + 1.5f;
                     if (mine) Flash();
-                    if (!m.quiet) MemoryVisual.Show(MemoryVisual.MemoryKeys(m.slot, m.chapter), Mathf.Clamp(m.lines.Length * 4f, 4f, 6f)); // 플레이 중엔 4~6초, 자막은 끝까지
+                    if (HasPicture(m))
+                    {
+                        var shots = new List<MemoryVisual.Shot>();
+                        AddShots(shots, m, 0f, LineSeconds(keys, 0, 4f));
+                        HoldPicture(i, shots, total);
+                    }
                     if (ClueDirector.Instance != null)
                         ClueDirector.Instance.ReplayLocally(mine ? $"기억 · {TeamName(m.slot) ?? Units[m.slot]}" : $"녹음기 · {TeamName(m.slot) ?? Units[m.slot]}의 기억", m.lines, 4f, !mine, null, keys);
+                    if (ClueDirector.Instance != null) m_HeldTicket = ClueDirector.Instance.LinesTicket;
                 }
+            }
+
+            /// <summary>기억이 끝나고 작업대나 점호 줄까지 걸어갈 시간이 남나 (보는 동안 움직일 수 없으니까). 쫓기는 몸은 점호도 검사도 없다.</summary>
+            static bool TimeFor(float seconds)
+            {
+                var d = ChapterDirector.Instance;
+                if (d == null || ChapterDirector.Fugitive) return true;
+                if (d.CurrentBlock == WorkSchedule.Block.RollCall || d.CurrentBlock == WorkSchedule.Block.FullScan) return false;
+                float now = d.CycleElapsed, end = now + seconds + MemoryVisual.EndFade + 25f;
+                foreach (var s in WorkSchedule.Slots)
+                    if ((s.block == WorkSchedule.Block.RollCall || s.block == WorkSchedule.Block.FullScan) && now < s.start * 60f && end > s.start * 60f) return false;
+                return true;
             }
 
             /// <summary>기억을 띄워도 어색하지 않은가: 카메라나 경비에게 보이지 않고, 쫓기지 않고, 의심이 높지 않을 때.</summary>
             static bool SafeForMemory(RobotPlayer me)
             {
+                // 공중, 트램 위, 무거운 부품을 든 채로 멈춰 서지 않게. 다른 화면을 보는 중에도 기다린다
+                if (me.Has(RobotPlayer.Flag.Airborne) || me.IsSliding || TramCar.Riding(me.transform.position)) return false;
+                if (me.Carry == CarryKind.HeavyAlone || me.Carry == CarryKind.HeavyPair) return false;
+                if (ClueJournal.IsOpen || FactoryMap.IsOpen || VisionMemo.Picking || Ch5Control.Typing || NamingOpen || CutscenePlayer.Playing) return false;
+                if (RobotTalk.Instance != null && RobotTalk.Instance.IsAsking) return false;
+                if (PlayerCamera.Instance != null && !PlayerCamera.Instance.InputEnabled) return false;
                 var s = me.Suspicion;
                 if (s != null && (s.IsSeen || s.Value01 > 0.6f)) return false;
                 foreach (var g in GuardRobot.All)

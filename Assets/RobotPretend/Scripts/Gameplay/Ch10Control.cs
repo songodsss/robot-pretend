@@ -290,7 +290,7 @@ namespace RobotPretend
             if (RobotTalk.Instance == null || i < 0 || i >= Names.Length) return;
             RobotTalk.Instance.ShowLine("한서진", Names[i], Mathf.Max(5f, VoiceFiles.Seconds(voice)));
             if (NameScenes[i] != null) StartCoroutine(Later(5.3f, "", NameScenes[i], 5f));
-            if (i == 0) MemoryVisual.Schedule(new System.Collections.Generic.List<(string[] keys, float start, float dur)> { (new[] { "ch10_photo" }, 5.3f, 5f) }); // 돌려 든 사진
+            if (i == 0) MemoryVisual.Schedule(new System.Collections.Generic.List<MemoryVisual.Shot> { new MemoryVisual.Shot(new[] { "ch10_photo" }, 5.3f, 5f) }); // 돌려 든 사진
             if (i == 1)
             {
                 // 이수연: 컵 하나를 옆자리로 (정유진 자리의 이름)

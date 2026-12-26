@@ -93,7 +93,7 @@ namespace RobotPretend
             var me = RobotPlayer.Local;
             var cam = Camera.main;
             var d = ChapterDirector.Instance;
-            if (!Enabled || me == null || cam == null || d == null || !d.IsPlaying || CutscenePlayer.Playing) return;
+            if (!Enabled || me == null || cam == null || d == null || !d.IsPlaying || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             var sus = me.Suspicion;
             if (sus != null && (sus.IsCaptured || sus.IsDetained || sus.IsBrainwashed || sus.IsHidden)) return;
 

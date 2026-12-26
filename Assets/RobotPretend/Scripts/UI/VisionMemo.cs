@@ -52,7 +52,7 @@ namespace RobotPretend
         {
             var d = ChapterDirector.Instance;
             if (d == null || !d.IsPlaying) return false;
-            if (ClueJournal.IsOpen || CutscenePlayer.Playing) return false;
+            if (ClueJournal.IsOpen || CutscenePlayer.Playing || MemoryVisual.Holding) return false;
             if (RobotTalk.Instance != null && RobotTalk.Instance.IsAsking) return false;
             return RobotPlayer.Local != null;
         }
@@ -142,7 +142,7 @@ namespace RobotPretend
         void OnGUI()
         {
             var d = ChapterDirector.Instance;
-            if (d == null || !d.IsPlaying || CutscenePlayer.Playing) return;
+            if (d == null || !d.IsPlaying || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             var cam = Cam;
             if (cam == null) return;
             if (m_Style == null)

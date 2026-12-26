@@ -168,7 +168,7 @@ namespace RobotPretend
             if (m_Phase.Value == 0 && m_KidnapAt > 0 && GameClock.Now >= m_KidnapAt && RobotPlayer.All.Count >= 2)
             {
                 var free = new System.Collections.Generic.List<RobotPlayer>();
-                foreach (var p in RobotPlayer.All) if (p != null && p.CanAct) free.Add(p);
+                foreach (var p in RobotPlayer.All) if (p != null && p.CanAct && !p.IsBusyScreen) free.Add(p);
                 if (free.Count >= 2)
                 {
                     var victim = free[Random.Range(0, free.Count)];
@@ -387,7 +387,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (!Active || CutscenePlayer.Playing) return;
+            if (!Active || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             var me = RobotPlayer.Local;
             if (me == null) return;
             if (m_Style == null)
