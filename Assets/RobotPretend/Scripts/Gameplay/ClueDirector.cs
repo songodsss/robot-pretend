@@ -213,7 +213,8 @@ namespace RobotPretend
         {
             m_Toast = (clue.main ? "단서 발견: " : "숨은 단서 발견: ") + clue.title + (clue.anyChapter ? "" : $"  ({FoundCount}/{Total})");
             if ((clue.upgrade & ClueUpgrade.BatteryPlus20) != 0) m_Toast += "\n업그레이드: 배터리 용량 +20%";
-            m_Toast += "\n<size=20>[J] 다시 보기</size>";
+            if (!string.IsNullOrEmpty(clue.foundToast)) m_Toast = clue.foundToast;
+            if (!clue.IsUse) m_Toast += "\n<size=20>[J] 다시 보기</size>";
             m_ToastUntil = Time.time + 5f;
 
             // 새 목소리가 나오면 앞 목소리는 끊기니까, 남은 자막도 같이 치운다
@@ -303,6 +304,7 @@ namespace RobotPretend
         {
             if (!clue.InChapter) return false;
             if (clue.nightOnly && !ChapterDirector.IsNight) return false;
+            if (clue.Locked) return false;
             if (clue.requireStill && m_StillTime < clue.stillSeconds) return false;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) return false;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return false;
@@ -336,7 +338,9 @@ namespace RobotPretend
             if (clue == null) return false;
             if (!LocalConditionsMet(clue, me))
             {
-                if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
+                if (clue.Locked)
+                    m_Toast = "잠겨 있어요 · " + clue.needText;
+                else if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard))
                     m_Toast = "녹음기가 잠겨 있어요. 보급실의 첫 음성 기록을 먼저 들어야 할 것 같아요.";
                 else if (clue.requireUnseen)
                     m_Toast = "지금은 카메라가 보고 있어요. 시야 밖에서 꺼내세요.";
@@ -353,6 +357,7 @@ namespace RobotPretend
         {
             var clue = FindInteractable(me, out _);
             if (clue == null) return null;
+            if (clue.Locked) return $"{clue.title} · {clue.needText}";
             string hint = $"[F] {clue.title} {clue.interactVerb}";
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(me)) hint += "  <color=#ff8866>(카메라가 보고 있어요)</color>";
             return hint;
@@ -379,6 +384,7 @@ namespace RobotPretend
             if (Vector3.Distance(player.transform.position, clue.Position) > limit) return;
             if (clue.requireUnseen && SurveillanceEye.AnyCanSee(player)) return;
             if (clue.nightOnly && !ChapterDirector.IsNight) return;
+            if (clue.Locked || !clue.InChapter) return;
             if (clue.requireVoiceLog1 && (ChapterDirector.Instance == null || !ChapterDirector.Instance.VoiceLogHeard)) return;
 
             if (clue.Personal)

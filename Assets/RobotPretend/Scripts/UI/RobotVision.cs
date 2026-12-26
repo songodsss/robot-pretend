@@ -9,7 +9,7 @@ namespace RobotPretend
     ///  - 지금 쓸 수 있음: 밝은 청록 모서리 괄호 (모양: 네 귀퉁이)
     ///  - 지금 못 씀: 흐린 회색 점선 테두리 + 자물쇠 모양, 필요한 것 한 줄 ("번호 필요", "조립 후 열림", "사용 중")
     ///  - 멀리(7 m 넘게)서는 작은 표시만, 가까우면 이름
-    /// 벽 너머는 안 보인다. 숨은 음성 기록, 단서, 비밀 길은 표시하지 않는다. 설정에서 끌 수 있다 (PlayerPrefs robot_vision).
+    /// 벽 너머는 안 보인다. 숨은 음성 기록, 단서, 비밀 길은 표시하지 않는다 (찾은 물건으로 여는 문은 무엇이 필요한지 표시한다). 설정에서 끌 수 있다 (PlayerPrefs robot_vision).
     /// </summary>
     public class RobotVision : MonoBehaviour
     {
@@ -151,6 +151,13 @@ namespace RobotPretend
                     bool ok = room == null || WorkAssignment.InAssigned(room, w.transform.position);
                     Add(w.transform.position + Vector3.up * 0.8f, new Vector3(1.2f, 0.8f, 0.8f), mine ? "내 작업대" : "작업대", ok ? null : "배정 구역 아님", ok, mine);
                 }
+            }
+            // 찾은 물건으로 여는 지름길 (열쇠 문, 다리 점검구): 물건이 없으면 무엇이 필요한지
+            foreach (var k in KeyDoor.All)
+            {
+                if (k == null || !k.Shown) continue;
+                string need = k.use.Locked ? k.use.needText : k.floorHatch && eye.y > k.MarkCenter.y ? "아래에서 열기" : null;
+                Add(k.MarkCenter, k.markSize, k.use.title, need, need == null);
             }
             // 챕터 문
             foreach (var g in FindGates())

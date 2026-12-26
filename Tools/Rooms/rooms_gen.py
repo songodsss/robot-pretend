@@ -734,7 +734,7 @@ room("coolant", "냉각수 처리장", 1, "B1", (24, 0), (20, 16, 7), coolant(),
 
 def yard():
     w, d, h = 30, 24, 6.5
-    it = shell(w, d, h, doors={"S": [(4, 3, 3.2)], "E": [(12, 4, 4.2)]}, ceiling=False, wall="Concrete", floor="Asphalt", lights=False, floor_hole=(9, 14.5, 2.0, 2.0))
+    it = shell(w, d, h, doors={"S": [(4, 3, 3.2)], "E": [(12, 4, 4.2), (18.2, 1.8, 2.6)]}, ceiling=False, wall="Concrete", floor="Asphalt", lights=False, floor_hole=(9, 14.5, 2.0, 2.0))
     it += [box((9, 0.02, 14.5), (2.8, 0.04, 2.8), "Hazard", col=False), marker("secret", (10.6, 0.2, 14.5), "[지름길] 맨홀 → 숨은 기지 (승강기)", 90)]
     it += [box((15, 0.01, 12), (0.25, 0.02, 20), "SafetyYellow", col=False), box((22, 0.01, 6), (6, 0.02, 0.25), "SafetyYellow", col=False)]
     it += [box((x, 0.01, 3), (0.5, 0.02, 3), "OffWhite", col=False) for x in (6, 7, 8, 9)]         # 횡단보도
@@ -753,6 +753,7 @@ def yard():
                marker("searchlight", (x, 8.6, z), "서치라이트 (돌면서 훑음)", yaw)]
     # 위를 지나가는 유리 다리 그림자용 기둥
     it += [box((15, 3.5, 5), (0.8, 7, 0.8), "DarkSteel", name="BridgePier"), box((27, 3.5, 5), (0.8, 7, 0.8), "DarkSteel", name="BridgePier")]
+    it += [box((20, 2.95, 5.8), (0.9, 0.8, 0.8), "Mustard", name="YardCrate")]   # 컨테이너 위 상자: 여기서 슈퍼점프로 다리 점검구까지
     it += crates(10, 7, "pps") + [box((x, 0.01, z), (2, 0.01, 1.4), "Puddle", col=False) for (x, z) in [(5, 10), (17, 13), (23, 16)]]
     it += [light((1, 4, 6), WARM, 10, 1.3), light((29, 4, 12), WARM, 10, 1.3), light((2, 4.5, 18), WARM, 9, 1.2)]
     return it
@@ -761,7 +762,9 @@ room("yard", "마당", 2, "1F", (52, 0), (30, 24, 6.5), yard(), "야외. 서치�
 
 def bridge():
     L, wdt = 46, 3.2
-    it = [box((L / 2, -0.1, wdt / 2), (L, 0.2, wdt), "Grate", name="BridgeFloor")]
+    # 바닥 점검구 구멍 (뚜껑은 유니티 쪽 BuildWorldShortcuts). 바로 아래가 마당 컨테이너 위 상자다
+    hx, hz, hw, hd = 30, 2.325, 1.4, 1.35
+    it = slab(L / 2, -0.1, wdt / 2, L, 0.2, wdt, "Grate", (hx, hz, hw, hd), "BridgeFloor")
     for z in (0, wdt):
         it += [box((L / 2, 1.6, z), (L, 3.2, 0.06), "Glass", name="BridgeGlass")]
         it += [box((x, 1.6, z), (0.18, 3.2, 0.18), "DarkSteel", col=False) for x in range(0, L + 1, 3)]
@@ -1360,6 +1363,10 @@ def build_connections():
     hall("crawl_hideout", "배관 통로", F["B1"], 44.3, 53.7, 7.2, 8.8, h=2.2, wall="Rust", lc=WARM)
     # ---- 마당 ↔ 물류 창고 (1F 짧은 통로)
     hall("pass_yard_wh", "하역 통로", F["1F"], 82.3, 87.7, 10.0, 14.0, h=4.2, lc=WARM)
+    # ---- 마당 문 안쪽: 마당 동쪽 벽의 잠긴 문 → 물류동 1F 복도 서쪽 끝 (열쇠로 여는 지름길. 창고를 지나지 않는다)
+    hall("pass_yard_door", "마당 문 통로", F["1F"], 82.3, 87.7, 17.0, 24.3, h=3.5, lc=WARM, open_={"E": [(20.0, 24.6)]})
+    ROOMS[-1]["items"] += [box((5.55, -0.15, 5.3), (0.3, 0.3, 4.0), "ConcreteDark", name="HallFloor")] + \
+                          [box((x, 1.75, z), (0.3, 3.5, 0.3), "Concrete", name="HallCorner") for (x, z) in ((5.55, 3.15), (5.55, 7.45), (-0.15, 7.15))]   # 복도와 만나는 틈
     # ---- 물류동 (창고 북쪽 복도, 동쪽 끝 계단실 + 화물 승강기)
     core("core_logi", "물류동 계단실", 126.3, 24.6, F["B2"], 6, "S", 2.2,
          ["B2 · 정비 터널 (서버실 · U-01 승강기)", "B1 · 케이블 터널 / 자원자 기록 보관소", "1F · 물류 창고 / 검문소 로비", "2F · 화물 승강기", "3F · 크레인 통로 / 오르도 관제실", "옥상 · 드론 격납고 / 방송탑"])

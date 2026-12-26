@@ -43,6 +43,7 @@ namespace RobotPretend.EditorTools
             BuildWorldCh9();
             BuildWorldCh10();
             BuildWorldHideout();
+            BuildWorldShortcuts(); // 찾은 물건으로 여는 지름길 (마당 문, 유리 다리 점검구)
             BuildWorldTram(); // 1층 남쪽 화물 트램 + 정류장 옆 점호 자리와 작업대 (챕터 4부터)
             BuildWorldFloorSigns();
             BuildPackingStations();
@@ -1582,6 +1583,149 @@ namespace RobotPretend.EditorTools
         // 챕터 4 · 마당 → 물류 창고 (2막 시작). 부품 3개를 창고 동쪽 화물 적재대에.
         // 다 실으면 3층 오르도 관제실 문이 열리고, 관제실에 들어가면 챕터 4 끝.
         // =====================================================================
+
+        /// <summary>
+        /// 찾아서 쓰는 물건과 지름길 (은률 님: 능력으로 가고, 찾은 물건으로 연다). 못 찾아도 이야기는 막히지 않는다.
+        /// - 점검구 손잡이 (챕터 2 도장 부스) → 유리 다리 바닥 점검구: 마당 컨테이너 위에서 열고 슈퍼점프로 올라간다
+        /// - 마당 문 열쇠 (챕터 6 기록 보관소 2층) → 마당과 물류동 1층 복도 사이 문: 창고를 지나지 않는다
+        /// 구멍과 통로는 rooms_gen.py의 yard_shortcuts()에 있다. id는 z로 시작: 예전 저장의 단서 번호가 밀리지 않게 맨 뒤에 정렬된다.
+        /// </summary>
+        static void BuildWorldShortcuts()
+        {
+            var yard = R("yard"); var bridge = R("bridge"); var paint = R("paint"); var arch = R("archive");
+            if (yard == null || bridge == null || paint == null || arch == null) return;
+            var L = new GameObject("World_Shortcuts").transform;
+            L.SetParent(s_Level, false);
+
+            // ---- 점검구 손잡이: 도장 부스 서쪽 공구함 위 ----
+            Box("HandleChest", paint.FromCorner(0.8f, 9.6f, 0.4f), new Vector3(0.6f, 0.8f, 0.9f), "Gunmetal", L);
+            Vector3 hp = paint.FromCorner(0.8f, 9.6f, 0.84f);
+            var handle = ShortcutClue("z_item_handle", "점검구 손잡이", "도장 부스 · 서쪽 공구함 위", 2, hp, 1.6f, L);
+            handle.interactVerb = "챙기기";
+            handle.foundToast = "찾은 물건: 점검구 손잡이";
+            handle.lines = new[]
+            {
+                "(도료가 말라붙은 크랭크 손잡이. 꼬리표에 '유리 다리 바닥 점검구'라고 적혀 있다.)",
+                "(점검구는 다리 아래, 마당 컨테이너 쪽에 있다. 사다리를 가져오라고 적혀 있다. 높이 뛸 수 있으면 필요 없다.)",
+            };
+            var hv = ItemVisual(handle);
+            Box("HandleShaft", hp + new Vector3(0f, 0.03f, 0f), new Vector3(0.05f, 0.05f, 0.42f), "SafetyYellow", hv, false);
+            Box("HandleArm", hp + new Vector3(0.1f, 0.03f, 0.2f), new Vector3(0.24f, 0.05f, 0.05f), "SafetyYellow", hv, false);
+            Box("HandleGrip", hp + new Vector3(0.2f, 0.1f, 0.2f), new Vector3(0.05f, 0.18f, 0.05f), "BlackRubber", hv, false);
+
+            // ---- 유리 다리 바닥 점검구 (다리 기준 구멍 x 29.3~30.7, z 1.65~3.0) ----
+            Vector3 hc = bridge.FromCorner(30f, 2.325f);
+            var hatch = new GameObject("BridgeHatch");
+            hatch.transform.SetParent(L, false);
+            hatch.transform.position = hc;
+            var lid = new GameObject("Lid").transform; // 남쪽 모서리가 경첩
+            lid.SetParent(hatch.transform, false);
+            lid.localPosition = new Vector3(0f, -0.04f, -0.675f);
+            Box("LidPlate", hc + new Vector3(0f, -0.04f, 0f), new Vector3(1.38f, 0.08f, 1.33f), "Mustard", lid, false);
+            Box("LidSocket", hc + new Vector3(0f, -0.12f, 0.35f), new Vector3(0.2f, 0.1f, 0.2f), "DarkSteel", lid, false);
+            foreach (float x in new[] { -0.55f, 0.55f }) Box("LidStripe", hc + new Vector3(x, -0.085f, 0f), new Vector3(0.1f, 0.02f, 1.3f), "BlackRubber", lid, false);
+            var patch = Invisible(Box("HatchFloor", hc + new Vector3(0f, -0.1f, 0f), new Vector3(1.4f, 0.2f, 1.35f), "DarkSteel", hatch.transform));
+            var guard = Invisible(Box("HatchGuard", hc + new Vector3(0f, 0.55f, -0.7f), new Vector3(1.4f, 1.1f, 0.08f), "DarkSteel", hatch.transform)); // 선 뚜껑이 난간이 된다
+            var openHatch = ShortcutClue("z_use_hatch", "다리 점검구", "마당 · 유리 다리 아래", 3, new Vector3(hc.x, 3.9f, hc.z), 1.9f, L);
+            openHatch.requireClue = handle.id;
+            openHatch.needText = "손잡이 필요";
+            openHatch.interactVerb = "열기";
+            openHatch.foundToast = "지름길 열림: 마당 ↔ 유리 다리";
+            openHatch.lines = new[] { "(손잡이를 끼우고 돌리자 머리 위 뚜껑이 젖혀진다. 여기서 뛰어오르면 바로 다리 위다.)" };
+            var hd = hatch.AddComponent<KeyDoor>();
+            hd.use = openHatch;
+            hd.leaf = lid;
+            hd.openAngles = new Vector3(-90f, 0f, 0f);
+            hd.closedBlock = patch;
+            hd.openBlock = guard;
+            hd.floorHatch = true;
+            hd.markOffset = new Vector3(0f, -0.1f, 0f);
+            hd.markSize = new Vector3(1.4f, 0.3f, 1.35f);
+            hd.pathBlockCenter = new Vector3(0f, 0.5f, -0.02f);
+            hd.pathBlockSize = new Vector3(1.5f, 1.6f, 1.5f);
+
+            // ---- 마당 문 열쇠: 기록 보관소 2층 회랑 서쪽 끝 압수품 상자 (강태오가 가져갔다가 빼앗긴 열쇠) ----
+            Box("EvidenceBox", arch.FromCorner(1.9f, 13.2f, 4.9f), new Vector3(0.9f, 0.8f, 0.6f), "Mustard", L);
+            Sign("압수품", arch.FromCorner(1.9f, 13.7f, 5.9f), 180f, new Color(1f, 0.6f, 0.2f), L);
+            Vector3 kp = arch.FromCorner(1.9f, 13.2f, 5.32f);
+            var key = ShortcutClue("z_item_yardkey", "마당 문 열쇠", "기록 보관소 · 2층 회랑 압수품 상자", 6, kp, 1.7f, L);
+            key.requireUnseen = true;
+            key.interactVerb = "챙기기";
+            key.foundToast = "찾은 물건: 마당 문 열쇠";
+            key.lines = new[]
+            {
+                "(봉투에 든 열쇠 하나. 꼬리표: \"U-15에게서 압수. 장소: 보급실.\")",
+                "(이름표는 '마당 문'. 마당 동쪽 벽에 잠긴 문이 있었다.)",
+            };
+            var kv = ItemVisual(key);
+            Box("KeyBag", kp, new Vector3(0.36f, 0.02f, 0.26f), "OffWhite", kv, false);
+            Box("KeyStem", kp + new Vector3(0.03f, 0.025f, 0f), new Vector3(0.2f, 0.025f, 0.03f), "SafetyYellow", kv, false);
+            Box("KeyHead", kp + new Vector3(-0.1f, 0.025f, 0f), new Vector3(0.08f, 0.025f, 0.1f), "SafetyYellow", kv, false);
+            Box("KeyTooth", kp + new Vector3(0.11f, 0.025f, 0.03f), new Vector3(0.03f, 0.025f, 0.05f), "SafetyYellow", kv, false);
+
+            // ---- 마당 문 (마당 동쪽 벽 z 17.3~19.1). 통로 안쪽으로 열린다 ----
+            Vector3 dc = yard.FromCorner(30.15f, 18.2f);
+            var doorGo = new GameObject("YardDoor");
+            doorGo.transform.SetParent(L, false);
+            doorGo.transform.position = dc;
+            var leaf = new GameObject("Leaf").transform; // 남쪽 모서리가 경첩
+            leaf.SetParent(doorGo.transform, false);
+            leaf.localPosition = new Vector3(0.06f, 0f, -0.88f);
+            Box("Panel", dc + new Vector3(0.06f, 1.29f, 0f), new Vector3(0.1f, 2.56f, 1.76f), "Gunmetal", leaf, false);
+            Box("Band", dc + new Vector3(0.06f, 1.1f, 0f), new Vector3(0.12f, 0.12f, 1.76f), "SafetyYellow", leaf, false);
+            foreach (float s in new[] { -1f, 1f }) Box("Lock", dc + new Vector3(0.06f + s * 0.08f, 1.1f, 0.66f), new Vector3(0.06f, 0.26f, 0.16f), "Mustard", leaf, false);
+            var block = Invisible(Box("Blocker", dc + new Vector3(0f, 1.3f, 0f), new Vector3(0.3f, 2.6f, 1.8f), "DarkSteel", doorGo.transform));
+            var amber = new Color(1f, 0.78f, 0.3f);
+            Sign("마당 문", yard.FromCorner(29.7f, 18.2f, 2.95f), -90f, amber, doorGo.transform);
+            Sign("마당 문", yard.FromCorner(30.4f, 18.2f, 2.95f), 90f, amber, doorGo.transform);
+            var openDoor = ShortcutClue("z_use_yarddoor", "마당 문", "마당 · 동쪽 벽", 4, dc + Vector3.up * 1.1f, 2f, L);
+            openDoor.requireClue = key.id;
+            openDoor.needText = "열쇠 필요";
+            openDoor.requireUnseen = true;
+            openDoor.interactVerb = "열기";
+            openDoor.foundToast = "지름길 열림: 마당 ↔ 물류동 1층 복도";
+            openDoor.lines = new[] { "(딸깍. 그날 밤 열려던 문이다.)", "(물류동 1층 복도로 바로 이어진다. 이제 창고를 지나지 않아도 된다.)" };
+            var kd = doorGo.AddComponent<KeyDoor>();
+            kd.use = openDoor;
+            kd.leaf = leaf;
+            kd.openAngles = new Vector3(0f, 90f, 0f);
+            kd.closedBlock = block;
+            kd.markOffset = new Vector3(0f, 1.3f, 0f);
+            kd.markSize = new Vector3(0.4f, 2.6f, 1.8f);
+            kd.pathBlockCenter = new Vector3(0f, 1.3f, 0f);
+            kd.pathBlockSize = new Vector3(0.5f, 2.6f, 2f);
+        }
+
+        /// <summary>어느 챕터에서나 (from부터) 찾거나 쓸 수 있는 것. 챕터 단서 수에 세지 않고 챕터를 다시 해도 남는다.</summary>
+        static ClueTrigger ShortcutClue(string id, string title, string place, int from, Vector3 pos, float radius, Transform parent)
+        {
+            var c = Clue(id, title, false, ClueTrigger.Mode.Interact, pos, radius);
+            c.transform.SetParent(parent, true);
+            c.chapter = 0;
+            c.anyChapter = true;
+            c.fromChapter = from;
+            c.place = place;
+            return c;
+        }
+
+        /// <summary>주우면 사라지는 모습을 담는 자리.</summary>
+        static Transform ItemVisual(ClueTrigger item)
+        {
+            var v = new GameObject("Visual").transform;
+            v.SetParent(item.transform, false);
+            var f = item.gameObject.AddComponent<FoundItem>();
+            f.item = item;
+            f.visual = v.gameObject;
+            return v;
+        }
+
+        /// <summary>충돌체만 남긴다.</summary>
+        static Collider Invisible(GameObject box)
+        {
+            Object.DestroyImmediate(box.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(box.GetComponent<MeshFilter>());
+            return box.GetComponent<Collider>();
+        }
 
         static void BuildWorldCh4()
         {

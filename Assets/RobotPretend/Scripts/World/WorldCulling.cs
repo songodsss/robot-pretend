@@ -51,7 +51,7 @@ namespace RobotPretend
                 if (p.GetComponent<Rigidbody>() != null) return true;
                 if (p.GetComponent<Unity.Netcode.NetworkObject>() != null) return true;
                 if (p.GetComponent<NpcWorker>() != null || p.GetComponent<Part>() != null) return true;
-                if (p.GetComponent<StairLock>() != null || p.GetComponent<TimedShutter>() != null || p.GetComponent<NightDoor>() != null || p.GetComponent<RepairSpot>() != null || p.GetComponent<ParkedLift>() != null || p.GetComponent<TramCar>() != null) return true;
+                if (p.GetComponent<StairLock>() != null || p.GetComponent<TimedShutter>() != null || p.GetComponent<NightDoor>() != null || p.GetComponent<KeyDoor>() != null || p.GetComponent<RepairSpot>() != null || p.GetComponent<ParkedLift>() != null || p.GetComponent<TramCar>() != null) return true;
                 if (p.GetComponent<SecurityCamera>() != null || p.GetComponent<SearchLight>() != null || p.GetComponent<LateFixture>() != null || p.GetComponent<OrdoCore>() != null) return true;
                 if (p.GetComponent<PaintMist>() != null || p.GetComponent<ScanBeam>() != null || p.GetComponent<GuardRobot>() != null) return true;
                 if (p.GetComponent<RoomAnchor>() != null || p.GetComponent<WorldCulling>() != null) return false; // 방 뿌리까지 왔으면 고정물
