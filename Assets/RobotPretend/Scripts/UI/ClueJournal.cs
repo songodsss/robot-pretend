@@ -60,7 +60,7 @@ namespace RobotPretend
         {
             var me = RobotPlayer.Local;
             var tutorial = TutorialDirector.Instance;
-            bool allowed = me != null && me.IsSpawned && (tutorial == null || tutorial.IsComplete) && !PlayerMemories.Runner.NamingOpen;
+            bool allowed = me != null && me.IsSpawned && (tutorial == null || tutorial.IsComplete) && !PlayerMemories.Runner.NamingOpen && !MemoryVisual.Holding;
             if (!allowed) { IsOpen = false; return; }
 
             if (BodyUnlock.Typing && IsOpen) { Rebuild(); BodyUnlock.Tick(); return; } // 몸 화면에서 암호 입력 중

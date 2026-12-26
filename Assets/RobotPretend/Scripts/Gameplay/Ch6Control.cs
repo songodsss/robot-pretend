@@ -256,7 +256,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (!Active || CutscenePlayer.Playing) return;
+            if (!Active || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             var me = RobotPlayer.Local;
             if (me == null) return;
             if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };

@@ -106,6 +106,9 @@ namespace RobotPretend
             var tutorial = TutorialDirector.Instance;
             bool inTutorial = tutorial != null && !tutorial.IsComplete;
 
+            // 기억을 보는 중: 그림과 자막만 남긴다
+            if (MemoryVisual.Holding) { DrawCaptions(w, director, ClueDirector.Instance, null); return; }
+
             if (inTutorial)
             {
                 DrawTutorial(tutorial, w, local);
@@ -354,26 +357,7 @@ namespace RobotPretend
             // ---- 맨 아래 가운데: 소지품 칸 1~5 ----
             DrawHotbar(w, local, director);
 
-            // ---- 자막 (음성 기록) ----
-            string line = director != null ? director.GetVoiceLogLine() : null;
-            string speaker = "한서진";
-            if (line == null && clues != null && clues.CurrentLine != null)
-            {
-                line = clues.CurrentLine;
-                speaker = clues.CurrentSpeaker;
-            }
-            if (line != null)
-            {
-                // 튜토리얼 목소리 자막이 떠 있으면 그 위로 (오르도 방송 칸보다도 위)
-                float capY = inTutorial && tutorial.VoiceLine != null ? H - 366f : H - 190f;
-                var cap = CaptionRect(w, capY, 70);
-                ConnectionMenu.PanelBox(cap);
-                string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
-                Label(new Rect(cap.x + 20, capY + 4, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
-            }
-
-            // ---- 로봇 말투 시험 / 오르도 방송 ----
-            if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
+            DrawCaptions(w, director, clues, inTutorial ? tutorial : null);
 
             // ---- 결과 ----
             bool clearCard = director != null && director.AutoContinues && Time.time - m_ClearShownAt < ClearSeconds; // 챕터 완료 카드가 떠 있는 동안은 겹치지 않게
@@ -397,6 +381,30 @@ namespace RobotPretend
             if (inTutorial) return;
             if (m_ShowHelp) DrawHelp(w, local, someoneBrainwashed && sus != null && sus.KeyCharged);
             else Label(new Rect(w - 260, H - 40, 240, 30), "[H] 조작법", 18, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
+        }
+
+        void DrawCaptions(float w, ChapterDirector director, ClueDirector clues, TutorialDirector tutorial)
+        {
+            // ---- 자막 (음성 기록) ----
+            string line = director != null ? director.GetVoiceLogLine() : null;
+            string speaker = "한서진";
+            if (line == null && clues != null && clues.CurrentLine != null)
+            {
+                line = clues.CurrentLine;
+                speaker = clues.CurrentSpeaker;
+            }
+            if (line != null)
+            {
+                // 튜토리얼 목소리 자막이 떠 있으면 그 위로 (오르도 방송 칸보다도 위)
+                float capY = tutorial != null && tutorial.VoiceLine != null ? H - 366f : H - 190f;
+                var cap = CaptionRect(w, capY, 70);
+                ConnectionMenu.PanelBox(cap);
+                string who = string.IsNullOrEmpty(speaker) ? "" : $"<color=#ffd36b>{speaker}:</color> ";
+                Label(new Rect(cap.x + 20, capY + 4, cap.width - 40, 62), who + line, CaptionSize(speaker + line, cap.width, 24), TextAnchor.MiddleCenter);
+            }
+
+            // ---- 로봇 말투 시험 / 오르도 방송 ----
+            if (RobotTalk.Instance != null) RobotTalk.Instance.Draw(w, H);
         }
 
         /// <summary>조작법: 지금 쓸 수 있는 키만, 키 그림과 한 단어로. 못 푼 능력은 보여 주지 않는다 (뒷이야기도 안 새게).</summary>

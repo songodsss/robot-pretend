@@ -649,6 +649,7 @@ namespace RobotPretend
         public void Add(float amount)
         {
             if (!IsServer) return;
+            if (amount > 0f && m_Player.IsBusyScreen) return; // 영상이나 기억을 보느라 움직일 수 없는 사람은 어떤 이유로도 의심이 오르지 않는다
             float v = Mathf.Clamp(m_Value.Value + amount, m_Record.Value, Max);
             m_Value.Value = v;
             float rec = v * recordFraction;

@@ -209,7 +209,7 @@ namespace RobotPretend
 
         void OnGUI()
         {
-            if (!Active || CutscenePlayer.Playing) return;
+            if (!Active || CutscenePlayer.Playing || MemoryVisual.Holding) return;
             if (m_Style == null) m_Style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = true };
             float ui = Screen.height / 1080f;
             m_Style.fontSize = Mathf.RoundToInt(22 * ui);

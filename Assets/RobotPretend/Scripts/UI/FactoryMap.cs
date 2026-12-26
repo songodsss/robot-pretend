@@ -99,7 +99,7 @@ namespace RobotPretend
         void Update()
         {
             var me = RobotPlayer.Local;
-            if (me == null || SuspicionMeter.LocalCaptured) { IsOpen = false; return; } // 끌려가는 동안: 지도도 꺼지고 지나간 방도 기록하지 않는다
+            if (me == null || SuspicionMeter.LocalCaptured || MemoryVisual.Holding) { IsOpen = false; return; } // 끌려가는 동안: 지도도 꺼지고 지나간 방도 기록하지 않는다
             if (Time.unscaledTime > m_NextScan || m_Rooms.Count == 0) { Scan(); m_NextScan = Time.unscaledTime + 10f; }
 
             if (Time.unscaledTime > m_NextVisit)
